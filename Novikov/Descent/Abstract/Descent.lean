@@ -43,6 +43,8 @@ namespace Novikov.Descent.Abstract
 
 open Novikov.Miscellany
 
+-- The three ring universes appear together in the structure type but separately in its fields.
+set_option linter.checkUnivs false in
 /-- A cosimplicial ring truncated to levels 1–3.
 
 The composites `ρ_i : R₁ → R₃` are *defined* by specific compositions of the

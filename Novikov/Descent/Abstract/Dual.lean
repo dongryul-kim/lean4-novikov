@@ -940,7 +940,9 @@ lemma baseChangeDualLinearEquiv_doubleDual_symm_apply (M : DescentDatum C)
         _ = (γ₁ + γ₂) x := rfl
         _ = γsum x := by
           have hγ : γsum = γ₁ + γ₂ := by
-            simpa [γsum, γ₁, γ₂] using map_add (F.baseChangeDualLinearEquiv M.dual) z₁ z₂
+            have h := map_add (F.baseChangeDualLinearEquiv M.dual) z₁ z₂
+            change γsum = γ₁ + γ₂ at h
+            exact h
           exact (LinearMap.congr_fun hγ x).symm
   | tmul a z0 =>
       induction x using TensorProduct.induction_on with
@@ -964,7 +966,9 @@ lemma baseChangeDualLinearEquiv_doubleDual_symm_apply (M : DescentDatum C)
           calc
             Lsum (bcEval (a ⊗ₜ[C.R₁] z0)) = (L₁ + L₂) (bcEval (a ⊗ₜ[C.R₁] z0)) := by
               have hL : Lsum = L₁ + L₂ := by
-                simpa [Lsum, L₁, L₂] using map_add (F.baseChangeDualLinearEquiv M) x₁ x₂
+                have h := map_add (F.baseChangeDualLinearEquiv M) x₁ x₂
+                change Lsum = L₁ + L₂ at h
+                exact h
               exact LinearMap.congr_fun hL _
             _ = L₁ (bcEval (a ⊗ₜ[C.R₁] z0)) + L₂ (bcEval (a ⊗ₜ[C.R₁] z0)) := rfl
             _ = γ x₁ + γ x₂ := by
@@ -1258,10 +1262,11 @@ lemma baseChangeDualLinearEquiv_dual_apply {A B : DescentDatum C} (f : A ⟶ B)
      α ((DescentDatum.Hom.baseChange F f).toLinearMap y)) := by
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   let H_A := Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M)
-    (N := C.R₁) D.R₁
+    (N := (structureSheaf C).M) D.R₁
   let H_B := Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := B.M)
-    (N := C.R₁) D.R₁
-  let precomp : (B.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] (A.M →ₗ[C.R₁] C.R₁) :=
+    (N := (structureSheaf C).M) D.R₁
+  let precomp : (B.M →ₗ[C.R₁] (structureSheaf C).M) →ₗ[C.R₁]
+      (A.M →ₗ[C.R₁] (structureSheaf C).M) :=
     { toFun := fun g => g.comp f.toLinearMap
       map_add' := by intro g h; ext m; simp
       map_smul' := by intro r g; ext m; simp }
@@ -1372,7 +1377,7 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
           (structureSheaf C).φ)
           ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) x)))) = _
-    rw [hleft_y]
+    refine hleft_y.trans ?_
     simp only [LinearMap.comp_apply]
     let q := M.dual.φ.symm y
     have heval1 :

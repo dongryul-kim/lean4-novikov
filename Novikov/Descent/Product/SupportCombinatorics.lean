@@ -77,8 +77,8 @@ private lemma hasNovikovFiniteness_supportUnion_of_inCoeffwiseRange
   intro d hd
   rcases hd with ⟨i, hi⟩
   have hcomp : ((coeffwiseEvalRingHom K i y).val d) = (x i).val d := by
-    simpa [coeffwisePiRingHom, coeffwiseEvalRingHom] using
-      congrArg (fun z => (z i).val d) hy
+    change ((coeffwisePiRingHom K y) i).val d = (x i).val d
+    exact congrArg (fun z => (z i).val d) hy
   intro hy0
   apply hi
   rw [← hcomp]

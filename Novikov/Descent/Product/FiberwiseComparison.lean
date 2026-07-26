@@ -71,8 +71,11 @@ private lemma hom_ext_of_coeffwise_baseChange_toLinearMap_eq
   intro m
   apply coeffwise_one_tmul_injective K N
   letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
-  have h := LinearMap.congr_fun hfg ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m)
-  simpa [DescentDatum.Hom.baseChange, LinearMap.baseChange_tmul] using h
+  change LinearMap.baseChange (prodRealC K).R₁ f.toLinearMap =
+    LinearMap.baseChange (prodRealC K).R₁ g.toLinearMap at hfg
+  have h := LinearMap.congr_fun hfg
+    ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m)
+  simpa only [LinearMap.baseChange_tmul] using h
 
 /-- The product base-change/fiber equivalence intertwines the coefficientwise
 base change of a morphism with each fiber base change of that morphism. -/
@@ -225,7 +228,8 @@ lemma fromConstantModuleIsoProductConstModuleCompatible_inv_eval
           (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) (q i))
      l (p i)) := by
   let h := productConstModule_sourceFunctionalOf_apply K M (fiberDescentDatumDualIso K M) p q i
-  simpa [fromConstantModuleIsoProductConstModuleCompatible] using h
+  convert h using 1
+  rfl
 
 /-- The fiber evaluation of the product coefficient algebra map agrees with first
 embedding into product Novikov series and then evaluating the `i`-th factor. -/
@@ -403,8 +407,7 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
   have hprod : (productConstFiberBaseChangeLinearEquiv K M i)
         (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)) =
       ((algebraMap R S r * s) ⊗ₜ[K i] p i : S ⊗[K i] (fiberConstModule K M i).M) := by
-    simpa [E, R, S, Algebra.smul_def] using
-      productConstFiberBaseChangeLinearEquiv_tmul_tmul K M i s r p
+    convert productConstFiberBaseChangeLinearEquiv_tmul_tmul K M i s r p using 1 <;> rfl
   rw [hprod]
   have hη1 : η ((1 : S) ⊗ₜ[K i] p i) =
       (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))) := by
@@ -423,12 +426,16 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
       exact e.symm_apply_apply _
     have h := fiberConstModuleDualIsoOf_pairing_of_tmul_tmul K M i
       (fiberDescentDatumDualIso K M i) η t q (p i) hθ
-    simpa [l] using h.symm
+    convert h.symm using 1 <;> rfl
   · have hsmul := map_smul η (algebraMap R S r * s) ((1 : S) ⊗ₜ[K i] p i)
     calc
       η (((algebraMap R S r * s) ⊗ₜ[K i] p i : S ⊗[K i] (fiberConstModule K M i).M))
           = (algebraMap R S r * s) • η ((1 : S) ⊗ₜ[K i] p i) := by
-            simpa [TensorProduct.smul_tmul'] using hsmul
+            simp only [TensorProduct.smul_tmul'] at hsmul
+            convert hsmul using 1
+            · simp only [smul_eq_mul, mul_one]
+              rfl
+            · rfl
       _ = (algebraMap R S r * s) * η ((1 : S) ⊗ₜ[K i] p i) := rfl
       _ = (algebraMap R S r * s) * ((show S from t) *
           (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))) := by rw [hη1]
@@ -459,7 +466,11 @@ private lemma fiberConstIso_inv_tmul_coord
   have hmap : (fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m) =
       s • (fiberConstIso K M i).inv.toLinearMap ((1 : S) ⊗ₜ[R] m) := by
     have h := map_smul (fiberConstIso K M i).inv.toLinearMap s ((1 : S) ⊗ₜ[R] m)
-    simpa [TensorProduct.smul_tmul'] using h
+    simp only [TensorProduct.smul_tmul'] at h
+    convert h using 1
+    · simp only [smul_eq_mul, mul_one]
+      rfl
+    · rfl
   rw [hmap]
   calc
     coord (s • (fiberConstIso K M i).inv.toLinearMap ((1 : S) ⊗ₜ[R] m)) c
@@ -531,7 +542,12 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
     have h := map_smul
       (TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S (∀ i, (P i).M))
       s ((1 : S) ⊗ₜ[R] (toConstantModuleElement K M m))
-    simpa [z, z1, TensorProduct.smul_tmul'] using h
+    simp only [TensorProduct.smul_tmul'] at h
+    dsimp only [z, z1]
+    convert h using 1
+    · simp only [smul_eq_mul, mul_one]
+      rfl
+    · rfl
   rw [hz]
   calc
     FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN S (s • z1) c
@@ -562,7 +578,8 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
           have hconst' :
               FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN R
                 (toConstantModuleElement K M m) c = trivializedCoordLift K M m c := by
-            simpa [P, N, hN, R] using hconst
+            convert hconst using 1
+            rfl
           rw [hconst']
           change s * ((coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) i) =
             FiniteProjectiveModule.fiberBaseChangeCoord K P N i S

@@ -151,13 +151,14 @@ theorem additive_cocycle_eq_coboundary
     rw [substitute_π₁₃_apply, substitute_π₂₃_apply, substitute_π₁₂_apply] at h
     simpa [d₃, ha, hb] using h
   have h_origin : x.val (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) = 0 := by
+    change x.val (fun _ : Fin 2 => 0) = 0
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) := 0
     have h := hcoeff d₃
     rw [substitute_π₁₃_apply, substitute_π₂₃_apply, substitute_π₁₂_apply] at h
-    have h' : x.val (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) =
-        x.val 0 + x.val 0 := by
+    have h' : x.val (fun _ : Fin 2 => 0) =
+        x.val (fun _ : Fin 2 => 0) + x.val (fun _ : Fin 2 => 0) := by
       simpa [d₃] using h
-    apply add_left_cancel (a := x.val (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)))
+    apply add_left_cancel (a := x.val (fun _ : Fin 2 => 0))
     simpa using h'.symm
   have h_axes (d : ↥(⊤ : AddSubgroup ℝ)) (hd : d ≠ 0) :
       x.val (fun i : Fin 2 => if i = 0 then 0 else d) =
@@ -231,6 +232,8 @@ private lemma novikov_smul_monomial_eq_map
   rw [Novikov.map_apply]
   change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d = _
   have h := novikovSeriesMul_right_monomial x m smulAddHom 0 d
+  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d =
+    x.val d • m
   simpa only [add_zero, smulAddHom, _root_.smulAddHom_apply] using h
 
 variable {A R S : Type*} [CommRing A] [CommRing R] [CommRing S]
@@ -885,7 +888,7 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
     apply H₂D.injective
     rw [homBaseChangeEquiv_coefficient_naturality]
     rw [show H₂ t = δ from H₂.apply_symm_apply δ]
-    simpa only [map_zero] using hδq
+    simpa only [q₂End, map_zero] using hδq
   have hxq : Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom x = 0 := by
     change Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom (N₂ t) = 0
     rw [← novikovModule_base_change_equiv_coefficient_naturality]

@@ -243,7 +243,21 @@ private lemma homBaseChange_symm_fixed_raw
         (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
          (1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap))) at happ
   rw [hFfixed] at happ
-  simpa [LinearMap.baseChange_tmul] using happ
+  have hbase (π : E.R₁ →+* E.R₂) :
+      (letI : Algebra E.R₁ E.R₂ := π.toAlgebra
+       (LinearMap.baseChange E.R₂
+          (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm.toLinearMap)
+          ((1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap)) =
+        (letI : Algebra E.R₁ E.R₂ := π.toAlgebra
+         (1 : E.R₂) ⊗ₜ[E.R₁]
+          (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm F.toLinearMap) := by
+    letI : Algebra E.R₁ E.R₂ := π.toAlgebra
+    rw [LinearMap.baseChange_tmul]
+    rfl
+  rw [hbase E.π₁] at happ
+  letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+  erw [LinearMap.baseChange_tmul] at happ
+  exact happ
 
 /-- If `R₀` is the equalizer of the two face maps `R₁ → R₂`, then the constant
  descent datum functor is fully faithful. -/
@@ -284,8 +298,9 @@ noncomputable def constantDescentDatumFunctor_fullyFaithful
     let f₀ : M.M →ₗ[E.R₀] N.M := f
     let g₀ : M.M →ₗ[E.R₀] N.M := g
     have hlin : LinearMap.baseChange E.R₁ f₀ = LinearMap.baseChange E.R₁ g₀ := by
-      simpa [Ftor, constantDescentDatumFunctor, constantDescentDatumMap] using
-        congr_arg DescentDatum.Hom.toLinearMap hfg
+      have hmaps := congr_arg DescentDatum.Hom.toLinearMap hfg
+      change LinearMap.baseChange E.R₁ f₀ = LinearMap.baseChange E.R₁ g₀ at hmaps
+      exact hmaps
     let H := homBaseChangeEquiv (R := E.R₀) (M := M.M) (N := N.M) E.R₁
     have htensor : (1 : E.R₁) ⊗ₜ[E.R₀] f₀ = (1 : E.R₁) ⊗ₜ[E.R₀] g₀ := by
       apply H.injective

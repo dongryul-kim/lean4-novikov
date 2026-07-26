@@ -153,7 +153,9 @@ lemma normalize_coeffs_by_scaling (n : ℕ) (_hn : 1 ≤ n) (a : Fin n → RealN
       (novikovMonomial (1 : K) (s_deg i) * a i) d
           = (novikovMonomial (1 : K) (s_deg i) * a i) (s_deg i + (d - s_deg i)) := by simp
       _ = AddMonoidHom.mul (1 : K) (a i (d - s_deg i)) := by
-        simpa using novikovSeriesMul_left_monomial (1 : K) (a i) AddMonoidHom.mul (s_deg i)
+        change (novikovSeriesMul (novikovMonomial (1 : K) (s_deg i)) (a i) AddMonoidHom.mul)
+          (s_deg i + (d - s_deg i)) = _
+        exact novikovSeriesMul_left_monomial (1 : K) (a i) AddMonoidHom.mul (s_deg i)
           (d - s_deg i)
       _ = a i (d - s_deg i) := by simp
   refine ⟨r, a', ?_, ?_, fun i => rfl⟩

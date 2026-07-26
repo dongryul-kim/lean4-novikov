@@ -114,7 +114,15 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
       change Fintype.linearCombination (RealNovikovSeries A)
         (fun i => (presentationGenerators L i : M.M)) v = y
       have hp_coe := congrArg Subtype.val hp
-      simpa [v, Fintype.linearCombination_apply] using hp_coe
+      rw [Fintype.linearCombination_apply]
+      calc
+        (∑ i, v i • (presentationGenerators L i : M.M)) =
+            ∑ i, p i • (presentationGenerators L i : M.M) := by
+          apply Finset.sum_congr rfl
+          intro i hi
+          rfl
+        _ = y := by
+          simpa [Fintype.linearCombination_apply] using hp_coe
 
 private lemma presentationMap_image_filtration (L : M.Lattice) (d : ℝ) :
     presentationMap L ''

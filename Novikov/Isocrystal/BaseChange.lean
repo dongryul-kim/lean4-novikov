@@ -14,7 +14,8 @@ section BaseChange
 
 variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
 
-noncomputable instance : Algebra A (RealNovikovSeries B) :=
+@[reducible]
+noncomputable def realNovikovSeriesBaseAlgebra : Algebra A (RealNovikovSeries B) :=
   Algebra.compHom (RealNovikovSeries B) f
 
 @[reducible]

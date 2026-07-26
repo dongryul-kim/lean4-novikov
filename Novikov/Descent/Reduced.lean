@@ -34,7 +34,7 @@ abbrev algClosedResidueField (A : Type u) [CommRing A]
 residue fields. -/
 noncomputable def reducedEmbedding (A : Type u) [CommRing A] :
     A →+* (∀ p : PrimeSpectrum A, algClosedResidueField A p) :=
-  Pi.ringHom fun p =>
+  RingHom.pi fun p =>
     (algebraMap p.asIdeal.ResidueField (algClosedResidueField A p)).comp
       (algebraMap A p.asIdeal.ResidueField)
 

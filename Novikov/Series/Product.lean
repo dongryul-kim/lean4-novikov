@@ -47,7 +47,7 @@ lemma coeffwiseEvalRingHom_algebraMapNovikov (i : I) (a : ∀ i, K i) :
 `NovikovSeries Γ ι (∀ i, K i) →+* (∀ i, NovikovSeries Γ ι (K i))`. -/
 noncomputable def coeffwisePiRingHom :
     NovikovSeries Γ ι (∀ i, K i) →+* (∀ i, NovikovSeries Γ ι (K i)) :=
-  Pi.ringHom fun i => coeffwiseEvalRingHom K i
+  RingHom.pi fun i => coeffwiseEvalRingHom K i
 
 /-- The coefficientwise product map is injective: a Novikov series over the
 product ring is determined by its component projections. -/

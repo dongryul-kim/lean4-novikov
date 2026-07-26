@@ -190,7 +190,11 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
       (hf := fun d' => mapRingHom_apply f a d')
       (hs := fun _ => rfl)
       (d := d)
-    simpa [Novikov.novikovSMul_val] using h.symm
+    change (novikovSeriesMul
+      (algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) s
+        (Novikov.smulAddHom (A := B) (M := N₀.M))) d =
+      (novikovSeriesMul a s (Novikov.smulAddHom (A := A) (M := N₀.M))) d
+    exact h.symm
   -- (1) Embedding ψ : M.M → RealNovikovSeries N₀.M via flat base change + iso composition.
   have h_embed : ∃ ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N₀.M,
       Function.Injective ψ ∧
@@ -269,7 +273,8 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
         -- ι = TensorProduct.mk R_A R_B M.M 1, which is injective by one_tensor_injective
         intro x y h
         apply one_tensor_injective f M hf
-        simpa [ι] using h
+        change ι x = ι y
+        exact h
       have hiso_inj : Function.Injective iso.hom.toLinearMap := by
         -- iso.hom is an isomorphism, so iso.inv is a left inverse
         have h_left_inv : ∀ z, iso.inv.toLinearMap (iso.hom.toLinearMap z) = z := by

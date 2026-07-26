@@ -55,24 +55,32 @@ noncomputable def realCCoeffHom {A : Type u} {B : Type v}
   f₃ := Novikov.mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) f
   comm_π₁ := by
     ext x
-    simpa [realC] using Novikov.mapRingHom_substitute
+    change Novikov.mapRingHom f (Novikov.substitute (fun _ : Unit => (0 : Fin 2)) x) =
+      Novikov.substitute (fun _ : Unit => (0 : Fin 2)) (Novikov.mapRingHom f x)
+    exact Novikov.mapRingHom_substitute
       (Γ := (⊤ : AddSubgroup ℝ)) f (fun _ : Unit => (0 : Fin 2)) x
   comm_π₂ := by
     ext x
-    simpa [realC] using Novikov.mapRingHom_substitute
+    change Novikov.mapRingHom f (Novikov.substitute (fun _ : Unit => (1 : Fin 2)) x) =
+      Novikov.substitute (fun _ : Unit => (1 : Fin 2)) (Novikov.mapRingHom f x)
+    exact Novikov.mapRingHom_substitute
       (Γ := (⊤ : AddSubgroup ℝ)) f (fun _ : Unit => (1 : Fin 2)) x
   comm_π₁₂ := by
     ext x
-    simpa [realC] using Novikov.mapRingHom_substitute
-      (Γ := (⊤ : AddSubgroup ℝ)) f Fin.castSucc x
+    change Novikov.mapRingHom f (Novikov.substitute Fin.castSucc x) =
+      Novikov.substitute Fin.castSucc (Novikov.mapRingHom f x)
+    exact Novikov.mapRingHom_substitute (Γ := (⊤ : AddSubgroup ℝ)) f Fin.castSucc x
   comm_π₁₃ := by
     ext x
-    simpa [realC] using Novikov.mapRingHom_substitute
+    change Novikov.mapRingHom f (Novikov.substitute (Fin.succAbove 1) x) =
+      Novikov.substitute (Fin.succAbove 1) (Novikov.mapRingHom f x)
+    exact Novikov.mapRingHom_substitute
       (Γ := (⊤ : AddSubgroup ℝ)) f (Fin.succAbove 1) x
   comm_π₂₃ := by
     ext x
-    simpa [realC] using Novikov.mapRingHom_substitute
-      (Γ := (⊤ : AddSubgroup ℝ)) f Fin.succ x
+    change Novikov.mapRingHom f (Novikov.substitute Fin.succ x) =
+      Novikov.substitute Fin.succ (Novikov.mapRingHom f x)
+    exact Novikov.mapRingHom_substitute (Γ := (⊤ : AddSubgroup ℝ)) f Fin.succ x
 
 /-- The coefficientwise morphism of extended real Novikov cosimplicial rings. -/
 noncomputable def realExtendedCoeffHom {A : Type u} {B : Type v}

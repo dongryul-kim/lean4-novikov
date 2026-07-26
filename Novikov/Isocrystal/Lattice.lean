@@ -159,7 +159,9 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     intro y
     obtain ⟨x, hx⟩ := hq_surj y
     refine ⟨π x, ?_⟩
-    simpa [q, qPi, fixedGeneratorMap] using hx
+    calc
+      qPi (π x) = q x := (LinearMap.congr_fun hq_eq x).symm
+      _ = y := hx
   obtain ⟨sPi, hsPi⟩ : ∃ sPi : M.M →ₗ[R] (Fin n → R),
       qPi.comp sPi = LinearMap.id :=
     Module.projective_lifting_property qPi LinearMap.id hqPi_surj
@@ -389,7 +391,7 @@ private lemma seriesQuotientMap_frobenius {n : ℕ} (m : Fin n → M.M)
     (x : RealNovikovSeries (Fin n → A)) :
     seriesQuotientMap m (frobenius Λ x) =
       frobenius Λ (seriesQuotientMap m x) := by
-  simpa [seriesQuotientMap, coefficientQuotientMap, lmapNovikov] using
+  simpa [seriesQuotientMap, coefficientQuotientMap, lmapNovikov, lmap, map] using
     (frobenius_comp_map (Λ := Λ)
       (coefficientQuotientMap m).toAddMonoidHom x).symm
 

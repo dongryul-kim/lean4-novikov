@@ -211,10 +211,11 @@ lemma novikovBaseChangeMap_eq_equivPi :
     ((novikovPiEquiv Γ).symm (fun j_1 => Pi.basisFun A ι' j j_1 • novikovOne)).val d k
   change (novikovMonomial (Pi.basisFun A ι' j) 0).val d k =
     ((Pi.basisFun A ι' j k • novikovOne : NovikovSeries Γ ι A)).val d
-  simp only [novikovMonomial, Pi.basisFun_apply, Pi.single_apply, ite_smul, one_smul, zero_smul]
+  simp only [novikovMonomial, Pi.basisFun_apply]
   by_cases hd : d = 0
-  · subst hd; simp; split_ifs <;> simp [Pi.single_apply, *]
-  · split_ifs <;> simp [hd, novikovOne_val]
+  · subst hd
+    simp
+  · simp [hd, novikovOne_val]
 
 
 set_option linter.unusedDecidableInType false in

@@ -38,7 +38,10 @@ lemma canonicalTopology.continuousNeg :
     @ContinuousNeg M (canonicalTopology A M) _ := by
   letI : TopologicalSpace M := canonicalTopology A M
   refine ⟨?_⟩
-  simpa using canonicalTopology.continuous_linearMap A M M (-LinearMap.id)
+  rw [show (fun a : M => -a) = ⇑(-LinearMap.id : M →ₗ[A] M) by
+    funext a
+    simp]
+  exact canonicalTopology.continuous_linearMap A M M (-LinearMap.id)
 
 section WithTopologicalRing
 variable [IsTopologicalRing A]
@@ -67,7 +70,6 @@ lemma canonicalTopology.continuousAdd : @ContinuousAdd M (canonicalTopology A M)
   have h : Continuous[induced Prod.fst (canonicalTopology A M) ⊓
       induced Prod.snd (canonicalTopology A M), canonicalTopology A M]
       (fun p : M × M => p.1 + p.2) := by
-    dsimp [canonicalTopology]
     rw [continuous_iInf_rng]
     intro f
     rw [continuous_induced_rng]
@@ -125,7 +127,6 @@ lemma canonicalTopology.continuousSMul : @ContinuousSMul A M _ ‹TopologicalSpa
   have h : Continuous[‹TopologicalSpace A›.induced Prod.fst ⊓
       (canonicalTopology A M).induced Prod.snd, canonicalTopology A M]
       (fun p : A × M => p.1 • p.2) := by
-    dsimp [canonicalTopology]
     rw [continuous_iInf_rng]
     intro f
     rw [continuous_induced_rng]

@@ -312,6 +312,8 @@ private lemma coeff_mem_S_aux (n : ℕ)
       have h_mono : (novikovMonomial (1 : A) d_min : RealNovikovSeries A) •
           (novikovMonomial (s.val d_min) 0 : RealNovikovSeries M₀) =
           (novikovMonomial (s.val d_min) d_min : RealNovikovSeries M₀) := by
+        change novikovSeriesMul (novikovMonomial (1 : A) d_min)
+          (novikovMonomial (s.val d_min) 0) (Novikov.smulAddHom (A := A) (M := M₀)) = _
         simpa [add_zero, Novikov.smulAddHom, _root_.smulAddHom_apply] using
           novikovSeriesMul_monomial (1 : A) (s.val d_min)
             (Novikov.smulAddHom (A := A) (M := M₀)) d_min 0
@@ -443,6 +445,8 @@ lemma monomial_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusL
   have h_mono : (novikovMonomial (1 : A) d : RealNovikovSeries A) •
       (novikovMonomial (s.val d) 0 : RealNovikovSeries M₀) =
       (novikovMonomial (s.val d) d : RealNovikovSeries M₀) := by
+    change novikovSeriesMul (novikovMonomial (1 : A) d)
+      (novikovMonomial (s.val d) 0) (Novikov.smulAddHom (A := A) (M := M₀)) = _
     simpa [add_zero, Novikov.smulAddHom, _root_.smulAddHom_apply] using
       novikovSeriesMul_monomial (1 : A) (s.val d)
         (Novikov.smulAddHom (A := A) (M := M₀)) d 0

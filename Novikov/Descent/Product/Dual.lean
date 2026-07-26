@@ -477,7 +477,7 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
             (constantDescentDatum_dual E P.M).inv).toLinearMap
             (t ⊗ₜ[E.R₀] q)))
         ((1 : E.R₁) ⊗ₜ[E.R₀] p) := by
-    simpa [e, eDualConst, fiberConstDescentDatumDualIsoOf, E, P, Q] using happ3
+    convert happ3 using 1 <;> rfl
   exact heval.symm.trans (hlink.trans hcomp)
 
 /-- Product of the duals of the chosen constant fiber modules. -/

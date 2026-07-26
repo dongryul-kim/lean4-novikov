@@ -1,7 +1,7 @@
 
 import Novikov.Series.Basic
 import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.Algebra.Exact
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Exactness of the Novikov series functor

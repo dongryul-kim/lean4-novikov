@@ -48,7 +48,7 @@ lemma novikovOne_val (d : ι → Γ) :
 /-- The convolution product of two Novikov series.
 `(f * g)(d) = ∑_{d1 + d2 = d} f(d1) * g(d2)`.
 The sum is finite by `finite_pair_sum_eq`. -/
-noncomputable def novikovMul [ha : CommRing A]
+noncomputable def novikovMul
     (f g : NovikovSeries Γ ι A) : NovikovSeries Γ ι A :=
   novikovSeriesMul f g AddMonoidHom.mul
 
@@ -161,7 +161,9 @@ noncomputable def mapRingHom {B : Type*} [CommRing B] (f : A →+* B) :
         (map f.toAddMonoidHom s)
         (map f.toAddMonoidHom t)
         (hf := fun _ => rfl) (hs := fun _ => rfl) d
-      simpa [φ_add, map_apply] using h
+      change f ((s * t) d) =
+        ((map f.toAddMonoidHom s) * (map f.toAddMonoidHom t)) d
+      exact h
   }
 
 @[simp]

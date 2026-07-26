@@ -38,7 +38,9 @@ private lemma F2_eigen_coeff (c : K) (x : (realC K).R₂)
   have h' : x = c • (F2 (Λ := Λ) K x) := by
     simpa [Algebra.smul_def] using h
   have hv := congrFun (congrArg Subtype.val h') d
-  simpa [F2] using hv
+  rw [hv]
+  change c * (F2 (Λ := Λ) K x).val d = _
+  rfl
 
 /-- A nonzero `F₂`-eigenvector with constant eigenvalue has no support on
 exponents whose second coordinate is nonzero. -/

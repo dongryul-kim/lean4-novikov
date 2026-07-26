@@ -386,13 +386,14 @@ theorem FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
   have hsj : s.comp j = LinearMap.id := by
     apply LinearMap.ext
     intro x
-    simpa only [LinearMap.comp_apply, LinearMap.id_apply, s, j] using
+    simpa only [LinearMap.comp_apply, LinearMap.id_apply, s, j, Submodule.coe_subtype] using
       proj.codRestrict_apply_cod x
   have hjsp : j.comp s = p := by
     simpa only [j, s] using proj.subtype_comp_codRestrict
   have hs_surjective : Function.Surjective s := by
     intro x
-    exact ⟨j x, by simpa only [s, j] using proj.codRestrict_apply_cod x⟩
+    exact ⟨j x, by
+      simpa only [s, j, Submodule.coe_subtype] using proj.codRestrict_apply_cod x⟩
   let P : FiniteProjectiveModule.{u, u} A :=
     { M := p.range
       instFinite := Module.Finite.of_surjective s hs_surjective

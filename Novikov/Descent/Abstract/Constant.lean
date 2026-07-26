@@ -19,6 +19,8 @@ namespace Novikov.Descent.Abstract
 
 open Novikov.Miscellany
 
+-- The four ring universes appear together in the structure type but separately in its fields.
+set_option linter.checkUnivs false in
 /-- An extended cosimplicial ring adds a ring `R₀` and a map `R₀ → R₁`
 such that the two extensions `R₀ → R₁ → R₂` agree. -/
 structure ExtendedCosimplicialRing extends CosimplicialRing where
@@ -149,7 +151,9 @@ lemma baseChangeMap_conj_baseChange_assoc
         simp only [LinearMap.comp_assoc]
       _ = LinearMap.id ∘ₗ L₂ := by simp
       _ = L₂ := by simp
-  simpa [hφN, hφMsymm, L₂] using hcalc
+  change φN.toLinearMap ∘ₗ L₁ ∘ₗ φM.symm.toLinearMap = L₂
+  rw [hφN, hφMsymm]
+  exact hcalc
 
 private lemma constantDescentDatum_pullback_tmul
     (M : Type*) [AddCommGroup M] [Module E.R₀ M]

@@ -346,7 +346,6 @@ lemma novikovSeriesMul_left_sum_subset {A B C D F : Type*}
     refine ⟨(q.1, q.2, p.2), ?_, ?_⟩
     · simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq]
       refine ⟨?_, hq_f, hq_g, hp_h⟩
-      change q.1 + q.2 + p.2 = d
       rw [hq_sum]; exact hp_sum
     · change (q.1 + q.2, p.2) = p
       rw [hq_sum]
@@ -390,7 +389,6 @@ lemma sum_triple_support_left {A B C F : Type*}
     obtain ⟨hpq_sum, hpq_f, hpq_g⟩ := hpq
     simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq]
     refine ⟨?_, hpq_f, hpq_g, hh⟩
-    change σ.2.1 + σ.2.2 + σ.1.2 = d
     rw [hpq_sum]; exact hsum_q
   · intro t ht
     simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at ht
@@ -446,7 +444,6 @@ lemma novikovSeriesMul_right_sum_subset {A B C E F : Type*}
     refine ⟨(p.1, q.1, q.2), ?_, ?_⟩
     · simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq]
       refine ⟨?_, hp_f, hq_g, hq_h⟩
-      change p.1 + q.1 + q.2 = d
       rw [add_assoc, hq_sum]; exact hp_sum
     · change (p.1, q.1 + q.2) = p
       rw [hq_sum]
@@ -492,7 +489,6 @@ lemma sum_triple_support_right {A B C F : Type*}
     obtain ⟨hpq_sum, hpq_g, hpq_h⟩ := hpq
     simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq]
     refine ⟨?_, hf, hpq_g, hpq_h⟩
-    change σ.1.1 + σ.2.1 + σ.2.2 = d
     rw [add_assoc, hpq_sum]; exact hsum_q
   · intro t ht
     simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at ht

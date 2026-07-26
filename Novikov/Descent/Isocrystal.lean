@@ -230,7 +230,11 @@ lemma π₂Retract_comp_π₂ :
   change substitute (fun _ : Fin 2 => ())
       (substitute (fun _ : Unit => (1 : Fin 2)) f) = f
   rw [← substitute_comp]
-  simpa using substitute_id (Γ := (⊤ : AddSubgroup ℝ)) f
+  have hcomp : (fun _ : Fin 2 => ()) ∘ (fun _ : Unit => (1 : Fin 2)) = id := by
+    funext i
+    cases i
+    rfl
+  rw [hcomp, substitute_id]
 
 /-- The above retraction as an `R₁`-linear map, where `R₂` is an `R₁`-module via `π₂`. -/
 noncomputable def π₂RetractLinear : (realC A).R₂ →ₗ[(realC A).R₁] (realC A).R₁ :=
@@ -412,7 +416,7 @@ lemma ρ₂_eq_substitute : (realC A).ρ₂ =
 
 lemma π₁_eq_substitute : (realC A).π₁ =
     substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Unit => (0 : Fin 2)) := by
-  simp [novikovCosimplicialRing, substituteRingHom]
+  rfl
 
 /-- Compatibility: `F2` commutes with `π₁` because coordinate 1 is not hit
 by the substitution `Unit → Fin 2` sending `()` to `0`. -/
@@ -421,7 +425,10 @@ lemma F2_comp_π₁_eq : (F2 (Λ := Λ) A).comp (realC A).π₁ = (realC A).π�
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := Λ) (A := A)
     (j := (1 : Fin 2)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (0 : Fin 2))
-  simpa only [F2] using h
+  change (coordinateFrobeniusRingHom (Λ := Λ) (R := A) (1 : Fin 2)).comp
+      (substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Unit => (0 : Fin 2))) =
+    substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Unit => (0 : Fin 2))
+  exact h
 
 lemma F2_comp_π₂_eq :
     (F2 (Λ := Λ) A).comp (realC A).π₂ =
@@ -429,69 +436,89 @@ lemma F2_comp_π₂_eq :
   have h := coordinateFrobenius_comp_substitute_of_injective (Λ := Λ) (A := A)
     (φ := fun _ : Unit => (1 : Fin 2))
     (hφ := by intro x y _; cases x; cases y; rfl) ()
-  simpa only [F2, realC, novikovCosimplicialRing,
-    Novikov.coordinateFrobeniusRingHom_unit_eq (Λ := Λ) (A := A)] using h
+  rw [Novikov.coordinateFrobeniusRingHom_unit_eq (Λ := Λ) (A := A)] at h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3_comp_ρ₁_eq : (F3 (Λ := Λ) A).comp (realC A).ρ₁ = (realC A).ρ₁ := by
   rw [ρ₁_eq_substitute A]
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := Λ) (A := A)
     (j := (2 : Fin 3)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (0 : Fin 3))
-  simpa only [F3] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3_comp_ρ₂_eq : (F3 (Λ := Λ) A).comp (realC A).ρ₂ = (realC A).ρ₂ := by
   rw [ρ₂_eq_substitute A]
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := Λ) (A := A)
     (j := (2 : Fin 3)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (1 : Fin 3))
-  simpa only [F3] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3_comp_π₁₂_eq : (F3 (Λ := Λ) A).comp (realC A).π₁₂ = (realC A).π₁₂ := by
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := Λ) (A := A)
     (j := (2 : Fin 3)) (hj := fun i => by fin_cases i <;> decide)
     (φ := Fin.castSucc)
-  simpa only [F3, realC, novikovCosimplicialRing] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3_comp_π₁₃_eq :
     (F3 (Λ := Λ) A).comp (realC A).π₁₃ =
       (realC A).π₁₃.comp (F2 (Λ := Λ) A) := by
   have h := coordinateFrobenius_comp_substitute_of_injective (Λ := Λ) (A := A)
     (φ := Fin.succAbove 1) (hφ := Fin.succAbove_right_injective) (1 : Fin 2)
-  simpa only [F2, F3, realC, novikovCosimplicialRing] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3_comp_π₂₃_eq :
     (F3 (Λ := Λ) A).comp (realC A).π₂₃ =
       (realC A).π₂₃.comp (F2 (Λ := Λ) A) := by
   have h := coordinateFrobenius_comp_substitute_of_injective (Λ := Λ) (A := A)
     (φ := Fin.succ) (hφ := fun _ _ h => Fin.succ_injective _ h) (1 : Fin 2)
-  simpa only [F2, F3, realC, novikovCosimplicialRing] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3Inv_comp_π₁₂_eq : (F3Inv (Λ := Λ) A).comp (realC A).π₁₂ = (realC A).π₁₂ := by
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := 1 / Λ) (A := A)
     (j := (2 : Fin 3)) (hj := fun i => by fin_cases i <;> decide)
     (φ := Fin.castSucc)
-  simpa only [F3Inv, realC, novikovCosimplicialRing, coordinateFrobeniusRingHomInv] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F2Inv_comp_π₁_eq : (F2Inv (Λ := Λ) A).comp (realC A).π₁ = (realC A).π₁ := by
   rw [π₁_eq_substitute A]
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := 1 / Λ) (A := A)
     (j := (1 : Fin 2)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (0 : Fin 2))
-  simpa only [F2Inv, coordinateFrobeniusRingHomInv] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3Inv_comp_ρ₁_eq : (F3Inv (Λ := Λ) A).comp (realC A).ρ₁ = (realC A).ρ₁ := by
   rw [ρ₁_eq_substitute A]
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := 1 / Λ) (A := A)
     (j := (2 : Fin 3)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (0 : Fin 3))
-  simpa only [F3Inv, coordinateFrobeniusRingHomInv] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 lemma F3Inv_comp_ρ₂_eq : (F3Inv (Λ := Λ) A).comp (realC A).ρ₂ = (realC A).ρ₂ := by
   rw [ρ₂_eq_substitute A]
   have h := coordinateFrobenius_comp_substitute_of_not_mem (Λ := 1 / Λ) (A := A)
     (j := (2 : Fin 3)) (hj := by intro i; fin_cases i; decide)
     (φ := fun _ : Unit => (1 : Fin 3))
-  simpa only [F3Inv, coordinateFrobeniusRingHomInv] using h
+  apply RingHom.ext
+  intro f
+  exact DFunLike.congr_fun h f
 
 end FaceFrobenius
 
@@ -1152,7 +1179,8 @@ lemma descentHom_baseChangeMap_π₂_FM2 {M N : NovikovDescentDatum (⊤ : AddSu
       (F2_comp_π₁_eq (Λ := Λ) A) (F2Inv_comp_π₁_eq (Λ := Λ) A) N.M
   have hφ_apply (y : π₁s (realC A) M.M) : N.φ (B₁ y) = B₂ (M.φ y) := by
     have h := congrFun (congrArg DFunLike.coe f.commute_φ) y
-    simpa [B₁, B₂] using h
+    change N.φ (B₁ y) = B₂ (M.φ y) at h
+    exact h
   have hφ_symm (y : π₂s (realC A) M.M) :
       B₁ (M.φ.symm y) = N.φ.symm (B₂ y) := by
     apply N.φ.injective

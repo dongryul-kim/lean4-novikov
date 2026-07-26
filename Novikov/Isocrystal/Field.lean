@@ -88,12 +88,19 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K) (hM_no
   let t_pow_d (d : ℝ) : RealNovikovSeries K :=
     novikovMonomial (1 : K) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
   have hF_t_pow_d (d : ℝ) (k : ℕ) : F^[k] (t_pow_d d) = t_pow_d (Λ ^ k * d) := by
-    simpa [F, t_pow_d, frobeniusRingHom] using frobenius_iterate_monomial_one d k
+    have hfun : ⇑F = frobenius Λ := by
+      funext x
+      rfl
+    rw [hfun]
+    exact frobenius_iterate_monomial_one d k
   have h_t_pow_d_mul (d₁ d₂ : ℝ) : t_pow_d d₁ * t_pow_d d₂ = t_pow_d (d₁ + d₂) := by
-    dsimp [t_pow_d, novikovMul]
-    simpa using novikovSeriesMul_monomial (1 : K) (1 : K) AddMonoidHom.mul
-      (fun _ : Unit => ⟨d₁, AddSubgroup.mem_top _⟩)
-      (fun _ : Unit => ⟨d₂, AddSubgroup.mem_top _⟩)
+    change novikovSeriesMul
+        (novikovMonomial (1 : K) (fun _ : Unit => ⟨d₁, AddSubgroup.mem_top _⟩))
+        (novikovMonomial (1 : K) (fun _ : Unit => ⟨d₂, AddSubgroup.mem_top _⟩))
+        AddMonoidHom.mul = _
+    rw [novikovSeriesMul_monomial]
+    congr 1
+    simp
   have h_t_pow_d_inv (d : ℝ) : t_pow_d d * t_pow_d (-d) = 1 := by
     calc
       t_pow_d d * t_pow_d (-d) = t_pow_d (d + (-d)) := h_t_pow_d_mul d (-d)
@@ -159,7 +166,7 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K) (hM_no
     intro l₁ l₂ hl_eq
     have hl_sum_eq : (∑ i ∈ l₁.support, l₁ i • (M.F_M^[i] m)) =
                     (∑ i ∈ l₂.support, l₂ i • (M.F_M^[i] m)) := by
-      simpa [Finsupp.linearCombination_apply] using hl_eq
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hl_eq
     -- Rewrite scaled vectors as scalar multiples of original
     have hl_sum_eq' : (∑ i ∈ l₁.support, (l₁ i * (F^[(i : ℕ)] (t_pow_d r))) • (M.F_M^[i] m0)) =
                      (∑ i ∈ l₂.support, (l₂ i * (F^[(i : ℕ)] (t_pow_d r))) • (M.F_M^[i] m0)) := by

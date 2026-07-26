@@ -358,13 +358,12 @@ private theorem constantCancelHom_tetrahedron
           exact congrArg (fun z : T => z * r) (RingHom.congr_fun hcomp s)
 
 private theorem normalized_pullback
-    {A ι κ ν : Type*} [CommRing A]
-    [Fintype ι] [Fintype κ] [Fintype ν]
-    (f₁ f₂ : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
+    {A κ ν : Type*} [CommRing A] [Fintype κ] [Fintype ν]
+    (f₁ f₂ : RealNovikovSeries A →+*
       NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
     (g : NovikovSeries (⊤ : AddSubgroup ℝ) κ A →+*
       NovikovSeries (⊤ : AddSubgroup ℝ) ν A)
-    (gf₁ gf₂ : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
+    (gf₁ gf₂ : RealNovikovSeries A →+*
       NovikovSeries (⊤ : AddSubgroup ℝ) ν A)
     (hcomp₁ : g.comp f₁ = gf₁) (hcomp₂ : g.comp f₂ = gf₂)
     (hf₁ : f₁.comp algebraMapNovikov = algebraMapNovikov)
@@ -373,14 +372,16 @@ private theorem normalized_pullback
     (hgf₁ : gf₁.comp algebraMapNovikov = algebraMapNovikov)
     (hgf₂ : gf₂.comp algebraMapNovikov = algebraMapNovikov)
     (P : FiniteProjectiveModule A)
-    (φ : let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-      letI : Algebra A R := algebraMapNovikov.toAlgebra
-      let X := baseChange_along (algebraMapNovikov : A →+* R) P.M
+    (φ : let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+      let X := K.M
+      letI : AddCommGroup X := K.instAddCommGroup
+      letI : Module (RealNovikovSeries A) X := K.instModule
       baseChange_along f₁ X ≃ₗ[NovikovSeries (⊤ : AddSubgroup ℝ) κ A]
         baseChange_along f₂ X) :
-    let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-    letI : Algebra A R := algebraMapNovikov.toAlgebra
-    let X := baseChange_along (algebraMapNovikov : A →+* R) P.M
+    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+    let X := K.M
+    letI : AddCommGroup X := K.instAddCommGroup
+    letI : Module (RealNovikovSeries A) X := K.instModule
     let a₁ := constantCancelHom f₁ hf₁ P
     let a₂ := constantCancelHom f₂ hf₂ P
     let b₁ := constantCancelHom gf₁ hgf₁ P
@@ -391,7 +392,7 @@ private theorem normalized_pullback
       b₂.toLinearMap ∘ₗ
         (pullbackMap f₁ f₂ g hcomp₁ hcomp₂ X X φ).toLinearMap ∘ₗ
           b₁.symm.toLinearMap := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
+  let R := RealNovikovSeries A
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
   let T := NovikovSeries (⊤ : AddSubgroup ℝ) ν A
   let aRAlg : Algebra A R := algebraMapNovikov.toAlgebra
@@ -402,8 +403,11 @@ private theorem normalized_pullback
   letI : Algebra S T := gAlg
   letI : SMul S T := gAlg.toSMul
   letI : Module S T := gAlg.toModule
-  let X := baseChange_along (algebraMapNovikov : A →+* R) P.M
-  let xMod : Module R X := inferInstance
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  let X := K.M
+  let xAdd : AddCommGroup X := K.instAddCommGroup
+  let xMod : Module R X := K.instModule
+  letI : AddCommGroup X := xAdd
   letI : Module R X := xMod
   let a₁ := constantCancelHom f₁ hf₁ P
   let a₂ := constantCancelHom f₂ hf₂ P
@@ -1023,15 +1027,35 @@ private theorem normalizedPhi_pullback_12
       b₂.toLinearMap ∘ₗ (pullbackMap_12 C _ φ).toLinearMap ∘ₗ
         b₁.symm.toLinearMap := by
   let C := realC A
+  change π₁₂End P (normalizedPhi P φ) =
+    (constantCancelHom C.ρ₂ realC_ρ₂_preserves_constants P).toLinearMap ∘ₗ
+      (pullbackMap_12 C _ φ).toLinearMap ∘ₗ
+        (constantCancelHom C.ρ₁ realC_ρ₁_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₁₂ C.ρ₁ C.ρ₂
     C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
     realC_π₁_preserves_constants realC_π₂_preserves_constants
     realC_π₁₂_preserves_constants realC_ρ₁_preserves_constants
     realC_ρ₂_preserves_constants P φ
-  simpa only [π₁₂End, normalizedEndBaseChange, normalizedPhi,
-    realConstantPullbackπ₁Equiv, realConstantPullbackπ₂Equiv,
-    constantCancelHom, normalizedCancelHom,
-    pullbackMap_12, RingHom.comp_apply, AlgHom.toRingHom_eq_coe] using hn
+  let g := C.π₁₂
+  let V := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A ⊗[A] P.M
+  let vMod : Module C.R₂ V := by
+    change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
+    infer_instance
+  letI : Module C.R₂ V := vMod
+  let c := normalizedCancelHom g realC_π₁₂_preserves_constants P
+  let ψ :=
+    (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
+      φ.toLinearMap ∘ₗ
+        (constantCancelHom C.π₁ realC_π₁_preserves_constants P).symm.toLinearMap
+  have hφ : normalizedPhi P φ = ψ := by
+    rfl
+  have hnorm : π₁₂End P (normalizedPhi P φ) =
+      c.toLinearMap ∘ₗ baseChangeMap g (normalizedPhi P φ) ∘ₗ
+        c.symm.toLinearMap := by
+    rfl
+  rw [hnorm, hφ]
+  simp only [Module.End, g, c, ψ, pullbackMap_12]
+  convert hn using 1 <;> rfl
 
 private theorem normalizedPhi_pullback_13
     {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
@@ -1048,15 +1072,35 @@ private theorem normalizedPhi_pullback_13
       b₃.toLinearMap ∘ₗ (pullbackMap_13 C _ φ).toLinearMap ∘ₗ
         b₁.symm.toLinearMap := by
   let C := realC A
+  change π₁₃End P (normalizedPhi P φ) =
+    (constantCancelHom C.ρ₃ realC_ρ₃_preserves_constants P).toLinearMap ∘ₗ
+      (pullbackMap_13 C _ φ).toLinearMap ∘ₗ
+        (constantCancelHom C.ρ₁ realC_ρ₁_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₁₃ C.ρ₁ C.ρ₃
     C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
     realC_π₁_preserves_constants realC_π₂_preserves_constants
     realC_π₁₃_preserves_constants realC_ρ₁_preserves_constants
     realC_ρ₃_preserves_constants P φ
-  simpa only [π₁₃End, normalizedEndBaseChange, normalizedPhi,
-    realConstantPullbackπ₁Equiv, realConstantPullbackπ₂Equiv,
-    constantCancelHom, normalizedCancelHom,
-    pullbackMap_13, RingHom.comp_apply, AlgHom.toRingHom_eq_coe] using hn
+  let g := C.π₁₃
+  let V := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A ⊗[A] P.M
+  let vMod : Module C.R₂ V := by
+    change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
+    infer_instance
+  letI : Module C.R₂ V := vMod
+  let c := normalizedCancelHom g realC_π₁₃_preserves_constants P
+  let ψ :=
+    (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
+      φ.toLinearMap ∘ₗ
+        (constantCancelHom C.π₁ realC_π₁_preserves_constants P).symm.toLinearMap
+  have hφ : normalizedPhi P φ = ψ := by
+    rfl
+  have hnorm : π₁₃End P (normalizedPhi P φ) =
+      c.toLinearMap ∘ₗ baseChangeMap g (normalizedPhi P φ) ∘ₗ
+        c.symm.toLinearMap := by
+    rfl
+  rw [hnorm, hφ]
+  simp only [Module.End, g, c, ψ, pullbackMap_13]
+  convert hn using 1 <;> rfl
 
 private theorem normalizedPhi_pullback_23
     {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
@@ -1073,14 +1117,34 @@ private theorem normalizedPhi_pullback_23
       b₃.toLinearMap ∘ₗ (pullbackMap_23 C _ φ).toLinearMap ∘ₗ
         b₂.symm.toLinearMap := by
   let C := realC A
+  change π₂₃End P (normalizedPhi P φ) =
+    (constantCancelHom C.ρ₃ realC_ρ₃_preserves_constants P).toLinearMap ∘ₗ
+      (pullbackMap_23 C _ φ).toLinearMap ∘ₗ
+        (constantCancelHom C.ρ₂ realC_ρ₂_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₂₃ C.ρ₂ C.ρ₃
     rfl rfl realC_π₁_preserves_constants
     realC_π₂_preserves_constants realC_π₂₃_preserves_constants
     realC_ρ₂_preserves_constants realC_ρ₃_preserves_constants P φ
-  simpa only [π₂₃End, normalizedEndBaseChange, normalizedPhi,
-    realConstantPullbackπ₁Equiv, realConstantPullbackπ₂Equiv,
-    constantCancelHom, normalizedCancelHom,
-    pullbackMap_23, RingHom.comp_apply, AlgHom.toRingHom_eq_coe] using hn
+  let g := C.π₂₃
+  let V := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A ⊗[A] P.M
+  let vMod : Module C.R₂ V := by
+    change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
+    infer_instance
+  letI : Module C.R₂ V := vMod
+  let c := normalizedCancelHom g realC_π₂₃_preserves_constants P
+  let ψ :=
+    (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
+      φ.toLinearMap ∘ₗ
+        (constantCancelHom C.π₁ realC_π₁_preserves_constants P).symm.toLinearMap
+  have hφ : normalizedPhi P φ = ψ := by
+    rfl
+  have hnorm : π₂₃End P (normalizedPhi P φ) =
+      c.toLinearMap ∘ₗ baseChangeMap g (normalizedPhi P φ) ∘ₗ
+        c.symm.toLinearMap := by
+    rfl
+  rw [hnorm, hφ]
+  simp only [Module.End, g, c, ψ, pullbackMap_23]
+  convert hn using 1 <;> rfl
 
 private theorem conjugated_cocycle
     {R X₁ X₂ X₃ V : Type*} [CommRing R]

@@ -192,9 +192,11 @@ lemma descentFrobeniusToFun_baseChange_one_tmul
             ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁] q)) =
         ((1 : (realC B).R₂) ⊗ₜ[(realC A).R₂]
           oneTmulπ₂ (A := A) M.M q) := by
-    simpa only [oneTmulπ₂_apply, one_smul] using
-      (F.pullbackBaseChangeπ₂_tmul M.M (1 : (realC B).R₂)
-        (1 : (realC B).R₁) q)
+    simp only [oneTmulπ₂_apply]
+    convert F.pullbackBaseChangeπ₂_tmul M.M (1 : (realC B).R₂)
+      (1 : (realC B).R₁) q using 1
+    · rfl
+    · simp
   dsimp only [N]
   rw [hp]
   rw [baseChangeSemilinearMap_tmul]

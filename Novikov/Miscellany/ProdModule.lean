@@ -111,18 +111,20 @@ lemma prodModuleFromFree_comp_prodModuleIntoFree :
   ext p i
   exact LinearMap.ext_iff.mp (fiberFromFree_comp_fiberIntoFree K P N hN i) (p i)
 
+include N hN in
 /-- Products of vector spaces with uniformly bounded fiber dimension are finite
 over the product ring. -/
-instance prodModule_finite_of_uniform_finrank :
+lemma prodModule_finite_of_uniform_finrank :
     Module.Finite (∀ i, K i) (∀ i, P i) := by
   exact Module.Finite.of_surjective
     (prodModuleFromFree K P N hN)
     (fun x => ⟨prodModuleIntoFree K P N x,
       LinearMap.congr_fun (prodModuleFromFree_comp_prodModuleIntoFree K P N hN) x⟩)
 
+include N hN in
 /-- Products of vector spaces with uniformly bounded fiber dimension are
 projective over the product ring. -/
-instance prodModule_projective_of_uniform_finrank :
+lemma prodModule_projective_of_uniform_finrank :
     Module.Projective (∀ i, K i) (∀ i, P i) := by
   exact Module.Projective.of_split
     (prodModuleIntoFree K P N)

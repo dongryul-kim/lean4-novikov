@@ -54,10 +54,13 @@ lemma realNovikovMonomial_zero : realNovikovMonomial A 0 = 1 := by
 lemma realNovikovMonomial_mul (d e : ℝ) :
     realNovikovMonomial A d * realNovikovMonomial A e =
       realNovikovMonomial A (d + e) := by
-  simpa [realNovikovMonomial] using
-    novikovSeriesMul_monomial (1 : A) (1 : A) AddMonoidHom.mul
-      (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
-      (fun _ : Unit => ⟨e, AddSubgroup.mem_top _⟩)
+  change novikovSeriesMul
+      (novikovMonomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩))
+      (novikovMonomial (1 : A) (fun _ : Unit => ⟨e, AddSubgroup.mem_top _⟩))
+      AddMonoidHom.mul = _
+  rw [novikovSeriesMul_monomial]
+  congr 1
+  simp
 
 @[simp]
 lemma realNovikovMonomial_neg_mul (d : ℝ) :
@@ -360,7 +363,11 @@ lemma positiveIdeal_factorization {x : RealNovikovPowerSeries A}
     (mem_filtration_iff_exists_realNovikovMonomial_smul
       (A := A) (M := A) (x : RealNovikovSeries A) d).mp hx
   refine ⟨d, hd, ⟨y, hy⟩, ?_⟩
-  simpa [smul_eq_mul] using hxy
+  calc
+    (x : RealNovikovSeries A) = realNovikovMonomial A d • y := hxy
+    _ = realNovikovMonomial A d * y := by
+      ext e
+      rfl
 
 /-- The strictly positive ideal lies in the Jacobson radical. -/
 theorem positiveIdeal_le_jacobson :

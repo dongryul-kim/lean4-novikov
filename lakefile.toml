@@ -27,4 +27,4 @@ name = "checkdecls"
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.30.0"
+rev = "v4.32.1"

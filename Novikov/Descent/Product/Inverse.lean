@@ -277,7 +277,8 @@ private lemma fromConstant_represented_left_scalar_of_core
         ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M))
     simp
   have hcore' : L x0 = (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))) := by
-    simpa [L, x0, η, l, E, R, S, Ei, Qi] using hcore i t q p
+    convert hcore i t q p using 1
+    rfl
   change L (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)) =
     a * ((show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))))
   rw [hx]
@@ -587,8 +588,8 @@ lemma fromDualConstantLinearMapPairingCore_holds
           (let α : (B.baseChange (fiberRealCHom K i)).M →ₗ[S] S :=
               (fiberRealCHom K i).baseChangeDualLinearEquiv B x
            α ((DescentDatum.Hom.baseChange (fiberRealCHom K i) f).toLinearMap y)) := by
-        simpa [β, fiberDescentDatumDualIso, fiberDescentDatumDualCanonicalIso,
-          fiberDescentDatumDualHom_toLinearMap] using hnat
+        convert hnat using 1
+        rfl
       rw [hnat']
       let α : (B.baseChange (fiberRealCHom K i)).M →ₗ[S] S :=
         (fiberRealCHom K i).baseChangeDualLinearEquiv B x
@@ -607,7 +608,8 @@ lemma fromDualConstantLinearMapPairingCore_holds
               (fiberConstIso K M.dual i).hom.toLinearMap = LinearMap.id := by
             exact congrArg DescentDatum.Hom.toLinearMap (fiberConstIso K M.dual i).hom_inv_id
           exact LinearMap.congr_fun hlin' θ
-        simpa [z, f] using happ.trans hy
+        convert happ.trans hy using 1
+        rfl
       have hpure_image :
           (productConstFiberBaseChangeLinearEquiv K M.dual i)
             ((t : S) ⊗ₜ[R]
@@ -624,7 +626,10 @@ lemma fromDualConstantLinearMapPairingCore_holds
                 ((1 : (realC (∀ i, K i)).R₁) ⊗ₜ[(∀ i, K i)] qsingle :
                   (realC (∀ i, K i)).R₁ ⊗[(∀ i, K i)] (productConstModule K M.dual).M)) =
               (((1 : (realC (∀ i, K i)).R₁) • (t : S)) ⊗ₜ[K i] q) := by
-                simpa only [qsingle, Pi.single_eq_same] using h
+                convert h using 1
+                · rfl
+                · simp only [qsingle, Pi.single_eq_same]
+                  rfl
           _ = (t : S) ⊗ₜ[K i] q := by simp
       have hz : z =
           ((t : S) ⊗ₜ[R]
@@ -641,7 +646,8 @@ lemma fromDualConstantLinearMapPairingCore_holds
       have hα' : α pure =
           (baseChangeSelfEquiv (fiberRealCHom K i).f₁)
             (((homBaseChangeEquiv S) x) pure) := by
-        simpa [α] using hα
+        convert hα using 1
+        rfl
       rw [hα']
       dsimp [pure, x, x0]
       rw [show (DescentDatum.Hom.baseChange (fiberRealCHom K i)
@@ -682,12 +688,25 @@ lemma fromDualConstantLinearMapPairingCore_holds
           have hffun : ffun qconst = E.π₀ (wlin qsingle) := by
             let P : FiniteProjectiveModule E.R₀ := productConstModule K M.dual
             let Q : FiniteProjectiveModule E.R₀ := fromConstantModule K M
-            have heval := constantDescentDatum_dual_hom_map_eval E P Q (Iso.refl _) w qsingle
-            simpa [ffun, qconst, productConstDescentDatumDualIso, E, R, P, Q, wlin,
-              constantDescentDatumMap_toLinearMap] using heval
+            let e : Q ≅ FiniteProjectiveModule.dual E.R₀ P := Iso.refl _
+            have heval := constantDescentDatum_dual_hom_map_eval E P Q e w qsingle
+            change
+              (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
+                (constantDescentDatum_dual E P.M).hom.toLinearMap
+                  ((constantDescentDatumMap E Q
+                    (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
+                      ((1 : E.R₁) ⊗ₜ[E.R₀] w)))
+                  ((1 : E.R₁) ⊗ₜ[E.R₀] qsingle) =
+                E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
+                  (show Q.M →ₗ[E.R₀]
+                    (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) w) qsingle)
+            exact heval
           have hw : (wlin qsingle) i = l (p i) := by
             have h := fromConstantModuleIsoProductConstModuleCompatible_inv_eval K M p qsingle i
-            simpa [wlin, w, l, qsingle] using h
+            convert h using 1
+            · rfl
+            · simp only [qsingle, Pi.single_eq_same]
+              rfl
           have hF : (fiberRealCHom K i).f₁ (ffun qconst) =
               (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))) := by
             rw [hffun]
@@ -698,7 +717,8 @@ lemma fromDualConstantLinearMapPairingCore_holds
           have hbc' : (LinearMap.baseChange S ffun) pure =
               ((t : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
                 (show (realC (∀ i, K i)).R₁ from ffun qconst)) := by
-            simpa [R] using hbc
+            convert hbc using 1
+            rfl
           calc
             (baseChangeSelfEquiv (fiberRealCHom K i).f₁) ((LinearMap.baseChange S ffun) pure)
                 = (baseChangeSelfEquiv (fiberRealCHom K i).f₁)
@@ -759,7 +779,7 @@ private lemma fromConstant_toConstant_of_fiber_inv
       (LinearMap.baseChange S (fromConstant K M).toLinearMap) = E.toLinearMap at hf
   apply (LinearMap.cancel_left E.injective).mp
   rw [← LinearMap.comp_assoc, hto]
-  simpa only [LinearMap.comp_id] using hf
+  convert hf using 1 <;> rfl
 
 /-- Once the constant-object composite is the identity, injectivity of
 `toConstant` gives the other composite. -/

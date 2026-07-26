@@ -425,7 +425,11 @@ lemma π₂Retract_comp_π₁ :
   intro f
   change substitute (fun _ : Fin 2 => ()) (substitute (fun _ : Unit => (0 : Fin 2)) f) = f
   rw [← substitute_comp]
-  simpa using substitute_id (Γ := (⊤ : AddSubgroup ℝ)) f
+  have hcomp : (fun _ : Fin 2 => ()) ∘ (fun _ : Unit => (0 : Fin 2)) = id := by
+    funext i
+    cases i
+    rfl
+  rw [hcomp, substitute_id]
 
 /-- The retraction of `π₁` as an `R₁`-linear map (with `R₂` an `R₁`-module via
 `π₁`). -/

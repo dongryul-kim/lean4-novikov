@@ -105,6 +105,8 @@ private lemma realConstantPullbackπ₂Equiv_tmul
       change algebraMapNovikov a = substitute (fun _ : Unit => (1 : Fin 2))
         (algebraMapNovikov a)
       exact (substitute_algebraMap _ a).symm)
+  change (TensorProduct.AlgebraTensorModule.cancelBaseChange A R₁ R₂ R₂ P.M)
+      (r ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[A] p)) = r ⊗ₜ[A] p
   simpa only [one_smul] using
     (TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul
       A R₁ R₂ r p (1 : R₁))
@@ -142,7 +144,13 @@ lemma normalizedPhi_constant
         rw [realConstantπ₁Elem, realConstantπ₂Elem]
         have h := constantDescentDatum_φ_tmul E P.M
           (show E.R₂ from r) (1 : E.R₁) p
-        simpa only [map_one, one_mul] using h
+        rw [E.π₁.map_one, one_mul] at h
+        have hC : E.toCosimplicialRing = realC A := rfl
+        have hK : constantDescentDatum E P.M =
+            (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P := rfl
+        cases hC
+        cases hK
+        exact h
       rw [hφ, realConstantPullbackπ₂Equiv_tmul]
 
 /-- The two canonical level-two tensor coordinates identify elements related by

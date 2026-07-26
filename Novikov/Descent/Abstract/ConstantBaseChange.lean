@@ -240,10 +240,10 @@ private lemma constantBaseChangeEquiv_sourceElem
     constantDescentDatumBaseChangeEquiv F P
         (constantBaseChangeSourceElem F P s t p) =
       constantBaseChangeTargetElem F P (F.f₁ t * s) p := by
-  rw [constantBaseChangeSourceElem, constantBaseChangeTargetElem,
-    constantBaseChangeQElem]
-  simpa only [id_eq] using
-    constantDescentDatumBaseChangeEquiv_tmul F P s t p
+  rw [constantBaseChangeSourceElem, constantBaseChangeBaseElem,
+    constantBaseChangeTargetElem, constantBaseChangeQElem]
+  erw [constantDescentDatumBaseChangeEquiv_tmul]
+  rfl
 
 private lemma baseChange_constantBaseChangeSourceXπ₁Elem
     (F : ExtendedCosimplicialRingHom E D)

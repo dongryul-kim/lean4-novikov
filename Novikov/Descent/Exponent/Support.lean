@@ -246,7 +246,7 @@ private lemma realTrivializationIso_commute_φ_apply
       (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
        LinearMap.baseChange (realC A).R₂ e.hom.toLinearMap) (M.φ u) := by
   have h := LinearMap.congr_fun e.hom.commute_φ u
-  simpa only [LinearMap.comp_apply] using h
+  convert h using 1 <;> rfl
 
 private lemma realizationCoordinates_commute_φ
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)

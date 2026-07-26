@@ -38,7 +38,9 @@ lemma inCoeffwiseRange_smul_left
     (hx : InCoeffwiseRange K x) :
     InCoeffwiseRange K (fun i => (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i a) •
       (show (realC (K i)).R₁ from x i)) := by
-  simpa [smul_eq_mul] using inCoeffwiseRange_mul_left K a hx
+  simp only [smul_eq_mul]
+  convert inCoeffwiseRange_mul_left K a hx using 1
+  rfl
 
 /-- The chosen generators of the underlying product Novikov module. -/
 noncomputable def productFiberGenerator

@@ -19,7 +19,7 @@ universe u v w
 private def componentwiseRingHom {I : Type u} {A : I → Type v} {B : I → Type w}
     [∀ i, Semiring (A i)] [∀ i, Semiring (B i)] (f : ∀ i, A i →+* B i) :
     ((i : I) → A i) →+* ((i : I) → B i) :=
-  Pi.ringHom fun i => (f i).comp (Pi.evalRingHom A i)
+  RingHom.pi fun i => (f i).comp (Pi.evalRingHom A i)
 
 @[simp]
 private lemma componentwiseRingHom_apply {I : Type u} {A : I → Type v} {B : I → Type w}

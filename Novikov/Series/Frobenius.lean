@@ -602,7 +602,11 @@ lemma frobeniusRingHom_iterate_filtration (f : RealNovikovSeries A) (D : ℝ)
     (hf : f ∈ filtration (⊤ : AddSubgroup ℝ) A D) (k : ℕ) :
     (frobeniusRingHom (Λ := Λ) (A := A))^[k] f ∈
       filtration (⊤ : AddSubgroup ℝ) A (Λ ^ k * D) := by
-  simpa [frobeniusRingHom, frobenius] using frobenius_iterate_filtration f D hf k
+  have hfun : ⇑(frobeniusRingHom (Λ := Λ) (A := A)) = frobenius Λ := by
+    funext x
+    rfl
+  rw [hfun]
+  exact frobenius_iterate_filtration f D hf k
 
 /-- The Frobenius iterated `k` times scales the exponent of a monomial `t^d`
 to `t^{Λ^k * d}`. -/

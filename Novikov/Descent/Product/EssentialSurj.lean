@@ -126,9 +126,6 @@ private lemma trivializedCoordLift_add
     (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c + trivializedCoordLift K M n c)
   rw [map_add]
   funext i
-  change (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M (m + n) c) i =
-    ((coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) +
-      (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M n c)) i
   rw [coeffwiseRealCHom_f₁_trivializedCoordLift_apply]
   change trivializedCoordFamily K M (m + n) c i =
     (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) i +
@@ -148,9 +145,6 @@ private lemma trivializedCoordLift_smul
     (coeffwiseRealCHom K).f₁ (r * trivializedCoordLift K M m c)
   rw [map_mul]
   funext i
-  change (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M (r • m) c) i =
-    ((coeffwiseRealCHom K).f₁ r *
-      (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c)) i
   rw [coeffwiseRealCHom_f₁_trivializedCoordLift_apply]
   change trivializedCoordFamily K M (r • m) c i =
     (coeffwiseRealCHom K).f₁ r i *
@@ -320,7 +314,13 @@ private lemma trivializedCoordLiftVector_projector
             rw [halg, FiniteProjectiveModule.piUniformProjectorMatrix_apply]
           · exact congrFun (congrFun hw_lift c) i
     _ = w d i := by
-          simpa [w, y, prodTrivializationCoord, prodFiberConstCoord_apply] using hfix
+          change FiniteProjectiveModule.fiberBaseChangeProjectorCoord K
+              (fiberConstModule K M) N hN i (realC (K i)).R₁
+              (fun c => FiniteProjectiveModule.fiberBaseChangeCoord K
+                (fiberConstModule K M) N i (realC (K i)).R₁ y c) d =
+            FiniteProjectiveModule.fiberBaseChangeCoord K
+              (fiberConstModule K M) N i (realC (K i)).R₁ y d
+          exact hfix
     _ = (coeffwiseRealCHom K).f₁ (trivializedCoordLiftVector K M m d) i := by
           rw [← congrFun hw_lift d]
 

@@ -180,7 +180,8 @@ lemma substitute_comp {ι'' : Type*} [Fintype ι''] (f : ι → ι') (g : ι' �
   rw [hS_g] at h2
   simp_rw [hS_h] at h2
   convert h1.trans h2.symm
-  simp [pushExponent_comp]
+  · simp [pushExponent_comp]
+  · rfl
 
 /-- Substitution is additive for series with coefficients in an additive
 commutative group. -/

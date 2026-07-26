@@ -117,8 +117,6 @@ private lemma ConstIsocrystalHomIso_commute (M₀ N₀ : FiniteProjectiveModule 
         TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.toLinearMap_apply,
         LinearMap.baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul]
       congr 1
-      change frobeniusAlgHom (Λ := Λ) (A := A) (r * frobeniusAlgHomInv s) =
-        frobeniusAlgHom (Λ := Λ) (A := A) r * s
       rw [map_mul]
       change frobeniusAlgHom (Λ := Λ) (A := A) r *
         frobeniusRingHom (Λ := Λ) (A := A) (frobeniusAlgHomInv (Λ := Λ) (A := A) s) =
@@ -261,9 +259,15 @@ private lemma frobenius_fixed_points_tensor_fin (n : ℕ) (x : RealNovikovSeries
     have h_fixed : σ (π j x) = π j x := by
       rw [← hπ_commute j x, hx]
     have h_fixed' : frobenius Λ (π j x) = π j x := by
-      simpa [frobeniusAlgHom, frobeniusRingHom] using h_fixed
+      have hfun : ⇑σ = frobenius Λ := by
+        funext y
+        rfl
+      rw [← hfun]
+      exact h_fixed
     rcases ((Novikov.frobenius_fixed_points (π j x)).mp h_fixed') with ⟨a, ha⟩
-    exact ⟨a, by simpa [algebraMap, Algebra.algebraMap, algebraMapNovikov] using ha⟩
+    refine ⟨a, ?_⟩
+    change π j x = novikovMonomial a 0
+    exact ha
   choose a ha using h_const
   -- Inverse map: expansion in standard basis
   let ι : (Fin n → RealNovikovSeries A) →ₗ[A]
