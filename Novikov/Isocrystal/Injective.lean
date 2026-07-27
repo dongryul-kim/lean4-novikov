@@ -1,11 +1,11 @@
-import Novikov.Isocrystal.Basic
+import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Constant
 import Novikov.Isocrystal.BaseChange
 import Novikov.Isocrystal.Injective.Submodule
-import Novikov.Series.Module
+import Novikov.Series.Module -- shake: keep (direct API dependency)
 import Novikov.Series.Projective
-import Novikov.Miscellany.Topology
-import Novikov.Miscellany.Projective
+import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
+import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.RingTheory.Flat.Basic
 

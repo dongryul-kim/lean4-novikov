@@ -10,11 +10,18 @@ to Novikov isocrystals, and proves it is fully faithful.
 
 ## Main definitions
 
-* `vectToNovIsoc A`: The functor from finite projective `A`-modules to Novikov isocrystals.
+* `ConstIsocrystal`: the constant isocrystal attached to a finite projective
+  coefficient module.
+* `ConstIsocrystalHomIso`: internal Hom of constant isocrystals is constant.
+* `vectToNovIsoc A`: the constant-isocrystal functor from finite projective
+  `A`-modules.
+* `constantTerm`: coefficient extraction at exponent zero as a linear map.
 
 ## Main results
 
-* `vectToNovIsoc_fullyFaithful`: The functor `vectToNovIsoc` is fully faithful.
+* `frobenius_fixed_points_tensor`: Frobenius-fixed tensors are exactly the
+  constant pure tensors.
+* `vectToNovIsoc_fullyFaithful`: the functor `vectToNovIsoc` is fully faithful.
 -/
 
 open CategoryTheory

@@ -229,6 +229,48 @@ private theorem exists_underlying_linearEquiv_lift
     F.f₁ hF_surj hF_sq (Abstract.DescentDatum.isoLinearEquiv eRed)
   exact ⟨θ, hθ, ⟨M.transportIso θ⟩⟩
 
+/-- Coefficient base change of a normalized descent isomorphism depends only
+on coefficient base change of the descent isomorphism. -/
+private theorem normalizedPhi_coefficient_eq_of_baseChangeMap_eq
+    {A B : Type u} [CommRing A] [CommRing B] (q : A →+* B)
+    (P : FiniteProjectiveModule.{u, u} A)
+    (φ ψ : π₁s (realC A)
+        ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M ≃ₗ[(realC A).R₂]
+      π₂s (realC A)
+        ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M)
+    (hφ : baseChangeMap (realCCoeffHom q).f₂ φ.toLinearMap =
+      baseChangeMap (realCCoeffHom q).f₂ ψ.toLinearMap) :
+    q₂End q P (normalizedPhi P φ) = q₂End q P (normalizedPhi P ψ) := by
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  let R := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A
+  let S := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) B
+  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) q
+  letI : Algebra R S := qR.toAlgebra
+  letI : Algebra (realC A).R₂ S := qR.toAlgebra
+  letI : Module R (Abstract.π₁s (realC A) K.M) :=
+    (inferInstance : Module (realC A).R₂ (Abstract.π₁s (realC A) K.M))
+  letI : Module R (Abstract.π₂s (realC A) K.M) :=
+    (inferInstance : Module (realC A).R₂ (Abstract.π₂s (realC A) K.M))
+  have hφ' : LinearMap.baseChange S φ.toLinearMap =
+      LinearMap.baseChange S ψ.toLinearMap := by
+    exact hφ
+  have hn : LinearMap.baseChange S (normalizedPhi P φ) =
+      LinearMap.baseChange S (normalizedPhi P ψ) := by
+    simp only [normalizedPhi]
+    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp,
+      LinearMap.baseChange_comp, LinearMap.baseChange_comp]
+    apply LinearMap.ext
+    intro x
+    simp only [LinearMap.comp_apply]
+    exact congrArg
+      (fun y => LinearMap.baseChange S
+        (realConstantPullbackπ₂Equiv P).toLinearMap y)
+      (LinearMap.congr_fun hφ'
+        (LinearMap.baseChange S
+          (realConstantPullbackπ₁Equiv P).symm.toLinearMap x))
+  rw [q₂End, Novikov.coefficientEndBaseChange]
+  exact congrArg (Novikov.coefficientModuleBaseChangeEquiv q P).conjRingEquiv hn
+
 private theorem normalizedPhi_coefficient_eq_constant
     {A B : Type u} [CommRing A] [CommRing B] (q : A →+* B)
     (P : FiniteProjectiveModule.{u, u} A)
@@ -246,33 +288,9 @@ private theorem normalizedPhi_coefficient_eq_constant
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ) := by
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let F := realCCoeffHom q
-  have hφ := Abstract.DescentDatum.baseChangeMap_transport_φ_eq
+  apply normalizedPhi_coefficient_eq_of_baseChangeMap_eq q P
+  exact Abstract.DescentDatum.baseChangeMap_transport_φ_eq
     F M K θ eRed hθ
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) B
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) q
-  letI : Algebra R S := qR.toAlgebra
-  letI : Algebra (realC A).R₂ S := qR.toAlgebra
-  letI : Module R (Abstract.π₁s (realC A) K.M) :=
-    (inferInstance : Module (realC A).R₂ (Abstract.π₁s (realC A) K.M))
-  letI : Module R (Abstract.π₂s (realC A) K.M) :=
-    (inferInstance : Module (realC A).R₂ (Abstract.π₂s (realC A) K.M))
-  have hφ' : LinearMap.baseChange S (M.transport θ).φ.toLinearMap =
-      LinearMap.baseChange S K.φ.toLinearMap := by
-    exact hφ
-  have hn : LinearMap.baseChange S
-        (normalizedPhi P (M.transport θ).φ) =
-      LinearMap.baseChange S (normalizedPhi P K.φ) := by
-    simp only [normalizedPhi]
-    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp,
-      LinearMap.baseChange_comp, LinearMap.baseChange_comp]
-    apply LinearMap.ext
-    intro x
-    simp only [LinearMap.comp_apply]
-    congr 1
-    exact LinearMap.congr_fun hφ' _
-  rw [q₂End, coefficientEndBaseChange]
-  exact congrArg (coefficientModuleBaseChangeEquiv q P).conjRingEquiv hn
 
 private theorem normalizedPhi_coefficient_eq_id
     {A B : Type u} [CommRing A] [CommRing B] (q : A →+* B)
@@ -308,55 +326,6 @@ private theorem normalizedPhi_sub_id_coefficient_eq_zero
   rw [show q₂End q P LinearMap.id = LinearMap.id from map_one (q₂End q P)]
   exact sub_self LinearMap.id
 
-private theorem comp_eq_zero_of_conj_baseChange_eq_zero
-    {A B : Type u} {M N : Type*} [CommRing A] [CommRing B]
-    [AddCommGroup M] [Module A M]
-    [AddCommGroup N] [Module B N]
-    (q : A →+* B) (hq : Function.Surjective q)
-    (hq_sq : RingHom.ker q ^ 2 = ⊥)
-    (e : letI : Algebra A B := q.toAlgebra; (B ⊗[A] M) ≃ₗ[B] N)
-    (u v : Module.End A M)
-    (hu :
-      (letI : Algebra A B := q.toAlgebra
-       e.conjRingEquiv (LinearMap.baseChange B u)) = 0)
-    (hv :
-      (letI : Algebra A B := q.toAlgebra
-       e.conjRingEquiv (LinearMap.baseChange B v)) = 0) :
-    u ∘ₗ v = 0 := by
-  letI : Algebra A B := q.toAlgebra
-  have hu' : LinearMap.baseChange B u = 0 := by
-    apply e.conjRingEquiv.injective
-    rw [map_zero]
-    exact hu
-  have hv' : LinearMap.baseChange B v = 0 := by
-    apply e.conjRingEquiv.injective
-    rw [map_zero]
-    exact hv
-  exact comp_eq_zero_of_baseChangeMap_eq_zero q hq hq_sq u v hu' hv'
-
-private theorem fin3_comp_eq_zero_of_coefficientEndBaseChange_eq_zero
-    {C D : Type u} [CommRing C] [CommRing D]
-    (q : C →+* D) (hq : Function.Surjective q)
-    (hq_sq : RingHom.ker q ^ 2 = ⊥)
-    (P : FiniteProjectiveModule C)
-    (u v : Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C)
-      (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M))
-    (hu : q₃End q P u = 0) (hv : q₃End q P v = 0) :
-    u ∘ₗ v = 0 := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) D
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) q
-  letI : Algebra R S := qR.toAlgebra
-  let e := coefficientModuleBaseChangeEquiv (ι := Fin 3) q P
-  have hqR_surj : Function.Surjective qR :=
-    mapRingHom_surjective q hq
-  have hqR_sq : RingHom.ker qR ^ 2 = ⊥ :=
-    mapRingHom_ker_sq q hq_sq
-  change e.conjRingEquiv (LinearMap.baseChange S u) = 0 at hu
-  change e.conjRingEquiv (LinearMap.baseChange S v) = 0 at hv
-  exact comp_eq_zero_of_conj_baseChange_eq_zero
-    qR hqR_surj hqR_sq e u v hu hv
-
 private theorem face_coefficient_eq_zero
     {C D : Type*} [CommRing C] [CommRing D]
     (q : C →+* D) (P : FiniteProjectiveModule C)
@@ -365,7 +334,7 @@ private theorem face_coefficient_eq_zero
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M))
     (hδq : q₂End q P δ = 0) :
     q₃End q P (normalizedEndBaseChange (substituteAlgHom f) P δ) = 0 := by
-  change coefficientEndBaseChange (ι := Fin 3) q P
+  change Novikov.coefficientEndBaseChange (ι := Fin 3) q P
     (normalizedEndBaseChange (substituteAlgHom f) P δ) = 0
   rw [normalizedEndBaseChange_coefficient_naturality]
   change normalizedEndBaseChange (substituteAlgHom f)
@@ -389,7 +358,7 @@ private theorem sub_id_is_add_cocycle
   have h23q : q₃End q P (π₂₃End P δ) = 0 :=
     face_coefficient_eq_zero q P Fin.succ δ hδq
   have hcomp : π₂₃End P δ ∘ₗ π₁₂End P δ = 0 :=
-    fin3_comp_eq_zero_of_coefficientEndBaseChange_eq_zero
+    Novikov.comp_eq_zero_of_coefficientEndBaseChange_eq_zero
       q hq hq_sq P (π₂₃End P δ) (π₁₂End P δ) h23q h12q
   have hψδ : ψ = LinearMap.id + δ := by
     dsimp only [δ]
@@ -464,51 +433,6 @@ private theorem exists_normalizedPhi_correcting_end
     normalizedPhi_sub_id_coefficient_eq_zero q P M θ eRed hθ
   exact exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero q P δ hδ hδq
 
-private theorem comp_eq_zero_of_coefficientEndBaseChange_eq_zero
-    {C D : Type u} {ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (hq : Function.Surjective q)
-    (hq_sq : RingHom.ker q ^ 2 = ⊥)
-    (P : FiniteProjectiveModule C)
-    (u v : Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) ι C)
-      (NovikovSeries (⊤ : AddSubgroup ℝ) ι C ⊗[C] P.M))
-    (hu : coefficientEndBaseChange (ι := ι) q P u = 0)
-    (hv : coefficientEndBaseChange (ι := ι) q P v = 0) :
-    u ∘ₗ v = 0 := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q
-  letI : Algebra R S := qR.toAlgebra
-  let e := coefficientModuleBaseChangeEquiv (ι := ι) q P
-  have hqR_surj : Function.Surjective qR :=
-    mapRingHom_surjective q hq
-  have hqR_sq : RingHom.ker qR ^ 2 = ⊥ :=
-    mapRingHom_ker_sq q hq_sq
-  change e.conjRingEquiv (LinearMap.baseChange S u) = 0 at hu
-  change e.conjRingEquiv (LinearMap.baseChange S v) = 0 at hv
-  have hu' : LinearMap.baseChange S u = 0 := by
-    apply e.conjRingEquiv.injective
-    rw [map_zero]
-    exact hu
-  have hv' : LinearMap.baseChange S v = 0 := by
-    apply e.conjRingEquiv.injective
-    rw [map_zero]
-    exact hv
-  exact comp_eq_zero_of_baseChangeMap_eq_zero
-    qR hqR_surj hqR_sq u v hu' hv'
-
-private theorem normalizedEndBaseChange_coefficient_eq_zero
-    {C D ι κ : Type*} [CommRing C] [CommRing D]
-    [Fintype ι] [Fintype κ]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (f : ι → κ)
-    (δ : Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) ι C)
-      (NovikovSeries (⊤ : AddSubgroup ℝ) ι C ⊗[C] P.M))
-    (hδq : coefficientEndBaseChange (ι := ι) q P δ = 0) :
-    coefficientEndBaseChange (ι := κ) q P
-      (normalizedEndBaseChange (substituteAlgHom f) P δ) = 0 := by
-  rw [normalizedEndBaseChange_coefficient_naturality]
-  rw [hδq, map_zero]
-
 private theorem correcting_end_sq_zero
     {A B : Type u} [CommRing A] [CommRing B]
     (q : A →+* B) (hq : Function.Surjective q)
@@ -518,8 +442,8 @@ private theorem correcting_end_sq_zero
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M))
     (hηq : q₁End q P η = 0) :
     η ∘ₗ η = 0 := by
-  change coefficientEndBaseChange (ι := Unit) q P η = 0 at hηq
-  exact comp_eq_zero_of_coefficientEndBaseChange_eq_zero
+  change Novikov.coefficientEndBaseChange (ι := Unit) q P η = 0 at hηq
+  exact Novikov.comp_eq_zero_of_coefficientEndBaseChange_eq_zero
     q hq hq_sq P η η hηq hηq
 
 private theorem correcting_faces_comp_eq_zero
@@ -531,13 +455,13 @@ private theorem correcting_faces_comp_eq_zero
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M))
     (hηq : q₁End q P η = 0) :
     π₂End P η ∘ₗ π₁End P η = 0 := by
-  change coefficientEndBaseChange (ι := Unit) q P η = 0 at hηq
-  have h1 : coefficientEndBaseChange (ι := Fin 2) q P
+  change Novikov.coefficientEndBaseChange (ι := Unit) q P η = 0 at hηq
+  have h1 : Novikov.coefficientEndBaseChange (ι := Fin 2) q P
       (normalizedEndBaseChange
         (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) P η) = 0 :=
     normalizedEndBaseChange_coefficient_eq_zero
       q P (fun _ : Unit => (0 : Fin 2)) η hηq
-  have h2 : coefficientEndBaseChange (ι := Fin 2) q P
+  have h2 : Novikov.coefficientEndBaseChange (ι := Fin 2) q P
       (normalizedEndBaseChange
         (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) P η) = 0 :=
     normalizedEndBaseChange_coefficient_eq_zero
@@ -546,7 +470,7 @@ private theorem correcting_faces_comp_eq_zero
       (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) P η ∘ₗ
     normalizedEndBaseChange
       (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) P η = 0
-  exact comp_eq_zero_of_coefficientEndBaseChange_eq_zero
+  exact Novikov.comp_eq_zero_of_coefficientEndBaseChange_eq_zero
     q hq hq_sq P _ _ h2 h1
 
 private noncomputable def correctingLinearEquiv
@@ -622,6 +546,62 @@ private theorem normalized_gauge_morphism_identity
     exact map_one (π₂End P)
   rw [hψ, ← LinearMap.comp_assoc, hcancel, LinearMap.id_comp]
 
+/-- A normalized gauge identity transports commutation across coordinate
+equivalences. -/
+private theorem linearMap_commute_of_normalized_gauge
+    {R X₁ X₂ Y : Type*} [CommRing R]
+    [AddCommMonoid X₁] [Module R X₁]
+    [AddCommMonoid X₂] [Module R X₂]
+    [AddCommMonoid Y] [Module R Y]
+    (a1 : X₁ ≃ₗ[R] Y) (a2 : X₂ ≃ₗ[R] Y)
+    (φK φ : X₁ ≃ₗ[R] X₂)
+    (p1 : X₁ ≃ₗ[R] X₁) (p2 : X₂ ≃ₗ[R] X₂)
+    (ψ f1 f2 : Module.End R Y)
+    (hψ : ψ = a2.toLinearMap ∘ₗ φ.toLinearMap ∘ₗ a1.symm.toLinearMap)
+    (hnorm : f1 = f2 ∘ₗ ψ)
+    (h1 : f1 = a1.toLinearMap ∘ₗ p1.toLinearMap ∘ₗ a1.symm.toLinearMap)
+    (h2 : f2 = a2.toLinearMap ∘ₗ p2.toLinearMap ∘ₗ a2.symm.toLinearMap)
+    (hK : a2.toLinearMap ∘ₗ φK.toLinearMap ∘ₗ a1.symm.toLinearMap =
+      LinearMap.id) :
+    φK.toLinearMap ∘ₗ p1.toLinearMap =
+      p2.toLinearMap ∘ₗ φ.toLinearMap := by
+  apply LinearMap.ext
+  intro x
+  apply a2.injective
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  have hKx : a2 (φK (p1 x)) = a1 (p1 x) := by
+    have hx := LinearMap.congr_fun hK (a1 (p1 x))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearMap.id_apply] at hx
+    calc
+      a2 (φK (p1 x)) = a2 (φK (a1.symm (a1 (p1 x)))) := by
+        rw [a1.symm_apply_apply]
+      _ = a1 (p1 x) := hx
+  have h1x : f1 (a1 x) = a1 (p1 x) := by
+    have hx := LinearMap.congr_fun h1 (a1 x)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    calc
+      f1 (a1 x) = a1 (p1 (a1.symm (a1 x))) := hx
+      _ = a1 (p1 x) := by rw [a1.symm_apply_apply]
+  have hψx : ψ (a1 x) = a2 (φ x) := by
+    have hx := LinearMap.congr_fun hψ (a1 x)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    calc
+      ψ (a1 x) = a2 (φ (a1.symm (a1 x))) := hx
+      _ = a2 (φ x) := by rw [a1.symm_apply_apply]
+  have h2x : f2 (a2 (φ x)) = a2 (p2 (φ x)) := by
+    have hx := LinearMap.congr_fun h2 (a2 (φ x))
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    calc
+      f2 (a2 (φ x)) = a2 (p2 (a2.symm (a2 (φ x)))) := hx
+      _ = a2 (p2 (φ x)) := by rw [a2.symm_apply_apply]
+  calc
+    a2 (φK (p1 x)) = a1 (p1 x) := hKx
+    _ = f1 (a1 x) := h1x.symm
+    _ = f2 (ψ (a1 x)) := by exact LinearMap.congr_fun hnorm (a1 x)
+    _ = f2 (a2 (φ x)) := by rw [hψx]
+    _ = a2 (p2 (φ x)) := h2x
+
 private noncomputable def correctingDescentHom
     {A : Type u} [CommRing A]
     (P : FiniteProjectiveModule.{u, u} A)
@@ -660,53 +640,17 @@ private noncomputable def correctingDescentHom
   have hK := normalizedPhi_constant P
   change a2.toLinearMap ∘ₗ K.φ.toLinearMap ∘ₗ a1.symm.toLinearMap =
     LinearMap.id at hK
+  have hψ' : ψ = a2.toLinearMap ∘ₗ (M.transport θ).φ.toLinearMap ∘ₗ
+      a1.symm.toLinearMap := rfl
   refine
     { toLinearMap := ξK.toLinearMap
       commute_φ := ?_ }
   change K.φ.toLinearMap ∘ₗ p1.toLinearMap =
     p2.toLinearMap ∘ₗ (M.transport θ).φ.toLinearMap
-  apply LinearMap.ext
-  intro x
-  apply a2.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-  have hKx : a2 (K.φ (p1 x)) = a1 (p1 x) := by
-    have hx := LinearMap.congr_fun hK (a1 (p1 x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearMap.id_apply] at hx
-    calc
-      a2 (K.φ (p1 x)) =
-          a2 (K.φ (a1.symm (a1 (p1 x)))) := by
-        rw [a1.symm_apply_apply]
-      _ = a1 (p1 x) := hx
-  have h1x : π₁End P ξ.toLinearMap (a1 x) = a1 (p1 x) := by
-    have hx := LinearMap.congr_fun h1 (a1 x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
-    calc
-      π₁End P ξ.toLinearMap (a1 x) =
-          a1 (p1 (a1.symm (a1 x))) := hx
-      _ = a1 (p1 x) := by rw [a1.symm_apply_apply]
-  have hψx : ψ (a1 x) = a2 ((M.transport θ).φ x) := by
-    change a2 ((M.transport θ).φ (a1.symm (a1 x))) =
-      a2 ((M.transport θ).φ x)
-    rw [a1.symm_apply_apply]
-  have h2x : π₂End P ξ.toLinearMap
-      (a2 ((M.transport θ).φ x)) =
-        a2 (p2 ((M.transport θ).φ x)) := by
-    have hx := LinearMap.congr_fun h2 (a2 ((M.transport θ).φ x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
-    calc
-      π₂End P ξ.toLinearMap (a2 ((M.transport θ).φ x)) =
-          a2 (p2 (a2.symm (a2 ((M.transport θ).φ x)))) := hx
-      _ = a2 (p2 ((M.transport θ).φ x)) := by
-        rw [a2.symm_apply_apply]
-  calc
-    a2 (K.φ (p1 x)) = a1 (p1 x) := hKx
-    _ = π₁End P ξ.toLinearMap (a1 x) := h1x.symm
-    _ = π₂End P ξ.toLinearMap (ψ (a1 x)) := by
-      exact LinearMap.congr_fun hnorm (a1 x)
-    _ = π₂End P ξ.toLinearMap (a2 ((M.transport θ).φ x)) := by
-      rw [hψx]
-    _ = a2 (p2 ((M.transport θ).φ x)) := h2x
+  exact linearMap_commute_of_normalized_gauge
+    a1 a2 K.φ (M.transport θ).φ p1 p2 ψ
+    (π₁End P ξ.toLinearMap) (π₂End P ξ.toLinearMap)
+    hψ' hnorm h1 h2 hK
 
 private noncomputable def correctingDescentIso
     {A : Type u} [CommRing A]

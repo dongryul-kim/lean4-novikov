@@ -1,5 +1,5 @@
 import Novikov.Descent.Abstract.ConstantBaseChange
-import Novikov.Descent.Isocrystal
+import Novikov.Descent.Basic
 import Novikov.Series.Product
 
 /-!
@@ -8,34 +8,6 @@ import Novikov.Series.Product
 A homomorphism of coefficient rings induces a homomorphism between the real
 Novikov cosimplicial rings by applying it coefficientwise in every degree.
 -/
-
-namespace Novikov
-
-variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
-variable {Γ : S} {ι A B : Type*} [Fintype ι] [CommRing A] [CommRing B]
-
-/-- Coefficientwise maps on Novikov rings commute with constant coefficients. -/
-lemma mapRingHom_comp_algebraMapNovikov (q : A →+* B) :
-    (mapRingHom (Γ := Γ) (ι := ι) q).comp algebraMapNovikov =
-      algebraMapNovikov.comp q := by
-  ext a d
-  simp only [RingHom.coe_comp, Function.comp_apply, mapRingHom_apply]
-  by_cases hd : d = 0
-  · subst d
-    simp [algebraMapNovikov]
-  · simp [algebraMapNovikov, hd]
-
-/-- Applying two coefficient maps successively agrees with applying their
-composite. -/
-lemma mapRingHom_comp {C : Type*} [CommRing C]
-    (f : A →+* B) (g : B →+* C) :
-    mapRingHom (Γ := Γ) (ι := ι) (g.comp f) =
-      (mapRingHom (Γ := Γ) (ι := ι) g).comp
-        (mapRingHom (Γ := Γ) (ι := ι) f) := by
-  ext x d
-  rfl
-
-end Novikov
 
 open Novikov.Descent.Abstract
 

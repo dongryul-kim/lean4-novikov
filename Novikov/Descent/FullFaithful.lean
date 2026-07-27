@@ -1,3 +1,4 @@
+import Novikov.Descent.Isocrystal
 import Novikov.Descent.RecoverDDFromIsoc
 import Mathlib.CategoryTheory.Functor.FullyFaithful
 

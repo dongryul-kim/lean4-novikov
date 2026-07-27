@@ -1,5 +1,5 @@
 import Novikov.Series.OneVar
-import Novikov.Series.Finite
+import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Real.Basic
@@ -10,6 +10,21 @@ import Mathlib.Topology.Algebra.InfiniteSum.Group
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
+
+/-!
+# The field of one-variable Novikov series
+
+For coefficients in a field, every nonzero one-variable Novikov series has a
+least supported exponent and a nonzero leading coefficient. Factoring out that
+leading monomial reduces inversion to a convergent geometric series and yields
+the field structure.
+
+## Main declarations
+
+* `minDegree` and `leadingCoeff`: the least exponent and its coefficient.
+* `geometricSeries`: the inverse series associated to a positive element.
+* `novikovField`: the field instance on one-variable Novikov series.
+-/
 
 open Finset Topology Pointwise
 

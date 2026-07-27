@@ -1,11 +1,12 @@
 import Novikov.Series.Multiplication
 import Novikov.Series.Exact
 import Mathlib.Algebra.Algebra.Basic
+import Mathlib.Algebra.Category.Ring.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
-open Pointwise
+open CategoryTheory Pointwise
 
 /-! # Ring and algebra structure on multivariable Novikov series
 
@@ -170,6 +171,13 @@ noncomputable def mapRingHom {B : Type*} [CommRing B] (f : A →+* B) :
 lemma mapRingHom_apply {B : Type*} [CommRing B] (f : A →+* B) (s : NovikovSeries Γ ι A) (d : ι → Γ) :
     (mapRingHom f s) d = f (s d) := map_apply _ _ _
 
+/-- A surjective coefficient ring map induces a surjective map on Novikov
+series rings. -/
+theorem mapRingHom_surjective {B : Type*} [CommRing B]
+    (q : A →+* B) (hq : Function.Surjective q) :
+    Function.Surjective (mapRingHom (Γ := Γ) (ι := ι) q) :=
+  map_surjective q.toAddMonoidHom hq
+
 /-- The canonical ring homomorphism `A → NovikovSeriesMultivar Γ ι A` sending `a`
 to the series with `a` at the zero exponent and `0` elsewhere. -/
 noncomputable def algebraMapNovikov :
@@ -191,6 +199,78 @@ noncomputable def algebraMapNovikov :
     ext d
     dsimp
     split_ifs <;> simp
+
+/-- Coefficientwise maps on Novikov rings commute with constant coefficients.
+This is the pointwise naturality law for `algebraMapNovikovNatTrans`. -/
+lemma mapRingHom_comp_algebraMapNovikov {B : Type*} [CommRing B]
+    (q : A →+* B) :
+    (mapRingHom (Γ := Γ) (ι := ι) q).comp algebraMapNovikov =
+      algebraMapNovikov.comp q := by
+  ext a d
+  simp only [RingHom.coe_comp, Function.comp_apply, mapRingHom_apply]
+  by_cases hd : d = 0
+  · subst d
+    simp [algebraMapNovikov]
+  · simp [algebraMapNovikov, hd]
+
+/-- Applying two coefficient maps successively agrees with applying their
+composite. -/
+lemma mapRingHom_comp {B C : Type*} [CommRing B] [CommRing C]
+    (f : A →+* B) (g : B →+* C) :
+    mapRingHom (Γ := Γ) (ι := ι) (g.comp f) =
+      (mapRingHom (Γ := Γ) (ι := ι) g).comp
+        (mapRingHom (Γ := Γ) (ι := ι) f) := by
+  ext x d
+  rfl
+
+universe uι uA
+
+/-- Novikov series with fixed exponent and variable sets, functorial in the
+commutative coefficient ring. -/
+noncomputable def novikovSeriesRingFunctor (Γ : S) (ι : Type uι) [Fintype ι] :
+    CommRingCat.{uA} ⥤ CommRingCat.{max uA uι} where
+  obj A := CommRingCat.of (NovikovSeries Γ ι A)
+  map f := CommRingCat.ofHom (mapRingHom (Γ := Γ) (ι := ι) f.hom)
+  map_id A := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    ext d
+    rfl
+  map_comp f g := by
+    apply CommRingCat.hom_ext
+    exact mapRingHom_comp (Γ := Γ) (ι := ι) f.hom g.hom
+
+@[simp]
+lemma novikovSeriesRingFunctor_obj_coe
+    (Γ : S) (ι : Type uι) [Fintype ι] (A : CommRingCat.{uA}) :
+    ((novikovSeriesRingFunctor Γ ι).obj A : Type (max uA uι)) =
+      NovikovSeries Γ ι A := rfl
+
+@[simp]
+lemma novikovSeriesRingFunctor_map_hom
+    (Γ : S) (ι : Type uι) [Fintype ι]
+    {A B : CommRingCat.{uA}} (f : A ⟶ B) :
+    ((novikovSeriesRingFunctor Γ ι).map f).hom =
+      mapRingHom (Γ := Γ) (ι := ι) f.hom := rfl
+
+/-- The constant-series embeddings form a natural transformation from the
+identity functor to the coefficient-ring Novikov-series functor. -/
+noncomputable def algebraMapNovikovNatTrans (Γ : S) (ι : Type uA) [Fintype ι] :
+    𝟭 CommRingCat.{uA} ⟶
+      (novikovSeriesRingFunctor Γ ι : CommRingCat.{uA} ⥤ CommRingCat.{uA}) where
+  app A := CommRingCat.ofHom (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A))
+  naturality := by
+    intro A B f
+    apply CommRingCat.hom_ext
+    exact (mapRingHom_comp_algebraMapNovikov
+      (Γ := Γ) (ι := ι) f.hom).symm
+
+@[simp]
+lemma algebraMapNovikovNatTrans_app_hom
+    (Γ : S) (ι : Type uA) [Fintype ι] (A : CommRingCat.{uA}) :
+    ((algebraMapNovikovNatTrans Γ ι).app A).hom =
+      algebraMapNovikov (Γ := Γ) (ι := ι) (A := A) := rfl
 
 /-- Novikov series form an `A`-algebra. -/
 noncomputable instance novikovAlgebra :

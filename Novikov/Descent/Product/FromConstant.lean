@@ -1,6 +1,22 @@
 import Novikov.Descent.Product.ToConstant
 import Novikov.Descent.Product.Dual
 
+/-!
+# The reverse comparison for product descent
+
+This file constructs the morphism from the candidate constant descent datum
+back to a descent datum over a product of algebraically closed fields. The
+construction applies the forward comparison to the dual datum and then uses
+finite-projective double-dual reflexivity.
+
+## Main declarations
+
+* `fromConstantModule`: the coefficient module sourcing the reverse map.
+* `fromConstantFromDual`: the duality-produced morphism before source
+  realignment.
+* `fromConstant`: the reverse comparison with source `productConstModule`.
+-/
+
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
 

@@ -55,14 +55,7 @@ private lemma fromConstant_dual_apply_tmul_tmul_of_represented
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
        letI : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-       let Ei := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
-       let Qi := fiberConstModule K M.dual i
-       letI : Module Ei.R₀ Qi.M := Qi.instModule
-       letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
-       let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-          ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-            ((fiberConstIso K M.dual i).hom.toLinearMap
-              ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
+       let η := fiberConstRepresentedFunctional K M i t q
        η ((fiberConstIso K M i).inv.toLinearMap
           ((DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap
             (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) =
@@ -186,14 +179,8 @@ private lemma fromConstant_represented_left_scalar_of_core
        letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-       let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-          ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-            ((fiberConstIso K M.dual i).hom.toLinearMap
-              ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-       let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-          ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-                (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-              (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+       let η := fiberConstRepresentedFunctional K M i t q
+       let l := fiberConstCoefficientFunctional K M i q
        η ((fiberConstIso K M i).inv.toLinearMap
           ((DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap
             ((1 : S) ⊗ₜ[R] ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) =
@@ -219,14 +206,8 @@ private lemma fromConstant_represented_left_scalar_of_core
        letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-       let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-          ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-            ((fiberConstIso K M.dual i).hom.toLinearMap
-              ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-       let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-          ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-                (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-              (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+       let η := fiberConstRepresentedFunctional K M i t q
+       let l := fiberConstCoefficientFunctional K M i q
        η ((fiberConstIso K M i).inv.toLinearMap
           ((DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap
             (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) =
@@ -251,14 +232,8 @@ private lemma fromConstant_represented_left_scalar_of_core
   letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
   letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
   letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-  let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-      ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-        ((fiberConstIso K M.dual i).hom.toLinearMap
-          ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-  let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-      ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-            (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-          (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+  let η := fiberConstRepresentedFunctional K M i t q
+  let l := fiberConstCoefficientFunctional K M i q
   let L : S ⊗[R] (R ⊗[E.R₀] (productConstModule K M).M) →ₗ[S] S :=
     η.comp ((fiberConstIso K M i).inv.toLinearMap.comp
       (DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap)
@@ -312,14 +287,8 @@ private lemma fromConstant_fiber_inv_of_represented_dual_apply_scalar
        letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-       let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-          ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-            ((fiberConstIso K M.dual i).hom.toLinearMap
-              ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-       let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-          ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-                (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-              (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+       let η := fiberConstRepresentedFunctional K M i t q
+       let l := fiberConstCoefficientFunctional K M i q
        η ((fiberConstIso K M i).inv.toLinearMap
           ((DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap
             (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) =
@@ -359,10 +328,7 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
           (fiberDescentDatumDualIso K M i).hom.toLinearMap
             ((fiberConstIso K M.dual i).hom.toLinearMap
               ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))
-       let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-          ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-                (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-              (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+       let l := fiberConstCoefficientFunctional K M i q
        let w : (fromConstantModule K M).M :=
           (show (productConstModule K M).M →ₗ[(∀ i, K i)] (fromConstantModule K M).M from
             (fromConstantModuleIsoProductConstModuleCompatible K M).inv) p
@@ -384,14 +350,8 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
        letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
        letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-       let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-          ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-            ((fiberConstIso K M.dual i).hom.toLinearMap
-              ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-       let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-          ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-                (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-              (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+       let η := fiberConstRepresentedFunctional K M i t q
+       let l := fiberConstCoefficientFunctional K M i q
        η ((fiberConstIso K M i).inv.toLinearMap
           ((DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap
             ((1 : S) ⊗ₜ[R] ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) =
@@ -415,12 +375,8 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
   let β : Module.Dual S (fiberDescentDatum K M i).M :=
     (fiberDescentDatumDualIso K M i).hom.toLinearMap
       ((fiberConstIso K M.dual i).hom.toLinearMap θ)
-  let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-    β.comp (fiberConstIso K M i).hom.toLinearMap
-  let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-      ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-            (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-          (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+  let η := fiberConstRepresentedFunctional K M i t q
+  let l := fiberConstCoefficientFunctional K M i q
   let w : (fromConstantModule K M).M :=
        (show (productConstModule K M).M →ₗ[(∀ i, K i)] (fromConstantModule K M).M from
           (fromConstantModuleIsoProductConstModuleCompatible K M).inv) p
@@ -515,10 +471,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
   let y : (fiberDescentDatum K M.dual i).M := (fiberConstIso K M.dual i).hom.toLinearMap θ
   let β : Module.Dual S (fiberDescentDatum K M i).M :=
         (fiberDescentDatumDualIso K M i).hom.toLinearMap y
-  let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-        ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-              (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-            (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+  let l := fiberConstCoefficientFunctional K M i q
   let w : (fromConstantModule K M).M :=
         (show (productConstModule K M).M →ₗ[(∀ i, K i)] (fromConstantModule K M).M from
           (fromConstantModuleIsoProductConstModuleCompatible K M).inv) p

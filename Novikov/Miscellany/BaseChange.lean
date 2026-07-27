@@ -2,9 +2,40 @@ import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 
+/-!
+# Tensor-product base-change comparisons
+
+This file collects generic linear maps and equivalences for scalar extension.
+It supplies pure-tensor formulas, naturality, associativity, congruence under
+equality of ring homomorphisms, commutative-square comparisons, and the
+three-level tetrahedron coherence used by descent constructions.
+
+## Main declarations
+
+* `baseChangeMap`: base change of a linear map along a ring homomorphism.
+* `baseChange_assoc`: associativity of iterated scalar extension.
+* `baseChangeCongrRingHom`: comparison of base changes along equal ring maps.
+* `baseChangeSquare`: comparison around a commutative square of ring maps.
+* `baseChange_assoc_tetrahedron`: coherence for three successive base changes.
+-/
+
 open LinearMap TensorProduct
 
 namespace Novikov.Miscellany
+
+/-- A commutative square whose horizontal maps are linear equivalences remains
+commutative after replacing those maps by their inverses. -/
+lemma linearMap_comp_symm_of_comp {R : Type*} [CommSemiring R]
+    {M₁ M₂ N₁ N₂ : Type*}
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
+    {Φ : M₂ →ₗ[R] N₂} {Ψ : M₁ →ₗ[R] N₁}
+    {B : M₁ ≃ₗ[R] M₂} {C : N₁ ≃ₗ[R] N₂}
+    (h : Φ ∘ₗ B.toLinearMap = C.toLinearMap ∘ₗ Ψ) :
+    Ψ ∘ₗ B.symm.toLinearMap = C.symm.toLinearMap ∘ₗ Φ := by
+  rw [B.comp_toLinearMap_symm_eq, LinearMap.comp_assoc, eq_comm,
+    C.toLinearMap_symm_comp_eq]
+  exact h
 
 section BaseChange
 
@@ -32,6 +63,18 @@ theorem baseChangeMap_tmul (f : A →+* B) {M N : Type*} [AddCommGroup M] [Modul
       (letI : Algebra A B := f.toAlgebra; b ⊗ₜ[A] (φ m)) := by
   letI : Algebra A B := f.toAlgebra
   exact LinearMap.baseChange_tmul φ b m
+
+/-- Extend the ring factor of a tensor product along an algebra homomorphism. -/
+def algebraTensorMap [Algebra A B] [Algebra A C] (f : B →ₐ[A] C)
+    (M : Type*) [AddCommGroup M] [Module A M] :
+    (B ⊗[A] M) →ₗ[A] (C ⊗[A] M) :=
+  TensorProduct.map f.toLinearMap LinearMap.id
+
+@[simp]
+lemma algebraTensorMap_tmul [Algebra A B] [Algebra A C] (f : B →ₐ[A] C)
+    (M : Type*) [AddCommGroup M] [Module A M] (b : B) (m : M) :
+    algebraTensorMap f M (b ⊗ₜ[A] m) = f b ⊗ₜ[A] m := by
+  simp [algebraTensorMap]
 
 /-- Associativity of iterated base change: `C ⊗[B] (B ⊗[A] M) ≃ C ⊗[A] M`. -/
 noncomputable def baseChange_assoc (f : A →+* B) (g : B →+* C)

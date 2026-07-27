@@ -1,6 +1,6 @@
-import Novikov.Miscellany.BaseChange
+import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent
-import Novikov.Miscellany.Projective
+import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Mathlib.CategoryTheory.Iso
 
 open TensorProduct CategoryTheory
@@ -239,6 +239,63 @@ private lemma constantDescentDatum_pullback_factor
     simp only [map_add] at ha' hb' ⊢
     rw [ha', hb']
 
+/-- The cocycle identity for the canonical constant-descent equivalence. -/
+private lemma constantDescentDatum_cocycle
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M] :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    let φ' :
+        π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
+          π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+      (baseChange_assoc_eq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+        (baseChange_assoc_eq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+    (pullbackMap_23 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap ∘
+        (pullbackMap_12 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap =
+      (pullbackMap_13 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap := by
+  dsimp only
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let φ' :
+      π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
+        π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+    (baseChange_assoc_eq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+      (baseChange_assoc_eq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+  change (pullbackMap_23 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap ∘
+      (pullbackMap_12 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap =
+    (pullbackMap_13 E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap
+  letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  letI : Algebra E.R₂ E.R₃ := E.π₁₂.toAlgebra
+  set σ : E.R₀ →+* E.R₃ := E.toCosimplicialRing.ρ₁.comp E.π₀ with hσ
+  have hρ₁_σ : E.toCosimplicialRing.ρ₁.comp E.π₀ = σ := rfl
+  have hρ₂_σ : E.toCosimplicialRing.ρ₂.comp E.π₀ = σ := E.ρ₂_comp_π₀_eq
+  have hρ₃_σ : E.toCosimplicialRing.ρ₃.comp E.π₀ = σ := E.ρ₃_comp_π₀_eq
+  letI A03 : Algebra E.R₀ E.R₃ := σ.toAlgebra
+  have h12 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₁₂
+    E.toCosimplicialRing.ρ₁_eq_π₁₂_π₁.symm
+    E.toCosimplicialRing.ρ₂_eq_π₁₂_π₂.symm
+    hρ₁_σ hρ₂_σ
+  have h23 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₂₃ rfl rfl hρ₂_σ hρ₃_σ
+  have h13 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₁₃
+    E.toCosimplicialRing.ρ₁_eq_π₁₃_π₁.symm
+    E.toCosimplicialRing.ρ₃_eq_π₁₃_π₂.symm
+    hρ₁_σ hρ₃_σ
+  have hφ : φ' = (baseChange_assoc_eq E.π₀ E.π₁
+      (rfl : E.π₁.comp E.π₀ = _) M).trans
+        (baseChange_assoc_eq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm := rfl
+  unfold pullbackMap_12 pullbackMap_23 pullbackMap_13
+  simp only [hφ, h12, h23, h13]
+  ext x
+  change (baseChange_assoc_eq E.π₀ E.ρ₃ hρ₃_σ M).symm
+      ((baseChange_assoc_eq E.π₀ E.ρ₂ hρ₂_σ M)
+        ((baseChange_assoc_eq E.π₀ E.ρ₂ hρ₂_σ M).symm
+          ((baseChange_assoc_eq E.π₀ E.ρ₁ hρ₁_σ M) x))) =
+    (baseChange_assoc_eq E.π₀ E.ρ₃ hρ₃_σ M).symm
+      ((baseChange_assoc_eq E.π₀ E.ρ₁ hρ₁_σ M) x)
+  rw [LinearEquiv.apply_symm_apply]
+
 /-- The constant descent datum associated to a finite projective `R₀`-module `M`.
 
 The underlying `R₁`-module is `R₁ ⊗[R₀] M`, and the cocycle isomorphism `φ` is
@@ -248,68 +305,20 @@ noncomputable def constantDescentDatum (M : Type*) [AddCommGroup M] [Module E.R�
     [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
     DescentDatum E.toCosimplicialRing := by
   letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  -- Choose a single Algebra E.R₀ E.R₂ as the canonical middle algebra.
   letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  -- Each side: assoc to the common middle `E.R₂ ⊗[E.R₀] M` with algebra `A02`.
-  let e1 :
-      π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂] (E.R₂ ⊗[E.R₀] M) := by
-    change (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-          E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] M)) ≃ₗ[E.R₂] (E.R₂ ⊗[E.R₀] M)
-    exact Novikov.Miscellany.baseChange_assoc_eq E.π₀ E.π₁
-      (rfl : E.π₁.comp E.π₀ = _) M
-  let e2 :
-      π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂] (E.R₂ ⊗[E.R₀] M) := by
-    change (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-          E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] M)) ≃ₗ[E.R₂] (E.R₂ ⊗[E.R₀] M)
-    exact Novikov.Miscellany.baseChange_assoc_eq E.π₀ E.π₂
-      E.π₁_π₀_eq_π₂_π₀.symm M
   let φ' :
       π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
-      π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
-    e1.trans e2.symm
+        π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+    (baseChange_assoc_eq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+      (baseChange_assoc_eq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
   exact
-  { M := E.R₁ ⊗[E.R₀] M
-    instAddCommGroup := inferInstance
-    instModule := inferInstance
-    instFinite := Module.Finite.base_change E.R₀ E.R₁ M
-    instProjective := Novikov.Miscellany.baseChange_projective M
-    φ := φ'
-    cocycle := by
-      letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-      letI : Algebra E.R₂ E.R₃ := E.π₁₂.toAlgebra
-      -- Common composition σ : R₀ → R₃ used as the canonical Algebra R₀ → R₃.
-      set σ : E.R₀ →+* E.R₃ := E.toCosimplicialRing.ρ₁.comp E.π₀ with hσ
-      have hρ₁_σ : E.toCosimplicialRing.ρ₁.comp E.π₀ = σ := rfl
-      have hρ₂_σ : E.toCosimplicialRing.ρ₂.comp E.π₀ = σ := E.ρ₂_comp_π₀_eq
-      have hρ₃_σ : E.toCosimplicialRing.ρ₃.comp E.π₀ = σ := E.ρ₃_comp_π₀_eq
-      letI A03 : Algebra E.R₀ E.R₃ := σ.toAlgebra
-      -- Each `pullbackMap_ij φ'` factors through the associativity equivalences.
-      have h12 := constantDescentDatum_pullback_factor (E := E) (M := M)
-        E.toCosimplicialRing.π₁₂
-        E.toCosimplicialRing.ρ₁_eq_π₁₂_π₁.symm
-        E.toCosimplicialRing.ρ₂_eq_π₁₂_π₂.symm
-        hρ₁_σ hρ₂_σ
-      have h23 := constantDescentDatum_pullback_factor (E := E) (M := M)
-        E.toCosimplicialRing.π₂₃ rfl rfl hρ₂_σ hρ₃_σ
-      have h13 := constantDescentDatum_pullback_factor (E := E) (M := M)
-        E.toCosimplicialRing.π₁₃
-        E.toCosimplicialRing.ρ₁_eq_π₁₃_π₁.symm
-        E.toCosimplicialRing.ρ₃_eq_π₁₃_π₂.symm
-        hρ₁_σ hρ₃_σ
-      -- φ' is let-bound; expose its expanded form for rewriting.
-      have hφ : φ' = (baseChange_assoc_eq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
-          (baseChange_assoc_eq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm := rfl
-      unfold pullbackMap_12 pullbackMap_23 pullbackMap_13
-      simp only [hφ, h12, h23, h13]
-      -- Goal: (a₂.trans a₃.symm).toLM ∘ (a₁.trans a₂.symm).toLM = (a₁.trans a₃.symm).toLM
-      ext x
-      change (baseChange_assoc_eq E.π₀ E.ρ₃ hρ₃_σ M).symm
-          ((baseChange_assoc_eq E.π₀ E.ρ₂ hρ₂_σ M)
-            ((baseChange_assoc_eq E.π₀ E.ρ₂ hρ₂_σ M).symm
-              ((baseChange_assoc_eq E.π₀ E.ρ₁ hρ₁_σ M) x))) =
-        (baseChange_assoc_eq E.π₀ E.ρ₃ hρ₃_σ M).symm ((baseChange_assoc_eq E.π₀ E.ρ₁ hρ₁_σ M) x)
-      rw [LinearEquiv.apply_symm_apply]
-  }
+    { M := E.R₁ ⊗[E.R₀] M
+      instAddCommGroup := inferInstance
+      instModule := inferInstance
+      instFinite := Module.Finite.base_change E.R₀ E.R₁ M
+      instProjective := Novikov.Miscellany.baseChange_projective M
+      φ := φ'
+      cocycle := constantDescentDatum_cocycle E M }
 
 @[simp]
 lemma constantDescentDatum_φ_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
@@ -620,20 +629,6 @@ lemma constantDescentDatum_internalHom_hom_commute_φ
   · intro x y hx hy
     simp [map_add, hx, hy]
 
-private lemma comp_symm_of_comp {R : Type*} [CommSemiring R]
-    {M₁ M₂ N₁ N₂ : Type*}
-    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
-    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
-    {Φ : M₂ →ₗ[R] N₂} {Ψ : M₁ →ₗ[R] N₁}
-    {B : M₁ ≃ₗ[R] M₂} {C : N₁ ≃ₗ[R] N₂}
-    (h : Φ ∘ₗ B.toLinearMap = C.toLinearMap ∘ₗ Ψ) :
-    Ψ ∘ₗ B.symm.toLinearMap = C.symm.toLinearMap ∘ₗ Φ := by
-  ext x
-  have := LinearMap.congr_fun h (B.symm x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, B.apply_symm_apply] at this
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-  rw [this, C.symm_apply_apply]
-
 lemma constantDescentDatum_internalHom_inv_commute_φ
     {E : ExtendedCosimplicialRing}
     (M N : Type*) [AddCommGroup M] [Module E.R₀ M] [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
@@ -650,7 +645,7 @@ lemma constantDescentDatum_internalHom_inv_commute_φ
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁)
   let C := letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁)
-  exact comp_symm_of_comp (B := B) (C := C)
+  exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := C)
     (constantDescentDatum_internalHom_hom_commute_φ (E := E) M N)
 
 noncomputable def constantDescentDatum_internalHom

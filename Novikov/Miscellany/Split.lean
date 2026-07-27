@@ -4,6 +4,18 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Cardinality
 
+/-!
+# Finite projectivity from split base change
+
+This file descends finiteness and projectivity along an algebra extension whose
+unit map admits a linear retraction.
+
+## Main declaration
+
+* `finite_projective_of_split_baseChange`: if a split scalar extension of a
+  module is finite projective, then the original module is finite projective.
+-/
+
 namespace Novikov.Miscellany
 
 variable {A : Type*} [CommRing A]

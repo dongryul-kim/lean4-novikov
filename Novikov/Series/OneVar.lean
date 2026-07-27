@@ -1,7 +1,7 @@
 
-import Novikov.Series.Basic
+import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Ring
-import Novikov.Series.Exact
+import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Mathlib.Topology.Algebra.Ring.Basic
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.FilterBasis
@@ -16,6 +16,25 @@ import Mathlib.Data.Real.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Group.Subgroup.Finite
 
+/-!
+# One-variable Novikov series and their filtration topology
+
+This file specializes Novikov series to one variable, provides direct exponent,
+coefficient, and monomial interfaces, and equips the resulting additive group
+with its filtration topology. It proves completeness, Hausdorffness, continuity
+of coefficient maps and coefficientwise linear maps, and linearity of the
+topology.
+
+## Main declarations
+
+* `OneVarNovikovSeries` and `RealNovikovSeries`: one-variable and real-exponent
+  specializations.
+* `filtration`: series supported above a prescribed threshold.
+* `filtrationBasis` and `ringFiltrationBasis`: additive and ring filter bases.
+* `coefficient_continuous` and `lmap_continuous`: basic continuity results.
+* `filtrationSubmodule` and `is_linear_topology`: the linear-topology
+  formulation.
+-/
 
 open Pointwise Filter Topology
 
@@ -31,6 +50,43 @@ abbrev OneVarNovikovSeries {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 /-- The special case `Γ = ⊤ : AddSubgroup ℝ`, i.e. real-exponent Novikov series. -/
 abbrev RealNovikovSeries (A : Type*) [AddCommGroup A] : Type _ :=
   OneVarNovikovSeries (⊤ : AddSubgroup ℝ) A
+
+/-- Regard a one-variable exponent as an exponent vector on `Unit`. -/
+def oneVarExponent {G : Type*} (d : G) : Unit → G := fun _ => d
+
+@[simp]
+lemma oneVarExponent_apply {G : Type*} (d : G) (u : Unit) :
+    oneVarExponent d u = d := rfl
+
+lemma oneVarExponent_injective {G : Type*} :
+    Function.Injective (oneVarExponent : G → Unit → G) := by
+  intro d e h
+  exact congrFun h ()
+
+section OneVarHelpers
+
+variable [AddCommGroup A]
+
+/-- The coefficient of a one-variable Novikov series at an exponent. -/
+def oneVarCoefficient (x : OneVarNovikovSeries Γ A) (d : Γ) : A :=
+  x.val (oneVarExponent d)
+
+@[simp]
+lemma oneVarCoefficient_apply (x : OneVarNovikovSeries Γ A) (d : Γ) :
+    oneVarCoefficient x d = x.val (fun _ => d) := rfl
+
+/-- A one-variable monomial indexed directly by its exponent. -/
+noncomputable def oneVarMonomial (a : A) (d : Γ) : OneVarNovikovSeries Γ A :=
+  novikovMonomial a (oneVarExponent d)
+
+@[simp]
+lemma oneVarMonomial_apply (a : A) (d e : Γ) :
+    (oneVarMonomial a d).val (fun _ => e) = if e = d then a else 0 := by
+  simp only [oneVarMonomial, novikovMonomial]
+  change (if oneVarExponent e = oneVarExponent d then a else 0) = _
+  rw [if_congr (oneVarExponent_injective.eq_iff) rfl rfl]
+
+end OneVarHelpers
 
 /-- Set of series with support bounded below by D -/
 def filtration {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [AddCommGroup A] (D : ℝ) : AddSubgroup (OneVarNovikovSeries Γ A) where
@@ -495,7 +551,8 @@ lemma lmap_isEmbedding {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M
     · rintro ⟨t, ⟨D, ht⟩, hts⟩
       subst ht
       refine ⟨filtration Γ N D, FB_N.nhds_zero_hasBasis.mem_of_mem ⟨D, rfl⟩, ?_⟩
-      dsimp
+      change (lmap (Γ := Γ) (ι := Unit) f)⁻¹'
+        (filtration Γ N D : Set (OneVarNovikovSeries Γ N)) ⊆ s
       rw [h_filt D]
       exact hts
     · rintro ⟨u, hu, hus⟩

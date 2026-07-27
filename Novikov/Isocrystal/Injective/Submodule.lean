@@ -1,5 +1,5 @@
 import Novikov.Isocrystal.Basic
-import Novikov.Series.Frobenius
+import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 import Novikov.Series.Module
 import Mathlib.Analysis.SpecificLimits.Basic
 

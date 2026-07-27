@@ -379,11 +379,11 @@ lemma firstRealization_tmul
   rw [realConstantPullbackπ₁Equiv_tmul_right]
   rw [N.map_smul]
   change s • N
-    (algebraTensorMap
+    (Novikov.Miscellany.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (0 : Fin 2))) P.M
       (realConstantModuleEquiv P x)) = _
-  rw [novikovModule_base_change_equiv_substitute]
+  rw [Novikov.novikovModule_base_change_equiv_substitute]
   rfl
 
 private noncomputable def secondRealizationFun
@@ -500,11 +500,11 @@ lemma secondRealization_tmul
   rw [realConstantPullbackπ₂Equiv_tmul_right]
   rw [N.map_smul]
   change s • N
-    (algebraTensorMap
+    (Novikov.Miscellany.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (1 : Fin 2))) P.M
       (realConstantModuleEquiv P x)) = _
-  rw [novikovModule_base_change_equiv_substitute]
+  rw [Novikov.novikovModule_base_change_equiv_substitute]
   rfl
 
 /-- The second realization remains injective after extending exponents. -/

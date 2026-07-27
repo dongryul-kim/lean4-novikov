@@ -2,6 +2,22 @@ import Novikov.Series.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
+/-!
+# Convolution of Novikov series
+
+This file defines convolution with respect to a biadditive operation on the
+coefficient groups. Novikov finiteness makes every coefficient sum finite. The
+resulting operation is natural, distributive, associative under the expected
+coefficient identity, and has explicit formulas on monomials.
+
+## Main declarations
+
+* `novikovSeriesMul`: convolution bundled as a Novikov series.
+* `novikovSeriesMul_map`: naturality under additive coefficient maps.
+* `novikovSeriesMul_assoc`: associativity for compatible biadditive maps.
+* `novikovSeriesMul_monomial`: convolution of two monomials.
+-/
+
 open Pointwise
 
 namespace Novikov

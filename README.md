@@ -150,7 +150,8 @@ flat descent theorem.
   from algebraically closed fields to arbitrary rings.
 - [`Novikov/Descent/Exponent/`](Novikov/Descent/Exponent/) — support
   restriction and the duality argument for arbitrary exponent monoids.
-- [`Novikov.lean`](Novikov.lean) — root import for the formalization.
+- [`Novikov.lean`](Novikov.lean) — main-theorem facade, importing
+  `Novikov.Descent.Exponent` and its transitive development.
 - [`blueprint/`](blueprint/) — the mathematical blueprint and its dependency
   graph.
 
@@ -190,6 +191,35 @@ lint and build the PDF and web blueprint with:
 python3 blueprint/lint.py
 leanblueprint all
 ```
+
+## Project checks
+
+Run the same correctness checks used by CI with one command:
+
+```bash
+./scripts/check.sh
+```
+
+This treats Lean warnings as errors, validates the blueprint graph, checks all
+Lean declarations referenced by the blueprint, and runs the project environment
+linters. Existing environment-linter debt is recorded in
+[`scripts/nolints.json`](scripts/nolints.json), so CI rejects new findings.
+Update that baseline only after reviewing each changed entry.
+
+Source files directly import the lowest conceptual owner of APIs they use, even
+when another direct import currently implies that dependency. Such intentional
+graph-redundant imports carry the standard `-- shake: keep` annotation. CI runs
+the fast [`scripts/check_imports.py`](scripts/check_imports.py) audit to reject
+new unannotated graph-redundant project imports.
+
+To re-elaborate the principal maintenance hotspots with Lean's profiler, run:
+
+```bash
+./scripts/profile.sh
+```
+
+Add `--clean-build` to time a clean build of the project before profiling. Logs
+are written below the ignored `.profiles/` directory.
 
 ## Acknowledgements
 

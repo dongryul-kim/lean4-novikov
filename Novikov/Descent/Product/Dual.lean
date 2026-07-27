@@ -313,6 +313,36 @@ noncomputable def fiberConstDescentDatumDualLinearEquiv
     (congrArg DescentDatum.Hom.toLinearMap e.inv_hom_id)
     (congrArg DescentDatum.Hom.toLinearMap e.hom_inv_id)
 
+/-- The functional on the chosen constant fiber represented by the pure tensor
+`t ⊗ q` in the chosen constant object for the dual fiber. -/
+noncomputable def fiberConstRepresentedFunctional
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I)
+    (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M) :
+    Module.Dual (realC (K i)).R₁ (fiberConstDescentDatum K M i).M := by
+  let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
+  let Q := fiberConstModule K M.dual i
+  letI : Module E.R₀ Q.M := Q.instModule
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  exact (fiberConstDescentDatumDualLinearEquiv K M i)
+    ((show E.R₁ from t) ⊗ₜ[E.R₀] q)
+
+/-- Pointwise computation of `fiberConstRepresentedFunctional` through the
+chosen descent-level dual comparison and constant trivializations. -/
+lemma fiberConstRepresentedFunctional_apply
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I)
+    (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M)
+    (x : (fiberConstDescentDatum K M i).M) :
+    fiberConstRepresentedFunctional K M i t q x =
+      (((fiberDescentDatumDualIso K M i).hom.toLinearMap
+        ((fiberConstIso K M.dual i).hom.toLinearMap
+          (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
+           let Q := fiberConstModule K M.dual i
+           letI : Module E.R₀ Q.M := Q.instModule
+           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+           ((show E.R₁ from t) ⊗ₜ[E.R₀] q)))).comp
+        (fiberConstIso K M i).hom.toLinearMap) x := by
+  rfl
+
 /-- If the fiber of `M.dual` has been identified with the dual of the fiber of
 `M` at descent level, then the chosen constant datum for `M.dual` is identified
 with the constant datum attached to the ordinary dual of the chosen constant
@@ -350,6 +380,27 @@ noncomputable def fiberConstModuleDualIsoOf
   letI : Ftor.Full := hFF.full
   letI : Ftor.Faithful := hFF.faithful
   exact Ftor.preimageIso (fiberConstDescentDatumDualIsoOf K M i hDual)
+
+/-- The coefficient-level functional represented by an element of the chosen
+constant module for the dual fiber. -/
+noncomputable def fiberConstCoefficientFunctional
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I)
+    (q : (fiberConstModule K M.dual i).M) :
+    (fiberConstModule K M i).M →ₗ[K i] K i :=
+  ((show (fiberConstModule K M.dual i).M →ₗ[K i]
+        (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
+      (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+
+@[simp]
+lemma fiberConstCoefficientFunctional_apply
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I)
+    (q : (fiberConstModule K M.dual i).M) (p : (fiberConstModule K M i).M) :
+    fiberConstCoefficientFunctional K M i q p =
+      (show (fiberConstModule K M i).M →ₗ[K i] K i from
+        ((show (fiberConstModule K M.dual i).M →ₗ[K i]
+            (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
+          (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)) p :=
+  rfl
 
 /-- Applying constant descent to `fiberConstModuleDualIsoOf` recovers the
 specified compatible descent-level comparison. -/

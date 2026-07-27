@@ -1,4 +1,5 @@
 import Novikov.Descent.CoefficientMap
+import Novikov.Descent.Isocrystal
 import Novikov.Isocrystal.BaseChange
 
 /-!
@@ -30,18 +31,19 @@ lemma F2_comp_realCCoeffHom_f₂ (f : A →+* B) :
     f (x.val (Novikov.scaleCoordinate (Λ := Λ) (1 : Fin 2) d))
   rfl
 
+/-- Coefficient extension intertwines the bundled second-coordinate Frobenius
+ring equivalences. -/
+lemma F2Equiv_intertwines_realCCoeffHom_f₂ (f : A →+* B) :
+    RingEquivIntertwines (F2Equiv (Λ := Λ) A) (F2Equiv (Λ := Λ) B)
+      (realCCoeffHom f).f₂ :=
+  ⟨F2_comp_realCCoeffHom_f₂ (Λ := Λ) f⟩
+
 /-- Coefficient extension commutes with inverse Frobenius on the second
 coordinate. -/
 lemma F2Inv_comp_realCCoeffHom_f₂ (f : A →+* B) :
     (F2Inv (Λ := Λ) B).comp (realCCoeffHom f).f₂ =
-      (realCCoeffHom f).f₂.comp (F2Inv (Λ := Λ) A) := by
-  apply RingHom.ext
-  intro x
-  apply Novikov.NovikovSeries.ext
-  intro d
-  change f (x.val (Novikov.scaleCoordinate (Λ := 1 / Λ) (1 : Fin 2) d)) =
-    f (x.val (Novikov.scaleCoordinate (Λ := 1 / Λ) (1 : Fin 2) d))
-  rfl
+      (realCCoeffHom f).f₂.comp (F2Inv (Λ := Λ) A) :=
+  (F2Equiv_intertwines_realCCoeffHom_f₂ (Λ := Λ) f).symm_comp_eq
 
 /-- The comparison between pullback after coefficient base change and
 coefficient base change after pullback intertwines the Frobenius twist on the
@@ -51,18 +53,13 @@ lemma pullbackBaseChangeπ₁_F2
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A)
     (x : π₁s (realC B) (baseChange_along (realCCoeffHom f).f₁ M.M)) :
     let F := realCCoeffHom f
-    let T_B := baseChangeSemilinearSelf (realC B).π₁ (F2 (Λ := Λ) B)
-      (F2Inv (Λ := Λ) B) (F2_comp_π₁_eq (Λ := Λ) B)
-      (F2Inv_comp_π₁_eq (Λ := Λ) B)
-      (baseChange_along F.f₁ M.M)
-    let T_A := baseChangeSemilinearSelf (realC A).π₁ (F2 (Λ := Λ) A)
-      (F2Inv (Λ := Λ) A) (F2_comp_π₁_eq (Λ := Λ) A)
-      (F2Inv_comp_π₁_eq (Λ := Λ) A) M.M
+    let T_B := baseChangeSemilinearSelfEquiv (realC B).π₁ (F2Equiv (Λ := Λ) B)
+      (F2Equiv_fixes_π₁ (Λ := Λ) B) (baseChange_along F.f₁ M.M)
+    let T_A := baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
+      (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M
     F.pullbackBaseChangeπ₁ M.M (T_B x) =
-      baseChangeSemilinearMap F.f₂ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-        (F2 (Λ := Λ) B) (F2Inv (Λ := Λ) B)
-        (F2_comp_realCCoeffHom_f₂ f)
-        (F2Inv_comp_realCCoeffHom_f₂ f)
+      baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
+        (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
         (π₁s (realC A) M.M) (π₁s (realC A) M.M) T_A
         (F.pullbackBaseChangeπ₁ M.M x) := by
   dsimp only
@@ -78,11 +75,11 @@ lemma pullbackBaseChangeπ₁_F2
       | zero => simp only [TensorProduct.tmul_zero, map_zero]
       | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
       | tmul s m =>
-          rw [baseChangeSemilinearSelf_tmul]
+          rw [baseChangeSemilinearSelfEquiv_tmul]
           rw [CosimplicialRingHom.pullbackBaseChangeπ₁_tmul]
           rw [CosimplicialRingHom.pullbackBaseChangeπ₁_tmul]
-          rw [baseChangeSemilinearMap_tmul]
-          rw [baseChangeSemilinearSelf_tmul]
+          rw [baseChangeSemilinearMapEquiv_tmul]
+          rw [baseChangeSemilinearSelfEquiv_tmul]
           congr 1
           · rw [Algebra.smul_def, Algebra.smul_def, map_mul]
             congr 1
@@ -99,10 +96,8 @@ lemma pullbackBaseChangeπ₂_FM2
     let F := realCCoeffHom f
     let N := M.baseChange F
     F.pullbackBaseChangeπ₂ M.M (FM2 (Λ := Λ) B N x) =
-      baseChangeSemilinearMap F.f₂ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-        (F2 (Λ := Λ) B) (F2Inv (Λ := Λ) B)
-        (F2_comp_realCCoeffHom_f₂ f)
-        (F2Inv_comp_realCCoeffHom_f₂ f)
+      baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
+        (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
         (π₂s (realC A) M.M) (π₂s (realC A) M.M) (FM2 (Λ := Λ) A M)
         (F.pullbackBaseChangeπ₂ M.M x) := by
   dsimp only
@@ -110,27 +105,21 @@ lemma pullbackBaseChangeπ₂_FM2
   letI : Algebra (realC A).R₁ (realC B).R₁ := F.f₁.toAlgebra
   letI : Algebra (realC A).R₂ (realC B).R₂ := F.f₂.toAlgebra
   let T_A : π₁s (realC A) M.M ≃ₛₗ[F2 (Λ := Λ) A] π₁s (realC A) M.M :=
-    baseChangeSemilinearSelf (realC A).π₁ (F2 (Λ := Λ) A)
-      (F2Inv (Λ := Λ) A) (F2_comp_π₁_eq (Λ := Λ) A)
-      (F2Inv_comp_π₁_eq (Λ := Λ) A) M.M
+    baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
+      (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M
   let T_B : π₁s (realC B) (baseChange_along F.f₁ M.M) ≃ₛₗ[F2 (Λ := Λ) B]
       π₁s (realC B) (baseChange_along F.f₁ M.M) :=
-    baseChangeSemilinearSelf (realC B).π₁ (F2 (Λ := Λ) B)
-      (F2Inv (Λ := Λ) B) (F2_comp_π₁_eq (Λ := Λ) B)
-      (F2Inv_comp_π₁_eq (Λ := Λ) B) (baseChange_along F.f₁ M.M)
+    baseChangeSemilinearSelfEquiv (realC B).π₁ (F2Equiv (Λ := Λ) B)
+      (F2Equiv_fixes_π₁ (Λ := Λ) B) (baseChange_along F.f₁ M.M)
   let T_bc : ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) ≃ₛₗ[F2 (Λ := Λ) B]
       ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) :=
-    baseChangeSemilinearMap F.f₂ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-      (F2 (Λ := Λ) B) (F2Inv (Λ := Λ) B)
-      (F2_comp_realCCoeffHom_f₂ f)
-      (F2Inv_comp_realCCoeffHom_f₂ f)
+    baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
+      (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
       (π₁s (realC A) M.M) (π₁s (realC A) M.M) T_A
   let FM_bc : ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) ≃ₛₗ[F2 (Λ := Λ) B]
       ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) :=
-    baseChangeSemilinearMap F.f₂ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-      (F2 (Λ := Λ) B) (F2Inv (Λ := Λ) B)
-      (F2_comp_realCCoeffHom_f₂ f)
-      (F2Inv_comp_realCCoeffHom_f₂ f)
+    baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
+      (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
       (π₂s (realC A) M.M) (π₂s (realC A) M.M) (FM2 (Λ := Λ) A M)
   let φbc : ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) ≃ₗ[(realC B).R₂]
       ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) :=
@@ -158,9 +147,9 @@ lemma pullbackBaseChangeπ₂_FM2
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul r z =>
       rw [LinearEquiv.baseChange_symm_tmul]
-      rw [baseChangeSemilinearMap_tmul]
+      rw [baseChangeSemilinearMapEquiv_tmul]
       rw [LinearEquiv.baseChange_tmul]
-      rw [baseChangeSemilinearMap_tmul]
+      rw [baseChangeSemilinearMapEquiv_tmul]
       rfl
 
 /-- The descended Frobenius commutes with coefficient base change on tensors of
@@ -199,7 +188,7 @@ lemma descentFrobeniusToFun_baseChange_one_tmul
     · simp
   dsimp only [N]
   rw [hp]
-  rw [baseChangeSemilinearMap_tmul]
+  rw [baseChangeSemilinearMapEquiv_tmul]
   rw [descentFrobeniusToFun_spec]
   rw [hp]
   simp only [map_one]

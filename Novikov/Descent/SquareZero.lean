@@ -1,11 +1,12 @@
 import Novikov.Descent.Abstract.Transport
-import Novikov.Descent.Basic
+import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Descent.CoefficientMap
-import Novikov.Descent.Normalization
-import Novikov.Miscellany.BaseChange
-import Novikov.Miscellany.SquareZero
-import Novikov.Series.Module
-import Novikov.Series.SquareZero
+import Novikov.Descent.Normalization.EndBaseChange
+import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+import Novikov.Miscellany.SquareZero -- shake: keep (direct API dependency)
+import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
+import Novikov.Series.Restrict
+import Novikov.Series.SquareZero -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Algebra.Equiv
 
 /-!
@@ -22,55 +23,26 @@ open Novikov Novikov.Miscellany TensorProduct
 
 variable {H K : Type*} [AddCommGroup H] [AddCommGroup K]
 
-/-- Restrict a two-variable real-exponent Novikov series to the first coordinate
-axis. -/
-def firstAxis
+/-- Compatibility specialization of the generic restriction map to the first
+coordinate axis of a two-variable real-exponent series. -/
+noncomputable def firstAxis
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H) :
-    NovikovSeries (⊤ : AddSubgroup ℝ) Unit H := by
-  let yFun : (Unit → ↥(⊤ : AddSubgroup ℝ)) → H :=
-    fun d => x.val (fun i : Fin 2 => if i = 0 then d () else 0)
-  have hy : isNovikovSeries yFun := by
-    intro s hs C
-    let s₂ : Fin 2 → ℝ := fun i => if i = 0 then s () else 1
-    have hs₂ : ∀ i, 0 < s₂ i := by
-      intro i
-      by_cases hi : i = 0
-      · simp [s₂, hi, hs ()]
-      · simp [s₂, hi]
-    let emb : (Unit → ↥(⊤ : AddSubgroup ℝ)) →
-        (Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :=
-      fun d i => if i = 0 then d () else 0
-    have hemb_inj : Function.Injective emb := by
-      intro d₁ d₂ hEmb
-      funext u
-      have h0 := congr_fun hEmb 0
-      simpa [emb] using h0
-    have hfin := Set.Finite.preimage (fun _ _ _ _ hEmb => hemb_inj hEmb)
-      (x.prop s₂ hs₂ C)
-    refine hfin.subset ?_
-    intro d hd
-    simp only [Set.mem_preimage, Set.mem_setOf_eq]
-    simp only [Set.mem_setOf_eq] at hd
-    refine ⟨hd.1, ?_⟩
-    have hsum : ∑ i, s₂ i * (emb d i : ℝ) = ∑ i, s i * (d i : ℝ) := by
-      simp [s₂, emb, Fin.sum_univ_two]
-    rw [hsum]
-    exact hd.2
-  exact ⟨yFun, hy⟩
+    NovikovSeries (⊤ : AddSubgroup ℝ) Unit H :=
+  Novikov.restrictFirstAxis x
 
 @[simp]
 lemma firstAxis_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
     (firstAxis x).val d =
-      x.val (fun i : Fin 2 => if i = 0 then d () else 0) := rfl
+      x.val (fun i : Fin 2 => if i = 0 then d () else 0) :=
+  Novikov.restrictFirstAxis_apply x d
 
 /-- Restriction to the first axis commutes with additive maps on coefficients. -/
 lemma firstAxis_map (f : H →+ K)
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H) :
     firstAxis (Novikov.map f x) = Novikov.map f (firstAxis x) := by
-  ext d
-  simp only [firstAxis_apply, Novikov.map_apply]
+  simpa only [firstAxis] using Novikov.restrictFirstAxis_map f x
 
 private lemma substitute_π₁_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) Unit H)
@@ -218,41 +190,24 @@ theorem additive_cocycle_eq_coboundary
       rw [he]
       exact h_off_axis (e 0) (e 1) he0 he1
 
-private lemma novikov_smul_monomial_eq_map
-    {T : Type*} [SetLike T ℝ] [AddSubmonoidClass T ℝ] {Γ : T}
-    {ι C M : Type*} [Fintype ι] [CommRing C]
-    [AddCommGroup M] [Module C M]
-    (x : NovikovSeries Γ ι C) (m : M) :
-    x • novikovMonomial m 0 =
-      Novikov.map
-        ({ toFun := fun c : C => c • m
-           map_zero' := zero_smul C m
-           map_add' := fun c d => add_smul c d m } : C →+ M) x := by
-  ext d
-  rw [Novikov.map_apply]
-  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d = _
-  have h := novikovSeriesMul_right_monomial x m smulAddHom 0 d
-  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d =
-    x.val d • m
-  simpa only [add_zero, smulAddHom, _root_.smulAddHom_apply] using h
-
-variable {A R S : Type*} [CommRing A] [CommRing R] [CommRing S]
-variable [Algebra A R] [Algebra A S]
-
-/-- Extend the ring factor of a tensor product along an algebra homomorphism. -/
-def algebraTensorMap (f : R →ₐ[A] S)
-    (M : Type*) [AddCommGroup M] [Module A M] :
+/-- Compatibility wrapper for the generic tensor-factor extension map. -/
+def algebraTensorMap
+    {A R S : Type*} [CommRing A] [CommRing R] [CommRing S]
+    [Algebra A R] [Algebra A S]
+    (f : R →ₐ[A] S) (M : Type*) [AddCommGroup M] [Module A M] :
     (R ⊗[A] M) →ₗ[A] (S ⊗[A] M) :=
-  TensorProduct.map f.toLinearMap LinearMap.id
+  Novikov.Miscellany.algebraTensorMap f M
 
 @[simp]
-lemma algebraTensorMap_tmul (f : R →ₐ[A] S)
-    (M : Type*) [AddCommGroup M] [Module A M] (r : R) (m : M) :
+lemma algebraTensorMap_tmul
+    {A R S : Type*} [CommRing A] [CommRing R] [CommRing S]
+    [Algebra A R] [Algebra A S]
+    (f : R →ₐ[A] S) (M : Type*) [AddCommGroup M] [Module A M]
+    (r : R) (m : M) :
     algebraTensorMap f M (r ⊗ₜ[A] m) = f r ⊗ₜ[A] m := by
-  simp [algebraTensorMap]
+  exact Novikov.Miscellany.algebraTensorMap_tmul f M r m
 
-/-- The Novikov module base-change equivalence intertwines extension of the
-ring factor with substitution of variables. -/
+/-- Compatibility wrapper for the series-level substitution naturality theorem. -/
 theorem novikovModule_base_change_equiv_substitute
     {T : Type*} [SetLike T ℝ] [AddSubmonoidClass T ℝ] {Γ : T}
     {ι ι' C M : Type*} [Fintype ι] [Fintype ι'] [CommRing C]
@@ -261,66 +216,9 @@ theorem novikovModule_base_change_equiv_substitute
     novikovModule_base_change_equiv (Γ := Γ) (ι := ι')
         (algebraTensorMap (substituteAlgHom φ) M x) =
       substitute φ (novikovModule_base_change_equiv (Γ := Γ) (ι := ι) x) := by
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      simp only [map_zero]
-      exact (substitute_zero φ).symm
-  | add x y hx hy =>
-      simp only [map_add, hx, hy]
-      exact (substitute_add φ _ _).symm
-  | tmul r m =>
-      simp only [algebraTensorMap_tmul]
-      change novikovBaseChangeMap Γ (substitute φ r ⊗ₜ[C] m) =
-        substitute φ (novikovBaseChangeMap Γ (r ⊗ₜ[C] m))
-      rw [novikovBaseChangeMap_tmul, novikovBaseChangeMap_tmul]
-      rw [novikov_smul_monomial_eq_map,
-        novikov_smul_monomial_eq_map]
-      exact map_substitute _ φ r
+  exact Novikov.novikovModule_base_change_equiv_substitute φ x
 
-/-- The tensor-Hom base-change equivalence intertwines extension of the ring
-factor with normalized endomorphism base change. -/
-theorem homBaseChangeEquiv_normalizedEndBaseChange
-    (f : R →ₐ[A] S) (P : FiniteProjectiveModule A)
-    (x : R ⊗[A] Module.End A P.M) :
-    homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) S
-        (algebraTensorMap f (Module.End A P.M) x) =
-      normalizedEndBaseChange f P
-        (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) R x) := by
-  letI : Algebra R S := f.toRingHom.toAlgebra
-  letI : IsScalarTower A R S :=
-    IsScalarTower.of_algebraMap_eq (fun a => (f.commutes a).symm)
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r u =>
-      simp only [algebraTensorMap_tmul, homBaseChangeEquiv_tmul]
-      rw [normalizedEndBaseChange]
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
-      apply LinearMap.ext
-      intro w
-      induction w using TensorProduct.induction_on with
-      | zero => simp
-      | add w₁ w₂ hw₁ hw₂ => simp only [map_add, hw₁, hw₂]
-      | tmul s z =>
-          change (f r • LinearMap.baseChange S u) (s ⊗ₜ[A] z) =
-            ((TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S P.M).conjRingEquiv
-              (LinearMap.baseChange S (r • LinearMap.baseChange R u))) (s ⊗ₜ[A] z)
-          rw [LinearEquiv.conjRingEquiv_apply_apply]
-          rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul]
-          change f r • (s ⊗ₜ[A] u z) =
-            (TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S P.M)
-              (LinearMap.baseChange S (r • LinearMap.baseChange R u)
-                (s ⊗ₜ[R] (1 ⊗ₜ[A] z)))
-          rw [LinearMap.baseChange_tmul, LinearMap.smul_apply,
-            LinearMap.baseChange_tmul]
-          simp only [TensorProduct.smul_tmul']
-          rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul]
-          simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra,
-            RingHom.id_apply, AlgHom.toRingHom_eq_coe, mul_one]
-          rfl
-
-/-- The canonical comparison between the two iterated tensor presentations
-arising from coefficient base change. -/
+/-- Compatibility wrapper for the series-level coefficient comparison. -/
 noncomputable def coefficientModuleBaseChangeEquiv
     {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
     (q : C →+* D) (P : FiniteProjectiveModule C) :
@@ -328,81 +226,24 @@ noncomputable def coefficientModuleBaseChangeEquiv
     let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
     letI : Algebra R S :=
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q).toAlgebra
-    S ⊗[R] (R ⊗[C] P.M) ≃ₗ[S] S ⊗[D] (P.baseChange q).M := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q
-  let cRAlg : Algebra C R := inferInstance
-  let dSAlg : Algebra D S := inferInstance
-  letI : Algebra C D := q.toAlgebra
-  letI : Algebra C R := cRAlg
-  letI : SMul C R := cRAlg.toSMul
-  letI : Module C R := cRAlg.toModule
-  letI : Algebra D S := dSAlg
-  letI : SMul D S := dSAlg.toSMul
-  letI : Module D S := dSAlg.toModule
-  let rSAlg : Algebra R S := qR.toAlgebra
-  letI : Algebra R S := rSAlg
-  letI : SMul R S := rSAlg.toSMul
-  letI : Module R S := rSAlg.toModule
-  let cSAlg : Algebra C S := ((algebraMap D S).comp q).toAlgebra
-  letI : Algebra C S := cSAlg
-  letI : SMul C S := cSAlg.toSMul
-  letI : Module C S := cSAlg.toModule
-  letI : IsScalarTower C D S :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  letI : IsScalarTower C R S :=
-    IsScalarTower.of_algebraMap_eq (fun c => by
-      change (algebraMap D S) (q c) = qR ((algebraMap C R) c)
-      exact (RingHom.congr_fun (Novikov.mapRingHom_comp_algebraMapNovikov q) c).symm)
-  let eL : S ⊗[R] (R ⊗[C] P.M) ≃ₗ[S] S ⊗[C] P.M :=
-    TensorProduct.AlgebraTensorModule.cancelBaseChange C R S S P.M
-  let eR : S ⊗[D] (D ⊗[C] P.M) ≃ₗ[S] S ⊗[C] P.M :=
-    TensorProduct.AlgebraTensorModule.cancelBaseChange C D S S P.M
-  exact eL.trans eR.symm
+    S ⊗[R] (R ⊗[C] P.M) ≃ₗ[S] S ⊗[D] (P.baseChange q).M :=
+  Novikov.coefficientModuleBaseChangeEquiv q P
 
-private noncomputable def novikovMapSemilinear
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) :
-    NovikovSeries (⊤ : AddSubgroup ℝ) ι C →ₛₗ[q]
-      NovikovSeries (⊤ : AddSubgroup ℝ) ι D where
-  toFun := mapRingHom q
-  map_add' x y := by
-    ext d
-    simp only [mapRingHom_apply, map_add, AddSubgroup.coe_add, Pi.add_apply]
-  map_smul' c x := by
-    ext d
-    simp only [mapRingHom_apply]
-    change q (c * x.val d) = q c * q (x.val d)
-    exact map_mul q c (x.val d)
-
-/-- Base change of coefficient-linear endomorphisms as a semilinear map. -/
+/-- Compatibility wrapper for coefficient-linear endomorphism base change. -/
 noncomputable def endBaseChangeSemilinear
     {C D : Type*} [CommRing C] [CommRing D]
     (q : C →+* D) (P : FiniteProjectiveModule C) :
-    Module.End C P.M →ₛₗ[q] Module.End D (P.baseChange q).M := by
-  letI : Algebra C D := q.toAlgebra
-  exact
-    { toFun := fun u => LinearMap.baseChange D u
-      map_add' := LinearMap.baseChange_add
-      map_smul' := fun c u => by
-        rw [LinearMap.baseChange_smul]
-        apply LinearMap.ext
-        intro z
-        change q c • LinearMap.baseChange D u z =
-          q c • LinearMap.baseChange D u z
-        rfl }
+    Module.End C P.M →ₛₗ[q] Module.End D (P.baseChange q).M :=
+  Novikov.endBaseChangeSemilinear q P
 
-/-- Apply coefficient base change simultaneously to a Novikov-series factor and
-an endomorphism factor. -/
+/-- Compatibility wrapper for simultaneous coefficient base change. -/
 noncomputable def coefficientTensorMap
     {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
     (q : C →+* D) (P : FiniteProjectiveModule C) :
     (NovikovSeries (⊤ : AddSubgroup ℝ) ι C ⊗[C] Module.End C P.M) →ₛₗ[q]
       (NovikovSeries (⊤ : AddSubgroup ℝ) ι D ⊗[D]
         Module.End D (P.baseChange q).M) :=
-  TensorProduct.map (novikovMapSemilinear q)
-    (endBaseChangeSemilinear q P)
+  Novikov.coefficientTensorMap q P
 
 @[simp]
 lemma coefficientTensorMap_tmul
@@ -411,11 +252,9 @@ lemma coefficientTensorMap_tmul
     (r : NovikovSeries (⊤ : AddSubgroup ℝ) ι C) (u : Module.End C P.M) :
     coefficientTensorMap q P (r ⊗ₜ[C] u) =
       mapRingHom q r ⊗ₜ[D] endBaseChangeSemilinear q P u := by
-  simp [coefficientTensorMap, novikovMapSemilinear,
-    endBaseChangeSemilinear]
+  exact Novikov.coefficientTensorMap_tmul q P r u
 
-/-- Coefficient base change for normalized endomorphisms, expressed in the
-coefficient-normalized tensor presentation. -/
+/-- Compatibility wrapper for coefficient base change on normalized endomorphisms. -/
 noncomputable def coefficientEndBaseChange
     {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
     (q : C →+* D) (P : FiniteProjectiveModule C) :
@@ -424,137 +263,10 @@ noncomputable def coefficientEndBaseChange
     letI : Algebra R S :=
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q).toAlgebra
     Module.End R (R ⊗[C] P.M) →+*
-      Module.End S (S ⊗[D] (P.baseChange q).M) := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q
-  letI : Algebra R S := qR.toAlgebra
-  let e : S ⊗[R] (R ⊗[C] P.M) ≃ₗ[S] S ⊗[D] (P.baseChange q).M :=
-    coefficientModuleBaseChangeEquiv q P
-  exact e.conjRingEquiv.toRingHom.comp
-    (Module.End.baseChangeHom R S (R ⊗[C] P.M)).toRingHom
+      Module.End S (S ⊗[D] (P.baseChange q).M) :=
+  Novikov.coefficientEndBaseChange q P
 
-private noncomputable def coefficientSourceElem
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D)
-    (r : NovikovSeries (⊤ : AddSubgroup ℝ) ι C) (p : P.M) :
-    let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-    let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-    letI : Algebra R S :=
-      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q).toAlgebra
-    S ⊗[R] (R ⊗[C] P.M) := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-  letI : Algebra R S :=
-    (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q).toAlgebra
-  exact s ⊗ₜ[R] (r ⊗ₜ[C] p)
-
-private noncomputable def baseChangeElem
-    {C D : Type*} [CommRing C] [CommRing D]
-    (q : C →+* D) (P : FiniteProjectiveModule C) (d : D) (p : P.M) :
-    (P.baseChange q).M := by
-  letI : Algebra C D := q.toAlgebra
-  exact d ⊗ₜ[C] p
-
-@[simp]
-private lemma endBaseChangeSemilinear_baseChangeElem
-    {C D : Type*} [CommRing C] [CommRing D]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (u : Module.End C P.M) (d : D) (p : P.M) :
-    endBaseChangeSemilinear q P u (baseChangeElem q P d p) =
-      baseChangeElem q P d (u p) := by
-  dsimp [endBaseChangeSemilinear, baseChangeElem]
-  rfl
-
-private noncomputable def coefficientTargetElem
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D) (d : D) (p : P.M) :
-    NovikovSeries (⊤ : AddSubgroup ℝ) ι D ⊗[D] (P.baseChange q).M := by
-  exact s ⊗ₜ[D] baseChangeElem q P d p
-
-private lemma coefficientModuleBaseChangeEquiv_sourceElem
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D)
-    (r : NovikovSeries (⊤ : AddSubgroup ℝ) ι C) (p : P.M) :
-    coefficientModuleBaseChangeEquiv q P
-        (coefficientSourceElem q P s r p) =
-      coefficientTargetElem q P (mapRingHom q r * s) 1 p := by
-  letI : Algebra C D := q.toAlgebra
-  dsimp [coefficientModuleBaseChangeEquiv, coefficientSourceElem,
-    coefficientTargetElem]
-  change ((mapRingHom q) r * s) ⊗ₜ[D] ((1 : D) ⊗ₜ[C] p) =
-    ((mapRingHom q) r * s) ⊗ₜ[D] ((1 : D) ⊗ₜ[C] p)
-  rfl
-
-private lemma coefficientTargetElem_normalize
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D) (d : D) (p : P.M) :
-    coefficientTargetElem q P s d p =
-      coefficientTargetElem q P ((algebraMap D _ d) * s) 1 p := by
-  letI : Algebra C D := q.toAlgebra
-  dsimp [coefficientTargetElem]
-  have hinner : d ⊗ₜ[C] p = d • ((1 : D) ⊗ₜ[C] p) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  calc
-    s ⊗ₜ[D] (d ⊗ₜ[C] p) =
-        s ⊗ₜ[D] (d • ((1 : D) ⊗ₜ[C] p)) :=
-      congrArg (fun z : D ⊗[C] P.M => s ⊗ₜ[D] z) hinner
-    _ = (d • s) ⊗ₜ[D] ((1 : D) ⊗ₜ[C] p) :=
-      TensorProduct.tmul_smul d s ((1 : D) ⊗ₜ[C] p)
-    _ = ((algebraMap D _ d) * s) ⊗ₜ[D] ((1 : D) ⊗ₜ[C] p) := by
-      rw [Algebra.smul_def]
-
-private lemma coefficientModuleBaseChangeEquiv_symm_targetElem
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D) (d : D) (p : P.M) :
-    (coefficientModuleBaseChangeEquiv q P).symm
-        (coefficientTargetElem q P s d p) =
-      coefficientSourceElem q P ((algebraMap D _ d) * s) 1 p := by
-  letI : Algebra C D := q.toAlgebra
-  apply (coefficientModuleBaseChangeEquiv q P).injective
-  rw [LinearEquiv.apply_symm_apply]
-  rw [coefficientModuleBaseChangeEquiv_sourceElem]
-  simp only [map_one, one_mul]
-  exact coefficientTargetElem_normalize q P s d p
-
-private lemma coefficientSourceElem_baseChange_apply
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D)
-    (r a : NovikovSeries (⊤ : AddSubgroup ℝ) ι C)
-    (u : Module.End C P.M) (p : P.M) :
-    let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-    let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-    letI : Algebra R S :=
-      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q).toAlgebra
-    LinearMap.baseChange S (r • LinearMap.baseChange R u)
-        (coefficientSourceElem q P s a p) =
-      coefficientSourceElem q P s (r * a) (u p) := by
-  dsimp [coefficientSourceElem]
-  simp only [TensorProduct.smul_tmul', Algebra.smul_def,
-    RingHom.algebraMap_toAlgebra, RingHom.id_apply]
-
-private lemma coefficientTargetElem_baseChange_apply
-    {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
-    (q : C →+* D) (P : FiniteProjectiveModule C)
-    (c s : NovikovSeries (⊤ : AddSubgroup ℝ) ι D)
-    (d : D) (u : Module.End C P.M) (p : P.M) :
-    (c • LinearMap.baseChange (NovikovSeries (⊤ : AddSubgroup ℝ) ι D)
-        (endBaseChangeSemilinear q P u))
-        (coefficientTargetElem q P s d p) =
-      coefficientTargetElem q P (c * s) d (u p) := by
-  dsimp [coefficientTargetElem]
-  simp only [endBaseChangeSemilinear_baseChangeElem,
-    TensorProduct.smul_tmul', Algebra.smul_def,
-    RingHom.algebraMap_toAlgebra, RingHom.id_apply]
-
-/-- The tensor-Hom base-change equivalence commutes with coefficient base
-change. -/
+/-- Compatibility wrapper for tensor-Hom coefficient naturality. -/
 theorem homBaseChangeEquiv_coefficient_naturality
     {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
     (q : C →+* D) (P : FiniteProjectiveModule C)
@@ -566,46 +278,9 @@ theorem homBaseChangeEquiv_coefficient_naturality
       coefficientEndBaseChange (ι := ι) q P
         (homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
           (NovikovSeries (⊤ : AddSubgroup ℝ) ι C) x) := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) ι D
-  let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) q
-  letI : Algebra C D := q.toAlgebra
-  letI : Algebra R S := qR.toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r u =>
-      simp only [coefficientTensorMap_tmul, homBaseChangeEquiv_tmul]
-      rw [coefficientEndBaseChange]
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
-      ext z
-      induction z using TensorProduct.induction_on with
-      | zero =>
-          exact (map_zero _).trans (map_zero _).symm
-      | add z₁ z₂ hz₁ hz₂ =>
-          calc
-            _ = _ + _ := map_add _ z₁ z₂
-            _ = _ + _ := congrArg₂ (· + ·) hz₁ hz₂
-            _ = _ := (map_add _ z₁ z₂).symm
-      | tmul d p =>
-          change (qR r • LinearMap.baseChange S
-                (endBaseChangeSemilinear q P u))
-              (coefficientTargetElem q P 1 d p) =
-            ((coefficientModuleBaseChangeEquiv q P).conjRingEquiv
-              (LinearMap.baseChange S (r • LinearMap.baseChange R u)))
-                (coefficientTargetElem q P 1 d p)
-          rw [coefficientTargetElem_baseChange_apply]
-          rw [LinearEquiv.conjRingEquiv_apply_apply]
-          rw [coefficientModuleBaseChangeEquiv_symm_targetElem]
-          rw [coefficientSourceElem_baseChange_apply]
-          rw [coefficientModuleBaseChangeEquiv_sourceElem]
-          rw [coefficientTargetElem_normalize]
-          simp only [mul_one]
-          congr 1
-          ring
+  exact Novikov.homBaseChangeEquiv_coefficient_naturality q P x
 
-/-- The Novikov module base-change equivalence commutes with coefficient base
-change on endomorphism coefficients. -/
+/-- Compatibility wrapper for Novikov module coefficient naturality. -/
 theorem novikovModule_base_change_equiv_coefficient_naturality
     {C D ι : Type*} [CommRing C] [CommRing D] [Fintype ι]
     (q : C →+* D) (P : FiniteProjectiveModule C)
@@ -622,31 +297,9 @@ theorem novikovModule_base_change_equiv_coefficient_naturality
         (novikovModule_base_change_equiv
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) (A := C)
           (M := Module.End C P.M) x) := by
-  let E := Module.End C P.M
-  let F := Module.End D (P.baseChange q).M
-  letI : Module.FinitePresentation C E :=
-    Module.finitePresentation_of_projective C E
-  letI : Module.FinitePresentation D F :=
-    Module.finitePresentation_of_projective D F
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r u =>
-      simp only [coefficientTensorMap_tmul]
-      change novikovBaseChangeMap (⊤ : AddSubgroup ℝ)
-          (mapRingHom q r ⊗ₜ[D] endBaseChangeSemilinear q P u) =
-        Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom
-          (novikovBaseChangeMap (⊤ : AddSubgroup ℝ) (r ⊗ₜ[C] u))
-      rw [novikovBaseChangeMap_tmul, novikovBaseChangeMap_tmul]
-      rw [novikov_smul_monomial_eq_map,
-        novikov_smul_monomial_eq_map]
-      ext d p
-      simp only [Novikov.map_apply, mapRingHom_apply]
-      exact congrArg (fun v : Module.End D (P.baseChange q).M => v p)
-        ((endBaseChangeSemilinear q P).map_smul' (r.val d) u).symm
+  exact Novikov.novikovModule_base_change_equiv_coefficient_naturality q P x
 
-/-- Coefficient base change of tensor representatives commutes with substitution
-of variables. -/
+/-- Compatibility wrapper for substitution/coefficient naturality. -/
 theorem coefficientTensorMap_algebraTensorMap
     {C D ι κ : Type*} [CommRing C] [CommRing D] [Fintype ι] [Fintype κ]
     (q : C →+* D) (P : FiniteProjectiveModule C) (f : ι → κ)
@@ -655,36 +308,8 @@ theorem coefficientTensorMap_algebraTensorMap
         (algebraTensorMap (substituteAlgHom f) (Module.End C P.M) x) =
       algebraTensorMap (substituteAlgHom f)
         (Module.End D (P.baseChange q).M) (coefficientTensorMap q P x) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r u =>
-      simp only [algebraTensorMap_tmul, coefficientTensorMap_tmul]
-      change mapRingHom q (substitute f r) ⊗ₜ[D] _ =
-        substitute f (mapRingHom q r) ⊗ₜ[D] _
-      rw [mapRingHom_substitute]
+  exact Novikov.coefficientTensorMap_algebraTensorMap q P f x
 
-/-- Normalized endomorphism pullback along a substitution commutes with
-coefficient base change. -/
-theorem normalizedEndBaseChange_coefficient_naturality
-    {C D ι κ : Type*} [CommRing C] [CommRing D] [Fintype ι] [Fintype κ]
-    (q : C →+* D) (P : FiniteProjectiveModule C) (f : ι → κ)
-    (δ : Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) ι C)
-      (NovikovSeries (⊤ : AddSubgroup ℝ) ι C ⊗[C] P.M)) :
-    coefficientEndBaseChange (ι := κ) q P
-        (normalizedEndBaseChange (substituteAlgHom f) P δ) =
-      normalizedEndBaseChange (substituteAlgHom f) (P.baseChange q)
-        (coefficientEndBaseChange (ι := ι) q P δ) := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let x := (homBaseChangeEquiv (R := C) (M := P.M) (N := P.M) R).symm δ
-  have hx : homBaseChangeEquiv (R := C) (M := P.M) (N := P.M) R x = δ :=
-    LinearEquiv.apply_symm_apply _ δ
-  rw [← hx]
-  rw [← homBaseChangeEquiv_normalizedEndBaseChange]
-  rw [← homBaseChangeEquiv_coefficient_naturality]
-  rw [coefficientTensorMap_algebraTensorMap]
-  rw [homBaseChangeEquiv_normalizedEndBaseChange]
-  rw [homBaseChangeEquiv_coefficient_naturality]
 
 /-- Coefficient base change on normalized level-one endomorphisms. -/
 noncomputable def q₁End {C D : Type*} [CommRing C] [CommRing D]
@@ -693,7 +318,7 @@ noncomputable def q₁End {C D : Type*} [CommRing C] [CommRing D]
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C ⊗[C] P.M) →+*
       Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) Unit D)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit D ⊗[D] (P.baseChange q).M) :=
-  coefficientEndBaseChange (ι := Unit) q P
+  Novikov.coefficientEndBaseChange (ι := Unit) q P
 
 /-- Coefficient base change on normalized level-two endomorphisms. -/
 noncomputable def q₂End {C D : Type*} [CommRing C] [CommRing D]
@@ -702,7 +327,7 @@ noncomputable def q₂End {C D : Type*} [CommRing C] [CommRing D]
         (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) →+*
       Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) D)
         (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) D ⊗[D] (P.baseChange q).M) :=
-  coefficientEndBaseChange (ι := Fin 2) q P
+  Novikov.coefficientEndBaseChange (ι := Fin 2) q P
 
 /-- Coefficient base change on normalized level-three endomorphisms. -/
 noncomputable def q₃End {C D : Type*} [CommRing C] [CommRing D]
@@ -711,7 +336,7 @@ noncomputable def q₃End {C D : Type*} [CommRing C] [CommRing D]
         (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M) →+*
       Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) D)
         (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) D ⊗[D] (P.baseChange q).M) :=
-  coefficientEndBaseChange (ι := Fin 3) q P
+  Novikov.coefficientEndBaseChange (ι := Fin 3) q P
 
 private lemma end_cocycle_to_series {C : Type*} [CommRing C]
     (P : FiniteProjectiveModule C)
@@ -742,9 +367,9 @@ private lemma end_cocycle_to_series {C : Type*} [CommRing C]
   let t := H₂.symm δ
   let x := N₂ t
   have ht :
-      algebraTensorMap (substituteAlgHom (Fin.succAbove 1)) E t =
-        algebraTensorMap (substituteAlgHom Fin.succ) E t +
-          algebraTensorMap (substituteAlgHom Fin.castSucc) E t := by
+      Novikov.Miscellany.algebraTensorMap (substituteAlgHom (Fin.succAbove 1)) E t =
+        Novikov.Miscellany.algebraTensorMap (substituteAlgHom Fin.succ) E t +
+          Novikov.Miscellany.algebraTensorMap (substituteAlgHom Fin.castSucc) E t := by
     apply H₃.injective
     rw [map_add]
     rw [homBaseChangeEquiv_normalizedEndBaseChange,
@@ -754,9 +379,9 @@ private lemma end_cocycle_to_series {C : Type*} [CommRing C]
     rw [show H₂ t = δ from H₂.apply_symm_apply δ]
     exact hδ
   have hs := congrArg N₃ ht
-  rw [map_add, novikovModule_base_change_equiv_substitute,
-    novikovModule_base_change_equiv_substitute,
-    novikovModule_base_change_equiv_substitute] at hs
+  rw [map_add, Novikov.novikovModule_base_change_equiv_substitute,
+    Novikov.novikovModule_base_change_equiv_substitute,
+    Novikov.novikovModule_base_change_equiv_substitute] at hs
   exact hs
 
 /-- Every normalized additive endomorphism cocycle is a normalized
@@ -790,11 +415,11 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
   let η := H₁ s
   refine ⟨η, ?_⟩
   have ht : t =
-      algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-        algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
+      Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
+        Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
-    rw [map_sub, novikovModule_base_change_equiv_substitute,
-      novikovModule_base_change_equiv_substitute]
+    rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
+      Novikov.novikovModule_base_change_equiv_substitute]
     change x =
       substitute (fun _ : Unit => (0 : Fin 2)) (N₁ s) -
         substitute (fun _ : Unit => (1 : Fin 2)) (N₁ s)
@@ -803,12 +428,12 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
   calc
     δ = H₂ t := (H₂.apply_symm_apply δ).symm
     _ = H₂
-        (algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-          algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
+        (Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
+          Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
       congrArg H₂ ht
-    _ = H₂ (algebraTensorMap
+    _ = H₂ (Novikov.Miscellany.algebraTensorMap
           (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s) -
-        H₂ (algebraTensorMap
+        H₂ (Novikov.Miscellany.algebraTensorMap
           (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) := map_sub H₂ _ _
     _ = π₁End P η - π₂End P η := by
       rw [homBaseChangeEquiv_normalizedEndBaseChange,
@@ -855,11 +480,11 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
   let s := N₁.symm (firstAxis x)
   let η := H₁ s
   have ht : t =
-      algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-        algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
+      Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
+        Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
-    rw [map_sub, novikovModule_base_change_equiv_substitute,
-      novikovModule_base_change_equiv_substitute]
+    rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
+      Novikov.novikovModule_base_change_equiv_substitute]
     change x =
       substitute (fun _ : Unit => (0 : Fin 2)) (N₁ s) -
         substitute (fun _ : Unit => (1 : Fin 2)) (N₁ s)
@@ -869,14 +494,14 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
     calc
       δ = H₂ t := (H₂.apply_symm_apply δ).symm
       _ = H₂
-          (algebraTensorMap
+          (Novikov.Miscellany.algebraTensorMap
               (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-            algebraTensorMap
+            Novikov.Miscellany.algebraTensorMap
               (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
         congrArg H₂ ht
-      _ = H₂ (algebraTensorMap
+      _ = H₂ (Novikov.Miscellany.algebraTensorMap
             (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s) -
-          H₂ (algebraTensorMap
+          H₂ (Novikov.Miscellany.algebraTensorMap
             (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
         map_sub H₂ _ _
       _ = π₁End P η - π₂End P η := by
@@ -884,25 +509,25 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
           homBaseChangeEquiv_normalizedEndBaseChange]
         rfl
   refine ⟨η, hη, ?_⟩
-  have htq : coefficientTensorMap q P t = 0 := by
+  have htq : Novikov.coefficientTensorMap q P t = 0 := by
     apply H₂D.injective
-    rw [homBaseChangeEquiv_coefficient_naturality]
+    rw [Novikov.homBaseChangeEquiv_coefficient_naturality]
     rw [show H₂ t = δ from H₂.apply_symm_apply δ]
     simpa only [q₂End, map_zero] using hδq
-  have hxq : Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom x = 0 := by
-    change Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom (N₂ t) = 0
-    rw [← novikovModule_base_change_equiv_coefficient_naturality]
+  have hxq : Novikov.map (Novikov.endBaseChangeSemilinear q P).toAddMonoidHom x = 0 := by
+    change Novikov.map (Novikov.endBaseChangeSemilinear q P).toAddMonoidHom (N₂ t) = 0
+    rw [← Novikov.novikovModule_base_change_equiv_coefficient_naturality]
     rw [htq, map_zero]
-  have hsq : coefficientTensorMap q P s = 0 := by
+  have hsq : Novikov.coefficientTensorMap q P s = 0 := by
     apply N₁D.injective
-    rw [novikovModule_base_change_equiv_coefficient_naturality]
+    rw [Novikov.novikovModule_base_change_equiv_coefficient_naturality]
     rw [show N₁ s = firstAxis x from N₁.apply_symm_apply (firstAxis x)]
     rw [← firstAxis_map, hxq]
     simp only [map_zero]
     ext d
     rfl
-  change coefficientEndBaseChange (ι := Unit) q P (H₁ s) = 0
-  rw [← homBaseChangeEquiv_coefficient_naturality]
+  change Novikov.coefficientEndBaseChange (ι := Unit) q P (H₁ s) = 0
+  rw [← Novikov.homBaseChangeEquiv_coefficient_naturality]
   rw [hsq, map_zero]
 
 end Novikov.Descent

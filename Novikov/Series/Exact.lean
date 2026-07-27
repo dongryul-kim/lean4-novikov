@@ -1,13 +1,18 @@
-
 import Novikov.Series.Basic
-import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Algebra.Category.Grp.Preadditive
 import Mathlib.Algebra.Exact.Basic
+import Mathlib.Algebra.Homology.ShortComplex.Ab
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Exactness of the Novikov series functor
 
 We show that the functor $A \mapsto \text{NovikovSeries } \Gamma \ \iota \ A$ is exact.
 -/
+
+open CategoryTheory
 
 namespace Novikov
 
@@ -54,6 +59,45 @@ theorem map_comp (f : A →+ B) (g : B →+ C) :
     map (Γ := Γ) (ι := ι) (g.comp f) = (map g).comp (map f) := by
   ext s d
   rfl
+
+universe uι uA
+
+/-- Novikov series with fixed exponent and variable sets, functorial in the
+additive coefficient group. -/
+def novikovSeriesFunctor (Γ : S) (ι : Type uι) [Fintype ι] :
+    AddCommGrpCat.{uA} ⥤ AddCommGrpCat.{max uA uι} where
+  obj A := AddCommGrpCat.of (NovikovSeries Γ ι A)
+  map f := AddCommGrpCat.ofHom (map (Γ := Γ) (ι := ι) f.hom)
+  map_id A := by
+    apply AddCommGrpCat.hom_ext
+    simpa using (Novikov.map_id (Γ := Γ) (ι := ι) (A := A))
+  map_comp f g := by
+    apply AddCommGrpCat.hom_ext
+    simpa using (Novikov.map_comp (Γ := Γ) (ι := ι) f.hom g.hom)
+
+instance novikovSeriesFunctorAdditive (Γ : S) (ι : Type uι) [Fintype ι] :
+    (novikovSeriesFunctor Γ ι :
+      AddCommGrpCat.{uA} ⥤ AddCommGrpCat.{max uA uι}).Additive where
+  map_add := by
+    intro A B f g
+    apply AddCommGrpCat.hom_ext
+    apply AddMonoidHom.ext
+    intro s
+    apply NovikovSeries.ext
+    intro d
+    rfl
+
+@[simp]
+lemma novikovSeriesFunctor_obj_coe (Γ : S) (ι : Type uι) [Fintype ι]
+    (A : AddCommGrpCat.{uA}) :
+    ((novikovSeriesFunctor Γ ι).obj A : Type (max uA uι)) =
+      NovikovSeries Γ ι A := rfl
+
+@[simp]
+lemma novikovSeriesFunctor_map_hom (Γ : S) (ι : Type uι) [Fintype ι]
+    {A B : AddCommGrpCat.{uA}} (f : A ⟶ B) :
+    ((novikovSeriesFunctor Γ ι).map f).hom =
+      map (Γ := Γ) (ι := ι) f.hom := rfl
 
 /-- If every value of a Novikov series `s` lies in the range of `f : A →+ B`,
 then there is a function `g` such that `f ∘ g = s.val` and `g` vanishes where `s` does.
@@ -129,17 +173,46 @@ theorem map_exact (f : A →+ B) (g : B →+ C) (h : f.range = g.ker) :
     (map (Γ := Γ) (ι := ι) f).range = (map (Γ := Γ) (ι := ι) g).ker :=
   le_antisymm (map_exact_forward f g h) (map_exact_backward f g h)
 
+/-- The bundled Novikov-series functor maps exact short complexes of additive
+commutative groups to exact short complexes. -/
+theorem novikovSeriesFunctor_map_exact (Γ : S) (ι : Type uι) [Fintype ι]
+    (K : ShortComplex AddCommGrpCat.{uA}) (hK : K.Exact) :
+    (K.map (novikovSeriesFunctor Γ ι)).Exact := by
+  rw [ShortComplex.ab_exact_iff_range_eq_ker] at hK ⊢
+  exact map_exact K.f.hom K.g.hom hK
+
+noncomputable instance novikovSeriesFunctorPreservesHomology
+    (Γ : S) (ι : Type uι) [Fintype ι] :
+    (novikovSeriesFunctor Γ ι :
+      AddCommGrpCat.{uA} ⥤ AddCommGrpCat.{max uA uι}).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _
+    (novikovSeriesFunctor_map_exact Γ ι)
+
+noncomputable instance novikovSeriesFunctorPreservesFiniteLimits
+    (Γ : S) (ι : Type uι) [Fintype ι] :
+    Limits.PreservesFiniteLimits
+      (novikovSeriesFunctor Γ ι :
+        AddCommGrpCat.{uA} ⥤ AddCommGrpCat.{max uA uι}) :=
+  (novikovSeriesFunctor Γ ι).preservesFiniteLimits_of_preservesHomology
+
+noncomputable instance novikovSeriesFunctorPreservesFiniteColimits
+    (Γ : S) (ι : Type uι) [Fintype ι] :
+    Limits.PreservesFiniteColimits
+      (novikovSeriesFunctor Γ ι :
+        AddCommGrpCat.{uA} ⥤ AddCommGrpCat.{max uA uι}) :=
+  (novikovSeriesFunctor Γ ι).preservesFiniteColimits_of_preservesHomology
+
 section Linear
 
 variable {R M N P : Type*} [Semiring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
 variable [Module R M] [Module R N] [Module R P]
 
-/-- `R`-linear induced map on Novikov series from an `R`-linear map. -/
+/-- `R`-linear induced map on Novikov series from an `R`-linear map,
+obtained by equipping the coefficientwise additive-functor map with its scalar
+compatibility. -/
 def lmap (f : M →ₗ[R] N) : NovikovSeries Γ ι M →ₗ[R] NovikovSeries Γ ι N where
-  toFun s := ⟨f ∘ s.val, s.prop.comp (f := f.toAddMonoidHom)⟩
-  map_add' s t := by
-    ext d
-    simp
+  toFun := map (Γ := Γ) (ι := ι) f.toAddMonoidHom
+  map_add' := (map (Γ := Γ) (ι := ι) f.toAddMonoidHom).map_add
   map_smul' r s := by
     ext d
     change f (r • s.val d) = r • f (s.val d)
@@ -152,18 +225,19 @@ lemma lmap_apply (f : M →ₗ[R] N) (s : NovikovSeries Γ ι M) (d : ι → Γ)
 
 @[simp]
 lemma lmap_toAddMonoidHom (f : M →ₗ[R] N) :
-    (lmap (Γ := Γ) (ι := ι) f).toAddMonoidHom = map f.toAddMonoidHom := by
-  ext s d
-  rfl
+    (lmap (Γ := Γ) (ι := ι) f).toAddMonoidHom = map f.toAddMonoidHom := rfl
 
 theorem lmap_id : lmap (Γ := Γ) (ι := ι) (LinearMap.id (R := R) (M := M)) = LinearMap.id := by
-  ext s d
-  rfl
+  apply LinearMap.ext
+  intro s
+  exact DFunLike.congr_fun (map_id (Γ := Γ) (ι := ι) (A := M)) s
 
 theorem lmap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     lmap (Γ := Γ) (ι := ι) (g.comp f) = (lmap g).comp (lmap f) := by
-  ext s d
-  rfl
+  apply LinearMap.ext
+  intro s
+  exact DFunLike.congr_fun
+    (map_comp (Γ := Γ) (ι := ι) f.toAddMonoidHom g.toAddMonoidHom) s
 
 theorem lmap_injective (f : M →ₗ[R] N) (hf : Function.Injective f) :
     Function.Injective (lmap (Γ := Γ) (ι := ι) f) :=

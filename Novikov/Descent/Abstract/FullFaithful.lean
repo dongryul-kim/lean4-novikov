@@ -1,6 +1,22 @@
 import Novikov.Descent.Abstract.Constant
 import Mathlib.CategoryTheory.Functor.FullyFaithful
 
+/-!
+# Full faithfulness of constant descent
+
+This file proves an abstract full-faithfulness criterion for constant descent.
+When the coefficient ring is the equalizer of the first two face maps, every
+morphism between constant descent data descends uniquely to the coefficient
+level.
+
+## Main declarations
+
+* `equalizerMap`: the canonical map from the coefficient ring to the face-map
+  equalizer.
+* `constantDescentDatumFunctor_fullyFaithful`: full faithfulness of constant
+  descent under the equalizer hypothesis.
+-/
+
 open TensorProduct CategoryTheory
 open Novikov.Miscellany
 

@@ -13,6 +13,23 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Algebra.Module.Pi
 
+/-!
+# Additive Novikov series
+
+This file defines multivariable Novikov series with coefficients in an additive
+commutative group. It proves closure under the additive and module operations,
+packages the series as an additive subgroup, and constructs monomials.
+
+## Main declarations
+
+* `isNovikovSeries`: the support-finiteness predicate for a coefficient
+  function.
+* `NovikovSeries`: the additive subgroup of functions satisfying that
+  predicate.
+* `NovikovSeries.support`: the support of a bundled Novikov series.
+* `novikovMonomial`: the series supported at one exponent vector.
+-/
+
 open Finset
 
 namespace Novikov

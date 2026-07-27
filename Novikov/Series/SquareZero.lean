@@ -2,16 +2,22 @@ import Novikov.Series.Ring
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Ideal.Maps
 
+/-!
+# Square-zero kernels for Novikov series
+
+Coefficientwise extension of Novikov series preserves the square-zero property
+of the kernel ideal.
+
+## Main declaration
+
+* `mapRingHom_ker_sq`: a coefficient map with square-zero kernel induces a
+  Novikov-series ring map with square-zero kernel.
+-/
+
 namespace Novikov
 
 variable {ι A B : Type*} [Fintype ι] [CommRing A] [CommRing B]
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S}
-
-/-- A surjective coefficient ring map induces a surjective map on Novikov
-series rings. -/
-theorem mapRingHom_surjective (q : A →+* B) (hq : Function.Surjective q) :
-    Function.Surjective (mapRingHom (Γ := Γ) (ι := ι) q) :=
-  map_surjective q.toAddMonoidHom hq
 
 /-- A coefficient ring map with square-zero kernel induces a Novikov series
 ring map with square-zero kernel. -/

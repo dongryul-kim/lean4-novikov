@@ -1,4 +1,5 @@
 import Novikov.Descent.Product.Fiber
+import Novikov.Miscellany.ProdModule.Coordinates
 
 /-!
 # Product-constant pullback coordinate compatibility

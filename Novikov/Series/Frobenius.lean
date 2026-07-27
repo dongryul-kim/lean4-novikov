@@ -1,6 +1,6 @@
 import Novikov.Series.OneVar
-import Novikov.Series.Ring
-import Novikov.Series.Exact
+import Novikov.Series.Ring -- shake: keep (direct API dependency)
+import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Ring.CompTypeclasses
 
 /-!
@@ -13,15 +13,23 @@ The primary construction is the coordinate Frobenius
 `Λ`.  The usual one-variable Frobenius is then the `Unit`-coordinate
 specialization `frobeniusRingHom`.
 
-The inverse coordinate map is not part of the public API: use
-`coordinateFrobeniusRingHomInv`, which is defined by replacing `Λ` with
-`1 / Λ`.
+The coefficient-level inverse coordinate operation is private. Use
+`coordinateFrobeniusRingEquiv` for the bundled automorphism, or
+`coordinateFrobeniusRingHomInv` for its inverse ring homomorphism.
 -/
 
 open Novikov
 open Topology
 
 namespace Novikov
+
+/-- A real number greater than one is positive. -/
+instance hΛ {Λ : ℝ} [hΛ1 : Fact (Λ > 1)] : Fact (Λ > 0) :=
+  ⟨lt_trans zero_lt_one hΛ1.out⟩
+
+/-- The reciprocal of a real number greater than one is positive. -/
+instance hΛinv {Λ : ℝ} [hΛ1 : Fact (Λ > 1)] : Fact (1 / Λ > 0) :=
+  ⟨one_div_pos.mpr (lt_trans zero_lt_one hΛ1.out)⟩
 
 variable {Λ : ℝ} [hΛ : Fact (Λ > 0)]
 
@@ -399,6 +407,40 @@ noncomputable instance coordinateFrobeniusRingHom_invPair_symm (j : ι) [Fact (1
       (coordinateFrobeniusRingHom (Λ := Λ) (R := R) j) :=
   RingHomInvPair.symm _ _
 
+/-- Coordinate Frobenius bundled with its inverse as a ring equivalence. -/
+noncomputable def coordinateFrobeniusRingEquiv (j : ι) [Fact (1 / Λ > 0)] :
+    NovikovSeries (⊤ : AddSubgroup ℝ) ι R ≃+*
+      NovikovSeries (⊤ : AddSubgroup ℝ) ι R :=
+  RingHomInvPair.toRingEquiv
+    (coordinateFrobeniusRingHom (Λ := Λ) (R := R) j)
+    (coordinateFrobeniusRingHomInv (Λ := Λ) (R := R) j)
+
+@[simp]
+lemma coordinateFrobeniusRingEquiv_toRingHom (j : ι) [Fact (1 / Λ > 0)] :
+    (↑(coordinateFrobeniusRingEquiv (Λ := Λ) (R := R) j) :
+      NovikovSeries (⊤ : AddSubgroup ℝ) ι R →+*
+        NovikovSeries (⊤ : AddSubgroup ℝ) ι R) =
+      coordinateFrobeniusRingHom (Λ := Λ) (R := R) j := rfl
+
+@[simp]
+lemma coordinateFrobeniusRingEquiv_symm_toRingHom (j : ι) [Fact (1 / Λ > 0)] :
+    (↑(coordinateFrobeniusRingEquiv (Λ := Λ) (R := R) j).symm :
+      NovikovSeries (⊤ : AddSubgroup ℝ) ι R →+*
+        NovikovSeries (⊤ : AddSubgroup ℝ) ι R) =
+      coordinateFrobeniusRingHomInv (Λ := Λ) (R := R) j := rfl
+
+@[simp]
+lemma coordinateFrobeniusRingEquiv_apply (j : ι) [Fact (1 / Λ > 0)]
+    (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι R) :
+    coordinateFrobeniusRingEquiv (Λ := Λ) (R := R) j f =
+      coordinateFrobeniusRingHom (Λ := Λ) (R := R) j f := rfl
+
+@[simp]
+lemma coordinateFrobeniusRingEquiv_symm_apply (j : ι) [Fact (1 / Λ > 0)]
+    (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι R) :
+    (coordinateFrobeniusRingEquiv (Λ := Λ) (R := R) j).symm f =
+      coordinateFrobeniusRingHomInv (Λ := Λ) (R := R) j f := rfl
+
 end Ring
 
 end CoordinateFrobenius
@@ -579,6 +621,54 @@ lemma coordinateFrobeniusRingHom_unit_eq :
     coordinateFrobeniusRingHom (Λ := Λ) (R := A) (ι := Unit) () =
       frobeniusRingHom (Λ := Λ) (A := A) :=
   rfl
+
+/-- The inverse of the one-variable Frobenius ring homomorphism. -/
+noncomputable def frobeniusRingHomInv [hΛinv : Fact (1 / Λ > 0)] :
+    RealNovikovSeries A →+* RealNovikovSeries A :=
+  @frobeniusRingHom (1 / Λ) hΛinv A _
+
+/-- The one-variable Frobenius bundled with its inverse as a ring equivalence. -/
+noncomputable def frobeniusRingEquiv [Fact (1 / Λ > 0)] :
+    RealNovikovSeries A ≃+* RealNovikovSeries A :=
+  coordinateFrobeniusRingEquiv (Λ := Λ) (R := A) (ι := Unit) ()
+
+@[simp]
+lemma frobeniusRingEquiv_toRingHom [Fact (1 / Λ > 0)] :
+    (↑(frobeniusRingEquiv (Λ := Λ) (A := A)) :
+      RealNovikovSeries A →+* RealNovikovSeries A) =
+      frobeniusRingHom (Λ := Λ) (A := A) := rfl
+
+@[simp]
+lemma frobeniusRingEquiv_symm_toRingHom [Fact (1 / Λ > 0)] :
+    (↑(frobeniusRingEquiv (Λ := Λ) (A := A)).symm :
+      RealNovikovSeries A →+* RealNovikovSeries A) =
+      frobeniusRingHomInv (Λ := Λ) (A := A) := rfl
+
+@[simp]
+lemma frobeniusRingEquiv_apply [Fact (1 / Λ > 0)]
+    (f : RealNovikovSeries A) :
+    frobeniusRingEquiv (Λ := Λ) (A := A) f =
+      frobeniusRingHom (Λ := Λ) (A := A) f := rfl
+
+@[simp]
+lemma frobeniusRingEquiv_symm_apply [Fact (1 / Λ > 0)]
+    (f : RealNovikovSeries A) :
+    (frobeniusRingEquiv (Λ := Λ) (A := A)).symm f =
+      frobeniusRingHomInv (Λ := Λ) (A := A) f := rfl
+
+noncomputable instance frobeniusRingHom_invPair [Fact (1 / Λ > 0)] :
+    RingHomInvPair (frobeniusRingHom (Λ := Λ) (A := A))
+      (frobeniusRingHomInv (Λ := Λ) (A := A)) := by
+  let e := frobeniusRingEquiv (Λ := Λ) (A := A)
+  change RingHomInvPair e.toRingHom e.symm.toRingHom
+  exact RingHomInvPair.of_ringEquiv e
+
+noncomputable instance frobeniusRingHom_invPair_symm [Fact (1 / Λ > 0)] :
+    RingHomInvPair (frobeniusRingHomInv (Λ := Λ) (A := A))
+      (frobeniusRingHom (Λ := Λ) (A := A)) := by
+  let e := frobeniusRingEquiv (Λ := Λ) (A := A)
+  change RingHomInvPair e.symm.toRingHom e.toRingHom
+  exact RingHomInvPair.of_ringEquiv_symm e
 
 lemma frobenius_algebraMap (a : A) :
     frobeniusRingHom (Λ := Λ) (algebraMap A (RealNovikovSeries A) a) =

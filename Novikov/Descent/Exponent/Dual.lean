@@ -1,5 +1,5 @@
 import Novikov.Descent.Exponent.Restrict
-import Novikov.Descent.Abstract.Dual
+import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
 
 /-!
 # Duality for exponent restriction

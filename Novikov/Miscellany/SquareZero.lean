@@ -8,6 +8,24 @@ import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Idempotents
 
+/-!
+# Lifting across square-zero ring maps
+
+This file develops generic module-theoretic deformation tools for a surjective
+ring homomorphism with square-zero kernel. It identifies reduction kernels,
+proves composition-vanishing criteria, and lifts linear equivalences and finite
+projective modules.
+
+## Main declarations
+
+* `reductionMap`: the canonical map from a module to its scalar reduction.
+* `comp_eq_zero_of_baseChangeMap_eq_zero`: a square-zero composition criterion.
+* `exists_linearEquiv_lift_of_surjective_of_ker_sq`: lifting a reduced linear
+  equivalence.
+* `FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq`: lifting a finite
+  projective module.
+-/
+
 namespace Novikov.Miscellany
 
 open CategoryTheory LinearMap TensorProduct
@@ -143,6 +161,33 @@ theorem comp_eq_zero_of_baseChangeMap_eq_zero
   change u (v x) = 0
   rw [hzero] at hux'
   simpa using hux'
+
+/-- Over a square-zero extension, endomorphisms whose base changes vanish
+under a conjugating equivalence have zero composite. -/
+theorem comp_eq_zero_of_conj_baseChange_eq_zero
+    {M' N : Type*} [AddCommGroup M'] [Module A M']
+    [AddCommGroup N] [Module B N]
+    (q : A →+* B) (hq : Function.Surjective q)
+    (hq_sq : RingHom.ker q ^ 2 = ⊥)
+    (e : letI : Algebra A B := q.toAlgebra; (B ⊗[A] M') ≃ₗ[B] N)
+    (u v : Module.End A M')
+    (hu :
+      (letI : Algebra A B := q.toAlgebra
+       e.conjRingEquiv (LinearMap.baseChange B u)) = 0)
+    (hv :
+      (letI : Algebra A B := q.toAlgebra
+       e.conjRingEquiv (LinearMap.baseChange B v)) = 0) :
+    u ∘ₗ v = 0 := by
+  letI : Algebra A B := q.toAlgebra
+  have hu' : LinearMap.baseChange B u = 0 := by
+    apply e.conjRingEquiv.injective
+    rw [map_zero]
+    exact hu
+  have hv' : LinearMap.baseChange B v = 0 := by
+    apply e.conjRingEquiv.injective
+    rw [map_zero]
+    exact hv
+  exact comp_eq_zero_of_baseChangeMap_eq_zero q hq hq_sq u v hu' hv'
 
 /-- Base change of a linear equivalence along a ring homomorphism, with the
 algebra structure induced by that homomorphism. -/

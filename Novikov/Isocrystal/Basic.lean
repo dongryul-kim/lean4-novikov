@@ -1,5 +1,5 @@
 import Novikov.Series.Frobenius
-import Novikov.Series.Ring
+import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.CategoryTheory.Preadditive.Basic
@@ -14,13 +14,16 @@ A Novikov isocrystal over a ring `A` is a finite projective module over
 
 ## Main definitions
 
-* `NovikovIsocrystal (Λ := Λ) A`: The type of Novikov isocrystals over `A`.
-* `NovikovIsocrystal.Hom M N`: The type of morphisms between Novikov isocrystals.
-* `vectToNovIsoc A`: The functor from finite projective `A`-modules to Novikov isocrystals.
+* `NovikovIsocrystal (Λ := Λ) A`: the type of Novikov isocrystals over `A`.
+* `NovikovIsocrystal.Hom M N`: morphisms commuting with Frobenius.
+* `NovikovIsocrystal.dual`: the dual isocrystal.
+* `NovikovIsocrystal.internalHom`: the internal Hom isocrystal.
 
 ## Main results
 
-* `vectToNovIsoc_fullyFaithful`: The functor `vectToNovIsoc` is fully faithful.
+* `NovikovIsocrystal.hom_ext`: extensionality for isocrystal morphisms.
+* `NovikovIsocrystal.frobenius_fixed_points`: morphisms are the Frobenius-fixed
+  points of the internal Hom.
 -/
 
 open CategoryTheory
@@ -31,24 +34,6 @@ variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
 section Isocrystal
 variable {A : Type*} [CommRing A]
-
-instance hΛ : Fact (Λ > 0) := ⟨by have := hΛ1.out; linarith ⟩ 
-
-instance hΛinv : Fact (1/Λ > 0) := ⟨by 
-  have hpos : 0 < Λ := by have := hΛ1.out; linarith
-  exact one_div_pos.mpr hpos ⟩
-
-/-- The inverse of the Frobenius endomorphism. -/
-noncomputable def frobeniusRingHomInv : RealNovikovSeries A →+* RealNovikovSeries A := 
-  @Novikov.frobeniusRingHom (1/Λ) hΛinv A _
-
-noncomputable instance : RingHomInvPair (@Novikov.frobeniusRingHom Λ hΛ A _) (frobeniusRingHomInv (Λ := Λ)) := by
-  simpa [frobeniusRingHomInv, coordinateFrobeniusRingHomInv,
-    coordinateFrobeniusRingHom_unit_eq]
-    using coordinateFrobeniusRingHom_invPair (Λ := Λ) (R := A) (ι := Unit) ()
-
-noncomputable instance : RingHomInvPair (frobeniusRingHomInv (Λ := Λ)) (@Novikov.frobeniusRingHom Λ hΛ A _) := 
-  RingHomInvPair.symm _ _
 
 /-- A Novikov isocrystal over a ring `A` is a finite projective module over
     `RealNovikovSeries A` together with a Frobenius-semilinear bijection. -/

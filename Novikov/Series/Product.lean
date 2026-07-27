@@ -38,10 +38,9 @@ lemma coeffwiseEvalRingHom_algebraMapNovikov (i : I) (a : ∀ i, K i) :
     coeffwiseEvalRingHom (Γ := Γ) (ι := ι) K i
         (algebraMapNovikov (Γ := Γ) (ι := ι) a) =
       algebraMapNovikov (Γ := Γ) (ι := ι) (a i) := by
-  ext d
-  by_cases hd : d = 0
-  · simp [coeffwiseEvalRingHom, mapRingHom_apply, algebraMapNovikov, hd]
-  · simp [coeffwiseEvalRingHom, mapRingHom_apply, algebraMapNovikov, hd]
+  simpa [coeffwiseEvalRingHom] using
+    RingHom.congr_fun
+      (mapRingHom_comp_algebraMapNovikov (Γ := Γ) (ι := ι) (Pi.evalRingHom K i)) a
 
 /-- The bundled product of the coefficientwise evaluation maps,
 `NovikovSeries Γ ι (∀ i, K i) →+* (∀ i, NovikovSeries Γ ι (K i))`. -/
@@ -63,33 +62,6 @@ The coefficientwise evaluation maps commute with substitution in the variable
 set.  Since every cosimplicial face map of the Novikov cosimplicial ring is a
 substitution `substituteRingHom φ`, this single lemma yields compatibility with
 all face maps. -/
-
-/-- A coefficientwise ring homomorphism commutes with substitution.  The two
-sides differ only in the summation domain (`map g` may kill coefficients), but
-the omitted terms map to zero, so the sums agree. -/
-lemma mapRingHom_substitute {ι ι' : Type*} [Fintype ι] [Fintype ι']
-    {A B : Type*} [CommRing A] [CommRing B] (g : A →+* B)
-    (φ : ι → ι') (f : NovikovSeries Γ ι A) :
-    mapRingHom g (substitute φ f) = substitute φ (mapRingHom g f) := by
-  ext d
-  rw [mapRingHom_apply]
-  show g ((substitute φ f).val d) = (substitute φ (mapRingHom g f)).val d
-  simp only [substitute, substituteFun]
-  rw [map_sum]
-  symm
-  apply Finset.sum_subset
-  · intro e he
-    rw [mem_finite_substitution_support] at he ⊢
-    refine ⟨he.1, ?_⟩
-    intro hfe
-    apply he.2
-    rw [mapRingHom_apply, hfe, map_zero]
-  · intro e he hne
-    rw [mem_finite_substitution_support] at he
-    rw [mem_finite_substitution_support, not_and] at hne
-    have := hne he.1
-    rw [not_not] at this
-    exact this
 
 /-- Coefficientwise evaluation commutes with substitution.  Specialized to the
 cosimplicial face maps, this expresses that the projection

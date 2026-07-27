@@ -1,4 +1,5 @@
 /.lake
+/.profiles/
 /blueprint/__pycache__/
 /blueprint/lean_decls
 /blueprint/print/

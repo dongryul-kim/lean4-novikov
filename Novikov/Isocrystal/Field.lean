@@ -1,20 +1,28 @@
 import Novikov.Isocrystal.Field.Prep
 import Novikov.Isocrystal.Field.Contraction
 import Novikov.Isocrystal.Constant
-import Novikov.Series.Field
+import Novikov.Series.Field -- shake: keep (direct API dependency)
 
 /-!
-# Existence of Frobenius eigenvectors over algebraically closed fields
+# Frobenius eigenvectors and rank-one twists
 
-This file proves that if `K` is an algebraically closed field and `M` is a
-nonzero Novikov isocrystal over `K`, then there exists a nonzero element
-`m ∈ M` and `c ∈ Kˣ` satisfying `F_M(m) = c • m`.
+Over an algebraically closed field, every nonzero Novikov isocrystal has a
+nonzero Frobenius eigenvector with constant eigenvalue. This file also packages
+constant scalar twists of the rank-one Frobenius and identifies the trivial
+twist with the constant rank-one isocrystal.
+
+## Main definitions
+
+* `NovikovIsocrystal.rankOneTwist`: the rank-one isocrystal with Frobenius
+  multiplied by a constant unit.
 
 ## Main results
 
-* `exists_frobenius_eigenvector`: For any nonzero Novikov isocrystal `M` over an
-  algebraically closed field `K`, there exists a nonzero `m : M.M` and `c : Kˣ`
-  such that `M.F_M m = (algebraMap K (RealNovikovSeries K) (c : K)) • m`.
+* `exists_frobenius_eigenvector`: a nonzero Novikov isocrystal over an
+  algebraically closed field has a nonzero eigenvector with constant
+  eigenvalue.
+* `NovikovIsocrystal.rankOneTwist_one_iso_const`: the trivial rank-one twist is
+  isomorphic to the constant rank-one isocrystal.
 -/
 
 open scoped BigOperators

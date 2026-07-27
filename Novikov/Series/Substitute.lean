@@ -1,9 +1,9 @@
 import Novikov.Series.Ring
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.CategoryTheory.FintypeCat
 
-open BigOperators
-open Finset
+open CategoryTheory BigOperators Finset
 
 /-!
 # Functoriality in the set of variables
@@ -130,7 +130,8 @@ lemma pushExponent_comp {ι'' : Type*} (f : ι → ι') (g : ι' → ι'') (d : 
   · intro i hi; simp only [mem_filter, mem_univ, true_and] at hi; exact ⟨⟨f i, i⟩, mem_sigma.2 ⟨by simpa, by simp⟩, rfl⟩
   · simp
 
-/-- Substitution is functorial. -/
+/-- Substitution is functorial. This is the pointwise composition law for
+`novikovSeriesSubstitutionFunctor`. -/
 lemma substitute_comp {ι'' : Type*} [Fintype ι''] (f : ι → ι') (g : ι' → ι'') (s : NovikovSeries Γ ι A) :
     substitute (g ∘ f) s = substitute g (substitute f s) := by
   classical
@@ -264,7 +265,127 @@ lemma map_substitute {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     rw [not_not] at h
     exact h
 
+/-- A coefficientwise ring homomorphism commutes with substitution. This is
+pointwise naturality of `novikovSeriesMapRingHomNatTrans`, or equivalently the
+interchange law between the coefficient-ring and variable-set functors. -/
+lemma mapRingHom_substitute {A B : Type*} [CommRing A] [CommRing B]
+    (g : A →+* B) (φ : ι → ι') (f : NovikovSeries Γ ι A) :
+    mapRingHom g (substitute φ f) = substitute φ (mapRingHom g f) :=
+  map_substitute g.toAddMonoidHom φ f
+
 end Basic
+
+section SubstituteApply
+
+omit [Fintype ι'] in
+lemma pushExponents_apply_of_injective {φ : ι → ι'} (hφ : Function.Injective φ)
+    (g : ι → Γ) (i : ι) :
+    pushExponents φ g (φ i) = g i := by
+  classical
+  simp only [pushExponents]
+  apply Finset.sum_eq_single i
+  · intro k hk hki
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
+    exact (hki (hφ hk)).elim
+  · intro hi
+    exact (hi (by simp)).elim
+
+omit [Fintype ι'] in
+lemma pushExponents_eq_zero_of_not_mem {φ : ι → ι'} (g : ι → Γ) (j : ι')
+    (hj : ∀ i, φ i ≠ j) :
+    pushExponents φ g j = 0 := by
+  classical
+  simp only [pushExponents]
+  apply Finset.sum_eq_zero
+  intro i hi
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+  exact (hj i hi).elim
+
+/-- If the variable map is injective, substitution has exactly one possible
+coefficient contribution: pull back along the image coordinates, provided all
+coordinates outside the image vanish. -/
+lemma substitute_apply_of_injective [DecidableEq ι'] {φ : ι → ι'}
+    (hφ : Function.Injective φ) {A : Type*} [AddCommGroup A]
+    (f : NovikovSeries Γ ι A) (d' : ι' → Γ) :
+    (substitute φ f).val d' =
+      if ∀ j, (∀ i, φ i ≠ j) → d' j = 0 then
+        f.val (fun i => d' (φ i))
+      else 0 := by
+  classical
+  have hpre (hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0) :
+      pushExponents φ (fun i => d' (φ i)) = d' := by
+    funext j
+    by_cases hj : ∃ i, φ i = j
+    · rcases hj with ⟨i, rfl⟩
+      exact pushExponents_apply_of_injective hφ (fun i => d' (φ i)) i
+    · have hj' : ∀ i, φ i ≠ j := by
+        intro i hi
+        exact hj ⟨i, hi⟩
+      rw [pushExponents_eq_zero_of_not_mem (fun i => d' (φ i)) j hj', hzero j hj']
+  have huniq {g : ι → Γ} (hg : pushExponents φ g = d') :
+      g = fun i => d' (φ i) := by
+    funext i
+    rw [← pushExponents_apply_of_injective hφ g i, hg]
+  simp only [substitute, substituteFun]
+  by_cases hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0
+  · rw [if_pos hzero]
+    exact Finset.sum_eq_single (fun i => d' (φ i))
+      (by
+        intro g hg hg_ne
+        simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
+        exact (hg_ne (huniq hg.1)).elim)
+      (by
+        intro h_not_mem
+        by_cases hf : f.val (fun i => d' (φ i)) = 0
+        · exact hf
+        · exfalso
+          exact h_not_mem (by
+            simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+            exact ⟨hpre hzero, hf⟩))
+  · rw [if_neg hzero]
+    apply Finset.sum_eq_zero
+    intro g hg
+    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
+    exfalso
+    apply hzero
+    intro j hj
+    rw [← congr_fun hg.1 j]
+    exact pushExponents_eq_zero_of_not_mem g j hj
+
+/-- Coefficient formula for substitution along the constant map `Unit → ι'`
+sending the unique point to `k`: the coefficient at `d` is the level-one
+coefficient at `d k`, provided every other coordinate vanishes. -/
+lemma substitute_const_apply [DecidableEq ι'] (k : ι') {A : Type*} [AddCommGroup A]
+    (f : NovikovSeries Γ Unit A) (d : ι' → Γ) :
+    (substitute (fun _ : Unit => k) f).val d =
+      if ∀ j, j ≠ k → d j = 0 then f.val (fun _ : Unit => d k) else 0 := by
+  rw [substitute_apply_of_injective (φ := fun _ : Unit => k)
+    (hφ := fun x y _ => by cases x; cases y; rfl) f d]
+  have hiff : (∀ j, (∀ _ : Unit, (k : ι') ≠ j) → d j = 0) ↔
+      (∀ j, j ≠ k → d j = 0) := by
+    constructor
+    · intro h j hj; exact h j (fun _ => Ne.symm hj)
+    · intro h j hj; exact h j (Ne.symm (hj ()))
+  simp only [hiff]
+
+/-- Coefficient formula for substitution along an injective `φ` whose image omits
+exactly one index `k` (characterized by `hk`): the only nonvanishing case forces
+`d k = 0` and reindexes along `φ`. This is the shared core of the coefficient
+formulas for the injective face maps `π₁₂, π₁₃, π₂₃`. -/
+lemma substitute_apply_singleton_compl {φ : ι → ι'}
+    (hφ : Function.Injective φ) (k : ι') (hk : ∀ j, (∀ i, φ i ≠ j) ↔ j = k)
+    {A : Type*} [AddCommGroup A] (f : NovikovSeries Γ ι A) (d : ι' → Γ) :
+    (substitute φ f).val d =
+      if d k = 0 then f.val (fun i => d (φ i)) else 0 := by
+  classical
+  rw [substitute_apply_of_injective hφ f d]
+  have hiff : (∀ j, (∀ i, φ i ≠ j) → d j = 0) ↔ d k = 0 := by
+    constructor
+    · intro h; exact h k ((hk k).mpr rfl)
+    · intro h j hj; rw [(hk j).mp hj]; exact h
+  simp only [hiff]
+
+end SubstituteApply
 
 section Ring
 
@@ -512,6 +633,15 @@ noncomputable def substituteRingHom (f : ι → ι') :
   map_zero' := substitute_zero f
   map_add' := substitute_add f
 
+/-- Substitution commutes with the constant-series embeddings. -/
+lemma substituteRingHom_comp_algebraMapNovikov (f : ι → ι') :
+    (substituteRingHom (Γ := Γ) (A := A) f).comp
+        (algebraMapNovikov (Γ := Γ) (ι := ι)) =
+      algebraMapNovikov (Γ := Γ) (ι := ι') := by
+  apply RingHom.ext
+  intro a
+  exact substitute_algebraMap (Γ := Γ) f a
+
 /-- Substitution as an algebra homomorphism. -/
 noncomputable def substituteAlgHom (f : ι → ι') :
     NovikovSeries Γ ι A →ₐ[A] NovikovSeries Γ ι' A :=
@@ -526,6 +656,66 @@ noncomputable def substituteAlgHom (f : ι → ι') :
     rw [(substituteRingHom f).map_mul]
     congr 1
     exact substitute_algebraMap f a)
+
+universe uι uA
+
+attribute [local instance] FintypeCat.fintype
+
+/-- Novikov series over a fixed coefficient ring, covariantly functorial in the
+finite variable set by substitution. -/
+noncomputable def novikovSeriesSubstitutionFunctor
+    (Γ : S) (A : CommRingCat.{uA}) :
+    FintypeCat.{uι} ⥤ CommRingCat.{max uA uι} where
+  obj ι := CommRingCat.of (NovikovSeries Γ ι A)
+  map f := CommRingCat.ofHom
+    (substituteRingHom (Γ := Γ) (A := A) (fun i => f i))
+  map_id ι := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact substitute_id x
+  map_comp f g := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact substitute_comp (fun i => f i) (fun j => g j) x
+
+@[simp]
+lemma novikovSeriesSubstitutionFunctor_obj_coe
+    (Γ : S) (A : CommRingCat.{uA}) (ι : FintypeCat.{uι}) :
+    ((novikovSeriesSubstitutionFunctor Γ A).obj ι : Type (max uA uι)) =
+      NovikovSeries Γ ι A := rfl
+
+@[simp]
+lemma novikovSeriesSubstitutionFunctor_map_hom
+    (Γ : S) (A : CommRingCat.{uA}) {ι ι' : FintypeCat.{uι}}
+    (f : ι ⟶ ι') :
+    ((novikovSeriesSubstitutionFunctor Γ A).map f).hom =
+      substituteRingHom (Γ := Γ) (A := A) (fun i => f i) := rfl
+
+/-- A coefficient ring homomorphism induces a natural transformation between
+the variable-substitution functors. Its naturality is the interchange law
+between coefficient maps and substitution. -/
+noncomputable def novikovSeriesMapRingHomNatTrans
+    (Γ : S) {A B : CommRingCat.{uA}} (q : A ⟶ B) :
+    (novikovSeriesSubstitutionFunctor Γ A :
+      FintypeCat.{uι} ⥤ CommRingCat.{max uA uι}) ⟶
+    novikovSeriesSubstitutionFunctor Γ B where
+  app ι := CommRingCat.ofHom
+    (mapRingHom (Γ := Γ) (ι := ι) q.hom)
+  naturality := by
+    intro ι ι' f
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro x
+    exact mapRingHom_substitute q.hom (fun i => f i) x
+
+@[simp]
+lemma novikovSeriesMapRingHomNatTrans_app_hom
+    (Γ : S) {A B : CommRingCat.{uA}} (q : A ⟶ B)
+    (ι : FintypeCat.{uι}) :
+    ((novikovSeriesMapRingHomNatTrans Γ q).app ι).hom =
+      mapRingHom (Γ := Γ) (ι := ι) q.hom := rfl
 
 end Ring
 

@@ -134,9 +134,48 @@ noncomputable def cmpEquiv (P : FiniteProjectiveModule A) :
   · intro y
     simp only [LinearEquiv.apply_symm_apply]
 
-/-- Generic computation: for a constant descent datum, the conjugated Frobenius on
-`π₂^* (R₁ ⊗[R₀] M)` fixes the generator `1 ⊗ (1 ⊗ m)` whenever the semilinear
-ring endomorphism fixes the `π₁`-base. -/
+/-- Bundled generic computation: for a constant descent datum, the conjugated
+Frobenius on `π₂^* (R₁ ⊗[R₀] M)` fixes the generator `1 ⊗ (1 ⊗ m)` whenever the
+ring equivalence fixes the `π₁`-base. -/
+lemma constantDescent_FM2_genericEquiv
+    (E : ExtendedCosimplicialRing)
+    (σ : E.R₂ ≃+* E.R₂) (hσπ₁ : RingEquivFixes σ E.π₁)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (m : M) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
+    (((Mdd.φ.symm.trans
+      (baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M)).trans Mdd.φ)
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  intro Mdd
+  let m0 : Mdd.M := (1 : E.R₁) ⊗ₜ[E.R₀] m
+  let x₂ : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
+  let x₁ : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
+    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
+  let T := baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M
+  change Mdd.φ (T (Mdd.φ.symm x₂)) = x₂
+  have hφ : Mdd.φ x₁ = x₂ := by
+    subst Mdd
+    dsimp [x₁, x₂, m0]
+    have h := constantDescentDatum_φ_tmul
+      (E := E) (M := M) (r := (1 : E.R₂)) (s := (1 : E.R₁)) (m := m)
+    exact h.trans (by rw [map_one, one_mul]; rfl)
+  have hφsymm : Mdd.φ.symm x₂ = x₁ := (LinearEquiv.symm_apply_eq _).mpr hφ.symm
+  have hT : T x₁ = x₁ := by
+    dsimp [T, x₁]
+    have ht := baseChangeSemilinearSelfEquiv_tmul E.π₁ σ hσπ₁ Mdd.M
+      (1 : E.R₂) m0
+    simpa using ht
+  rw [hφsymm, hT, hφ]
+
+/-- Compatibility form of `constantDescent_FM2_genericEquiv` for separate
+forward and inverse ring homomorphisms. -/
 lemma constantDescent_FM2_generic
     (E : ExtendedCosimplicialRing)
     (σ σinv : E.R₂ →+* E.R₂) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
@@ -152,32 +191,20 @@ lemma constantDescent_FM2_generic
        (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
     (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
      (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  intro Mdd
-  let m0 : Mdd.M := (1 : E.R₁) ⊗ₜ[E.R₀] m
-  let x₂ : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
-  let x₁ : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
-    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
-  let T : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) ≃ₛₗ[σ]
-      (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
-    baseChangeSemilinearSelf E.π₁ σ σinv hσπ₁ hσinvπ₁ Mdd.M
-  change Mdd.φ (T (Mdd.φ.symm x₂)) = x₂
-  have hφ : Mdd.φ x₁ = x₂ := by
-    subst Mdd
-    dsimp [x₁, x₂, m0]
-    have h := constantDescentDatum_φ_tmul
-      (E := E) (M := M) (r := (1 : E.R₂)) (s := (1 : E.R₁)) (m := m)
-    exact h.trans (by rw [map_one, one_mul]; rfl)
-  have hφsymm : Mdd.φ.symm x₂ = x₁ := (LinearEquiv.symm_apply_eq _).mpr hφ.symm
-  have hT : T x₁ = x₁ := by
-    dsimp [T, x₁]
-    rw [baseChangeSemilinearSelf_tmul, map_one]
-  rw [hφsymm, hT, hφ]
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
+    (((Mdd.φ.symm.trans
+      (baseChangeSemilinearSelfEquiv E.π₁ e ⟨hσπ₁⟩ Mdd.M)).trans Mdd.φ)
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))
+  exact constantDescent_FM2_genericEquiv E e ⟨hσπ₁⟩ M m
 
 -- Keep the semilinear tensor construction opaque while matching the generic
 -- computation against the concrete real-Novikov one.
-attribute [local irreducible] baseChangeSemilinearSelf
+attribute [local irreducible] baseChangeSemilinearSelfEquiv
 
 /-- The descended Frobenius fixes the generator `1 ⊗ p` of the constant descent
 datum.
@@ -185,7 +212,7 @@ datum.
 The whole chain (`descentFrobeniusToFun → FM2 → generic computation`) is proved in
 a single declaration on purpose.  Each step here (`oneTmulπ₂_injective`,
 `descentFrobeniusToFun_spec`, `FM2_apply`, and the final concrete↔generic match of
-`constantDescent_FM2_generic`) forces the **kernel** to evaluate the heavy concrete
+`constantDescent_FM2_genericEquiv`) forces the **kernel** to evaluate the heavy concrete
 Novikov descent machinery (`constantDescentDatum (novikovExtendedCosimplicialRing ⊤ A)`
 and the algebra-instance diamond).  The kernel ignores the `local irreducible` fence
 above (that only speeds up the elaborator), so splitting the chain into separate
@@ -203,12 +230,9 @@ lemma descentFrobeniusToFun_constant_one_tmul
   intro Mdd
   apply oneTmulπ₂_injective (A := A) Mdd.M
   rw [← descentFrobeniusToFun_spec, FM2_apply]
-  exact @constantDescent_FM2_generic
+  exact @constantDescent_FM2_genericEquiv
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)
-    (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-    (coordinateFrobeniusRingHom_invPair (Λ := Λ) (R := A) (ι := Fin 2) (1 : Fin 2))
-    (coordinateFrobeniusRingHom_invPair_symm (Λ := Λ) (R := A) (ι := Fin 2) (1 : Fin 2))
-    (F2_comp_π₁_eq (Λ := Λ) A) (F2Inv_comp_π₁_eq (Λ := Λ) A)
+    (F2Equiv (Λ := Λ) A) (F2Equiv_fixes_π₁ (Λ := Λ) A)
     P.M inferInstance P.instModule P.instFinite P.instProjective p
 
 lemma descentFrobeniusToFun_constant_tmul

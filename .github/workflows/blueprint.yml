@@ -22,14 +22,21 @@ jobs:
         with:
           fetch-depth: 0 # Fetch all history for all branches and tags
 
-      - name: Lint blueprint
+      - name: Check direct-import policy
+        run: python3 scripts/check_imports.py
+
+      - name: Lint blueprint and collect Lean declarations
         run: python3 blueprint/lint.py
 
-      - name: Build project
+      - name: Build and lint project
         uses: leanprover/lean-action@v1
         with:
           build: true
-          lint: false
+          build-args: "--wfail"
+          lint: true
+
+      - name: Check declarations referenced by the blueprint
+        run: lake exe checkdecls blueprint/lean_decls
 
       - name: Compile blueprint and homepage
         uses: leanprover-community/docgen-action@main

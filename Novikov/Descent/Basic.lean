@@ -1,6 +1,6 @@
-import Novikov.Descent.Abstract.Constant
+import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.FullFaithful
-import Novikov.Descent.Abstract.Descent
+import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute
 import Mathlib.CategoryTheory.Functor.FullyFaithful
 
@@ -18,118 +18,20 @@ open Novikov.Descent.Abstract
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 
-section SubstituteApply
+/-- Compatibility alias for the series-level substitution lemma. -/
+alias pushExponents_apply_of_injective := Novikov.pushExponents_apply_of_injective
 
-variable {ι ι' : Type*} [Fintype ι] [Fintype ι'] {Γ : S}
+/-- Compatibility alias for the series-level substitution lemma. -/
+alias pushExponents_eq_zero_of_not_mem := Novikov.pushExponents_eq_zero_of_not_mem
 
-omit [Fintype ι'] in
-lemma pushExponents_apply_of_injective {φ : ι → ι'} (hφ : Function.Injective φ)
-    (g : ι → Γ) (i : ι) :
-    pushExponents φ g (φ i) = g i := by
-  classical
-  simp only [pushExponents]
-  apply Finset.sum_eq_single i
-  · intro k hk hki
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-    exact (hki (hφ hk)).elim
-  · intro hi
-    exact (hi (by simp)).elim
+/-- Compatibility alias for the series-level substitution coefficient formula. -/
+alias substitute_apply_of_injective := Novikov.substitute_apply_of_injective
 
-omit [Fintype ι'] in
-lemma pushExponents_eq_zero_of_not_mem {φ : ι → ι'} (g : ι → Γ) (j : ι')
-    (hj : ∀ i, φ i ≠ j) :
-    pushExponents φ g j = 0 := by
-  classical
-  simp only [pushExponents]
-  apply Finset.sum_eq_zero
-  intro i hi
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  exact (hj i hi).elim
+/-- Compatibility alias for the series-level constant-substitution formula. -/
+alias substitute_const_apply := Novikov.substitute_const_apply
 
-/-- If the variable map is injective, substitution has exactly one possible
-coefficient contribution: pull back along the image coordinates, provided all
-coordinates outside the image vanish. -/
-lemma substitute_apply_of_injective [DecidableEq ι'] {φ : ι → ι'}
-    (hφ : Function.Injective φ) {A : Type*} [AddCommGroup A]
-    (f : NovikovSeries Γ ι A) (d' : ι' → Γ) :
-    (substitute φ f).val d' =
-      if ∀ j, (∀ i, φ i ≠ j) → d' j = 0 then
-        f.val (fun i => d' (φ i))
-      else 0 := by
-  classical
-  have hpre (hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0) :
-      pushExponents φ (fun i => d' (φ i)) = d' := by
-    funext j
-    by_cases hj : ∃ i, φ i = j
-    · rcases hj with ⟨i, rfl⟩
-      exact pushExponents_apply_of_injective hφ (fun i => d' (φ i)) i
-    · have hj' : ∀ i, φ i ≠ j := by
-        intro i hi
-        exact hj ⟨i, hi⟩
-      rw [pushExponents_eq_zero_of_not_mem (fun i => d' (φ i)) j hj', hzero j hj']
-  have huniq {g : ι → Γ} (hg : pushExponents φ g = d') :
-      g = fun i => d' (φ i) := by
-    funext i
-    rw [← pushExponents_apply_of_injective hφ g i, hg]
-  simp only [substitute, substituteFun]
-  by_cases hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0
-  · rw [if_pos hzero]
-    exact Finset.sum_eq_single (fun i => d' (φ i))
-      (by
-        intro g hg hg_ne
-        simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
-        exact (hg_ne (huniq hg.1)).elim)
-      (by
-        intro h_not_mem
-        by_cases hf : f.val (fun i => d' (φ i)) = 0
-        · exact hf
-        · exfalso
-          exact h_not_mem (by
-            simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
-            exact ⟨hpre hzero, hf⟩))
-  · rw [if_neg hzero]
-    apply Finset.sum_eq_zero
-    intro g hg
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
-    exfalso
-    apply hzero
-    intro j hj
-    rw [← congr_fun hg.1 j]
-    exact pushExponents_eq_zero_of_not_mem g j hj
-
-/-- Coefficient formula for substitution along the constant map `Unit → ι'`
-sending the unique point to `k`: the coefficient at `d` is the level-one
-coefficient at `d k`, provided every other coordinate vanishes. -/
-lemma substitute_const_apply [DecidableEq ι'] (k : ι') {A : Type*} [AddCommGroup A]
-    (f : NovikovSeries Γ Unit A) (d : ι' → Γ) :
-    (substitute (fun _ : Unit => k) f).val d =
-      if ∀ j, j ≠ k → d j = 0 then f.val (fun _ : Unit => d k) else 0 := by
-  rw [substitute_apply_of_injective (φ := fun _ : Unit => k)
-    (hφ := fun x y _ => by cases x; cases y; rfl) f d]
-  have hiff : (∀ j, (∀ _ : Unit, (k : ι') ≠ j) → d j = 0) ↔ (∀ j, j ≠ k → d j = 0) := by
-    constructor
-    · intro h j hj; exact h j (fun _ => Ne.symm hj)
-    · intro h j hj; exact h j (Ne.symm (hj ()))
-  simp only [hiff]
-
-/-- Coefficient formula for substitution along an injective `φ` whose image omits
-exactly one index `k` (characterized by `hk`): the only nonvanishing case forces
-`d k = 0` and reindexes along `φ`.  This is the shared core of the
-coefficient formulas for the injective face maps `π₁₂, π₁₃, π₂₃`. -/
-lemma substitute_apply_singleton_compl {φ : ι → ι'}
-    (hφ : Function.Injective φ) (k : ι') (hk : ∀ j, (∀ i, φ i ≠ j) ↔ j = k)
-    {A : Type*} [AddCommGroup A] (f : NovikovSeries Γ ι A) (d : ι' → Γ) :
-    (substitute φ f).val d =
-      if d k = 0 then f.val (fun i => d (φ i)) else 0 := by
-  classical
-  rw [substitute_apply_of_injective hφ f d]
-  have hiff : (∀ j, (∀ i, φ i ≠ j) → d j = 0) ↔ d k = 0 := by
-    constructor
-    · intro h; exact h k ((hk k).mpr rfl)
-    · intro h j hj; rw [(hk j).mp hj]; exact h
-  simp only [hiff]
-
-end SubstituteApply
+/-- Compatibility alias for the series-level singleton-complement formula. -/
+alias substitute_apply_singleton_compl := Novikov.substitute_apply_singleton_compl
 
 /-- The cosimplicial ring of Novikov series.
 
@@ -198,6 +100,24 @@ noncomputable def novikovCosimplicialRing (Γ : S) (A : Type*) [CommRing A] :
       _ = substitute (Fin.succ ∘ (fun _ : Unit => (1 : Fin 2))) x := by rw [h]
       _ = substitute Fin.succ (substitute (fun _ : Unit => (1 : Fin 2)) x) := by
         rw [substitute_comp]
+
+/-- The real-exponent Novikov cosimplicial ring used throughout concrete
+Novikov descent. -/
+noncomputable abbrev realC (A : Type*) [CommRing A] :=
+  novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
+
+/-- The level-two ring as an algebra over the level-one ring through `π₂`.
+Importing modules activate this instance locally when they use the second-face
+base change. -/
+noncomputable local instance instAlgebraR₁RealCR₂ (A : Type*) [CommRing A] :
+    Algebra (realC A).R₁ (realC A).R₂ :=
+  (realC A).π₂.toAlgebra
+
+/-- The level-three ring as an algebra over the level-one ring through `ρ₃`.
+Importing modules activate this instance locally for the second-face equalizer. -/
+noncomputable local instance instAlgebraR₁RealCR₃ (A : Type*) [CommRing A] :
+    Algebra (realC A).R₁ (realC A).R₃ :=
+  (realC A).ρ₃.toAlgebra
 
 section CoefficientFormulas
 

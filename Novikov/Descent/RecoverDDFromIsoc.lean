@@ -1,4 +1,6 @@
-import Novikov.Descent.Isocrystal
+import Novikov.Descent.Isocrystal.PullbackFrobenius
+import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 
 /-!
 # Equalizer lemma for recovering descent data from an isocrystal
@@ -78,59 +80,12 @@ lemma recoverLeftSquareGeneric (M : DescentDatum C) (p : π₁s C M.M)
 
 end AbstractMaps
 
-section ModuleEqualizerGeneric
+/-- Compatibility alias for the generic flat-base-change equalizer theorem. -/
+alias module_frobenius_equalizer_oneTmul :=
+  Novikov.Miscellany.module_frobenius_equalizer_oneTmul
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-
-/-- Generic module-level fixed-point equalizer.  If the ring-level equalizer is
-exact — `Algebra.linearMap R S` followed by `id - F` — and `N` is a flat
-`R`-module, then any element of `S ⊗[R] N` fixed by `F ⊗ id` is of the form
-`1 ⊗ n`.  This is the flat-base-change reduction shared by both rows of the
-`RecoverDDFromIsoc` diagram. -/
-theorem module_frobenius_equalizer_oneTmul
-    (F : S →ₗ[R] S)
-    (hexact : Function.Exact (Algebra.linearMap R S) ((LinearMap.id : S →ₗ[R] S) - F))
-    (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N]
-    (x : S ⊗[R] N) (h : F.rTensor N x = x) :
-    ∃ n : N, x = (1 : S) ⊗ₜ[R] n := by
-  have hExact := Module.Flat.rTensor_exact (R := R) N hexact
-  have hdelta : ((LinearMap.id - F).rTensor N) x = 0 := by
-    rw [LinearMap.rTensor_sub, LinearMap.sub_apply, LinearMap.rTensor_id,
-      LinearMap.id_coe, id_eq, h, sub_self]
-  rcases (hExact x).mp hdelta with ⟨z, hz⟩
-  refine ⟨(TensorProduct.lid R N) z, ?_⟩
-  rw [← hz]
-  clear hz hdelta
-  induction z using TensorProduct.induction_on with
-  | zero => simp
-  | tmul r n =>
-      rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
-      change (algebraMap R S r) ⊗ₜ[R] n = (1 : S) ⊗ₜ[R] (r • n)
-      rw [TensorProduct.tmul_smul]
-      congr 1
-      rw [Algebra.smul_def, mul_one]
-  | add a b ha hb =>
-      simp only [map_add, ha, hb, TensorProduct.tmul_add]
-
-/-- Package a ring-level fixed-point equalizer as exactness.  If a linear
-endomorphism `F` of `S` fixes the image of `Algebra.linearMap R S` and every
-`F`-fixed element of `S` lies in that image, then `Algebra.linearMap R S`
-followed by `id - F` is exact.  Both rows of the `RecoverDDFromIsoc` diagram use
-this to feed `module_frobenius_equalizer_oneTmul`. -/
-lemma algebraMap_exact_id_sub (F : S →ₗ[R] S)
-    (hF : ∀ y : R, F (algebraMap R S y) = algebraMap R S y)
-    (hfix : ∀ x : S, F x = x → ∃ y : R, x = algebraMap R S y) :
-    Function.Exact (Algebra.linearMap R S) ((LinearMap.id : S →ₗ[R] S) - F) := by
-  intro x
-  rw [LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]
-  constructor
-  · intro hx
-    obtain ⟨y, hy⟩ := hfix x hx.symm
-    exact ⟨y, hy.symm⟩
-  · rintro ⟨y, rfl⟩
-    exact (hF y).symm
-
-end ModuleEqualizerGeneric
+/-- Compatibility alias for the generic fixed-point exactness lemma. -/
+alias algebraMap_exact_id_sub := Novikov.Miscellany.algebraMap_exact_id_sub
 
 section RingFrobeniusEqualizer
 
@@ -158,40 +113,12 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁ (x : (realC A).R₂)
   -- Coefficients vanish off the equalizer (`d 1 ≠ 0`), by the orbit argument.
   have hvanish : ∀ d : Fin 2 → ↥(⊤ : AddSubgroup ℝ), d 1 ≠ 0 → x.val d = 0 :=
     fun d hd1 => coordinateFrobenius_fixed_vanish (1 : Fin 2) x.prop hrel hd1
-  -- Build the preimage by deleting the second coordinate.
-  let yFun : (Unit → ↥(⊤ : AddSubgroup ℝ)) → A :=
-    fun d => x.val (fun i : Fin 2 => if i = 0 then d () else 0)
-  have hy : isNovikovSeries yFun := by
-    intro s hs C
-    let s₂ : Fin 2 → ℝ := fun i => if i = 0 then s () else 1
-    have hs₂ : ∀ i, 0 < s₂ i := by
-      intro i; by_cases hi : i = 0
-      · simp [s₂, hi, hs ()]
-      · simp [s₂, hi]
-    let emb : (Unit → ↥(⊤ : AddSubgroup ℝ)) → (Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :=
-      fun d i => if i = 0 then d () else 0
-    have hemb_inj : Function.Injective emb := by
-      intro d₁ d₂ hEmb
-      funext u
-      have h0 := congr_fun hEmb 0
-      simpa [emb] using h0
-    have hfin := Set.Finite.preimage (fun _ _ _ _ hEmb => hemb_inj hEmb) (x.prop s₂ hs₂ C)
-    refine hfin.subset ?_
-    intro d hd
-    simp only [Set.mem_preimage, Set.mem_setOf_eq]
-    simp only [Set.mem_setOf_eq] at hd
-    refine ⟨hd.1, ?_⟩
-    have hsum : ∑ i, s₂ i * (emb d i : ℝ) = ∑ i, s i * (d i : ℝ) := by
-      simp [s₂, emb, Fin.sum_univ_two]
-    rw [hsum]
-    exact hd.2
-  refine ⟨⟨yFun, hy⟩, ?_⟩
+  refine ⟨Novikov.restrictFirstAxis x, ?_⟩
   apply NovikovSeries.ext
   intro d
   rw [novikovCosimplicialRing_π₁_apply]
   by_cases hd1 : d 1 = 0
-  · rw [if_pos hd1]
-    change x.val d = x.val (fun i : Fin 2 => if i = 0 then d 0 else 0)
+  · rw [if_pos hd1, Novikov.restrictFirstAxis_apply]
     have he : (fun i : Fin 2 => if i = 0 then d 0 else 0) = d := by
       funext i
       fin_cases i
@@ -235,7 +162,7 @@ lemma idSubF2Linear_apply (x : (realC A).R₂) :
 `π₁` followed by `id - F2` is exact. -/
 lemma π₁Linear_exact_idSubF2Linear :
     Function.Exact (π₁Linear (A := A)) (idSubF2Linear (Λ := Λ) (A := A)) :=
-  algebraMap_exact_id_sub (F2Linear (Λ := Λ) (A := A))
+  Novikov.Miscellany.algebraMap_exact_id_sub (F2Linear (Λ := Λ) (A := A))
     (fun y => congr_fun (congr_arg DFunLike.coe (F2_comp_π₁_eq (Λ := Λ) (A := A))) y)
     (fun x hx => novikovCosimplicialRing_frobenius_equalizer_π₁ A x hx)
 
@@ -262,52 +189,27 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁₂ (x : (realC A).R₃)
     exact hd
   have hvanish : ∀ d : Fin 3 → ↥(⊤ : AddSubgroup ℝ), d 2 ≠ 0 → x.val d = 0 :=
     fun d hd2 => coordinateFrobenius_fixed_vanish (2 : Fin 3) x.prop hrel hd2
-  -- Build the preimage by deleting the third coordinate.
-  let yFun : (Fin 2 → ↥(⊤ : AddSubgroup ℝ)) → A :=
-    fun e => x.val (Fin.snoc e (0 : ↥(⊤ : AddSubgroup ℝ)))
-  have hemb_inj : Function.Injective
-      (fun e : Fin 2 → ↥(⊤ : AddSubgroup ℝ) =>
-        (Fin.snoc e (0 : ↥(⊤ : AddSubgroup ℝ)) : Fin 3 → ↥(⊤ : AddSubgroup ℝ))) := by
-    intro e1 e2 hE
-    funext i
-    have hci := congr_fun hE (Fin.castSucc i)
-    simpa [Fin.snoc_castSucc] using hci
-  have hy : isNovikovSeries yFun := by
-    intro s hs C
-    have hs₃ : ∀ i, 0 < (Fin.snoc s (1 : ℝ) : Fin 3 → ℝ) i := by
-      intro i
-      refine Fin.lastCases ?_ ?_ i
-      · rw [Fin.snoc_last]; exact one_pos
-      · intro j; rw [Fin.snoc_castSucc]; exact hs j
-    have hfin := Set.Finite.preimage (fun _ _ _ _ hE => hemb_inj hE)
-      (x.prop (Fin.snoc s (1 : ℝ) : Fin 3 → ℝ) hs₃ C)
-    refine hfin.subset ?_
-    intro e he
-    simp only [Set.mem_preimage, Set.mem_setOf_eq]
-    simp only [Set.mem_setOf_eq] at he
-    refine ⟨he.1, ?_⟩
-    have hsum : ∑ i, (Fin.snoc s (1 : ℝ) : Fin 3 → ℝ) i *
-          ((Fin.snoc e (0 : ↥(⊤ : AddSubgroup ℝ)) : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) i : ℝ) =
-            ∑ i, s i * (e i : ℝ) := by
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.snoc_castSucc, Fin.snoc_last, ZeroMemClass.coe_zero, mul_zero, add_zero]
-    rw [hsum]
-    exact he.2
-  refine ⟨⟨yFun, hy⟩, ?_⟩
+  let castSucc : Fin 2 ↪ Fin 3 :=
+    ⟨Fin.castSucc, Fin.castSucc_injective 2⟩
+  refine ⟨Novikov.restrictVariables castSucc x, ?_⟩
   apply NovikovSeries.ext
   intro d
   rw [realC_π₁₂_apply]
   by_cases hd2 : d 2 = 0
-  · rw [if_pos hd2]
-    change x.val d =
-      x.val (Fin.snoc (fun i : Fin 2 => d (Fin.castSucc i)) (0 : ↥(⊤ : AddSubgroup ℝ)))
-    have hlast : d (Fin.last 2) = 0 := by
-      have h2eq : (Fin.last 2 : Fin 3) = 2 := by decide
-      rw [h2eq]; exact hd2
-    have key : Fin.snoc (fun i : Fin 2 => d (Fin.castSucc i))
-        (0 : ↥(⊤ : AddSubgroup ℝ)) = d := by
-      rw [← hlast]; exact Fin.snoc_init_self d
-    rw [key]
+  · rw [if_pos hd2, Novikov.restrictVariables_apply]
+    apply congrArg x.val
+    symm
+    funext i
+    fin_cases i
+    · simpa [castSucc] using
+        Novikov.extendExponentByZero_apply_image castSucc
+          (fun j : Fin 2 => d (Fin.castSucc j)) (0 : Fin 2)
+    · simpa [castSucc] using
+        Novikov.extendExponentByZero_apply_image castSucc
+          (fun j : Fin 2 => d (Fin.castSucc j)) (1 : Fin 2)
+    · rw [Novikov.extendExponentByZero_apply_of_not_mem]
+      · exact hd2.symm
+      · simp [castSucc]
   · rw [if_neg hd2]
     exact hvanish d hd2
 
@@ -347,7 +249,7 @@ lemma idSubF3Linear_apply (x : (realC A).R₃) :
 `π₁₂` followed by `id - F3` is exact. -/
 lemma π₁₂Linear_exact_idSubF3Linear :
     Function.Exact (π₁₂Linear (A := A)) (idSubF3Linear (Λ := Λ) (A := A)) :=
-  algebraMap_exact_id_sub (F3Linear (Λ := Λ) (A := A))
+  Novikov.Miscellany.algebraMap_exact_id_sub (F3Linear (Λ := Λ) (A := A))
     (fun y => congr_fun (congr_arg DFunLike.coe (F3_comp_π₁₂_eq (Λ := Λ) (A := A))) y)
     (fun x hx => novikovCosimplicialRing_frobenius_equalizer_π₁₂ A x hx)
 
@@ -413,7 +315,7 @@ theorem pi1_module_frobenius_equalizer_oneTmul
     (x : π₁s (realC A) M)
     (h : (F2Linear (Λ := Λ) (A := A)).rTensor M x = x) :
     ∃ m : M, x = oneTmulπ₁ A M m := by
-  obtain ⟨m, hm⟩ := module_frobenius_equalizer_oneTmul
+  obtain ⟨m, hm⟩ := Novikov.Miscellany.module_frobenius_equalizer_oneTmul
     (F2Linear (Λ := Λ) (A := A)) (π₁Linear_exact_idSubF2Linear (Λ := Λ) (A := A)) M x h
   exact ⟨m, hm⟩
 
@@ -461,7 +363,13 @@ the Frobenius `FM2`. -/
 lemma recoverTopMap_mem_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
     FM2 (Λ := Λ) A M (recoverTopMap A M m) = recoverTopMap A M m := by
   rw [recoverTopMap_apply, FM2_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, oneTmulπ₁_apply, baseChangeSemilinearSelf_tmul, map_one]
+    LinearEquiv.symm_apply_apply, oneTmulπ₁_apply]
+  change M.φ
+      (baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
+        (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M
+        ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)) =
+    M.φ ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)
+  rw [baseChangeSemilinearSelfEquiv_tmul, map_one]
 
 /-- Top-row equalizer universal property: every `FM2`-fixed element of `π₂^* M`
 is `recoverTopMap m` for a unique `m`. -/
@@ -470,16 +378,15 @@ theorem recoverTopMap_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ)
     ∃! m : M.M, recoverTopMap A M m = x := by
   -- `F2`-semilinear self-map agrees with `F2 ⊗ id` on `π₁^* M`.
   have hbridge : ∀ w : π₁s (realC A) M.M,
-      baseChangeSemilinearSelf (realC A).π₁ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-        (F2_comp_π₁_eq (Λ := Λ) A) (F2Inv_comp_π₁_eq (Λ := Λ) A) M.M w =
+      baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
+        (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M w =
         (F2Linear (Λ := Λ) (A := A)).rTensor M.M w :=
-    fun w => baseChangeSemilinearSelf_eq_rTensor (realC A).π₁ (F2 (Λ := Λ) A)
-      (F2Inv (Λ := Λ) A) (F2_comp_π₁_eq (Λ := Λ) A) (F2Inv_comp_π₁_eq (Λ := Λ) A) M.M
+    fun w => baseChangeSemilinearSelfEquiv_eq_rTensor (realC A).π₁
+      (F2Equiv (Λ := Λ) A) (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M
       (F2Linear (Λ := Λ) (A := A)) (fun _ => rfl) w
   -- `M.φ.symm x` is fixed by the `F2`-semilinear self-map.
-  have hfix : baseChangeSemilinearSelf (realC A).π₁ (F2 (Λ := Λ) A) (F2Inv (Λ := Λ) A)
-      (F2_comp_π₁_eq (Λ := Λ) A) (F2Inv_comp_π₁_eq (Λ := Λ) A) M.M (M.φ.symm x) =
-        M.φ.symm x := by
+  have hfix : baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
+      (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M (M.φ.symm x) = M.φ.symm x := by
     have h1 := hx
     rw [FM2_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply] at h1
     have h2 := congrArg M.φ.symm h1
@@ -535,8 +442,8 @@ noncomputable def idSubF3LinearR₁ :=
 theorem rho2_module_frobenius_equalizer_natExt
     (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] [Module.Flat (realC A).R₁ M]
     (y : ρ₂s (realC A) M)
-    (h : baseChangeSemilinearSelf (realC A).ρ₂ (F3 (Λ := Λ) A) (F3Inv (Λ := Λ) A)
-        (F3_comp_ρ₂_eq (Λ := Λ) (A := A)) (F3Inv_comp_ρ₂_eq (Λ := Λ) (A := A)) M y = y) :
+    (h : baseChangeSemilinearSelfEquiv (realC A).ρ₂ (F3Equiv (Λ := Λ) A)
+        (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M y = y) :
     ∃ z : π₂s (realC A) M,
       y = natExt (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M z := by
   -- The ring-level equalizer, reused at the `R₁`-linear structure (same coes).
@@ -547,11 +454,11 @@ theorem rho2_module_frobenius_equalizer_natExt
   -- `F3LinearR₁ ⊗ id` agrees with the `F3`-semilinear self-map on `ρ₂^* M`.
   have hfrob : ∀ w : ρ₂s (realC A) M,
       (F3LinearR₁ (Λ := Λ) A).rTensor M w =
-        baseChangeSemilinearSelf (realC A).ρ₂ (F3 (Λ := Λ) A) (F3Inv (Λ := Λ) A)
-          (F3_comp_ρ₂_eq (Λ := Λ) (A := A)) (F3Inv_comp_ρ₂_eq (Λ := Λ) (A := A)) M w :=
-    fun w => (baseChangeSemilinearSelf_eq_rTensor (realC A).ρ₂ (F3 (Λ := Λ) A)
-      (F3Inv (Λ := Λ) A) (F3_comp_ρ₂_eq (Λ := Λ) (A := A))
-      (F3Inv_comp_ρ₂_eq (Λ := Λ) (A := A)) M (F3LinearR₁ (Λ := Λ) A) (fun _ => rfl) w).symm
+        baseChangeSemilinearSelfEquiv (realC A).ρ₂ (F3Equiv (Λ := Λ) A)
+          (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M w :=
+    fun w => (baseChangeSemilinearSelfEquiv_eq_rTensor (realC A).ρ₂
+      (F3Equiv (Λ := Λ) A) (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M
+      (F3LinearR₁ (Λ := Λ) A) (fun _ => rfl) w).symm
   -- `natExt` is exactly `π₁₂LinearR₁ ⊗ id`.
   have hnat : ∀ w : π₂s (realC A) M,
       natExt (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M w =
@@ -573,12 +480,44 @@ end ModuleFrobeniusEqualizerBottom
 
 section RecoverBottomEqualizer
 
-/-- Generic form of the bottom-row "lands in the equalizer" fact.  For a
-face-fixing semilinear `σ` on `R₃` (fixing `π₁₂` and `ρ₂`), the Frobenius on
+/-- Bundled generic form of the bottom-row "lands in the equalizer" fact.
+For an automorphism `σ` of `R₃` fixing `π₁₂` and `ρ₂`, the Frobenius on
 `ρ₃^* M` conjugated through `pullbackMap_23` fixes every element in the image of
-`recoverBottomMapGeneric`.  Proved over an abstract cosimplicial ring `C` so the
+`recoverBottomMapGeneric`. Proved over an abstract cosimplicial ring `C` so the
 concrete `realC` machinery never enters the kernel reduction (which otherwise
 triggers a deterministic timeout). -/
+lemma recoverBottomMapGeneric_mem_equalizer_genericEquiv {C : CosimplicialRing}
+    (σ : C.R₃ ≃+* C.R₃)
+    (hσπ₁₂ : RingEquivFixes σ C.π₁₂) (hσρ₂ : RingEquivFixes σ C.ρ₂)
+    (M : DescentDatum C) (x : π₂s C M.M) :
+    pullbackMap_23 C M.M M.φ
+        (baseChangeSemilinearSelfEquiv C.ρ₂ σ hσρ₂ M.M
+          ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
+      recoverBottomMapGeneric C M x := by
+  -- `σ` fixes the image of `natExt π₂ π₁₂`, since `σ ∘ π₁₂ = π₁₂`.
+  have hfix : baseChangeSemilinearSelfEquiv C.ρ₂ σ hσρ₂ M.M
+        (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x) =
+      natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x := by
+    let τ : C.R₂ ≃+* C.R₂ := RingEquiv.refl C.R₂
+    have hτπ₂ : RingEquivFixes τ C.π₂ := ⟨rfl⟩
+    have hcompat : RingEquivIntertwines τ σ C.π₁₂ := by
+      constructor
+      simpa [τ] using hσπ₁₂.comp_eq
+    letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+    have hid : baseChangeSemilinearSelfEquiv C.π₂ τ hτπ₂ M.M x = x := by
+      simpa [τ] using
+        (baseChangeSemilinearSelfEquiv_eq_rTensor C.π₂ τ hτπ₂ M.M
+          (LinearMap.id : C.R₂ →ₗ[C.R₁] C.R₂) (fun _ => rfl) x)
+    have hnat := natExt_baseChangeSemilinearSelfEquiv C.π₂ C.π₁₂ τ σ
+      C.ρ₂_eq_π₁₂_π₂.symm hτπ₂ hσρ₂ hcompat M.M x
+    rw [hid] at hnat
+    exact hnat.symm
+  unfold recoverBottomMapGeneric
+  rw [LinearEquiv.symm_apply_apply, hfix]
+
+/-- Compatibility form of
+`recoverBottomMapGeneric_mem_equalizer_genericEquiv` for separate forward and
+inverse ring homomorphisms. -/
 lemma recoverBottomMapGeneric_mem_equalizer_generic {C : CosimplicialRing}
     (σ σinv : C.R₃ →+* C.R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
     (hσπ₁₂ : σ.comp C.π₁₂ = C.π₁₂)
@@ -588,25 +527,13 @@ lemma recoverBottomMapGeneric_mem_equalizer_generic {C : CosimplicialRing}
         (baseChangeSemilinearSelf C.ρ₂ σ σinv hσρ₂ hσρ₂i M.M
           ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
       recoverBottomMapGeneric C M x := by
-  -- `σ` fixes the image of `natExt π₂ π₁₂`, since `σ ∘ π₁₂ = π₁₂`.
-  have hfix : baseChangeSemilinearSelf C.ρ₂ σ σinv hσρ₂ hσρ₂i M.M
-        (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x) =
-      natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x := by
-    let τ : C.R₂ →+* C.R₂ := RingHom.id C.R₂
-    have hτπ₂ : τ.comp C.π₂ = C.π₂ := rfl
-    have hcompat : σ.comp C.π₁₂ = C.π₁₂.comp τ := by
-      simpa [τ] using hσπ₁₂
-    letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    have hid : baseChangeSemilinearSelf C.π₂ τ τ hτπ₂ hτπ₂ M.M x = x := by
-      simpa [τ] using
-        (baseChangeSemilinearSelf_eq_rTensor C.π₂ τ τ hτπ₂ hτπ₂ M.M
-          (LinearMap.id : C.R₂ →ₗ[C.R₁] C.R₂) (fun _ => rfl) x)
-    have hnat := natExt_baseChangeSemilinearSelf C.π₂ C.π₁₂ τ τ σ σinv
-      C.ρ₂_eq_π₁₂_π₂.symm hτπ₂ hτπ₂ hσρ₂ hσρ₂i hcompat M.M x
-    rw [hid] at hnat
-    exact hnat.symm
-  unfold recoverBottomMapGeneric
-  rw [LinearEquiv.symm_apply_apply, hfix]
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change pullbackMap_23 C M.M M.φ
+      (baseChangeSemilinearSelfEquiv C.ρ₂ e ⟨hσρ₂⟩ M.M
+        ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
+    recoverBottomMapGeneric C M x
+  exact recoverBottomMapGeneric_mem_equalizer_genericEquiv e
+    ⟨hσπ₁₂⟩ ⟨hσρ₂⟩ M x
 
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
@@ -621,8 +548,8 @@ lemma recoverBottomMap_mem_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup
     recoverBottomMapGeneric (realC A) M x
   simp only [FM3]
   rw [FM3_13_eq_FM3_23, FM3_23_apply]
-  exact recoverBottomMapGeneric_mem_equalizer_generic (F3 (Λ := Λ) A) (F3Inv (Λ := Λ) A)
-    (F3_comp_π₁₂_eq (Λ := Λ) A) (F3_comp_ρ₂_eq (Λ := Λ) A) (F3Inv_comp_ρ₂_eq (Λ := Λ) A) M x
+  exact recoverBottomMapGeneric_mem_equalizer_genericEquiv (F3Equiv (Λ := Λ) A)
+    (F3Equiv_fixes_π₁₂ (Λ := Λ) A) (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M x
 
 end RecoverBottomEqualizer
 
@@ -722,7 +649,7 @@ section RecoverBottomUniversalProperty
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-attribute [local irreducible] baseChangeSemilinearSelf pullbackMap_23
+attribute [local irreducible] baseChangeSemilinearSelfEquiv pullbackMap_23
 
 /-- Bottom-row equalizer universal property: every `FM3`-fixed element of
 `ρ₃^* M` is `recoverBottomMap x` for a unique `x : π₂^* M`. -/
@@ -732,12 +659,16 @@ theorem recoverBottomMap_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup �
   let e := pullbackMap_23 (realC A) M.M M.φ
   have hy23 : FM3_23 (Λ := Λ) A M y = y := by
     simpa [FM3, FM3_13_eq_FM3_23 (Λ := Λ) A M] using hy
-  have hfix : baseChangeSemilinearSelf (realC A).ρ₂ (F3 (Λ := Λ) A) (F3Inv (Λ := Λ) A)
-      (F3_comp_ρ₂_eq (Λ := Λ) (A := A)) (F3Inv_comp_ρ₂_eq (Λ := Λ) (A := A)) M.M
-        (e.symm y) = e.symm y := by
+  have hfix : baseChangeSemilinearSelfEquiv (realC A).ρ₂ (F3Equiv (Λ := Λ) A)
+      (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M.M (e.symm y) = e.symm y := by
     rw [FM3_23_apply] at hy23
     have h := congrArg e.symm hy23
-    simpa [e] using h
+    simp only [e, LinearEquiv.symm_apply_apply] at h
+    change baseChangeSemilinearSelfEquiv (realC A).ρ₂ (F3Equiv (Λ := Λ) A)
+      (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M.M
+        ((pullbackMap_23 (realC A) M.M M.φ).symm y) =
+      (pullbackMap_23 (realC A) M.M M.φ).symm y at h
+    exact h
   have hexists : ∃ x : π₂s (realC A) M.M,
       e.symm y = natExt (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M.M x :=
     rho2_module_frobenius_equalizer_natExt A M.M (e.symm y) hfix

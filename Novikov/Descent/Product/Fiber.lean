@@ -1,6 +1,6 @@
 import Novikov.Descent.Product.Ring
 import Novikov.Descent.AlgClosed
-import Novikov.Miscellany.ProdModule
+import Novikov.Miscellany.ProdModule.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 

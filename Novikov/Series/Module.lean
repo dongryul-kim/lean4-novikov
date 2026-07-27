@@ -1,5 +1,5 @@
 import Novikov.Series.Ring
-import Novikov.Series.Exact
+import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
@@ -135,6 +135,22 @@ noncomputable def novikovBaseChangeMap :
 lemma novikovBaseChangeMap_tmul (x : NovikovSeries Γ ι A) (m : M) :
     novikovBaseChangeMap Γ (x ⊗ₜ[A] m) = x • novikovMonomial m 0 := rfl
 
+/-- Multiplying a constant module-valued monomial by a Novikov series is the
+coefficientwise map `c ↦ c • m`. -/
+lemma novikov_smul_monomial_eq_map (x : NovikovSeries Γ ι A) (m : M) :
+    x • novikovMonomial m 0 =
+      Novikov.map
+        ({ toFun := fun c : A => c • m
+           map_zero' := zero_smul A m
+           map_add' := fun c d => add_smul c d m } : A →+ M) x := by
+  ext d
+  rw [Novikov.map_apply]
+  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d = _
+  have h := novikovSeriesMul_right_monomial x m smulAddHom 0 d
+  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d =
+    x.val d • m
+  simpa only [add_zero, smulAddHom, _root_.smulAddHom_apply] using h
+
 /-- The functor `lmap` commutes with the `NovikovSeries Γ ι A`-action:
 `lmap f (x • s) = x • lmap f s`. -/
 lemma lmap_smul_novikovSeries {N : Type*} [AddCommGroup N] [Module A N] (f : M →ₗ[A] N)
@@ -218,11 +234,12 @@ lemma novikovBaseChangeMap_eq_equivPi :
   · simp [hd, novikovOne_val]
 
 
-set_option linter.unusedDecidableInType false in
+omit [DecidableEq ι'] in
 /-- For `M = ι' → A`, `novikovBaseChangeMap` is bijective. -/
 lemma novikovBaseChangeMap_bijective_pi :
     Function.Bijective
       (novikovBaseChangeMap Γ : _ →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι (ι' → A)) := by
+  classical
   rw [novikovBaseChangeMap_eq_equivPi]
   exact (novikovBaseChangeEquivPi (A := A) (ι := ι) (ι' := ι') Γ).bijective
 

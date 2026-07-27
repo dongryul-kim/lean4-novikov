@@ -6,6 +6,25 @@ import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Pi
 
+/-!
+# Canonical topologies on modules
+
+The canonical topology on a module over a topological ring is the coarsest one
+making every linear functional to the ground ring continuous. This file proves
+its additive and scalar continuity properties and its compatibility with finite
+products, linear equivalences, and injective scalar extension.
+
+## Main declarations
+
+* `canonicalTopology`: the topology detected by all linear functionals.
+* `canonicalTopology_pi_eq`: the canonical topology on a finite free module is
+  the product topology.
+* `canonicalTopology_linearEquiv`: linear equivalences identify canonical
+  topologies.
+* `isClosedEmbedding_baseChange`: a closed coefficient embedding induces a
+  closed embedding after scalar extension.
+-/
+
 namespace Novikov.Miscellany
 
 open scoped Topology

@@ -1,4 +1,5 @@
 import Novikov.Descent.Product.SupportEstimate
+import Novikov.Miscellany.ProdModule.Projector
 
 /-!
 # Essential-surjectivity construction for products

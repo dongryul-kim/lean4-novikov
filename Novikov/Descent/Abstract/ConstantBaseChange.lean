@@ -617,20 +617,6 @@ private lemma constantDescentDatumBaseChangeEquiv_commute
   with_reducible
     exact linearMap_eq_of_toAddMonoidHom_eq L R houter
 
-private lemma linearMap_comp_symm_of_comp
-    {R : Type*} [CommSemiring R] {M₁ M₂ N₁ N₂ : Type*}
-    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
-    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
-    {Φ : M₂ →ₗ[R] N₂} {Ψ : M₁ →ₗ[R] N₁}
-    {B : M₁ ≃ₗ[R] M₂} {C : N₁ ≃ₗ[R] N₂}
-    (h : Φ ∘ₗ B.toLinearMap = C.toLinearMap ∘ₗ Ψ) :
-    Ψ ∘ₗ B.symm.toLinearMap = C.symm.toLinearMap ∘ₗ Φ := by
-  ext x
-  have hx := LinearMap.congr_fun h (B.symm x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, B.apply_symm_apply] at hx
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-  rw [hx, C.symm_apply_apply]
-
 private lemma constantDescentDatumBaseChangeEquiv_commute_symm
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule E.R₀) :
@@ -662,7 +648,7 @@ private lemma constantDescentDatumBaseChangeEquiv_commute_symm
     exact congrArg LinearEquiv.toLinearMap
       (LinearEquiv.baseChange_symm D.R₁ D.R₂ X.M Y.M e)
   rw [he₁, he₂]
-  apply linearMap_comp_symm_of_comp
+  apply Novikov.Miscellany.linearMap_comp_symm_of_comp
   have he₁' : baseChangeMap D.π₁ e.toLinearMap = e₁.toLinearMap := by rfl
   have he₂' : baseChangeMap D.π₂ e.toLinearMap = e₂.toLinearMap := by rfl
   rw [← he₁', ← he₂']

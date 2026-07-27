@@ -14,6 +14,7 @@ NODE_PATTERN = re.compile(
     re.DOTALL,
 )
 LEAN_PATTERN = re.compile(r"\\lean\s*\{")
+LEAN_DECLARATIONS_PATTERN = re.compile(r"\\lean\s*\{([^}]*)\}", re.DOTALL)
 LABEL_PATTERN = re.compile(r"\\label\{([^}]+)\}")
 USES_PATTERN = re.compile(r"\\uses\{([^}]*)\}", re.DOTALL)
 MAIN_THEOREM_LABEL = "thm:novikov_descent_equivalence"
@@ -25,6 +26,13 @@ def main() -> int:
     documents = [
         (path, path.read_text(encoding="utf-8"))
         for path in sorted(sections.glob("*.tex"))
+    ]
+    lean_declarations = [
+        declaration.strip()
+        for _, text in documents
+        for annotation in LEAN_DECLARATIONS_PATTERN.finditer(text)
+        for declaration in annotation.group(1).split(",")
+        if declaration.strip()
     ]
     errors: list[str] = []
 
@@ -154,10 +162,15 @@ def main() -> int:
             print(f"  {error}", file=sys.stderr)
         return 1
 
+    declarations_file = repository / "blueprint" / "lean_decls"
+    declarations_file.write_text(
+        "\n".join(lean_declarations) + "\n", encoding="utf-8"
+    )
     print(
         "Blueprint lint passed "
         f"({completed} completed nodes, {len(label_locations)} labels, "
-        f"{dependency_count} dependency edges, one connected DAG)."
+        f"{dependency_count} dependency edges, {len(lean_declarations)} Lean "
+        "declarations, one connected DAG)."
     )
     return 0
 

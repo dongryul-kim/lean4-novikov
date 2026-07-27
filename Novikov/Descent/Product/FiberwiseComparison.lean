@@ -392,14 +392,8 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
   letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
   letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
   letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
-  let η : Module.Dual S (fiberConstDescentDatum K M i).M :=
-      ((fiberDescentDatumDualIso K M i).hom.toLinearMap
-        ((fiberConstIso K M.dual i).hom.toLinearMap
-          ((t : Ei.R₁) ⊗ₜ[Ei.R₀] q))).comp (fiberConstIso K M i).hom.toLinearMap
-  let l : (fiberConstModule K M i).M →ₗ[K i] K i :=
-      ((show (fiberConstModule K M.dual i).M →ₗ[K i]
-            (FiniteProjectiveModule.dual (K i) (fiberConstModule K M i)).M from
-          (fiberConstModuleDualIsoOf K M i (fiberDescentDatumDualIso K M i)).hom) q)
+  let η := fiberConstRepresentedFunctional K M i t q
+  let l := fiberConstCoefficientFunctional K M i q
   change η ((productConstFiberBaseChangeLinearEquiv K M i)
         (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M))) =
     (algebraMap R S r * s) * ((show S from t) *

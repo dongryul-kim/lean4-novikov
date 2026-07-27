@@ -1,6 +1,6 @@
 import Novikov.Isocrystal.Lattice.Contraction
 import Novikov.Isocrystal.Injective
-import Novikov.Series.Projective
+import Novikov.Series.Projective -- shake: keep (direct API dependency)
 
 /-!
 # Constant Novikov isocrystals from lattices
