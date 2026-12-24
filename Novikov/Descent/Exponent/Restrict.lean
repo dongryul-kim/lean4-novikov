@@ -146,6 +146,11 @@ private noncomputable def exponentConstantSeriesEquiv
     (novikovModule_base_change_equiv
       (A := A) (M := P.M) (ι := Unit) Γ)
 
+/-- The constant descent module over the scalar ring used by the series equivalence. -/
+noncomputable local instance (P : FiniteProjectiveModule A) :
+    Module (NovikovSeries Γ Unit A) ((vectToNovikovDescent Γ A).obj P).M :=
+  ((vectToNovikovDescent Γ A).obj P).instModule
+
 private theorem exponentConstantModuleEquiv_tmul
     (P : FiniteProjectiveModule A) (r : NovikovSeries Γ Unit A) (p : P.M) :
     exponentConstantModuleEquiv (Γ := Γ) P
@@ -182,10 +187,9 @@ private theorem exponentConstantSeriesEquiv_tmul
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
       r • novikovMonomial p 0 := by
-  unfold exponentConstantSeriesEquiv
-  simp only [LinearEquiv.trans_apply]
-  rw [exponentConstantModuleEquiv_tmul]
-  rfl
+  have : Module.FinitePresentation A P.M := Module.finitePresentation_of_projective A P.M
+  exact congrArg (novikovModule_base_change_equiv (A := A) (M := P.M) (ι := Unit) Γ)
+    (exponentConstantModuleEquiv_tmul P r p)
 
 private noncomputable def realConstantSeriesCoordinate
     (P : FiniteProjectiveModule A) :
@@ -241,9 +245,10 @@ private theorem realConstantSeriesCoordinate_tmul
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
       r • novikovMonomial p 0 := by
-  rw [realConstantSeriesCoordinate_apply]
-  rw [realConstantModuleEquiv_tmul_restrict]
-  rfl
+  have : Module.FinitePresentation A P.M := Module.finitePresentation_of_projective A P.M
+  erw [realConstantSeriesCoordinate_apply P]
+  exact congrArg (novikovModule_base_change_equiv (A := A) (M := P.M) (ι := Unit)
+    (⊤ : AddSubgroup ℝ)) (realConstantModuleEquiv_tmul_restrict P r p)
 
 private lemma exponentConstantBaseChange_series_tmul
     (P : FiniteProjectiveModule A) (r : NovikovSeries Γ Unit A) (p : P.M) :
@@ -280,7 +285,7 @@ private lemma exponentConstantBaseChange_series_tmul
             ⊗ₜ[E.R₀] p) := by
     exact exponentConstantBaseChangeIso_hom_tmul Γ A P (1 : D.R₁) r p
   dsimp only
-  rw [hcomp, realConstantSeriesCoordinate_tmul]
+  erw [hcomp, realConstantSeriesCoordinate_tmul P]
   change (extendExponents Γ r * 1) • novikovMonomial p 0 =
     extendExponents Γ (r • novikovMonomial p 0)
   rw [mul_one, extendExponents_smul, extendExponents_novikovMonomial,
@@ -367,7 +372,9 @@ noncomputable def restrictRealTrivializationLinearMap
     { toFun := restrictedTrivializedSeries M P e
       map_add' := restrictedTrivializedSeries_add M P e
       map_smul' := restrictedTrivializedSeries_smul M P e }
-  exact (exponentConstantSeriesEquiv (Γ := Γ) P).symm.toLinearMap.comp r
+  let f : NovikovSeries Γ Unit P.M →ₗ[C.R₁] K.M :=
+    (exponentConstantSeriesEquiv (Γ := Γ) P).symm.toLinearMap
+  exact f.comp r
 
 @[simp]
 lemma restrictRealTrivializationLinearMap_apply
@@ -432,12 +439,11 @@ lemma restrictRealTrivializationLinearMap_baseChange
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   apply LinearMap.ext
   intro z
-  induction z using TensorProduct.induction_on with
-  | zero => simp
+  induction z using TensorProduct.inductionOn with
   | add z₁ z₂ h₁ h₂ =>
-      rw [map_add, map_add, h₁, h₂]
+      erw [map_add, e.hom.toLinearMap.map_add, h₁, h₂]
+      rfl
   | tmul s m =>
-      simp only [LinearMap.comp_apply]
       change (exponentConstantBaseChangeIso Γ A P).hom.toLinearMap
           ((LinearMap.baseChange D.R₁
             (restrictRealTrivializationLinearMap M P e))
@@ -493,9 +499,7 @@ lemma restrictRealTrivializationLinearMap_injective
     Function.Injective (restrictRealTrivializationLinearMap M P e) := by
   intro m n h
   apply restrictedTrivializedSeries_injective M P e
-  have h' := congrArg (exponentConstantSeriesEquiv (Γ := Γ) P) h
-  simpa only [restrictRealTrivializationLinearMap_apply,
-    LinearEquiv.apply_symm_apply] using h'
+  exact (exponentConstantSeriesEquiv (Γ := Γ) P).symm.injective h
 
 private noncomputable def restrictRealTrivializationPullback₁
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)

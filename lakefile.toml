@@ -25,6 +25,8 @@ maxSynthPendingDepth = 3
 
 [[lean_lib]]
 name = "Novikov"
+# Remove when Novikov switches to Lean's `module` and `public import` syntax.
+allowNonModules = true
 
 [[require]]
 scope = "PatrickMassot"
@@ -33,4 +35,4 @@ name = "checkdecls"
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.32.1"
+rev = "v4.37.1"

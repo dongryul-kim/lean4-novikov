@@ -113,6 +113,22 @@ def novikovPiEquiv {ι' : Type*} [Fintype ι'] :
     ext j d
     rfl
 
+/-- Evaluating the product-valued Novikov-series equivalence at a component and
+an exponent recovers the corresponding coefficient. -/
+@[simp]
+lemma novikovPiEquiv_apply {ι' : Type*} [Fintype ι']
+    (s : NovikovSeries Γ ι (ι' → M)) (j : ι') (d : ι → Γ) :
+    (novikovPiEquiv (A := A) (M := M) Γ s j) d = s d j :=
+  rfl
+
+/-- Evaluating the inverse product-valued Novikov-series equivalence at an
+exponent and component recovers the corresponding series coefficient. -/
+@[simp]
+lemma novikovPiEquiv_symm_apply {ι' : Type*} [Fintype ι']
+    (s : ι' → NovikovSeries Γ ι M) (d : ι → Γ) (j : ι') :
+    ((novikovPiEquiv (A := A) (M := M) Γ).symm s) d j = s j d :=
+  rfl
+
 /-- The natural $A$-linear map $M \to \text{NovikovSeries } \Gamma \ \iota \ M$ sending $m$ to the constant series. -/
 noncomputable def toNovikovSeriesLinear : M →ₗ[A] NovikovSeries Γ ι M where
   toFun m := novikovMonomial m 0
@@ -219,12 +235,10 @@ lemma novikovBaseChangeMap_eq_equivPi :
         (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).val d k =
       ((novikovBaseChangeEquivPi (A := A) (ι := ι) (ι' := ι') Γ).toLinearMap
         (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).val d k
-  rw [novikovBaseChangeMap_tmul, LinearEquiv.coe_toLinearMap, novikovBaseChangeEquivPi,
-    LinearEquiv.trans_apply, TensorProduct.piScalarRight_apply,
-    TensorProduct.piScalarRightHom_tmul, one_smul,
+  rw [novikovBaseChangeMap_tmul, LinearEquiv.coe_toLinearMap, novikovBaseChangeEquivPi]
+  erw [LinearEquiv.trans_apply]
+  rw [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul, one_smul,
     show (1 : NovikovSeries Γ ι A) = novikovOne from rfl]
-  change (novikovMonomial (Pi.basisFun A ι' j) 0).val d k =
-    ((novikovPiEquiv Γ).symm (fun j_1 => Pi.basisFun A ι' j j_1 • novikovOne)).val d k
   change (novikovMonomial (Pi.basisFun A ι' j) 0).val d k =
     ((Pi.basisFun A ι' j k • novikovOne : NovikovSeries Γ ι A)).val d
   simp only [novikovMonomial, Pi.basisFun_apply]

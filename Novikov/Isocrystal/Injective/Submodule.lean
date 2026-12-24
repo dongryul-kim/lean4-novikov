@@ -68,7 +68,6 @@ lemma frobenius_iterate_tendsto_const (s : RealNovikovSeries M₀)
       Filter.atTop
       (nhds (novikovMonomial (s.val (0 : Unit → (⊤ : AddSubgroup ℝ)))
         (0 : Unit → (⊤ : AddSubgroup ℝ)) : RealNovikovSeries M₀)) := by
-  haveI : IsTopologicalAddGroup (RealNovikovSeries M₀) := is_topological_add_group
   set m₀ : M₀ := s.val (0 : Unit → (⊤ : AddSubgroup ℝ)) with hm₀_def
   set lim : RealNovikovSeries M₀ :=
     novikovMonomial m₀ (0 : Unit → (⊤ : AddSubgroup ℝ)) with hlim_def
@@ -466,7 +465,6 @@ lemma frobenius_limit (S : Submodule A (RealNovikovSeries M₀))
     exact coeff_mem_S (Λ := Λ) S hS s hs d
   · -- s ∈ submoduleSeries (S_zero_submodule S) → s ∈ S.
     intro s hs
-    haveI : IsTopologicalAddGroup (RealNovikovSeries M₀) := is_topological_add_group
     -- Partial sums of monomials over supports `d'` with `d' () < D`.
     let s_partial : ℝ → RealNovikovSeries M₀ := fun D =>
       ∑ d' ∈ (finite_support_below s D).toFinset,

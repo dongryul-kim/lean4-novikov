@@ -31,10 +31,12 @@ noncomputable def realTrivializedSeries
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
+  let b := realConstantModuleEquiv P
   exact novikovModule_base_change_equiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-    (realConstantModuleEquiv P
-      (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)))
+    (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)))
 
 @[simp]
 lemma realTrivializedSeries_zero
@@ -48,13 +50,13 @@ lemma realTrivializedSeries_zero
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
   let N := novikovModule_base_change_equiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-  rw [realTrivializedSeries]
-  rw [TensorProduct.tmul_zero]
-  change N (b (e.hom.toLinearMap 0)) = 0
-  rw [e.hom.toLinearMap.map_zero, b.map_zero, N.map_zero]
+  change N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] (0 : M.M)))) = 0
+  erw [TensorProduct.tmul_zero, e.hom.toLinearMap.map_zero, b.map_zero, N.map_zero]
 
 @[simp]
 lemma realTrivializedSeries_add
@@ -70,14 +72,15 @@ lemma realTrivializedSeries_add
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
   let N := novikovModule_base_change_equiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-  rw [realTrivializedSeries, realTrivializedSeries, realTrivializedSeries]
-  rw [TensorProduct.tmul_add]
-  change N (b (e.hom.toLinearMap (_ + _))) =
-    N (b (e.hom.toLinearMap _)) + N (b (e.hom.toLinearMap _))
-  rw [e.hom.toLinearMap.map_add, b.map_add, N.map_add]
+  change N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] (m + n)))) =
+    N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m))) +
+      N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] n)))
+  erw [TensorProduct.tmul_add, e.hom.toLinearMap.map_add, b.map_add, N.map_add]
 
 lemma realTrivializedSeries_smul
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
@@ -99,6 +102,8 @@ lemma realTrivializedSeries_smul
     rfl
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
+  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
   let N := novikovModule_base_change_equiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
@@ -111,7 +116,7 @@ lemma realTrivializedSeries_smul
   rw [htmul]
   change N (b (e.hom.toLinearMap (F.f₁ a • _))) =
     F.f₁ a • N (b (e.hom.toLinearMap _))
-  rw [e.hom.toLinearMap.map_smul]
+  erw [e.hom.toLinearMap.map_smul (F.f₁ a)]
   have hb := b.map_smul (F.f₁ a)
     (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m))
   erw [hb]
@@ -167,8 +172,6 @@ private lemma realConstantPullbackSeriesEquiv_commute_φ
   let N := novikovModule_base_change_equiv
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   have h := realConstantPullbackEquiv_commute_φ P z
-  unfold realConstantPullbackSeriesEquiv₂ realConstantPullbackSeriesEquiv₁
-  simp only [LinearEquiv.trans_apply]
   exact congrArg N h
 
 private noncomputable def firstRealizationInput
@@ -366,7 +369,6 @@ lemma firstRealization_tmul
   erw [F.pullbackBaseChangeπ₁_symm_tmul]
   erw [Novikov.Miscellany.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₁
-  simp only [LinearEquiv.trans_apply]
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   letI : Module D.R₁
       (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
@@ -376,13 +378,13 @@ lemma firstRealization_tmul
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   change N (realConstantPullbackπ₁Equiv P
     ((show D.R₂ from s) ⊗ₜ[D.R₁] x)) = _
-  rw [realConstantPullbackπ₁Equiv_tmul_right]
-  rw [N.map_smul]
+  erw [realConstantPullbackπ₁Equiv_tmul_right]
+  erw [N.map_smul s]
   change s • N
     (Novikov.Miscellany.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (0 : Fin 2))) P.M
-      (realConstantModuleEquiv P x)) = _
+      ((realConstantModuleEquiv P).toFun x)) = _
   rw [Novikov.novikovModule_base_change_equiv_substitute]
   rfl
 
@@ -487,7 +489,6 @@ lemma secondRealization_tmul
   erw [F.pullbackBaseChangeπ₂_symm_tmul]
   erw [Novikov.Miscellany.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₂
-  simp only [LinearEquiv.trans_apply]
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   letI : Module D.R₁
       (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
@@ -497,13 +498,13 @@ lemma secondRealization_tmul
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   change N (realConstantPullbackπ₂Equiv P
     ((show D.R₂ from s) ⊗ₜ[D.R₁] x)) = _
-  rw [realConstantPullbackπ₂Equiv_tmul_right]
-  rw [N.map_smul]
+  erw [realConstantPullbackπ₂Equiv_tmul_right]
+  erw [N.map_smul s]
   change s • N
     (Novikov.Miscellany.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (1 : Fin 2))) P.M
-      (realConstantModuleEquiv P x)) = _
+      ((realConstantModuleEquiv P).toFun x)) = _
   rw [Novikov.novikovModule_base_change_equiv_substitute]
   rfl
 

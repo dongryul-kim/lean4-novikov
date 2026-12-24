@@ -140,9 +140,8 @@ private noncomputable def realConstantElem
 private theorem realConstantModuleEquiv_tmul
     {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
     (r : NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) (p : P.M) :
-    realConstantModuleEquiv P (realConstantElem P r p) =
+    (realConstantModuleEquiv P).toFun (realConstantElem P r p) =
       r ⊗ₜ[A] p := by
-  simp only [Lean.Elab.WF.paramLet]
   change (r * 1) ⊗ₜ[A] p = r ⊗ₜ[A] p
   rw [mul_one]
 
@@ -304,7 +303,9 @@ private theorem normalized_pullback
     subst gf₂
     rfl
   simp only [baseChangeMap]
-  rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp]
+  rw [LinearMap.baseChange_comp]
+  have hbc := LinearMap.baseChange_comp (A := T) a₁.symm.toLinearMap φ.toLinearMap
+  erw [hbc]
   apply LinearMap.ext
   intro x
   simp only [LinearMap.comp_apply]
@@ -317,17 +318,15 @@ private theorem normalized_pullback
   have hinv := DFunLike.congr_fun hE₁s x
   have htail : a₁D.symm (c.symm x) = d₁.symm (b₁.symm x) := by
     apply d₁.injective
-    rw [d₁.apply_symm_apply]
-    exact hinv
+    exact hinv.trans (d₁.apply_symm_apply _).symm
   change c (a₂D (φD (a₁D.symm (c.symm x)))) =
     b₂ (d₂ (φD (d₁.symm (b₁.symm x))))
   rw [htail]
   have hhead := LinearMap.congr_fun ht₂
     (d₂ (φD (d₁.symm (b₁.symm x))))
-  simp only [LinearMap.comp_apply] at hhead
   change c (a₂D (d₂.symm (d₂ (φD (d₁.symm (b₁.symm x)))))) =
     b₂ (d₂ (φD (d₁.symm (b₁.symm x)))) at hhead
-  rw [d₂.symm_apply_apply] at hhead
+  erw [d₂.symm_apply_apply] at hhead
   exact hhead
 
 lemma realC_π₁_preserves_constants
@@ -397,23 +396,29 @@ theorem realConstantModuleEquiv_pullbackπ₁
   letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₁s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
+  let b := realConstantModuleEquiv P
+  let a := realConstantPullbackπ₁Equiv P
+  let c := normalizedCancelHom (realC A).π₁ realC_π₁_preserves_constants P
+  let L := a.toLinearMap ∘ₗ (K.transportπ₁Equiv b).symm.toLinearMap
+  change L = c.toLinearMap
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy =>
+      simp only [L.map_add, hx, hy]
+      exact (c.map_add x y).symm
   | tmul r y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
-          simp only [TensorProduct.tmul_add, map_add, hy, hz]
+          letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+          let u : Z := r ⊗ₜ[(realC A).R₁] y
+          let v : Z := r ⊗ₜ[(realC A).R₁] z
+          erw [TensorProduct.tmul_add]
+          exact (L.map_add u v).trans ((congrArg₂ HAdd.hAdd hy hz).trans (c.map_add u v).symm)
       | tmul s p =>
-          simp only [LinearEquiv.comp_coe, LinearEquiv.coe_coe,
-            LinearEquiv.trans_apply]
-          let b := realConstantModuleEquiv P
-          have hb : b.symm (s ⊗ₜ[A] p) = realConstantElem P s p := by
+          have hb : b.symm.toFun (s ⊗ₜ[A] p) = realConstantElem P s p := by
             apply b.injective
-            rw [b.apply_symm_apply]
+            erw [b.apply_symm_apply]
             exact (realConstantModuleEquiv_tmul P s p).symm
           let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
             (realC A).π₁.toAlgebra
@@ -429,9 +434,6 @@ theorem realConstantModuleEquiv_pullbackπ₁
             (e := b) r (s ⊗ₜ[A] p)
           have hbc' := hbc.trans (congrArg
             (fun y : K.M => r ⊗ₜ[(realC A).R₁] y) hb)
-          let a := realConstantPullbackπ₁Equiv P
-          let c := normalizedCancelHom (realC A).π₁
-            realC_π₁_preserves_constants P
           change a ((LinearEquiv.baseChange (realC A).R₁ (realC A).R₂
             K.M Y b).symm
               (r ⊗ₜ[(realC A).R₁] (s ⊗ₜ[A] p))) =
@@ -461,7 +463,7 @@ theorem realConstantPullbackπ₁Equiv_tmul_right
       s • TensorProduct.map
         (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
           (A := A) (fun _ : Unit => (0 : Fin 2))).toLinearMap
-        LinearMap.id (realConstantModuleEquiv P x) := by
+        LinearMap.id ((realConstantModuleEquiv P).toFun x) := by
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let R₁ := NovikovSeries (⊤ : AddSubgroup ℝ) Unit A
@@ -497,14 +499,11 @@ theorem realConstantPullbackπ₁Equiv_tmul_right
   have hz : B z = (show D.R₂ from s) ⊗ₜ[D.R₁] (b x) := by
     exact LinearEquiv.baseChange_tmul D.R₁ D.R₂ K.M Y (e := b) s x
   have happ := LinearMap.congr_fun hc (B z)
-  simp only [LinearMap.comp_apply] at happ
   change a (B.symm (B z)) = c (B z) at happ
-  rw [B.symm_apply_apply] at happ
-  rw [hz] at happ
-  dsimp only [c] at happ
+  erw [B.symm_apply_apply z, hz] at happ
   change a z = normalizedCancelHom D.π₁ realC_π₁_preserves_constants P
     ((show R₂ from s) ⊗ₜ[R₁] (b x)) at happ
-  rw [normalizedCancelHom_tmul_right] at happ
+  erw [normalizedCancelHom_tmul_right D.π₁ realC_π₁_preserves_constants P s (b x)] at happ
   have halg : constantPreservingAlgHom D.π₁ realC_π₁_preserves_constants =
       substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (0 : Fin 2)) := by
@@ -566,23 +565,29 @@ theorem realConstantModuleEquiv_pullbackπ₂
   letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₂s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
+  let b := realConstantModuleEquiv P
+  let a := realConstantPullbackπ₂Equiv P
+  let c := normalizedCancelHom (realC A).π₂ realC_π₂_preserves_constants P
+  let L := a.toLinearMap ∘ₗ (K.transportπ₂Equiv b).symm.toLinearMap
+  change L = c.toLinearMap
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy =>
+      simp only [L.map_add, hx, hy]
+      exact (c.map_add x y).symm
   | tmul r y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
-          simp only [TensorProduct.tmul_add, map_add, hy, hz]
+          letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
+          let u : Z := r ⊗ₜ[(realC A).R₁] y
+          let v : Z := r ⊗ₜ[(realC A).R₁] z
+          erw [TensorProduct.tmul_add]
+          exact (L.map_add u v).trans ((congrArg₂ HAdd.hAdd hy hz).trans (c.map_add u v).symm)
       | tmul s p =>
-          simp only [LinearEquiv.comp_coe, LinearEquiv.coe_coe,
-            LinearEquiv.trans_apply]
-          let b := realConstantModuleEquiv P
-          have hb : b.symm (s ⊗ₜ[A] p) = realConstantElem P s p := by
+          have hb : b.symm.toFun (s ⊗ₜ[A] p) = realConstantElem P s p := by
             apply b.injective
-            rw [b.apply_symm_apply]
+            erw [b.apply_symm_apply]
             exact (realConstantModuleEquiv_tmul P s p).symm
           let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
             (realC A).π₂.toAlgebra
@@ -598,9 +603,6 @@ theorem realConstantModuleEquiv_pullbackπ₂
             (e := b) r (s ⊗ₜ[A] p)
           have hbc' := hbc.trans (congrArg
             (fun y : K.M => r ⊗ₜ[(realC A).R₁] y) hb)
-          let a := realConstantPullbackπ₂Equiv P
-          let c := normalizedCancelHom (realC A).π₂
-            realC_π₂_preserves_constants P
           change a ((LinearEquiv.baseChange (realC A).R₁ (realC A).R₂
             K.M Y b).symm
               (r ⊗ₜ[(realC A).R₁] (s ⊗ₜ[A] p))) =
@@ -630,7 +632,7 @@ theorem realConstantPullbackπ₂Equiv_tmul_right
       s • TensorProduct.map
         (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
           (A := A) (fun _ : Unit => (1 : Fin 2))).toLinearMap
-        LinearMap.id (realConstantModuleEquiv P x) := by
+        LinearMap.id ((realConstantModuleEquiv P).toFun x) := by
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let R₁ := NovikovSeries (⊤ : AddSubgroup ℝ) Unit A
@@ -666,14 +668,11 @@ theorem realConstantPullbackπ₂Equiv_tmul_right
   have hz : B z = (show D.R₂ from s) ⊗ₜ[D.R₁] (b x) := by
     exact LinearEquiv.baseChange_tmul D.R₁ D.R₂ K.M Y (e := b) s x
   have happ := LinearMap.congr_fun hc (B z)
-  simp only [LinearMap.comp_apply] at happ
   change a (B.symm (B z)) = c (B z) at happ
-  rw [B.symm_apply_apply] at happ
-  rw [hz] at happ
-  dsimp only [c] at happ
+  erw [B.symm_apply_apply z, hz] at happ
   change a z = normalizedCancelHom D.π₂ realC_π₂_preserves_constants P
     ((show R₂ from s) ⊗ₜ[R₁] (b x)) at happ
-  rw [normalizedCancelHom_tmul_right] at happ
+  erw [normalizedCancelHom_tmul_right D.π₂ realC_π₂_preserves_constants P s (b x)] at happ
   have halg : constantPreservingAlgHom D.π₂ realC_π₂_preserves_constants =
       substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (1 : Fin 2)) := by
@@ -746,7 +745,8 @@ theorem π₁End_eq_conj
   have hc_inv_apply (x) : B (a.symm x) = e.symm x := by
     apply e.injective
     rw [← hc_apply (B (a.symm x))]
-    simp
+    erw [B.symm_apply_apply, a.apply_symm_apply]
+    exact (e.apply_symm_apply x).symm
   have hK_apply (x) :
       (K.transportπ₁Equiv ξK) x = B.symm (X (B x)) := by
     induction x using TensorProduct.induction_on with
@@ -759,7 +759,8 @@ theorem π₁End_eq_conj
   intro x
   change e (X (e.symm x)) =
     a ((K.transportπ₁Equiv ξK) (a.symm x))
-  rw [hK_apply, hc_apply, hc_inv_apply]
+  have h := (congrArg a (hK_apply (a.symm x))).trans (hc_apply (X (B (a.symm x))))
+  exact (h.trans (congrArg (fun y => e (X y)) (hc_inv_apply x))).symm
 
 /-- Normalized pullback along the second face is conjugate to pullback on the
 constant descent module through `realConstantModuleEquiv`. -/
@@ -825,7 +826,8 @@ theorem π₂End_eq_conj
   have hc_inv_apply (x) : B (a.symm x) = e.symm x := by
     apply e.injective
     rw [← hc_apply (B (a.symm x))]
-    simp
+    erw [B.symm_apply_apply, a.apply_symm_apply]
+    exact (e.apply_symm_apply x).symm
   have hK_apply (x) :
       (K.transportπ₂Equiv ξK) x = B.symm (X (B x)) := by
     induction x using TensorProduct.induction_on with
@@ -838,7 +840,8 @@ theorem π₂End_eq_conj
   intro x
   change e (X (e.symm x)) =
     a ((K.transportπ₂Equiv ξK) (a.symm x))
-  rw [hK_apply, hc_apply, hc_inv_apply]
+  have h := (congrArg a (hK_apply (a.symm x))).trans (hc_apply (X (B (a.symm x))))
+  exact (h.trans (congrArg (fun y => e (X y)) (hc_inv_apply x))).symm
 
 private lemma realC_π₁₂_preserves_constants
     {A : Type*} [CommRing A] :
@@ -864,21 +867,26 @@ private lemma realC_π₂₃_preserves_constants
 private lemma realC_ρ₁_preserves_constants
     {A : Type*} [CommRing A] :
     (realC A).ρ₁.comp algebraMapNovikov = algebraMapNovikov := by
-  rw [(realC A).ρ₁_eq_π₁₂_π₁, RingHom.comp_assoc,
-    realC_π₁_preserves_constants, realC_π₁₂_preserves_constants]
+  apply RingHom.ext
+  intro a
+  exact (novikovCosimplicialRing_ρ₁_eq_substitute (⊤ : AddSubgroup ℝ)
+    (algebraMapNovikov a)).trans (substitute_algebraMap _ a)
 
 private lemma realC_ρ₂_preserves_constants
     {A : Type*} [CommRing A] :
     (realC A).ρ₂.comp algebraMapNovikov = algebraMapNovikov := by
-  rw [(realC A).ρ₂_eq_π₁₂_π₂, RingHom.comp_assoc,
-    realC_π₂_preserves_constants, realC_π₁₂_preserves_constants]
+  apply RingHom.ext
+  intro a
+  exact (novikovCosimplicialRing_ρ₂_eq_substitute (⊤ : AddSubgroup ℝ)
+    (algebraMapNovikov a)).trans (substitute_algebraMap _ a)
 
 private lemma realC_ρ₃_preserves_constants
     {A : Type*} [CommRing A] :
     (realC A).ρ₃.comp algebraMapNovikov = algebraMapNovikov := by
-  rw [show (realC A).ρ₃ = (realC A).π₂₃.comp (realC A).π₂ from rfl,
-    RingHom.comp_assoc, realC_π₂_preserves_constants,
-    realC_π₂₃_preserves_constants]
+  apply RingHom.ext
+  intro a
+  exact (novikovCosimplicialRing_ρ₃_eq_substitute (⊤ : AddSubgroup ℝ)
+    (algebraMapNovikov a)).trans (substitute_algebraMap _ a)
 
 private theorem normalizedPhi_pullback_12
     {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)

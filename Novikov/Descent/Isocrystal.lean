@@ -98,6 +98,7 @@ noncomputable def descentToIsocrystalMap {M N : NovikovDescentDatum (⊤ : AddSu
       exact f.toLinearMap
     commute_frobenius := by
       intro x
+      change M.M at x
       change descentFrobeniusToFun (Λ := Λ) A N (f.toLinearMap x) =
         f.toLinearMap (descentFrobeniusToFun (Λ := Λ) A M x)
       apply oneTmulπ₂_injective (A := A) N.M

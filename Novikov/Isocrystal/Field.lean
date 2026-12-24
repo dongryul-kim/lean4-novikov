@@ -413,7 +413,7 @@ lemma rankOneTwist_F_M_apply (c : Kˣ) (x : RealNovikovSeries K) :
 /-- For `c = 1`, the rank-one twisted Frobenius is the ordinary Frobenius. -/
 lemma rankOneTwist_one_F_M_apply (x : RealNovikovSeries K) :
     (rankOneTwist (Λ := Λ) (1 : Kˣ)).F_M x = frobeniusRingHom (Λ := Λ) x := by
-  simp [rankOneTwist_F_M_apply]
+  simp only [rankOneTwist_F_M_apply, Units.val_one, map_one, one_mul] <;> rfl
 
 /-- The rank-one twisted isocrystal with scalar `1` is the constant isocrystal
 attached to the rank-one free `K`-module. -/
@@ -463,7 +463,8 @@ noncomputable def rankOneTwist_one_iso_const :
     | tmul r a =>
         change (rankOneTwist (Λ := Λ) (1 : Kˣ)).F_M (e (r ⊗ₜ[K] a)) =
           e (TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap LinearMap.id (r ⊗ₜ[K] a))
-        rw [TensorProduct.map_tmul, LinearMap.id_apply, rankOneTwist_one_F_M_apply]
+        rw [TensorProduct.map_tmul, LinearMap.id_apply]
+        erw [rankOneTwist_one_F_M_apply]
         have hr : e (r ⊗ₜ[K] (a : K)) = (a : K) • r :=
           TensorProduct.AlgebraTensorModule.rid_tmul (R := K)
             (A := RealNovikovSeries K) (M := RealNovikovSeries K) (a : K) r

@@ -356,15 +356,8 @@ lemma isClosedEmbedding_baseChange {S R : Type*} [CommRing S] [TopologicalSpace 
     change σR (1 ⊗ₜ x) = 1 ⊗ₜ (σ x)
     rw [LinearMap.baseChange_tmul]
   have ht_R_inv : πR.comp σR = LinearMap.id := by
-    apply LinearMap.ext; intro x
-    refine TensorProduct.induction_on x ?_ ?_ ?_
-    · simp
-    · intro r m
-      change πR (σR (r ⊗ₜ m)) = r ⊗ₜ m
-      rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul]
-      rw [← LinearMap.comp_apply, h_split, LinearMap.id_apply]
-    · intro y z hy hz
-      rw [map_add, hy, hz, map_add, LinearMap.id_apply, LinearMap.id_apply]
+    change (π.baseChange R).comp (σ.baseChange R) = _
+    rw [← LinearMap.baseChange_comp, h_split, LinearMap.baseChange_id]
   have h_tM_emb : @Topology.IsEmbedding M (Fin n → S) tM tFn_S σ := by
     have h_cont_t : @Continuous M (Fin n → S) tM tFn_S σ :=
       canonicalTopology.continuous_linearMap (A := S) (M := M) (N := Fin n → S) σ

@@ -116,7 +116,7 @@ noncomputable def descentFrobenius (M : NovikovDescentDatum (⊤ : AddSubgroup �
             rw [map_smulₛₗ]
       _ = (realC A).π₂ (frobeniusRingHom (Λ := Λ) (A := A) (r : (realC A).R₁)) •
           oneTmulπ₂ (A := A) M.M (descentFrobeniusToFun (Λ := Λ) A M m) := by
-            rw [F2_π₂_apply, descentFrobeniusToFun_spec]
+            erw [F2_π₂_apply (Λ := Λ) A r, descentFrobeniusToFun_spec]
       _ = oneTmulπ₂ (A := A) M.M
           (frobeniusRingHom (Λ := Λ) (A := A) (r : (realC A).R₁) •
             descentFrobeniusToFun (Λ := Λ) A M m) := by
@@ -151,5 +151,99 @@ noncomputable def descentFrobenius (M : NovikovDescentDatum (⊤ : AddSubgroup �
       _ = oneTmulπ₂ (A := A) M.M m := by simp only [LinearEquiv.apply_symm_apply]
 
 end DescentFrobenius
+
+section EffectiveSecondFace
+
+variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
+variable (A : Type*) [CommRing A]
+
+attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraR₁RealCR₃
+
+/-- The canonical second-face unit map for the real Novikov
+cosimplicial ring is injective. -/
+theorem realEffectiveSecondFace (A : Type*) [CommRing A] :
+    Abstract.CosimplicialRing.EffectiveSecondFace (realC A) :=
+  ⟨by
+    intro M _ _
+    change Function.Injective (oneTmulπ₂ (A := A) M)
+    exact oneTmulπ₂_injective (A := A) M⟩
+
+/-- The flat-module equalizer half of the real Novikov second-face
+effectiveness, packaged separately from unit-map injectivity: its
+`Module.Flat` binder is the surviving measured kernel boundary, and the split
+keeps the production check bounded and the equalizer proof opaque. -/
+theorem realEffectiveSecondFaceEqualizer (A : Type*) [CommRing A] :
+    Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer (realC A)
+      (realEffectiveSecondFace A) :=
+  ⟨by
+    intro M _ _ _ x h
+    exact pi2_module_equalizer_oneTmul_natExt (A := A) M x h⟩
+
+/-- The concrete descended action agrees pointwise with the Frobenius obtained
+from the real second-face equalizer. -/
+theorem descendedAction_apply_eq_descentFrobeniusToFun
+    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
+    (realFrobeniusRightAction (Λ := Λ) A).descendedAction
+        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m =
+      descentFrobeniusToFun (Λ := Λ) A M m := by
+  apply oneTmulπ₂_injective (A := A) M.M
+  have hspec := (realFrobeniusRightAction (Λ := Λ) A).descendedAction_spec
+    (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m
+  change (realFrobeniusRightAction (Λ := Λ) A).action₂ M
+      (oneTmulπ₂ (A := A) M.M m) =
+    oneTmulπ₂ (A := A) M.M
+      ((realFrobeniusRightAction (Λ := Λ) A).descendedAction
+        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m) at hspec
+  calc
+    oneTmulπ₂ (A := A) M.M
+        ((realFrobeniusRightAction (Λ := Λ) A).descendedAction
+          (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m) =
+      (realFrobeniusRightAction (Λ := Λ) A).action₂ M
+        (oneTmulπ₂ (A := A) M.M m) := hspec.symm
+    _ = FM2 (Λ := Λ) A M (oneTmulπ₂ (A := A) M.M m) := by rfl
+    _ = oneTmulπ₂ (A := A) M.M (descentFrobeniusToFun (Λ := Λ) A M m) :=
+      descentFrobeniusToFun_spec (Λ := Λ) A M m
+
+/-- The inverse concrete descended action agrees pointwise with the inverse
+Frobenius obtained from the real second-face equalizer. -/
+theorem descendedAction_symm_apply_eq_descentFrobeniusInvFun
+    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
+    ((realFrobeniusRightAction (Λ := Λ) A).descendedAction
+        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M).symm m =
+      descentFrobeniusInvFun (Λ := Λ) A M m := by
+  apply oneTmulπ₂_injective (A := A) M.M
+  have hspec := (realFrobeniusRightAction (Λ := Λ) A).descendedAction_symm_spec
+    (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m
+  change ((realFrobeniusRightAction (Λ := Λ) A).action₂ M).symm
+      (oneTmulπ₂ (A := A) M.M m) =
+    oneTmulπ₂ (A := A) M.M
+      (((realFrobeniusRightAction (Λ := Λ) A).descendedAction
+        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M).symm m) at hspec
+  calc
+    oneTmulπ₂ (A := A) M.M
+        (((realFrobeniusRightAction (Λ := Λ) A).descendedAction
+          (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M).symm m) =
+      ((realFrobeniusRightAction (Λ := Λ) A).action₂ M).symm
+        (oneTmulπ₂ (A := A) M.M m) := hspec.symm
+    _ = (FM2 (Λ := Λ) A M).symm
+        (oneTmulπ₂ (A := A) M.M m) := by rfl
+    _ = oneTmulπ₂ (A := A) M.M (descentFrobeniusInvFun (Λ := Λ) A M m) :=
+      descentFrobeniusInvFun_spec (Λ := Λ) A M m
+
+/-- The generic descended action at the concrete real Novikov action is the
+existing descended Frobenius equivalence. -/
+theorem descendedAction_eq_descentFrobenius
+    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
+    (realFrobeniusRightAction (Λ := Λ) A).descendedAction
+        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M =
+      descentFrobenius (Λ := Λ) A M := by
+  apply LinearEquiv.ext
+  intro m
+  change (realFrobeniusRightAction (Λ := Λ) A).descendedAction
+      (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m =
+    descentFrobeniusToFun (Λ := Λ) A M m
+  exact descendedAction_apply_eq_descentFrobeniusToFun A M m
+
+end EffectiveSecondFace
 
 end Novikov.Descent

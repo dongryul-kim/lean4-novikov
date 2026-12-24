@@ -50,7 +50,7 @@ private lemma fromConstant_dual_apply_tmul_tmul_of_represented
       (s : (realC (K i)).R₁) (r : (realC (∀ i, K i)).R₁)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -66,7 +66,7 @@ private lemma fromConstant_dual_apply_tmul_tmul_of_represented
       (s : (realC (K i)).R₁) (r : (realC (∀ i, K i)).R₁)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -78,7 +78,7 @@ private lemma fromConstant_dual_apply_tmul_tmul_of_represented
             (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)))) := by
   intro i η s r p
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  let R := E.R₁
+  let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
   letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
   letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -120,7 +120,7 @@ private lemma fromConstant_fiber_inv_of_dual_apply_tmul_tmul
       (s : (realC (K i)).R₁) (r : (realC (∀ i, K i)).R₁)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -137,7 +137,7 @@ private lemma fromConstant_fiber_inv_of_dual_apply_tmul_tmul
   apply fromConstant_fiber_inv_of_dual_apply K M
   intro i η x
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  let R := E.R₁
+  let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
   let P := (productConstModule K M).M
   letI : Module E.R₀ P := (productConstModule K M).instModule
@@ -168,7 +168,7 @@ private lemma fromConstant_represented_left_scalar_of_core
     (hcore : ∀ i (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -189,7 +189,7 @@ private lemma fromConstant_represented_left_scalar_of_core
       (s : (realC (K i)).R₁) (r : (realC (∀ i, K i)).R₁)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -215,7 +215,7 @@ private lemma fromConstant_represented_left_scalar_of_core
           (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))))) := by
   intro i t q s r p
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  let R := E.R₁
+  let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
   letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
   letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -244,7 +244,7 @@ private lemma fromConstant_represented_left_scalar_of_core
     dsimp [a, x0]
     rw [show (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M) =
         (show R from r) • ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M) by
-      rw [TensorProduct.smul_tmul']; simp]
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]]
     rw [TensorProduct.tmul_smul]
     change ((algebraMap R S r * s) ⊗ₜ[R]
         ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)) =
@@ -270,7 +270,7 @@ private lemma fromConstant_fiber_inv_of_represented_dual_apply_scalar
       (s : (realC (K i)).R₁) (r : (realC (∀ i, K i)).R₁)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -313,7 +313,7 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
     (hdual : ∀ i (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -339,7 +339,7 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
     ∀ i (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M)
       (p : (productConstModule K M).M),
       (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-       let R := E.R₁
+       let R := (realC (∀ i, K i)).R₁
        let S := (realC (K i)).R₁
        letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
        letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -358,7 +358,7 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
        (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))) := by
   intro i t q p
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  let R := E.R₁
+  let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
   letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
   letI : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
@@ -402,7 +402,7 @@ private lemma fromConstant_represented_left_core_of_fromDualConstantLinearMap
       ((1 : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
         ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M))) =
     (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))
-  rw [LinearMap.baseChange_tmul]
+  erw [LinearMap.baseChange_tmul]
   change β ((1 : S) ⊗ₜ[R] (fromDualConstantLinearMap K M
       ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M))) =
     (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))
@@ -415,7 +415,7 @@ def fromDualConstantLinearMapPairingCore
   ∀ i (t : (realC (K i)).R₁) (q : (fiberConstModule K M.dual i).M)
     (p : (productConstModule K M).M),
     (let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-     let R := E.R₁
+     let R := (realC (∀ i, K i)).R₁
      let S := (realC (K i)).R₁
      letI : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
      letI : Algebra E.R₀ R := E.π₀.toAlgebra
@@ -450,7 +450,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
   classical
   intro i t q p
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  let R := E.R₁
+  let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
   letI : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
   letI : Module E.R₀ (productConstModule K M.dual).M := (productConstModule K M.dual).instModule
@@ -567,23 +567,11 @@ lemma fromDualConstantLinearMapPairingCore_holds
           (productConstFiberBaseChangeLinearEquiv K M.dual i)
             ((t : S) ⊗ₜ[R]
               ((1 : R) ⊗ₜ[E.R₀] qsingle : R ⊗[E.R₀] (productConstModule K M.dual).M)) = θ := by
-        have h := productConstFiberBaseChangeLinearEquiv_tmul_tmul K M.dual i (t : S) (1 : R) qsingle
-        change (productConstFiberBaseChangeLinearEquiv K M.dual i)
-            ((t : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
-              ((1 : (realC (∀ i, K i)).R₁) ⊗ₜ[(∀ i, K i)] qsingle :
-                (realC (∀ i, K i)).R₁ ⊗[(∀ i, K i)] (productConstModule K M.dual).M)) =
-          ((t : S) ⊗ₜ[K i] q)
-        calc
-          (productConstFiberBaseChangeLinearEquiv K M.dual i)
-              ((t : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
-                ((1 : (realC (∀ i, K i)).R₁) ⊗ₜ[(∀ i, K i)] qsingle :
-                  (realC (∀ i, K i)).R₁ ⊗[(∀ i, K i)] (productConstModule K M.dual).M)) =
-              (((1 : (realC (∀ i, K i)).R₁) • (t : S)) ⊗ₜ[K i] q) := by
-                convert h using 1
-                · rfl
-                · simp only [qsingle, Pi.single_eq_same]
-                  rfl
-          _ = (t : S) ⊗ₜ[K i] q := by simp
+        have h := productConstFiberBaseChangeLinearEquiv_tmul_tmul K M.dual i t 1 qsingle
+        refine h.trans ?_
+        change ((1 : R) • (t : S)) ⊗ₜ[K i] (qsingle i) = (t : S) ⊗ₜ[K i] q
+        rw [one_smul]
+        simp only [qsingle, Pi.single_eq_same]
       have hz : z =
           ((t : S) ⊗ₜ[R]
               ((1 : R) ⊗ₜ[E.R₀] qsingle : R ⊗[E.R₀] (productConstModule K M.dual).M)) := by
@@ -601,19 +589,16 @@ lemma fromDualConstantLinearMapPairingCore_holds
             (((homBaseChangeEquiv S) x) pure) := by
         convert hα using 1
         rfl
+      have hx_pure : x =
+          ((1 : S) ⊗ₜ[R]
+            ((productConstDescentDatumDualIso K M.dual).hom.toLinearMap x0) :
+              S ⊗[R] B.dual.M) := by
+        exact DescentDatum.Hom.baseChange_tmul (fiberRealCHom K i)
+          (productConstDescentDatumDualIso K M.dual).hom (1 : S) x0
       rw [hα']
-      dsimp [pure, x, x0]
-      rw [show (DescentDatum.Hom.baseChange (fiberRealCHom K i)
-              (productConstDescentDatumDualIso K M.dual).hom).toLinearMap
-                ((1 : S) ⊗ₜ[R]
-                  ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M)) =
-            ((1 : S) ⊗ₜ[R]
-              ((productConstDescentDatumDualIso K M.dual).hom.toLinearMap
-                ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M)) :
-                S ⊗[R] B.dual.M) by
-          exact LinearMap.baseChange_tmul
-            (productConstDescentDatumDualIso K M.dual).hom.toLinearMap (1 : S)
-            ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M)]
+      dsimp only [pure]
+      rw [hx_pure]
+      dsimp only [x0]
       let ffun : B.M →ₗ[R] R :=
         (productConstDescentDatumDualIso K M.dual).hom.toLinearMap
           ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M)
@@ -642,24 +627,12 @@ lemma fromDualConstantLinearMapPairingCore_holds
             let P : FiniteProjectiveModule E.R₀ := productConstModule K M.dual
             let Q : FiniteProjectiveModule E.R₀ := fromConstantModule K M
             let e : Q ≅ FiniteProjectiveModule.dual E.R₀ P := Iso.refl _
-            have heval := constantDescentDatum_dual_hom_map_eval E P Q e w qsingle
-            change
-              (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-                (constantDescentDatum_dual E P.M).hom.toLinearMap
-                  ((constantDescentDatumMap E Q
-                    (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
-                      ((1 : E.R₁) ⊗ₜ[E.R₀] w)))
-                  ((1 : E.R₁) ⊗ₜ[E.R₀] qsingle) =
-                E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
-                  (show Q.M →ₗ[E.R₀]
-                    (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) w) qsingle)
-            exact heval
+            exact constantDescentDatum_dual_hom_map_eval E P Q e w qsingle
           have hw : (wlin qsingle) i = l (p i) := by
             have h := fromConstantModuleIsoProductConstModuleCompatible_inv_eval K M p qsingle i
-            convert h using 1
-            · rfl
-            · simp only [qsingle, Pi.single_eq_same]
-              rfl
+            refine h.trans ?_
+            simp only [qsingle, Pi.single_eq_same]
+            rfl
           have hF : (fiberRealCHom K i).f₁ (ffun qconst) =
               (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))) := by
             rw [hffun]
@@ -670,8 +643,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
           have hbc' : (LinearMap.baseChange S ffun) pure =
               ((t : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
                 (show (realC (∀ i, K i)).R₁ from ffun qconst)) := by
-            convert hbc using 1
-            rfl
+            exact hbc
           calc
             (baseChangeSelfEquiv (fiberRealCHom K i).f₁) ((LinearMap.baseChange S ffun) pure)
                 = (baseChangeSelfEquiv (fiberRealCHom K i).f₁)

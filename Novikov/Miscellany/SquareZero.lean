@@ -1,5 +1,5 @@
 import Novikov.Miscellany.Projective
-import Novikov.Miscellany.BaseChange
+import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Algebra.Equiv
 import Mathlib.CategoryTheory.Iso
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
@@ -71,11 +71,7 @@ private noncomputable def quotientKerAlgEquiv (q : A →+* B)
     letI : Algebra A B := q.toAlgebra
     (A ⧸ RingHom.ker q) ≃ₐ[A] B := by
   letI : Algebra A B := q.toAlgebra
-  exact AlgEquiv.ofRingEquiv
-    (R := A) (f := RingHom.quotientKerEquivOfSurjective hq) (by
-      intro a
-      change q a = q a
-      rfl)
+  exact AlgEquiv.ofCommutes (RingHom.quotientKerEquivOfSurjective hq) (fun _ => rfl)
 
 /-- The kernel of the canonical map to a base change along a surjective ring map. -/
 theorem reductionMap_ker (q : A →+* B) (hq : Function.Surjective q) :
@@ -322,7 +318,8 @@ private theorem mapMatrix_surjective (q : A →+* B) (hq : Function.Surjective q
   choose Y hY using fun i j => hq (X i j)
   refine ⟨fun i j => Y i j, ?_⟩
   ext i j
-  simpa [RingHom.mapMatrix_apply, Matrix.map_apply] using hY i j
+  change q (Y i j) = X i j
+  exact hY i j
 
 private theorem mapMatrix_ker_isNilpotent (q : A →+* B)
     (hq_sq : RingHom.ker q ^ 2 = ⊥) (n : ℕ) :
@@ -515,18 +512,7 @@ theorem FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
   let equiv : (B ⊗[A] p.range) ≃ₗ[B] Q.M :=
     LinearEquiv.ofLinear toQ fromQ hright hleft
   let iso : P.baseChange q ≅ Q :=
-    { hom := equiv.toLinearMap
-      inv := equiv.symm.toLinearMap
-      hom_inv_id := by
-        change equiv.symm.toLinearMap.comp equiv.toLinearMap = LinearMap.id
-        apply LinearMap.ext
-        intro x
-        exact equiv.symm_apply_apply x
-      inv_hom_id := by
-        change equiv.toLinearMap.comp equiv.symm.toLinearMap = LinearMap.id
-        apply LinearMap.ext
-        intro x
-        exact equiv.apply_symm_apply x }
+    FiniteProjectiveModule.isoOfLinearEquiv B equiv
   exact ⟨P, ⟨iso⟩⟩
 
 /-- An equivalence of projective modules modulo a square-zero ideal lifts to an

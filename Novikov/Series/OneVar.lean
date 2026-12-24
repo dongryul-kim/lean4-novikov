@@ -86,7 +86,116 @@ lemma oneVarMonomial_apply (a : A) (d e : Γ) :
   change (if oneVarExponent e = oneVarExponent d then a else 0) = _
   rw [if_congr (oneVarExponent_injective.eq_iff) rfl rfl]
 
+namespace OneVarNovikovSeries
+
+/-- The coefficient of a one-variable Novikov series at a direct exponent. -/
+def coefficient (f : OneVarNovikovSeries Γ A) (d : Γ) : A :=
+  f (oneVarExponent d)
+
+/-- Evaluation at a one-variable exponent normalizes to direct coefficient
+notation. -/
+@[simp]
+lemma apply_oneVarExponent (f : OneVarNovikovSeries Γ A) (d : Γ) :
+    f (oneVarExponent d) = f.coefficient d :=
+  rfl
+
+/-- The direct set of exponents with nonzero coefficient. -/
+def support (f : OneVarNovikovSeries Γ A) : Set Γ :=
+  {d | f.coefficient d ≠ 0}
+
+@[simp]
+lemma mem_support (f : OneVarNovikovSeries Γ A) (d : Γ) :
+    d ∈ f.support ↔ f.coefficient d ≠ 0 :=
+  Iff.rfl
+
+/-- Direct one-variable support is the preimage of vector-valued support. -/
+lemma support_eq_preimage (f : OneVarNovikovSeries Γ A) :
+    f.support = oneVarExponent ⁻¹' NovikovSeries.support f :=
+  rfl
+
+/-- Membership bridge between vector-valued and direct one-variable support.
+Both membership expressions simplify independently to coefficient
+nonvanishing. -/
+lemma oneVarExponent_mem_support (f : OneVarNovikovSeries Γ A) (d : Γ) :
+    oneVarExponent d ∈ NovikovSeries.support f ↔ d ∈ f.support :=
+  Iff.rfl
+
+/-- Compatibility between the legacy flat coefficient name and the canonical
+namespaced coefficient. -/
+lemma oneVarCoefficient_eq_coefficient (f : OneVarNovikovSeries Γ A) (d : Γ) :
+    oneVarCoefficient f d = coefficient f d :=
+  rfl
+
+/-- The coefficient of a one-variable monomial at a direct exponent. -/
+@[simp]
+lemma coefficient_oneVarMonomial (a : A) (d e : Γ) :
+    coefficient (oneVarMonomial a d) e = if e = d then a else 0 :=
+  oneVarMonomial_apply a d e
+
+/-- Direct coefficient evaluation as a linear map. -/
+def coefficientLinearMap (R : Type*) [Semiring R] [Module R A] (d : Γ) :
+    OneVarNovikovSeries Γ A →ₗ[R] A :=
+  NovikovSeries.coefficientLinearMap R (oneVarExponent d)
+
+@[simp]
+lemma coefficientLinearMap_apply (R : Type*) [Semiring R] [Module R A]
+    (d : Γ) (f : OneVarNovikovSeries Γ A) :
+    coefficientLinearMap R d f = coefficient f d :=
+  rfl
+
+/-- The coefficient of a one-variable Novikov series at exponent zero. -/
+def constantCoeff (f : OneVarNovikovSeries Γ A) : A :=
+  coefficient f 0
+
+/-- Coefficient-at-zero evaluation as a linear map. -/
+def constantCoeffLinearMap (R : Type*) [Semiring R] [Module R A] :
+    OneVarNovikovSeries Γ A →ₗ[R] A :=
+  coefficientLinearMap R 0
+
+@[simp]
+lemma constantCoeffLinearMap_apply (R : Type*) [Semiring R] [Module R A]
+    (f : OneVarNovikovSeries Γ A) :
+    constantCoeffLinearMap R f = constantCoeff f :=
+  rfl
+
+end OneVarNovikovSeries
+
+namespace RealNovikovSeries
+
+/-- The coefficient of a real-exponent Novikov series at a real exponent. -/
+def coefficient (f : RealNovikovSeries A) (d : ℝ) : A :=
+  OneVarNovikovSeries.coefficient f ⟨d, AddSubgroup.mem_top d⟩
+
+end RealNovikovSeries
+
 end OneVarHelpers
+
+section OneVarRingHelpers
+variable [CommRing A]
+
+namespace OneVarNovikovSeries
+
+/-- The constant coefficient of a constant series is its defining coefficient. -/
+@[simp]
+lemma constantCoeff_algebraMap (a : A) :
+    constantCoeff (algebraMap A (OneVarNovikovSeries Γ A) a) = a := by
+  change (algebraMapNovikov (Γ := Γ) (ι := Unit) a :
+    OneVarNovikovSeries Γ A) (oneVarExponent 0) = a
+  rw [algebraMapNovikov_apply]
+  simp only [show oneVarExponent (0 : Γ) = (0 : Unit → Γ) from rfl, if_pos]
+
+/-- Constant-coefficient evaluation splits the constant-series embedding. -/
+lemma constantCoeffLinearMap_comp_algebraMap :
+    (constantCoeffLinearMap A).comp
+      (Algebra.linearMap A (OneVarNovikovSeries Γ A)) = LinearMap.id := by
+  apply LinearMap.ext
+  intro a
+  change constantCoeff (algebraMap A (OneVarNovikovSeries Γ A) a) = a
+  exact constantCoeff_algebraMap a
+
+end OneVarNovikovSeries
+
+end OneVarRingHelpers
 
 /-- Set of series with support bounded below by D -/
 def filtration {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [AddCommGroup A] (D : ℝ) : AddSubgroup (OneVarNovikovSeries Γ A) where
@@ -98,6 +207,41 @@ def filtration {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A
   neg_mem' hf d hd := by
     simp only [AddSubgroup.coe_neg, Pi.neg_apply]
     rw [hf d hd, neg_zero]
+
+namespace OneVarNovikovSeries
+
+variable [AddCommGroup A]
+
+/-- A series belongs to the filtration exactly when its direct coefficients
+below the threshold vanish. -/
+@[simp]
+lemma mem_filtration (f : OneVarNovikovSeries Γ A) (D : ℝ) :
+    f ∈ filtration Γ A D ↔
+      ∀ d : Γ, (d : ℝ) < D → f.coefficient d = 0 := by
+  constructor
+  · intro hf d hd
+    have h := hf (oneVarExponent d) (by simpa)
+    simpa using h
+  · intro hf d hd
+    have h := hf (d ()) (by simpa using hd)
+    have hd_eq : d = oneVarExponent (d ()) := by
+      funext u
+      cases u
+      rfl
+    rw [hd_eq]
+    simpa using h
+
+/-- Series whose difference lies in a filtration have equal direct coefficients
+below its threshold. -/
+lemma coefficient_eq_of_sub_mem_filtration
+    {f g : OneVarNovikovSeries Γ A} {D : ℝ}
+    (h : f - g ∈ filtration Γ A D) {d : Γ} (hd : (d : ℝ) < D) :
+    f.coefficient d = g.coefficient d := by
+  have hzero := (mem_filtration (f - g) D).mp h d hd
+  change f.coefficient d - g.coefficient d = 0 at hzero
+  exact sub_eq_zero.mp hzero
+
+end OneVarNovikovSeries
 
 /-- For a one-variable Novikov series, the set of exponents with nonzero coefficient
 and value strictly below `D` is finite. -/
@@ -445,7 +589,6 @@ is continuous when `A` has the discrete topology. -/
 lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A]
     (d : Unit → Γ) :
     Continuous (fun s : OneVarNovikovSeries Γ A => s.val d) := by
-  haveI := is_topological_add_group (Γ := Γ) (A := A)
   refine continuous_iff_continuousAt.mpr fun s₀ => ?_
   -- Discrete codomain: 𝓝 (f s₀) = pure (f s₀), so ContinuousAt is eventual constancy.
   change Tendsto (fun s : OneVarNovikovSeries Γ A => s.val d) (𝓝 s₀) (𝓝 (s₀.val d))
@@ -461,6 +604,32 @@ lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A]
   obtain ⟨t, ht, rfl⟩ := hs
   change s₀.val d + t.val d = s₀.val d
   rw [ht d (by linarith), add_zero]
+
+namespace OneVarNovikovSeries
+
+/-- Direct coefficient evaluation is continuous when the coefficient group is
+discrete. -/
+lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A] (d : Γ) :
+    Continuous (fun f : OneVarNovikovSeries Γ A => f.coefficient d) := by
+  simpa only [coefficient] using
+    (Novikov.coefficient_continuous (Γ := Γ) (A := A) (oneVarExponent d))
+
+/-- Constant-coefficient evaluation is continuous when the coefficient group is
+discrete. -/
+lemma constantCoeff_continuous [TopologicalSpace A] [DiscreteTopology A] :
+    Continuous (constantCoeff : OneVarNovikovSeries Γ A → A) := by
+  change Continuous (fun f : OneVarNovikovSeries Γ A => f.coefficient (0 : Γ))
+  exact coefficient_continuous 0
+
+/-- The constant-coefficient linear map is continuous when the coefficient group
+is discrete. -/
+lemma constantCoeffLinearMap_continuous (R : Type*) [Semiring R] [Module R A]
+    [TopologicalSpace A] [DiscreteTopology A] :
+    Continuous (constantCoeffLinearMap R : OneVarNovikovSeries Γ A →ₗ[R] A) := by
+  change Continuous (constantCoeff : OneVarNovikovSeries Γ A → A)
+  exact constantCoeff_continuous
+
+end OneVarNovikovSeries
 
 /-- The image of `Novikov.map f` is closed in `OneVarNovikovSeries Γ B`, for any
 additive group homomorphism `f : A →+ B` when `B` has the discrete topology.
@@ -533,10 +702,6 @@ lemma lmap_isEmbedding {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M
       rw [lmap_apply, hx, map_zero]
   -- Using `IsTopologicalAddGroup.isInducing_iff_nhds_zero`, we show `lmap f` is inducing
   have h_inducing : Topology.IsInducing (lmap (Γ := Γ) (ι := Unit) f) := by
-    haveI : IsTopologicalAddGroup (OneVarNovikovSeries Γ M) :=
-      is_topological_add_group (A := M)
-    haveI : IsTopologicalAddGroup (OneVarNovikovSeries Γ N) :=
-      is_topological_add_group (A := N)
     refine (IsTopologicalAddGroup.isInducing_iff_nhds_zero
       (f := (lmap (Γ := Γ) (ι := Unit) f).toAddMonoidHom)).mpr ?_
     apply Filter.ext
@@ -570,6 +735,7 @@ lemma lmap_isEmbedding {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M
 section CommRing
 variable [CommRing A]
 
+@[instance]
 lemma is_topological_ring : IsTopologicalRing (OneVarNovikovSeries Γ A) :=
   (ringFiltrationBasis Γ A).isTopologicalRing
 

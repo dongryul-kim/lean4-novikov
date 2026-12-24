@@ -1,4 +1,5 @@
 import Novikov.Descent.Abstract.Constant
+import Novikov.Miscellany.ModuleEqualizer
 import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
@@ -30,6 +31,42 @@ def equalizerMap (E : ExtendedCosimplicialRing) : E.R₀ → E.π₁.eqLocus E.�
     rw [RingHom.mem_eqLocus]
     exact congr_fun (congr_arg DFunLike.coe E.π₁_π₀_eq_π₂_π₀) a⟩
 
+/-- The canonical ring homomorphism from the coefficient ring to the face-map
+equalizer. -/
+def equalizerRingHom (E : ExtendedCosimplicialRing) :
+    E.R₀ →+* ↥(E.π₁.eqLocus E.π₂) where
+  toFun := equalizerMap E
+  map_one' := Subtype.ext (map_one E.π₀)
+  map_mul' a b := Subtype.ext (map_mul E.π₀ a b)
+  map_zero' := Subtype.ext (map_zero E.π₀)
+  map_add' a b := Subtype.ext (map_add E.π₀ a b)
+
+/-- The bundled equalizer homomorphism is computed by the augmentation. -/
+@[simp]
+lemma equalizerRingHom_apply (E : ExtendedCosimplicialRing) (a : E.R₀) :
+    (equalizerRingHom E a : E.R₁) = E.π₀ a :=
+  rfl
+
+/-- `equalizerMap` is the underlying function of the bundled equalizer
+homomorphism. -/
+lemma equalizerMap_eq_equalizerRingHom (E : ExtendedCosimplicialRing) :
+    ⇑(equalizerRingHom E) = equalizerMap E :=
+  rfl
+
+/-- When the canonical map is bijective, the coefficient ring is isomorphic to
+the face-map equalizer. -/
+noncomputable def equalizerRingEquiv (E : ExtendedCosimplicialRing)
+    (hEq : Function.Bijective (equalizerMap E)) :
+    E.R₀ ≃+* ↥(E.π₁.eqLocus E.π₂) :=
+  RingEquiv.ofBijective (equalizerRingHom E) hEq
+
+/-- The equalizer ring equivalence is computed by the augmentation. -/
+@[simp]
+lemma equalizerRingEquiv_apply (E : ExtendedCosimplicialRing)
+    (hEq : Function.Bijective (equalizerMap E)) (a : E.R₀) :
+    (equalizerRingEquiv E hEq a : E.R₁) = E.π₀ a :=
+  rfl
+
 /-- A face map `π : R₁ → R₂` as an `R₀`-linear map, where `R₂` carries the
 `R₀`-action through the canonical middle composite `π₁ ∘ π₀`.  This requires
 `π ∘ π₀ = π₁ ∘ π₀`, which holds for both `π₁` (by `rfl`) and `π₂` (by
@@ -49,6 +86,41 @@ private noncomputable def faceLinear (π : E.R₁ →+* E.R₂)
       change π (E.π₀ a * r) = (E.π₁.comp E.π₀) a * π r
       rw [map_mul, ← congr_fun (congr_arg DFunLike.coe hπ) a]
       rfl }
+
+/-- The difference of the two face maps as an `E.R₀`-linear map. -/
+private noncomputable def faceSub (E : ExtendedCosimplicialRing) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    E.R₁ →ₗ[E.R₀] E.R₂ :=
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  faceLinear E E.π₁ rfl - faceLinear E E.π₂ E.π₁_π₀_eq_π₂_π₀.symm
+
+private lemma faceSub_apply (E : ExtendedCosimplicialRing) (x : E.R₁) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    faceSub E x = E.π₁ x - E.π₂ x := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  rfl
+
+/-- Exactness of the augmentation followed by the face difference, from the
+equalizer bijectivity hypothesis. -/
+private lemma faceSub_exact (E : ExtendedCosimplicialRing)
+    (hEq : Function.Bijective (equalizerMap E)) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    Function.Exact (Algebra.linearMap E.R₀ E.R₁) (faceSub E) := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  intro x
+  rw [faceSub_apply E x, sub_eq_zero]
+  constructor
+  · intro h
+    obtain ⟨a, ha⟩ := hEq.2 ⟨x, by rw [RingHom.mem_eqLocus]; exact h⟩
+    exact ⟨a, congr_arg Subtype.val ha⟩
+  · rintro ⟨a, rfl⟩
+    exact congr_fun (congr_arg DFunLike.coe E.π₁_π₀_eq_π₂_π₀) a
 
 private lemma equalizer_of_φ_fixed
     (hEq : Function.Bijective (equalizerMap E))
@@ -106,119 +178,12 @@ private lemma equalizer_of_φ_fixed
       _ = e₂ (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
         (1 : E.R₂) ⊗ₜ[E.R₁] x) := hh
       _ = TensorProduct.map σ₂ LinearMap.id x := h₂ x
-  -- Now h_eq : σ₁ ⊗ id = σ₂ ⊗ id, proceed to equalizer argument
-  obtain ⟨n, f, g, _, _, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective E.R₀ P
-  have h_recover (x' : E.R₁ ⊗[E.R₀] P) :
-      TensorProduct.map LinearMap.id f (TensorProduct.map LinearMap.id g x') = x' := by
-    calc
-      TensorProduct.map LinearMap.id f (TensorProduct.map LinearMap.id g x')
-          = ((TensorProduct.map LinearMap.id f) ∘ₗ (TensorProduct.map LinearMap.id g)) x' := rfl
-      _ = TensorProduct.map (LinearMap.id ∘ₗ LinearMap.id) (f ∘ₗ g) x' := by
-        rw [TensorProduct.map_comp]
-      _ = TensorProduct.map LinearMap.id LinearMap.id x' := by simp [hfg]
-      _ = x' := by simp
-  set y := TensorProduct.map LinearMap.id g x with hy_def
-  have h_comm (σ : E.R₁ →ₗ[E.R₀] E.R₂) :
-      TensorProduct.map σ LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g =
-      TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ LinearMap.id := by
-    calc
-      TensorProduct.map σ LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g
-          = TensorProduct.map (σ ∘ₗ LinearMap.id) (LinearMap.id ∘ₗ g) := by
-        rw [TensorProduct.map_comp]
-      _ = TensorProduct.map σ g := by simp
-      _ = TensorProduct.map (LinearMap.id ∘ₗ σ) (g ∘ₗ LinearMap.id) := by simp
-      _ = TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ LinearMap.id := by
-        rw [← TensorProduct.map_comp]
-  have hy_eq : TensorProduct.map σ₁ LinearMap.id y = TensorProduct.map σ₂ LinearMap.id y := by
-    dsimp [y]
-    calc
-      TensorProduct.map σ₁ LinearMap.id (TensorProduct.map LinearMap.id g x)
-          = (TensorProduct.map σ₁ LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g) x := rfl
-      _ = (TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ₁ LinearMap.id) x := by rw [h_comm]
-      _ = TensorProduct.map LinearMap.id g (TensorProduct.map σ₁ LinearMap.id x) := rfl
-      _ = TensorProduct.map LinearMap.id g (TensorProduct.map σ₂ LinearMap.id x) := by rw [h_eq]
-      _ = (TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ₂ LinearMap.id) x := rfl
-      _ = (TensorProduct.map σ₂ LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g) x := by rw [h_comm]
-      _ = TensorProduct.map σ₂ LinearMap.id (TensorProduct.map LinearMap.id g x) := rfl
-      _ = TensorProduct.map σ₂ LinearMap.id y := by rw [hy_def]
-  let πR₁ (j : Fin n) : E.R₁ ⊗[E.R₀] (Fin n → E.R₀) →ₗ[E.R₀] E.R₁ :=
-    (LinearMap.proj j).comp (TensorProduct.piScalarRightHom E.R₀ E.R₀ E.R₁ (Fin n))
-  let πR₂ (j : Fin n) : E.R₂ ⊗[E.R₀] (Fin n → E.R₀) →ₗ[E.R₀] E.R₂ :=
-    (LinearMap.proj j).comp (TensorProduct.piScalarRightHom E.R₀ E.R₀ E.R₂ (Fin n))
-  have hπR₁_tmul (j : Fin n) (r : E.R₁) (v : Fin n → E.R₀) :
-      πR₁ j (r ⊗ₜ[E.R₀] v) = (v j) • r := by
-    simp [πR₁, TensorProduct.piScalarRightHom_tmul]
-  have hπR₂_tmul (j : Fin n) (r : E.R₂) (v : Fin n → E.R₀) :
-      πR₂ j (r ⊗ₜ[E.R₀] v) = (v j) • r := by
-    simp [πR₂, TensorProduct.piScalarRightHom_tmul]
-  have hπ_natural (j : Fin n) (σ : E.R₁ →ₗ[E.R₀] E.R₂)
-      (z : E.R₁ ⊗[E.R₀] (Fin n → E.R₀)) :
-      πR₂ j (TensorProduct.map σ LinearMap.id z) = σ (πR₁ j z) := by
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul r v =>
-      rw [TensorProduct.map_tmul, LinearMap.id_apply, hπR₂_tmul, hπR₁_tmul]
-      exact (σ.map_smul (v j) r).symm
-    | add x y hx hy => simp [map_add, hx, hy]
-  have hπ_eq (j : Fin n) (z : E.R₁ ⊗[E.R₀] (Fin n → E.R₀)) :
-      (TensorProduct.piScalarRight E.R₀ E.R₀ E.R₁ (Fin n) z) j = πR₁ j z := by
-    induction z using TensorProduct.induction_on with
-    | zero => simp
-    | tmul r v => simp [πR₁, TensorProduct.piScalarRightHom_tmul]
-    | add x y hx hy => simp only [map_add, Pi.add_apply]; rw [hx, hy]
-  classical
-  have hconst : ∀ j : Fin n, ∃ a : E.R₀, πR₁ j y = E.π₀ a := by
-    intro j
-    have hj : σ₁ (πR₁ j y) = σ₂ (πR₁ j y) := by
-      rw [← hπ_natural j σ₁ y, ← hπ_natural j σ₂ y]
-      exact congr_arg (πR₂ j) hy_eq
-    have heq : E.π₁ (πR₁ j y) = E.π₂ (πR₁ j y) := hj
-    rcases hEq.2 (⟨πR₁ j y, by rw [RingHom.mem_eqLocus]; exact heq⟩ : E.π₁.eqLocus E.π₂) with ⟨a, ha⟩
-    exact ⟨a, (congr_arg Subtype.val ha).symm⟩
-  let q : Fin n → E.R₀ := fun j => Classical.choose (hconst j)
-  have hq (j : Fin n) : πR₁ j y = E.π₀ (q j) := Classical.choose_spec (hconst j)
-  have hsmul_one (a : E.R₀) : a • (1 : E.R₁) = E.π₀ a := by
-    change E.π₀ a * (1 : E.R₁) = E.π₀ a; rw [mul_one]
-  have hy_const : y = (1 : E.R₁) ⊗ₜ[E.R₀] q := by
-    apply (TensorProduct.piScalarRight E.R₀ E.R₀ E.R₁ (Fin n)).injective
-    ext j
-    rw [hπ_eq j y, hπ_eq j ((1 : E.R₁) ⊗ₜ[E.R₀] q), hq j, hπR₁_tmul, hsmul_one]
-  refine ⟨f q, ?_⟩
-  rw [← h_recover x, ← hy_def, hy_const]
-  rw [TensorProduct.map_tmul]
-  simp
-
-private lemma one_tmul_injective_of_equalizer
-    (hπ₀ : Function.Injective E.π₀)
-    (P : Type*) [AddCommGroup P] [Module E.R₀ P]
-    [Module.Finite E.R₀ P] [Module.Projective E.R₀ P] :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    Function.Injective (fun p : P => (1 : E.R₁) ⊗ₜ[E.R₀] p) := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  intro p q hpq
-  obtain ⟨n, f, g, _, _, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective E.R₀ P
-  have hg_tensor :
-      (1 : E.R₁) ⊗ₜ[E.R₀] (g p) = (1 : E.R₁) ⊗ₜ[E.R₀] (g q) := by
-    simpa [TensorProduct.map_tmul] using congr_arg (TensorProduct.map LinearMap.id g) hpq
-  have hg : g p = g q := by
-    ext j
-    have hj := congr_fun (congr_arg (TensorProduct.piScalarRight E.R₀ E.R₀ E.R₁ (Fin n)) hg_tensor) j
-    have hleft : ((TensorProduct.piScalarRight E.R₀ E.R₀ E.R₁ (Fin n))
-        ((1 : E.R₁) ⊗ₜ[E.R₀] (g p))) j = E.π₀ ((g p) j) := by
-      simp [TensorProduct.piScalarRightHom_tmul,
-        show (algebraMap E.R₀ E.R₁) = E.π₀ by rfl, Algebra.smul_def]
-    have hright : ((TensorProduct.piScalarRight E.R₀ E.R₀ E.R₁ (Fin n))
-        ((1 : E.R₁) ⊗ₜ[E.R₀] (g q))) j = E.π₀ ((g q) j) := by
-      simp [TensorProduct.piScalarRightHom_tmul,
-        show (algebraMap E.R₀ E.R₁) = E.π₀ by rfl, Algebra.smul_def]
-    rw [hleft, hright] at hj
-    exact hπ₀ hj
-  calc
-    p = (f.comp g) p := by rw [hfg]; rfl
-    _ = f (g p) := rfl
-    _ = f (g q) := by rw [hg]
-    _ = (f.comp g) q := rfl
-    _ = q := by rw [hfg]; rfl
+  -- Now h_eq : σ₁ ⊗ id = σ₂ ⊗ id, so `x` is killed by the face difference and
+  -- the generic flat-equalizer theorem applies.
+  have hzero : (faceSub E).rTensor P x = 0 := by
+    rw [faceSub, LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero]
+    exact h_eq
+  exact module_equalizer_oneTmul_of_exact (faceSub E) (faceSub_exact E hEq) P x hzero
 
 private lemma homBaseChange_symm_fixed_raw
     (M N : Type u) [AddCommGroup M] [Module E.R₀ M] [Module.Finite E.R₀ M]
@@ -268,8 +233,7 @@ private lemma homBaseChange_symm_fixed_raw
          (1 : E.R₂) ⊗ₜ[E.R₁]
           (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm F.toLinearMap) := by
     letI : Algebra E.R₁ E.R₂ := π.toAlgebra
-    rw [LinearMap.baseChange_tmul]
-    rfl
+    erw [LinearMap.baseChange_tmul] <;> rfl
   rw [hbase E.π₁] at happ
   letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
   erw [LinearMap.baseChange_tmul] at happ
@@ -304,7 +268,7 @@ noncomputable def constantDescentDatumFunctor_fullyFaithful
     have hchoose := Classical.choose_spec ex
     have hH := congr_arg H hchoose
     dsimp [x] at hH
-    rw [LinearEquiv.apply_symm_apply] at hH
+    erw [H.apply_symm_apply] at hH
     simp [H, homBaseChangeEquiv_tmul] at hH
     exact hH.symm
   have hFaithful : Ftor.Faithful := by
@@ -317,11 +281,10 @@ noncomputable def constantDescentDatumFunctor_fullyFaithful
       have hmaps := congr_arg DescentDatum.Hom.toLinearMap hfg
       change LinearMap.baseChange E.R₁ f₀ = LinearMap.baseChange E.R₁ g₀ at hmaps
       exact hmaps
-    let H := homBaseChangeEquiv (R := E.R₀) (M := M.M) (N := N.M) E.R₁
-    have htensor : (1 : E.R₁) ⊗ₜ[E.R₀] f₀ = (1 : E.R₁) ⊗ₜ[E.R₀] g₀ := by
-      apply H.injective
-      simpa [H, homBaseChangeEquiv_tmul] using hlin
-    exact one_tmul_injective_of_equalizer E hπ₀ (M.M →ₗ[E.R₀] N.M) htensor
+    haveI : FaithfulSMul E.R₀ E.R₁ :=
+      (faithfulSMul_iff_algebraMap_injective E.R₀ E.R₁).mpr hπ₀
+    haveI : Module.Flat E.R₀ N.M := Module.Flat.of_projective
+    exact LinearMap.baseChangeHom_injective E.R₀ E.R₁ (M := M.M) (N := N.M) hlin
   letI : Ftor.Full := hFull
   letI : Ftor.Faithful := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful Ftor

@@ -46,15 +46,16 @@ lemma finite_projective_of_split_baseChange {B : Type*} [CommRing B] [Algebra A 
   -- Lemma: for any tensor x, there's a finite S such that q(b·x) ∈ A-span(S) for all b
   have h_exists_span (x : TensorProduct A B M) :
       ∃ (S : Finset M), ∀ (b : B), q (b • x) ∈ Submodule.span A (S : Set M) := by
-    refine TensorProduct.induction_on x ?_ ?_ ?_
-    · exact ⟨∅, fun _ => by simp [q]⟩
-    · intro b0 m
+    induction x using TensorProduct.inductionOn with
+    | tmul b0 m =>
       refine ⟨{m}, fun b => ?_⟩
       have hq : q (b • (b0 ⊗ₜ[A] m)) = σ (b * b0) • m := by
         simp [q, TensorProduct.smul_tmul']
       rw [hq]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-    · intro x y ⟨Sx, hx⟩ ⟨Sy, hy⟩
+    | add x y hx hy =>
+      obtain ⟨Sx, hx⟩ := hx
+      obtain ⟨Sy, hy⟩ := hy
       refine ⟨Sx ∪ Sy, fun b => ?_⟩
       have hq : q (b • (x + y)) = q (b • x) + q (b • y) := by simp [q, smul_add]
       rw [hq]

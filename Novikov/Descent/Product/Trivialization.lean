@@ -75,7 +75,7 @@ lemma prodBaseChangeFiberEquiv_tmul
       (fiberRealCHom K i).f₁.toAlgebra
     (prodBaseChangeFiberEquiv K M (s ⊗ₜ[(realC (∀ i, K i)).R₁] m)) i =
       s i ⊗ₜ[(realC (∀ i, K i)).R₁] m := by
-  letI : ∀ i, Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ :=
+  let : ∀ i, Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ :=
     fun i => (fiberRealCHom K i).f₁.toAlgebra
   dsimp [prodBaseChangeFiberEquiv]
   exact tensorProductPiLeftOfFiniteProjective_tmul
@@ -87,7 +87,7 @@ noncomputable def fiberTrivializationLinearEquiv
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I) :
     (fiberDescentDatum K M i).M ≃ₗ[(realC (K i)).R₁]
       (fiberConstDescentDatum K M i).M :=
-  LinearEquiv.ofLinear (fiberConstIso K M i).inv.toLinearMap
+  LinearEquiv.ofLinearMap (fiberConstIso K M i).inv.toLinearMap
     (fiberConstIso K M i).hom.toLinearMap
     (congrArg DescentDatum.Hom.toLinearMap (fiberConstIso K M i).hom_inv_id)
     (congrArg DescentDatum.Hom.toLinearMap (fiberConstIso K M i).inv_hom_id)
@@ -112,8 +112,10 @@ noncomputable def prodFiberTrivialization
     change Module ((i : I) → (realC (K i)).R₁)
       (∀ i, (fiberConstDescentDatum K M i).M)
     infer_instance
-  exact (prodBaseChangeFiberEquiv K M).trans
-    (piLinearEquiv (fun i => fiberTrivializationLinearEquiv K M i))
+  let e : (∀ i, (fiberDescentDatum K M i).M) ≃ₗ[(prodRealC K).R₁]
+      ∀ i, (fiberConstDescentDatum K M i).M :=
+    piLinearEquiv (fun i => fiberTrivializationLinearEquiv K M i)
+  exact (prodBaseChangeFiberEquiv K M).trans e
 
 /-- The inverse fiber trivialization is compatible with the descent isomorphisms. -/
 lemma fiberTrivializationLinearEquiv_commute_φ

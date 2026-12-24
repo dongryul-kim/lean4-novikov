@@ -32,6 +32,7 @@ private noncomputable def realConstantπ₁Elem
   let e₁₂Alg : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
   letI : Algebra E.R₁ E.R₂ := e₁₂Alg
   letI : Module E.R₁ (realC A).R₂ := e₁₂Alg.toModule
+  change E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M)
   exact (show E.R₂ from r) ⊗ₜ[E.R₁]
     ((1 : E.R₁) ⊗ₜ[E.R₀] p)
 
@@ -47,6 +48,7 @@ private noncomputable def realConstantπ₂Elem
   let e₁₂Alg : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
   letI : Algebra E.R₁ E.R₂ := e₁₂Alg
   letI : Module E.R₁ (realC A).R₂ := e₁₂Alg.toModule
+  change E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M)
   exact (show E.R₂ from r) ⊗ₜ[E.R₁]
     ((1 : E.R₁) ⊗ₜ[E.R₀] p)
 
@@ -169,7 +171,7 @@ lemma realConstantPullbackEquiv_commute_φ
         ((realConstantPullbackπ₁Equiv P).symm
           (realConstantPullbackπ₁Equiv P z))) =
     realConstantPullbackπ₁Equiv P z at h
-  rw [(realConstantPullbackπ₁Equiv P).symm_apply_apply] at h
+  erw [(realConstantPullbackπ₁Equiv P).symm_apply_apply z] at h
   exact h
 
 /-! ## The square-zero deformation argument -/
@@ -251,17 +253,22 @@ private theorem normalizedPhi_coefficient_eq_of_baseChangeMap_eq
     (inferInstance : Module (realC A).R₂ (Abstract.π₁s (realC A) K.M))
   letI : Module R (Abstract.π₂s (realC A) K.M) :=
     (inferInstance : Module (realC A).R₂ (Abstract.π₂s (realC A) K.M))
+  letI : Module (realC A).R₂ (R ⊗[A] P.M) :=
+    (inferInstance : Module R (R ⊗[A] P.M))
   have hφ' : LinearMap.baseChange S φ.toLinearMap =
       LinearMap.baseChange S ψ.toLinearMap := by
     exact hφ
   have hn : LinearMap.baseChange S (normalizedPhi P φ) =
       LinearMap.baseChange S (normalizedPhi P ψ) := by
     simp only [normalizedPhi]
-    rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp,
-      LinearMap.baseChange_comp, LinearMap.baseChange_comp]
+    let e₁ := (realConstantPullbackπ₁Equiv P).symm.toLinearMap
+    let e₂ := (realConstantPullbackπ₂Equiv P).toLinearMap
+    erw [LinearMap.baseChange_comp (A := S) (φ.toLinearMap ∘ₗ e₁) e₂,
+      LinearMap.baseChange_comp (A := S) (ψ.toLinearMap ∘ₗ e₁) e₂,
+      LinearMap.baseChange_comp (A := S) e₁ φ.toLinearMap,
+      LinearMap.baseChange_comp (A := S) e₁ ψ.toLinearMap]
     apply LinearMap.ext
     intro x
-    simp only [LinearMap.comp_apply]
     exact congrArg
       (fun y => LinearMap.baseChange S
         (realConstantPullbackπ₂Equiv P).toLinearMap y)

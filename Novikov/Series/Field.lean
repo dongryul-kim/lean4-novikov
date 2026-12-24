@@ -36,9 +36,15 @@ section CommRing
 
 variable {A : Type*} [CommRing A]
 
-/-- The support of a one-variable Novikov series. -/
+/-- Compatibility name for the vector-valued support of a one-variable
+Novikov series. -/
 def support (f : OneVarNovikovSeries Γ A) : Set (Unit → Γ) :=
-  {d | f d ≠ 0}
+  NovikovSeries.support f
+
+/-- The flat compatibility support is the canonical vector-valued support. -/
+lemma flat_support_eq_vector_support (f : OneVarNovikovSeries Γ A) :
+    support f = NovikovSeries.support f :=
+  rfl
 
 lemma support_finite_below (f : OneVarNovikovSeries Γ A) (C : ℝ) :
     {d | d ∈ support f ∧ (d () : ℝ) < C}.Finite := by
@@ -49,7 +55,7 @@ lemma support_finite_below (f : OneVarNovikovSeries Γ A) (C : ℝ) :
     simp [s, Finset.sum_singleton]
   have h_eq : {d | d ∈ support f ∧ (d () : ℝ) < C} = {d | f.val d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
     ext d
-    simp only [support, Set.mem_setOf_eq, h_sum]
+    simp only [support, NovikovSeries.mem_support, h_sum]
   rw [h_eq]
   exact f.property s hs C
 
@@ -116,6 +122,59 @@ lemma leadingCoeff_ne_zero (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
     leadingCoeff f ≠ 0 :=
   minDegree_mem f hf
 
+namespace OneVarNovikovSeries
+
+/-- The minimum exponent of a one-variable Novikov series, as a direct exponent
+in `Γ`. -/
+noncomputable def minExponent (f : OneVarNovikovSeries Γ A) : Γ :=
+  minDegree f ()
+
+/-- The vector-valued minimum degree is the one-variable exponent associated to
+the direct minimum exponent. -/
+lemma minDegree_eq_oneVarExponent_minExponent (f : OneVarNovikovSeries Γ A) :
+    minDegree f = oneVarExponent f.minExponent := by
+  funext u
+  cases u
+  rfl
+
+/-- The minimum exponent of a nonzero series belongs to its direct support. -/
+lemma minExponent_mem_support (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
+    f.minExponent ∈ f.support := by
+  rw [mem_support, ← apply_oneVarExponent,
+    ← minDegree_eq_oneVarExponent_minExponent]
+  exact minDegree_mem f hf
+
+/-- The minimum exponent is at most every exponent in the direct support. -/
+lemma minExponent_le (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0)
+    {d : Γ} (hd : d ∈ f.support) :
+    (f.minExponent : ℝ) ≤ (d : ℝ) := by
+  have hd_vector : oneVarExponent d ∈ Novikov.support f := by
+    rw [flat_support_eq_vector_support]
+    exact (oneVarExponent_mem_support f d).2 hd
+  have h := minDegree_le f hf (oneVarExponent d) hd_vector
+  simpa only [minExponent, oneVarExponent_apply] using h
+
+/-- The coefficient at the direct minimum exponent. -/
+noncomputable def leadingCoeff (f : OneVarNovikovSeries Γ A) : A :=
+  f.coefficient f.minExponent
+
+@[simp]
+lemma leadingCoeff_eq_coefficient (f : OneVarNovikovSeries Γ A) :
+    f.leadingCoeff = f.coefficient f.minExponent :=
+  rfl
+
+lemma leadingCoeff_ne_zero (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
+    f.leadingCoeff ≠ 0 :=
+  (mem_support f f.minExponent).mp (minExponent_mem_support f hf)
+
+/-- The flat leading coefficient is the direct leading coefficient. -/
+lemma flat_leadingCoeff_eq_leadingCoeff (f : OneVarNovikovSeries Γ A) :
+    Novikov.leadingCoeff f = f.leadingCoeff := by
+  simp only [Novikov.leadingCoeff, minDegree_eq_oneVarExponent_minExponent,
+    apply_oneVarExponent, leadingCoeff]
+
+end OneVarNovikovSeries
+
 /-- If `d` has degree strictly less than the minDegree, then `f d = 0`. -/
 lemma minDegree_lt_apply (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) (d : Unit → Γ)
     (hd : (d () : ℝ) < (minDegree f () : ℝ)) : f d = 0 := by
@@ -134,7 +193,7 @@ lemma support_has_min_pos (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) (hpos : 
   have h_supp : minDegree f ∈ support f := h_mem
   by_contra! h_le
   have h_zero := hpos (minDegree f) h_le
-  simp only [support, Set.mem_setOf_eq] at h_supp
+  simp only [support, NovikovSeries.mem_support] at h_supp
   exact h_supp h_zero
 
 lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0) (ε : ℝ) (hε : (minDegree g () : ℝ) = ε) :
@@ -151,7 +210,7 @@ lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0)
     subst this; simp
   | succ n ih =>
     intro d hd; rw [pow_succ] at hd
-    have h_supp : d ∈ ((g ^ n) * g).support := hd
+    have h_supp : d ∈ NovikovSeries.support ((g ^ n) * g) := hd
     have h_mem := support_mul_subset (g ^ n) g (AddMonoidHom.mul) h_supp
     rw [Set.mem_add] at h_mem
     obtain ⟨d1, hd1, d2, hd2, rfl⟩ := h_mem
@@ -216,8 +275,6 @@ lemma geometric_summable (g : OneVarNovikovSeries Γ A) (hg : IsPositive g) :
 
 lemma geometricSeries_mul_inv (g : OneVarNovikovSeries Γ A) (hg : IsPositive g) :
     (1 - g) * geometricSeries g hg = 1 := by
-  haveI : IsTopologicalRing (OneVarNovikovSeries Γ A) :=
-    Novikov.is_topological_ring
   change (1 - g) * (∑' n : ℕ, g ^ n) = 1
   exact (geometric_summable g hg).one_sub_mul_tsum_pow
 

@@ -257,8 +257,6 @@ lemma geometricSeries_mem_filtration_zero (g : RealNovikovSeries A)
       rw [pow_succ]
       exact filtration_mul_mono (D₁ := 0) (D₂ := 0) (D := 0)
         (by norm_num) ih hg0
-  haveI : ContinuousAdd (RealNovikovSeries A) :=
-    (is_topological_add_group (Γ := (⊤ : AddSubgroup ℝ)) (A := A)).toContinuousAdd
   have hopen :
       IsOpen (filtration (⊤ : AddSubgroup ℝ) A 0 : Set (RealNovikovSeries A)) :=
     (filtration (⊤ : AddSubgroup ℝ) A 0).isOpen_of_mem_nhds

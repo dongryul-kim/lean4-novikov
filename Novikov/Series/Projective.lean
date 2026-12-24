@@ -332,10 +332,6 @@ lemma module_finitePresentation_of_realNovikovSeries
     Module.Projective.of_equiv φ_K_equiv.symm
   -- Canonical-topology hypothesis on K⟦t⟧, derived from the splitting.
   have h_canonical_K : ∀ (f : RealNovikovSeries K →ₗ[R] R), Continuous f := by
-    haveI : IsTopologicalRing R := Novikov.is_topological_ring
-    haveI : IsTopologicalAddGroup (RealNovikovSeries K) := is_topological_add_group
-    haveI : IsTopologicalAddGroup (RealNovikovSeries (Fin m → A)) := is_topological_add_group
-    haveI : IsTopologicalAddGroup R := is_topological_add_group
     intro f
     let g : K_seq →ₗ[R] R := f.comp φ_K_equiv.symm.toLinearMap
     let g_ext : (Fin m → R) →ₗ[R] R := g.comp s'
@@ -389,7 +385,9 @@ lemma module_finitePresentation_of_realNovikovSeries
         (φ_fwd_lin : RealNovikovSeries K → (Fin m → R)) := by
       funext x
       calc
-        f x = g (φ_K x) := by simp [g, φ_K_equiv]
+        f x = g (φ_K x) := by
+          change f x = f (φ_K_equiv.symm (φ_K_equiv x))
+          rw [LinearEquiv.symm_apply_apply]
         _ = (g ∘ₗ (s' ∘ₗ i_seq)) (φ_K x) := by simp [h_split]
         _ = g (s' (i_seq (φ_K x))) := rfl
         _ = g_ext (i_seq (φ_K x)) := rfl
@@ -423,8 +421,6 @@ lemma novikovPiEquiv_symm_continuous
     {Γ : AddSubgroup ℝ} {ι' : Type*} [Fintype ι'] :
     Continuous ((novikovPiEquiv (A := A) (M := M) (ι := Unit) Γ).symm :
       (ι' → OneVarNovikovSeries Γ M) → OneVarNovikovSeries Γ (ι' → M)) := by
-  haveI : IsTopologicalAddGroup (OneVarNovikovSeries Γ (ι' → M)) := is_topological_add_group
-  haveI : IsTopologicalAddGroup (OneVarNovikovSeries Γ M) := is_topological_add_group
   apply continuous_of_continuousAt_zero
   rw [ContinuousAt, map_zero,
       (filtrationBasis Γ (ι' → M)).nhds_zero_hasBasis.tendsto_right_iff]
@@ -447,8 +443,6 @@ topology on the free case). -/
 lemma every_linearMap_continuous_pi {n : ℕ}
     (g : RealNovikovSeries (Fin n → A) →ₗ[RealNovikovSeries A] RealNovikovSeries A) :
     Continuous g := by
-  haveI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
-  haveI : IsTopologicalAddGroup (RealNovikovSeries A) := is_topological_add_group
   let π := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n)
     (⊤ : AddSubgroup ℝ)
   let g' : (Fin n → RealNovikovSeries A) →ₗ[RealNovikovSeries A] RealNovikovSeries A :=
@@ -481,22 +475,23 @@ lemma every_linearMap_continuous_pi {n : ℕ}
   rw [h_decompose]
   exact hg'.comp novikovPiEquiv_continuous
 
-/-- The `A`-linear splitting of `A → RealNovikovSeries A` given by evaluating at `0`. -/
-def realNovikovSeriesSplit : RealNovikovSeries A →ₗ[A] A where
-  toFun f := f.val fun _ => 0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+/-- Compatibility name for the canonical constant-coefficient splitting. -/
+def realNovikovSeriesSplit : RealNovikovSeries A →ₗ[A] A :=
+  OneVarNovikovSeries.constantCoeffLinearMap A
+
+/-- `realNovikovSeriesSplit` is the canonical constant-coefficient linear map. -/
+lemma realNovikovSeriesSplit_eq_constantCoeffLinearMap :
+    realNovikovSeriesSplit =
+      (OneVarNovikovSeries.constantCoeffLinearMap A :
+        RealNovikovSeries A →ₗ[A] A) :=
+  rfl
 
 lemma realNovikovSeriesSplit_comp_algebraMap :
-    realNovikovSeriesSplit.comp (Algebra.linearMap A (RealNovikovSeries A)) = LinearMap.id := by
-  refine LinearMap.ext fun a => ?_
-  have h : (algebraMap A (RealNovikovSeries A) a).val (fun _ => 0) = a := by
-    change (algebraMapNovikov a : RealNovikovSeries A).val (fun _ => 0) = a
-    dsimp [algebraMapNovikov]
-    split_ifs
-    · rfl
-    · exfalso; apply ‹_›; rfl
-  simpa [realNovikovSeriesSplit] using h
+    realNovikovSeriesSplit.comp (Algebra.linearMap A (RealNovikovSeries A)) =
+      LinearMap.id := by
+  simpa only [realNovikovSeriesSplit] using
+    (OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
+      (Γ := (⊤ : AddSubgroup ℝ)) (A := A))
 
 /-- The main theorem: if `RealNovikovSeries M` is a finite projective
 `RealNovikovSeries A`-module with canonical topology agreeing with the natural one,
@@ -534,14 +529,11 @@ lemma canonicalTopology_realNovikovSeries_eq
   classical
   set R := RealNovikovSeries A
   set M_seq := RealNovikovSeries M
-  haveI : IsTopologicalRing R := is_topological_ring
-  haveI : IsTopologicalAddGroup M_seq := is_topological_add_group
   let Γ := (⊤ : AddSubgroup ℝ)
   -- Get A-linear projective splitting: M is a direct summand of (Fin n → A)
   obtain ⟨n, π_A, σ_A, _, _, hπσ⟩ :=
     Module.Finite.exists_comp_eq_id_of_projective A M
   let F' := RealNovikovSeries (Fin n → A)
-  haveI : IsTopologicalAddGroup F' := is_topological_add_group
   -- Lift to R-linear maps σ_R : M_seq → F', π_R : F' → M_seq with π_R ∘ σ_R = id
   let σ_R : M_seq →ₗ[R] F' := lmapNovikov (Γ := Γ) (ι := Unit) σ_A
   let π_R : F' →ₗ[R] M_seq := lmapNovikov (Γ := Γ) (ι := Unit) π_A
@@ -634,7 +626,6 @@ lemma realNovikovSeries_functional_continuous
     [Module.Projective A M]
     (g : RealNovikovSeries M →ₗ[RealNovikovSeries A] RealNovikovSeries A) :
     Continuous g := by
-  haveI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   have h_can :
       @Continuous _ _
         (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M))

@@ -49,9 +49,8 @@ lemma algMap_filt0 (a : K) : algebraMap K (RealNovikovSeries K) a ∈ filtration
   intro d hd
   have hd_ne_zero : d ≠ 0 := by
     intro hzero; subst hzero; simp at hd
-  have : ((algebraMapNovikov a : RealNovikovSeries K) : (Unit → ↥(⊤ : AddSubgroup ℝ)) → K) d = 0 := by
-    dsimp [algebraMapNovikov]; simp [hd_ne_zero]
-  simpa [algebraMap] using this
+  change (algebraMapNovikov a : RealNovikovSeries K) d = 0
+  rw [algebraMapNovikov_apply, ite_eq_right hd_ne_zero]
 
 /-- Powers of `algebraMap` elements also lie in the 0-th filtration. -/
 lemma algMap_pow_filt0 (a : K) (k : ℕ) :
@@ -64,12 +63,8 @@ lemma algMap_pow_filt0 (a : K) (k : ℕ) :
 
 /-- `algebraMap` of a field element evaluates to that element at degree 0. -/
 lemma algMap_val0 (a : K) : (algebraMap K (RealNovikovSeries K) a) 0 = a := by
-  change (algebraMapNovikov a : RealNovikovSeries K).val (fun (_ : Unit) =>
-    (0 : ↥(⊤ : AddSubgroup ℝ))) = a
-  dsimp [algebraMapNovikov]
-  split_ifs
-  · rfl
-  · exfalso; apply ‹_›; rfl
+  change (algebraMapNovikov a : RealNovikovSeries K) (0 : Unit → ↥(⊤ : AddSubgroup ℝ)) = a
+  simp only [algebraMapNovikov_apply, ↓reduceIte]
 
 /-- Powers of `algebraMap` evaluate as powers of the field element at degree 0. -/
 lemma algMap_pow_val0 (a : K) (k : ℕ) :

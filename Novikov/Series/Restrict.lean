@@ -93,7 +93,6 @@ support under zero-extension of exponent vectors. -/
 lemma restrictVariables_support (f : ι ↪ ι') (x : NovikovSeries Γ ι' A) :
     (restrictVariables f x).support = (extendExponentByZero f) ⁻¹' x.support := rfl
 
-@[simp]
 lemma restrictVariables_mem_support (f : ι ↪ ι') (x : NovikovSeries Γ ι' A)
     (d : ι → Γ) :
     d ∈ (restrictVariables f x).support ↔ extendExponentByZero f d ∈ x.support :=
@@ -124,7 +123,29 @@ lemma restrictVariables_substitute (f : ι ↪ ι') (x : NovikovSeries Γ ι A) 
   funext i
   exact extendExponentByZero_apply_image f d i
 
+/-- Substitution along an injective variable map is injective. -/
+theorem substitute_injective (f : ι → ι') (hf : Function.Injective f) :
+    Function.Injective (substitute (Γ := Γ) (A := A) f) := by
+  let e : ι ↪ ι' := ⟨f, hf⟩
+  have hleft :
+      Function.LeftInverse (restrictVariables (Γ := Γ) (A := A) e)
+        (substitute (Γ := Γ) (A := A) e) :=
+    restrictVariables_substitute (Γ := Γ) e
+  simpa [e] using hleft.injective
+
 end Restrict
+
+section RestrictRing
+
+variable [Fintype ι] [Fintype ι'] [CommRing A]
+
+/-- The ring homomorphism induced by an injective variable map is injective. -/
+theorem substituteRingHom_injective (f : ι → ι')
+    (hf : Function.Injective f) :
+    Function.Injective (substituteRingHom (Γ := Γ) (A := A) f) :=
+  substitute_injective f hf
+
+end RestrictRing
 
 section FinTwo
 
@@ -156,11 +177,11 @@ lemma restrictFirstAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ)
   apply congrArg x.val
   funext i
   fin_cases i
-  · simpa [fin2FirstAxis] using
-      extendExponentByZero_apply_image fin2FirstAxis d ()
+  · exact extendExponentByZero_apply_image fin2FirstAxis d ()
   · rw [extendExponentByZero_apply_of_not_mem]
-    · simp
-    · simp [fin2FirstAxis]
+    · rfl
+    · rintro ⟨u, hu⟩
+      exact (show (0 : Fin 2) ≠ 1 by decide) hu
 
 @[simp]
 lemma restrictSecondAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ) :
@@ -171,10 +192,10 @@ lemma restrictSecondAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ
   funext i
   fin_cases i
   · rw [extendExponentByZero_apply_of_not_mem]
-    · simp
-    · simp [fin2SecondAxis]
-  · simpa [fin2SecondAxis] using
-      extendExponentByZero_apply_image fin2SecondAxis d ()
+    · rfl
+    · rintro ⟨u, hu⟩
+      exact (show (1 : Fin 2) ≠ 0 by decide) hu
+  · exact extendExponentByZero_apply_image fin2SecondAxis d ()
 
 lemma restrictFirstAxis_map [AddCommGroup B] (g : A →+ B)
     (x : NovikovSeries Γ (Fin 2) A) :

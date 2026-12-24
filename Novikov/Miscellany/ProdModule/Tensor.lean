@@ -1,5 +1,5 @@
 import Novikov.Miscellany.Projective
-import Novikov.Miscellany.BaseChange
+import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 
 /-!

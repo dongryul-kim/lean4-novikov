@@ -95,7 +95,8 @@ lemma fiberBaseChangeCoord_evalTensorPiEquiv
           simp only [Algebra.smul_def]
           change (algebraMap (K i) S) ((fiberCoordIntoFree K P N i) (p i) c) * s =
             (algebraMap (K i) S) (((piUniformIntoFree K P N hN) p c) i) * s
-          rw [piUniformIntoFree_apply]
+          exact congrArg (fun a : K i => algebraMap (K i) S a * s)
+            (piUniformIntoFree_apply K P N hN p c i).symm
         _ = (piUniformBaseChangeCoord K P N hN S) (s ⊗ₜ[(∀ i, K i)] p) c :=
           hcoord.symm
 

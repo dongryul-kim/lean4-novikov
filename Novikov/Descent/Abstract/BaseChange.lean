@@ -1,5 +1,6 @@
-import Novikov.Descent.Abstract.Descent
+import Novikov.Descent.Abstract.PullbackBaseChange
 import Mathlib.CategoryTheory.Functor.Basic
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-! # Homomorphisms of cosimplicial rings and base change of descent data
 
@@ -15,8 +16,8 @@ used to reduce descent over a product of fields to descent over each field. -/
 
 namespace Novikov.Descent.Abstract
 
-/-- A homomorphism of (truncated) cosimplicial rings: ring maps on each level
-commuting with all five face maps. -/
+/-- A homomorphism of face-only cosimplicial rings truncated to levels 1–3:
+ring maps on each level commuting with all five retained face maps. -/
 structure CosimplicialRingHom (C D : CosimplicialRing) where
   /-- Component on the level-one ring. -/
   f₁ : C.R₁ →+* D.R₁
@@ -24,10 +25,15 @@ structure CosimplicialRingHom (C D : CosimplicialRing) where
   f₂ : C.R₂ →+* D.R₂
   /-- Component on the level-three ring. -/
   f₃ : C.R₃ →+* D.R₃
+  /-- Compatibility with the first level-one face map. -/
   comm_π₁ : f₂.comp C.π₁ = D.π₁.comp f₁
+  /-- Compatibility with the second level-one face map. -/
   comm_π₂ : f₂.comp C.π₂ = D.π₂.comp f₁
+  /-- Compatibility with the `π₁₂` level-two face map. -/
   comm_π₁₂ : f₃.comp C.π₁₂ = D.π₁₂.comp f₂
+  /-- Compatibility with the `π₁₃` level-two face map. -/
   comm_π₁₃ : f₃.comp C.π₁₃ = D.π₁₃.comp f₂
+  /-- Compatibility with the `π₂₃` level-two face map. -/
   comm_π₂₃ : f₃.comp C.π₂₃ = D.π₂₃.comp f₂
 
 namespace CosimplicialRingHom
@@ -84,6 +90,9 @@ def comp (G : CosimplicialRingHom D E) (F : CosimplicialRingHom C D) :
   comm_π₁₃ := by ext x; simp [RingHom.comp_apply]
   comm_π₂₃ := by ext x; simp [RingHom.comp_apply]
 
+@[simp] lemma id_f₁ (C : CosimplicialRing) : (id C).f₁ = RingHom.id _ := rfl
+@[simp] lemma id_f₂ (C : CosimplicialRing) : (id C).f₂ = RingHom.id _ := rfl
+@[simp] lemma id_f₃ (C : CosimplicialRing) : (id C).f₃ = RingHom.id _ := rfl
 @[simp] lemma comp_f₁ (G : CosimplicialRingHom D E) (F : CosimplicialRingHom C D) :
     (G.comp F).f₁ = G.f₁.comp F.f₁ := rfl
 @[simp] lemma comp_f₂ (G : CosimplicialRingHom D E) (F : CosimplicialRingHom C D) :
@@ -91,42 +100,23 @@ def comp (G : CosimplicialRingHom D E) (F : CosimplicialRingHom C D) :
 @[simp] lemma comp_f₃ (G : CosimplicialRingHom D E) (F : CosimplicialRingHom C D) :
     (G.comp F).f₃ = G.f₃.comp F.f₃ := rfl
 
+@[simp]
+lemma comp_id (F : CosimplicialRingHom C D) : F.comp (id C) = F := by
+  ext <;> rfl
+
+@[simp]
+lemma id_comp (F : CosimplicialRingHom C D) : (id D).comp F = F := by
+  ext <;> rfl
+
+@[simp]
+lemma comp_assoc {H : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (G : CosimplicialRingHom D E) (K : CosimplicialRingHom E H) :
+    (K.comp G).comp F = K.comp (G.comp F) := by
+  ext <;> rfl
+
 end CosimplicialRingHom
 
 open Novikov.Miscellany TensorProduct
-
-section PullbackMapTmul
-
-variable {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
-
-/-- Pure-tensor formula for `pullbackMap`. -/
-lemma pullbackMap_tmul_apply (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
-    (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
-    (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
-    (r : R₃) (m : M₁) :
-    pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ
-      (letI : Algebra R₁ R₃ := h₁.toAlgebra; r ⊗ₜ[R₁] m) =
-      (letI : Algebra R₁ R₂ := f₂.toAlgebra
-       letI : Algebra R₂ R₃ := g.toAlgebra
-       letI : Algebra R₁ R₃ := h₂.toAlgebra
-       (baseChange_assoc_eq f₂ g hh₂ M₂)
-        (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra;
-          (1 : R₂) ⊗ₜ[R₁] m))))) := by
-  subst hh₁
-  subst hh₂
-  change pullbackMap f₁ f₂ g rfl rfl M₁ M₂ φ
-      (letI : Algebra R₁ R₃ := (g.comp f₁).toAlgebra; r ⊗ₜ[R₁] m) =
-    (letI : Algebra R₁ R₂ := f₂.toAlgebra
-     letI : Algebra R₂ R₃ := g.toAlgebra
-     letI : Algebra R₁ R₃ := (g.comp f₂).toAlgebra
-     (baseChange_assoc f₂ g M₂)
-      (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra;
-        (1 : R₂) ⊗ₜ[R₁] m)))))
-  simp [pullbackMap]
-
-end PullbackMapTmul
 
 /-! ### Pure-tensor formulas for the level-3 pullbacks
 
@@ -213,7 +203,7 @@ noncomputable def pullbackBaseChangeπ₂
 
 /-- Compare pulling back the base-changed module along `D.ρ₁` with first
 pulling back along `C.ρ₁` and then extending scalars along `F.f₃`. -/
-noncomputable def pullbackBaseChangeρ₁
+private noncomputable def pullbackBaseChangeρ₁
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
     baseChange_along D.ρ₁ (baseChange_along F.f₁ M) ≃ₗ[D.R₃]
       letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
@@ -222,7 +212,7 @@ noncomputable def pullbackBaseChangeρ₁
 
 /-- Compare pulling back the base-changed module along `D.ρ₂` with first
 pulling back along `C.ρ₂` and then extending scalars along `F.f₃`. -/
-noncomputable def pullbackBaseChangeρ₂
+private noncomputable def pullbackBaseChangeρ₂
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
     baseChange_along D.ρ₂ (baseChange_along F.f₁ M) ≃ₗ[D.R₃]
       letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
@@ -231,7 +221,7 @@ noncomputable def pullbackBaseChangeρ₂
 
 /-- Compare pulling back the base-changed module along `D.ρ₃` with first
 pulling back along `C.ρ₃` and then extending scalars along `F.f₃`. -/
-noncomputable def pullbackBaseChangeρ₃
+private noncomputable def pullbackBaseChangeρ₃
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
     baseChange_along D.ρ₃ (baseChange_along F.f₁ M) ≃ₗ[D.R₃]
       letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
@@ -247,6 +237,54 @@ noncomputable def baseChangePhi (M : DescentDatum C) :
   exact (F.pullbackBaseChangeπ₁ M.M).trans
     ((LinearEquiv.baseChange C.R₂ D.R₂ (π₁s C M.M) (π₂s C M.M) M.φ).trans
       (F.pullbackBaseChangeπ₂ M.M).symm)
+
+/-- The first face/base-change comparison is the standard commutative-square
+scalar-extension equivalence. -/
+lemma pullbackBaseChangeπ₁_eq_baseChangeSquare
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeπ₁ M =
+      baseChangeSquare F.f₁ C.π₁ D.π₁ F.f₂ F.comm_π₁.symm M :=
+  rfl
+
+/-- The second face/base-change comparison is the standard commutative-square
+scalar-extension equivalence. -/
+lemma pullbackBaseChangeπ₂_eq_baseChangeSquare
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeπ₂ M =
+      baseChangeSquare F.f₁ C.π₂ D.π₂ F.f₂ F.comm_π₂.symm M :=
+  rfl
+
+/-- The first composite-face comparison is the standard commutative-square
+scalar-extension equivalence. -/
+private lemma pullbackBaseChangeρ₁_eq_baseChangeSquare
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeρ₁ M =
+      baseChangeSquare F.f₁ C.ρ₁ D.ρ₁ F.f₃ F.comm_ρ₁ M :=
+  rfl
+
+/-- The second composite-face comparison is the standard commutative-square
+scalar-extension equivalence. -/
+private lemma pullbackBaseChangeρ₂_eq_baseChangeSquare
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeρ₂ M =
+      baseChangeSquare F.f₁ C.ρ₂ D.ρ₂ F.f₃ F.comm_ρ₂ M :=
+  rfl
+
+/-- The third composite-face comparison is the standard commutative-square
+scalar-extension equivalence. -/
+private lemma pullbackBaseChangeρ₃_eq_baseChangeSquare
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeρ₃ M =
+      baseChangeSquare F.f₁ C.ρ₃ D.ρ₃ F.f₃ F.comm_ρ₃ M :=
+  rfl
+
+/-- The base-changed descent equivalence is the generic scalar extension of an
+equivalence around the two face-map squares. -/
+lemma baseChangePhi_eq_baseChangeEquivOfCommSquare (M : DescentDatum C) :
+    F.baseChangePhi M =
+      baseChangeEquivOfCommSquare F.f₁ C.π₁ C.π₂ D.π₁ D.π₂ F.f₂
+        F.comm_π₁ F.comm_π₂ M.M M.M M.φ :=
+  rfl
 
 @[simp]
 lemma pullbackBaseChangeπ₁_tmul
@@ -449,8 +487,7 @@ lemma pullbackBaseChangeπ₂_symm_tmul
   letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   rw [one_smul]
 
-@[simp]
-lemma pullbackBaseChangeπ₁Assoc_symm_tmul
+private lemma pullbackBaseChangeπ₁Assoc_symm_tmul
     (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (r : D.R₂) (m : M) :
     (F.pullbackBaseChangeπ₁Assoc M).symm
@@ -464,8 +501,7 @@ lemma pullbackBaseChangeπ₁Assoc_symm_tmul
   rw [baseChange_assoc_eq_symm_tmul C.π₁ F.f₂ F.comm_π₁ M r m]
   rw [pullbackBaseChangeπ₁_symm_tmul]
 
-@[simp]
-lemma pullbackBaseChangeπ₂Assoc_symm_tmul
+private lemma pullbackBaseChangeπ₂Assoc_symm_tmul
     (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (r : D.R₂) (m : M) :
     (F.pullbackBaseChangeπ₂Assoc M).symm
@@ -479,8 +515,7 @@ lemma pullbackBaseChangeπ₂Assoc_symm_tmul
   rw [baseChange_assoc_eq_symm_tmul C.π₂ F.f₂ F.comm_π₂ M r m]
   rw [pullbackBaseChangeπ₂_symm_tmul]
 
-@[simp]
-lemma pullbackBaseChangeρ₁_tmul
+private lemma pullbackBaseChangeρ₁_tmul
     (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (r : D.R₃) (s : D.R₁) (m : M) :
     F.pullbackBaseChangeρ₁ M
@@ -493,8 +528,7 @@ lemma pullbackBaseChangeρ₁_tmul
        (s • r) ⊗ₜ[C.R₃] ((1 : C.R₃) ⊗ₜ[C.R₁] m)) := by
   simp [pullbackBaseChangeρ₁]
 
-@[simp]
-lemma pullbackBaseChangeρ₂_tmul
+private lemma pullbackBaseChangeρ₂_tmul
     (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (r : D.R₃) (s : D.R₁) (m : M) :
     F.pullbackBaseChangeρ₂ M
@@ -507,8 +541,7 @@ lemma pullbackBaseChangeρ₂_tmul
        (s • r) ⊗ₜ[C.R₃] ((1 : C.R₃) ⊗ₜ[C.R₁] m)) := by
   simp [pullbackBaseChangeρ₂]
 
-@[simp]
-lemma pullbackBaseChangeρ₃_tmul
+private lemma pullbackBaseChangeρ₃_tmul
     (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (r : D.R₃) (s : D.R₁) (m : M) :
     F.pullbackBaseChangeρ₃ M
@@ -538,128 +571,63 @@ lemma pullbackBaseChangeπ₂_symm_tmul'
 
 /-- Coherence between the level-3 pullback `pullbackMap_12` of the base-changed
 descent isomorphism and the base change of `pullbackMap_12` of the original one. -/
-lemma pullbackMap_12_baseChangePhi (M : DescentDatum C) :
+private lemma pullbackMap_12_baseChangePhi (M : DescentDatum C) :
     (F.pullbackBaseChangeρ₂ M.M).toLinearMap ∘ₗ
       (pullbackMap_12 D (baseChange_along F.f₁ M.M) (F.baseChangePhi M)).toLinearMap =
     (letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
      LinearEquiv.baseChange C.R₃ D.R₃ (ρ₁s C M.M) (ρ₂s C M.M)
        (pullbackMap_12 C M.M M.φ)).toLinearMap ∘ₗ
       (F.pullbackBaseChangeρ₁ M.M).toLinearMap := by
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-  | tmul r y =>
-    induction y using TensorProduct.induction_on with
-    | zero => simp
-    | add a b ha hb =>
-      simp only [tmul_add, map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-    | tmul s m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-      rw [pullbackMap_12_tmul, baseChangePhi_tmul, pullbackBaseChangeρ₁_tmul,
-          LinearEquiv.baseChange_tmul, pullbackMap_12_tmul]
-      generalize M.φ (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] m) = y
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [tmul_zero, map_zero]
-      | add a b ha hb => simp only [tmul_add, map_add]; rw [ha, hb]
-      | tmul c m' =>
-        letI : Algebra C.R₂ C.R₃ := C.π₁₂.toAlgebra
-        letI : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
-        letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
-        rw [pullbackBaseChangeπ₂_symm_tmul', baseChange_assoc_eq_tmul,
-            pullbackBaseChangeρ₂_tmul]
-        simp only [baseChange_assoc_eq_tmul, Algebra.smul_def, map_one, mul_one, one_mul]
-        rw [tmul_eq_smul_one_tmul ((algebraMap C.R₂ C.R₃) c) m', tmul_smul, smul_tmul']
-        congr 1
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul, map_π₁₂_apply,
-          RingHom.comp_apply, CosimplicialRing.ρ₁]
-        ring
+  simpa only [pullbackMap_12, pullbackBaseChangeπ₁, pullbackBaseChangeπ₂,
+      pullbackBaseChangeρ₁, pullbackBaseChangeρ₂, baseChangePhi,
+      baseChangeEquivOfCommSquare] using
+    pullbackMap_baseChangeEquivOfCommSquare
+      F.f₁ F.f₂ F.f₃ C.π₁ C.π₂ D.π₁ D.π₂ C.π₁₂ D.π₁₂
+      F.comm_π₁ F.comm_π₂ F.comm_π₁₂
+      C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
+      D.ρ₁_eq_π₁₂_π₁.symm D.ρ₂_eq_π₁₂_π₂.symm
+      F.comm_ρ₁ F.comm_ρ₂ M.M M.M M.φ
 
 /-- Coherence between the level-3 pullback `pullbackMap_23` of the base-changed
 descent isomorphism and the base change of `pullbackMap_23` of the original one. -/
-lemma pullbackMap_23_baseChangePhi (M : DescentDatum C) :
+private lemma pullbackMap_23_baseChangePhi (M : DescentDatum C) :
     (F.pullbackBaseChangeρ₃ M.M).toLinearMap ∘ₗ
       (pullbackMap_23 D (baseChange_along F.f₁ M.M) (F.baseChangePhi M)).toLinearMap =
     (letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
      LinearEquiv.baseChange C.R₃ D.R₃ (ρ₂s C M.M) (ρ₃s C M.M)
        (pullbackMap_23 C M.M M.φ)).toLinearMap ∘ₗ
       (F.pullbackBaseChangeρ₂ M.M).toLinearMap := by
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-  | tmul r y =>
-    induction y using TensorProduct.induction_on with
-    | zero => simp
-    | add a b ha hb =>
-      simp only [tmul_add, map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-    | tmul s m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-      rw [pullbackMap_23_tmul, baseChangePhi_tmul, pullbackBaseChangeρ₂_tmul,
-          LinearEquiv.baseChange_tmul, pullbackMap_23_tmul]
-      generalize M.φ (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] m) = y
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [tmul_zero, map_zero]
-      | add a b ha hb => simp only [tmul_add, map_add]; rw [ha, hb]
-      | tmul c m' =>
-        letI : Algebra C.R₂ C.R₃ := C.π₂₃.toAlgebra
-        letI : Algebra C.R₁ C.R₃ := C.ρ₃.toAlgebra
-        letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
-        rw [pullbackBaseChangeπ₂_symm_tmul', baseChange_assoc_eq_tmul,
-            pullbackBaseChangeρ₃_tmul]
-        simp only [baseChange_assoc_eq_tmul, Algebra.smul_def, map_one, mul_one, one_mul]
-        rw [tmul_eq_smul_one_tmul ((algebraMap C.R₂ C.R₃) c) m', tmul_smul, smul_tmul']
-        congr 1
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul, map_π₂₃_apply,
-          RingHom.comp_apply, CosimplicialRing.ρ₂]
-        ring
+  have h := pullbackMap_baseChangeEquivOfCommSquare
+    F.f₁ F.f₂ F.f₃ C.π₁ C.π₂ D.π₁ D.π₂ C.π₂₃ D.π₂₃
+    F.comm_π₁ F.comm_π₂ F.comm_π₂₃
+    (h₁ := C.ρ₂) (h₂ := C.ρ₃) (h₁' := D.ρ₂) (h₂' := D.ρ₃)
+    rfl rfl rfl rfl F.comm_ρ₂ F.comm_ρ₃ M.M M.M M.φ
+  simp only [pullbackMap_23, pullbackBaseChangeρ₂, pullbackBaseChangeρ₃,
+    baseChangePhi, baseChangeEquivOfCommSquare, ρ₂s, ρ₃s] at h ⊢
+  convert h using 1 <;> apply LinearMap.ext <;> intro x <;> rfl
 
 /-- Coherence between the level-3 pullback `pullbackMap_13` of the base-changed
 descent isomorphism and the base change of `pullbackMap_13` of the original one. -/
-lemma pullbackMap_13_baseChangePhi (M : DescentDatum C) :
+private lemma pullbackMap_13_baseChangePhi (M : DescentDatum C) :
     (F.pullbackBaseChangeρ₃ M.M).toLinearMap ∘ₗ
       (pullbackMap_13 D (baseChange_along F.f₁ M.M) (F.baseChangePhi M)).toLinearMap =
     (letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
      LinearEquiv.baseChange C.R₃ D.R₃ (ρ₁s C M.M) (ρ₃s C M.M)
        (pullbackMap_13 C M.M M.φ)).toLinearMap ∘ₗ
       (F.pullbackBaseChangeρ₁ M.M).toLinearMap := by
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-  | tmul r y =>
-    induction y using TensorProduct.induction_on with
-    | zero => simp
-    | add a b ha hb =>
-      simp only [tmul_add, map_add, LinearMap.comp_apply] at ha hb ⊢; rw [ha, hb]
-    | tmul s m =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-      rw [pullbackMap_13_tmul, baseChangePhi_tmul, pullbackBaseChangeρ₁_tmul,
-          LinearEquiv.baseChange_tmul, pullbackMap_13_tmul]
-      generalize M.φ (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] m) = y
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [tmul_zero, map_zero]
-      | add a b ha hb => simp only [tmul_add, map_add]; rw [ha, hb]
-      | tmul c m' =>
-        letI : Algebra C.R₂ C.R₃ := C.π₁₃.toAlgebra
-        letI : Algebra C.R₁ C.R₃ := C.ρ₃.toAlgebra
-        letI : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
-        rw [pullbackBaseChangeπ₂_symm_tmul', baseChange_assoc_eq_tmul,
-            pullbackBaseChangeρ₃_tmul]
-        simp only [baseChange_assoc_eq_tmul, Algebra.smul_def, map_one, mul_one, one_mul]
-        rw [tmul_eq_smul_one_tmul ((algebraMap C.R₂ C.R₃) c) m', tmul_smul, smul_tmul']
-        congr 1
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul, map_π₁₃_apply,
-          RingHom.comp_apply, CosimplicialRing.ρ₁]
-        rw [show D.π₁₃ (D.π₁ s) = D.π₁₂ (D.π₁ s) from RingHom.congr_fun D.π₁₃_π₁_eq_π₁₂_π₁ s]
-        ring
+  simpa only [pullbackMap_13, pullbackBaseChangeπ₁, pullbackBaseChangeπ₂,
+      pullbackBaseChangeρ₁, pullbackBaseChangeρ₃, baseChangePhi,
+      baseChangeEquivOfCommSquare] using
+    pullbackMap_baseChangeEquivOfCommSquare
+      F.f₁ F.f₂ F.f₃ C.π₁ C.π₂ D.π₁ D.π₂ C.π₁₃ D.π₁₃
+      F.comm_π₁ F.comm_π₂ F.comm_π₁₃
+      C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
+      D.ρ₁_eq_π₁₃_π₁.symm D.ρ₃_eq_π₁₃_π₂.symm
+      F.comm_ρ₁ F.comm_ρ₃ M.M M.M M.φ
 
 /-- Naturality of the comparison equivalence `pullbackBaseChangeπ₁` with respect to
 base change of a morphism of descent data. -/
-lemma pbπ₁_naturality {M N : DescentDatum C} (f : M ⟶ N) :
+private lemma pbπ₁_naturality {M N : DescentDatum C} (f : M ⟶ N) :
     (F.pullbackBaseChangeπ₁ N.M).toLinearMap ∘ₗ
         baseChangeMap D.π₁ (baseChangeMap F.f₁ f.toLinearMap) =
       baseChangeMap F.f₂ (baseChangeMap C.π₁ f.toLinearMap) ∘ₗ
@@ -668,7 +636,7 @@ lemma pbπ₁_naturality {M N : DescentDatum C} (f : M ⟶ N) :
 
 /-- Naturality of the comparison equivalence `pullbackBaseChangeπ₂` with respect to
 base change of a morphism of descent data. -/
-lemma pbπ₂_naturality {M N : DescentDatum C} (f : M ⟶ N) :
+private lemma pbπ₂_naturality {M N : DescentDatum C} (f : M ⟶ N) :
     (F.pullbackBaseChangeπ₂ N.M).toLinearMap ∘ₗ
         baseChangeMap D.π₂ (baseChangeMap F.f₁ f.toLinearMap) =
       baseChangeMap F.f₂ (baseChangeMap C.π₂ f.toLinearMap) ∘ₗ
@@ -683,34 +651,10 @@ lemma baseChangePhi_naturality {M N : DescentDatum C} (f : M ⟶ N) :
         baseChangeMap D.π₁ (baseChangeMap F.f₁ f.toLinearMap) =
       baseChangeMap D.π₂ (baseChangeMap F.f₁ f.toLinearMap) ∘ₗ
         (F.baseChangePhi M).toLinearMap := by
-  letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-  have hbsq : (LinearEquiv.baseChange C.R₂ D.R₂ (π₁s C N.M) (π₂s C N.M) N.φ).toLinearMap ∘ₗ
-        baseChangeMap F.f₂ (baseChangeMap C.π₁ f.toLinearMap) =
-      baseChangeMap F.f₂ (baseChangeMap C.π₂ f.toLinearMap) ∘ₗ
-        (LinearEquiv.baseChange C.R₂ D.R₂ (π₁s C M.M) (π₂s C M.M) M.φ).toLinearMap := by
-    rw [LinearEquiv.coe_baseChange, LinearEquiv.coe_baseChange]
-    simp only [baseChangeMap]
-    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp, f.commute_φ]
-  have hp2sq : (F.pullbackBaseChangeπ₂ N.M).symm.toLinearMap ∘ₗ
-        baseChangeMap F.f₂ (baseChangeMap C.π₂ f.toLinearMap) =
-      baseChangeMap D.π₂ (baseChangeMap F.f₁ f.toLinearMap) ∘ₗ
-        (F.pullbackBaseChangeπ₂ M.M).symm.toLinearMap := by
-    apply LinearMap.ext; intro y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-    rw [LinearEquiv.symm_apply_eq]
-    have h := LinearMap.congr_fun (F.pbπ₂_naturality f)
-      ((F.pullbackBaseChangeπ₂ M.M).symm y)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
-    exact h.symm
-  apply LinearMap.ext; intro x
-  have hp1 := LinearMap.congr_fun (F.pbπ₁_naturality f) x
-  have hb := LinearMap.congr_fun hbsq ((F.pullbackBaseChangeπ₁ M.M) x)
-  have hp2 := LinearMap.congr_fun hp2sq
-    ((LinearEquiv.baseChange C.R₂ D.R₂ (π₁s C M.M) (π₂s C M.M) M.φ)
-      ((F.pullbackBaseChangeπ₁ M.M) x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hp1 hb hp2 ⊢
-  simp only [baseChangePhi, LinearEquiv.trans_apply]
-  rw [hp1, hb, hp2]
+  simpa only [baseChangePhi, baseChangeEquivOfCommSquare,
+      pullbackBaseChangeπ₁, pullbackBaseChangeπ₂, π₁s, π₂s] using
+    baseChangeEquivOfCommSquare_naturality F.f₁ C.π₁ C.π₂ D.π₁ D.π₂ F.f₂
+      F.comm_π₁ F.comm_π₂ M.φ N.φ f.toLinearMap f.toLinearMap f.commute_φ
 
 end CosimplicialRingHom
 
@@ -749,6 +693,67 @@ noncomputable def DescentDatum.baseChange
     congr 1
     exact congrFun M.cocycle v
 
+/-- The carrier equivalence from the stored base-change datum to the canonical
+scalar-extension tensor product.  This only transports the module-instance
+presentation; its underlying function is the identity. -/
+noncomputable def DescentDatum.baseChangeCarrierEquiv
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M : DescentDatum C) :
+    (M.baseChange F).M ≃ₗ[D.R₁] baseChange_along F.f₁ M.M := by
+  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let rawAdd : AddCommGroup (baseChange_along F.f₁ M.M) := inferInstance
+  let rawMod : Module D.R₁ (baseChange_along F.f₁ M.M) := inferInstance
+  let N := M.baseChange F
+  letI : AddCommGroup N.M := N.instAddCommGroup
+  letI : Module D.R₁ N.M := N.instModule
+  have hadd : N.instAddCommGroup = rawAdd := by
+    apply AddCommGroup.ext
+    rfl
+  have hmod : N.instModule = rawMod := by
+    apply Module.ext
+    rfl
+  exact
+    { toFun := fun x => x
+      invFun := fun x => x
+      left_inv := by intro x; rfl
+      right_inv := by intro x; rfl
+      map_add' := by intro x y; cases hadd.symm; cases hmod.symm; rfl
+      map_smul' := by intro r x; cases hadd.symm; cases hmod.symm; rfl }
+
+/-- The base-change carrier equivalence is the identity on elements. -/
+@[simp]
+lemma DescentDatum.baseChangeCarrierEquiv_apply
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M : DescentDatum C) (x : (M.baseChange F).M) :
+    M.baseChangeCarrierEquiv F x = x :=
+  rfl
+
+/-- The inverse base-change carrier equivalence is the identity on elements. -/
+@[simp]
+lemma DescentDatum.baseChangeCarrierEquiv_symm_apply
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M : DescentDatum C) (x : baseChange_along F.f₁ M.M) :
+    (M.baseChangeCarrierEquiv F).symm x = x :=
+  rfl
+
+/-- The carrier of descent base change is the standard tensor product. -/
+lemma DescentDatum.baseChange_M
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M : DescentDatum C) :
+    (M.baseChange F).M =
+      (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+       D.R₁ ⊗[C.R₁] M.M) :=
+  rfl
+
+/-- The descent isomorphism of a base-changed datum is the canonical
+pullback/base-change comparison. -/
+@[simp]
+lemma DescentDatum.baseChange_φ
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M : DescentDatum C) :
+    (M.baseChange F).φ = F.baseChangePhi M :=
+  rfl
+
 /-- Base change of a morphism of descent data along a homomorphism of cosimplicial
 rings.  The underlying linear map is `LinearMap.baseChange D.R₁ f.toLinearMap`; the
 `commute_φ` condition is `baseChangePhi_naturality`. -/
@@ -759,6 +764,46 @@ noncomputable def DescentDatum.Hom.baseChange
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   refine { toLinearMap := LinearMap.baseChange D.R₁ f.toLinearMap, commute_φ := ?_ }
   exact F.baseChangePhi_naturality f
+
+/-- The underlying linear map of descent base change is standard scalar
+extension of the original descent morphism. -/
+@[simp]
+lemma DescentDatum.Hom.baseChange_toLinearMap
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    {M N : DescentDatum C} (f : M ⟶ N) :
+    (f.baseChange F).toLinearMap =
+      Novikov.Miscellany.baseChangeMap F.f₁ f.toLinearMap :=
+  rfl
+
+/-- Descent base change of a morphism on a pure tensor. -/
+@[simp]
+lemma DescentDatum.Hom.baseChange_tmul
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    {M N : DescentDatum C} (f : M ⟶ N) (d : D.R₁) (m : M.M) :
+    f.baseChange F
+        (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+         d ⊗ₜ[C.R₁] m) =
+      (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+       d ⊗ₜ[C.R₁] f m) :=
+  Novikov.Miscellany.baseChangeMap_tmul F.f₁ f.toLinearMap d m
+
+/-- Descent base change preserves the zero morphism. -/
+lemma DescentDatum.Hom.baseChange_zero
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    (M N : DescentDatum C) :
+    (0 : M ⟶ N).baseChange F = 0 := by
+  apply DescentDatum.hom_ext
+  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  exact LinearMap.baseChange_zero
+
+/-- Descent base change preserves addition of morphisms. -/
+lemma DescentDatum.Hom.baseChange_add
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+    {M N : DescentDatum C} (f g : M ⟶ N) :
+    (f + g).baseChange F = f.baseChange F + g.baseChange F := by
+  apply DescentDatum.hom_ext
+  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  exact LinearMap.baseChange_add f.toLinearMap g.toLinearMap
 
 open CategoryTheory in
 /-- Base change of descent data along a homomorphism of cosimplicial rings, as a
@@ -778,6 +823,26 @@ noncomputable def baseChangeFunctor {C D : CosimplicialRing} (F : CosimplicialRi
     change LinearMap.baseChange D.R₁ (g.toLinearMap ∘ₗ f.toLinearMap) =
       LinearMap.baseChange D.R₁ g.toLinearMap ∘ₗ LinearMap.baseChange D.R₁ f.toLinearMap
     exact LinearMap.baseChange_comp _ _
+
+@[simp]
+lemma baseChangeFunctor_obj {C D : CosimplicialRing}
+    (F : CosimplicialRingHom C D) (M : DescentDatum C) :
+    (baseChangeFunctor F).obj M = M.baseChange F :=
+  rfl
+
+@[simp]
+lemma baseChangeFunctor_map {C D : CosimplicialRing}
+    (F : CosimplicialRingHom C D) {M N : DescentDatum C} (f : M ⟶ N) :
+    (baseChangeFunctor F).map f = f.baseChange F :=
+  rfl
+
+/-- Base change is additive on descent morphisms. -/
+noncomputable instance baseChangeFunctorAdditive
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D) :
+    (baseChangeFunctor F).Additive where
+  map_add := by
+    intro M N f g
+    exact DescentDatum.Hom.baseChange_add F f g
 
 /-! ### Composition of base change -/
 
@@ -894,35 +959,33 @@ noncomputable def DescentDatum.baseChangeCompIso
   let f : (M.baseChange F).baseChange G ⟶ M.baseChange (G.comp F) :=
     { toLinearMap := e.toLinearMap
       commute_φ := by
-        change (M.baseChange (G.comp F)).φ.toLinearMap ∘ₗ
-            baseChangeMap E.π₁ e.toLinearMap =
-          baseChangeMap E.π₂ e.toLinearMap ∘ₗ
-            ((M.baseChange F).baseChange G).φ.toLinearMap
+        let L := (M.baseChange (G.comp F)).φ.toLinearMap ∘ₗ
+          baseChangeMap E.π₁ e.toLinearMap
+        let R := baseChangeMap E.π₂ e.toLinearMap ∘ₗ
+          ((M.baseChange F).baseChange G).φ.toLinearMap
+        change L = R
         apply LinearMap.ext
         intro x
-        induction x using TensorProduct.induction_on with
-        | zero => simp only [map_zero]
+        induction x using TensorProduct.inductionOn with
         | add x y hx hy =>
-            simpa only [map_add, LinearMap.comp_apply] using
-              congrArg₂ HAdd.hAdd hx hy
+            simp only [L.map_add, hx, hy]
+            exact (R.map_add x y).symm
         | tmul r y =>
-            induction y using TensorProduct.induction_on with
-            | zero =>
-                simp only [TensorProduct.tmul_zero, map_zero]
+            induction y using TensorProduct.inductionOn with
             | add y z hy hz =>
-                simpa only [TensorProduct.tmul_add, map_add,
-                  LinearMap.comp_apply] using congrArg₂ HAdd.hAdd hy hz
+                simp only [TensorProduct.tmul_add, L.map_add, hy, hz]
+                exact (R.map_add _ _).symm
             | tmul s z =>
-                induction z using TensorProduct.induction_on with
-                | zero =>
-                    simp only [TensorProduct.tmul_zero, map_zero]
+                induction z using TensorProduct.inductionOn with
                 | add z w hz hw =>
-                    simpa only [TensorProduct.tmul_add, map_add,
-                      LinearMap.comp_apply] using congrArg₂ HAdd.hAdd hz hw
+                    simp only [TensorProduct.tmul_add, L.map_add, hz, hw]
+                    exact (R.map_add _ _).symm
                 | tmul t m =>
-                    simp only [LinearMap.comp_apply]
-                    dsimp only [e]
-                    rw [baseChangeMap_tmul]
+                    change (G.comp F).baseChangePhi M
+                        (baseChangeMap E.π₁ e.toLinearMap _) =
+                      baseChangeMap E.π₂ e.toLinearMap
+                        (G.baseChangePhi (M.baseChange F) _)
+                    erw [baseChangeMap_tmul E.π₁ e.toLinearMap]
                     have he := baseChange_assoc_tmul F.f₁ G.f₁ s t m
                     with_reducible erw [he]
                     change (G.comp F).baseChangePhi M _ =
@@ -947,6 +1010,26 @@ noncomputable def DescentDatum.baseChangeCompIso
                       simpa only [y, Algebra.smul_def,
                         RingHom.algebraMap_toAlgebra, mul_one] using hcomp }
   exact DescentDatum.isoOfLinearEquiv f e rfl
+
+/-- The forward underlying map of the composite-base-change comparison is the
+standard scalar-extension associativity map. -/
+@[simp]
+lemma DescentDatum.baseChangeCompIso_hom_toLinearMap
+    (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
+    (M : DescentDatum.{u, u, u, u} C) :
+    (M.baseChangeCompIso F G).hom.toLinearMap =
+      (baseChange_assoc F.f₁ G.f₁ M.M).toLinearMap :=
+  rfl
+
+/-- The inverse underlying map of the composite-base-change comparison is the
+inverse scalar-extension associativity map. -/
+@[simp]
+lemma DescentDatum.baseChangeCompIso_inv_toLinearMap
+    (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
+    (M : DescentDatum.{u, u, u, u} C) :
+    (M.baseChangeCompIso F G).inv.toLinearMap =
+      (baseChange_assoc F.f₁ G.f₁ M.M).symm.toLinearMap :=
+  rfl
 
 end BaseChangeComp
 

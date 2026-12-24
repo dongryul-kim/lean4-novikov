@@ -17,8 +17,13 @@ functor.
 * `realNovikovSeriesAlgebra`: the Novikov-series algebra structure induced by a
   coefficient map.
 * `baseChange`: coefficient base change of a Novikov isocrystal.
-* `baseChange_F_tmul`: the Frobenius formula on pure tensors.
-* `baseChangeFunctor`: the resulting functor on Novikov isocrystals.
+* `NovikovIsocrystal.baseChange_M`: its explicit tensor-product carrier.
+* `NovikovIsocrystal.baseChange_F_tmul`: its Frobenius formula on pure tensors;
+  `baseChange_F_tmul` remains the compatibility name.
+* `baseChangeMap`: scalar extension of an isocrystal morphism using the standard
+  explicit-ring-hom base-change map.
+* `NovikovIsocrystal.baseChangeMap_tmul`: its pure-tensor formula.
+* `baseChangeFunctor`: the resulting additive functor on Novikov isocrystals.
 -/
 
 open CategoryTheory
@@ -62,6 +67,8 @@ section BaseChangeFunctor
 variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
 
 -- Synthesizing Module.Projective is expensive
+/-- Coefficient base change of a Novikov isocrystal, with Frobenius obtained by
+scalar extension of its semilinear automorphism. -/
 noncomputable def baseChange (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal (Λ := Λ) B :=
   letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
   letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
@@ -89,97 +96,139 @@ lemma baseChange_F_tmul (M : NovikovIsocrystal (Λ := Λ) A) (b : RealNovikovSer
     (frobeniusRingHom (Λ := Λ) (A := B)) b ⊗ₜ[RealNovikovSeries A] M.F_M m := by
   rfl
 
+namespace NovikovIsocrystal
+
+/-- The carrier of coefficient base change is the standard tensor product. -/
+lemma baseChange_M (M : NovikovIsocrystal (Λ := Λ) A) :
+    (baseChange f M).M =
+      (letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+        realNovikovSeriesAlgebra f
+       RealNovikovSeries B ⊗[RealNovikovSeries A] M.M) :=
+  rfl
+
+/-- The Frobenius on coefficient base change, evaluated on a pure tensor. -/
+@[simp]
+lemma baseChange_F_tmul (M : NovikovIsocrystal (Λ := Λ) A)
+    (b : RealNovikovSeries B) (m : M.M) :
+    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+      realNovikovSeriesAlgebra f
+    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+    (baseChange f M).F_M (b ⊗ₜ[RealNovikovSeries A] m) =
+      frobeniusRingHom (Λ := Λ) (A := B) b ⊗ₜ[RealNovikovSeries A] M.F_M m :=
+  Novikov.baseChange_F_tmul f M b m
+
+end NovikovIsocrystal
+
+/-- Coefficient base change of an isocrystal morphism. Its underlying map is
+standard scalar extension, and generic semilinear naturality supplies Frobenius
+compatibility. -/
 noncomputable def baseChangeMap {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
     baseChange f M ⟶ baseChange f N :=
   letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
   letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-  { toLinearMap :=
-      AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B)
-        φ.toLinearMap
-    commute_frobenius := by
-      intro x
-      induction x using TensorProduct.induction_on with
-      | zero =>
-        have h1 : (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) 0) = (baseChange f N).F_M 0 := congrArg (baseChange f N).F_M (map_zero (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap))
-        have h2 : (baseChange f N).F_M 0 = 0 := map_zero (baseChange f N).F_M
-        have h3 : (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M 0) = (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) 0 := congrArg (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) (map_zero (baseChange f M).F_M)
-        have h4 : (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) 0 = 0 := map_zero (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap)
-        exact h1.trans (h2.trans (h4.symm.trans h3.symm))
-      | tmul b m =>
-        calc
-          (baseChange f N).F_M
-              ((AlgebraTensorModule.map
-                (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B)
-                φ.toLinearMap) (b ⊗ₜ[RealNovikovSeries A] m))
-              = (baseChange f N).F_M (b ⊗ₜ[RealNovikovSeries A] φ.toLinearMap m) := by
-                rfl
-          _ = (frobeniusRingHom (Λ := Λ) (A := B)) b ⊗ₜ[RealNovikovSeries A]
-                N.F_M (φ.toLinearMap m) := by
-                rw [baseChange_F_tmul]
-          _ = (frobeniusRingHom (Λ := Λ) (A := B)) b ⊗ₜ[RealNovikovSeries A]
-                φ.toLinearMap (M.F_M m) := by
-                rw [φ.commute_frobenius]
-          _ = (AlgebraTensorModule.map
-                (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B)
-                φ.toLinearMap) ((baseChange f M).F_M (b ⊗ₜ[RealNovikovSeries A] m)) := by
-                rw [baseChange_F_tmul]
-                rfl
-      | add x y hx hy =>
-        have h1 : (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) (x + y)) = (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) x + (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) y) := congrArg (baseChange f N).F_M (map_add (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) x y)
-        have h2 : (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) x + (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) y) = (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) x) + (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) y) := map_add (baseChange f N).F_M _ _
-        have h3 : (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M (x + y)) = (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M x + (baseChange f M).F_M y) := congrArg (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) (map_add (baseChange f M).F_M x y)
-        have h4 : (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M x + (baseChange f M).F_M y) = (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M x) + (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M y) := map_add (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) _ _
-        have h_mid : (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) x) + (baseChange f N).F_M ((AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) y) = (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M x) + (AlgebraTensorModule.map (LinearMap.id : RealNovikovSeries B →ₗ[RealNovikovSeries B] RealNovikovSeries B) φ.toLinearMap) ((baseChange f M).F_M y) := by erw [hx, hy]; rfl
-        exact h1.trans (h2.trans (h_mid.trans (h4.symm.trans h3.symm)))
-  }
+  let φ_A := frobeniusRingEquiv (Λ := Λ) (A := A)
+  let φ_B := frobeniusRingEquiv (Λ := Λ) (A := B)
+  let rnghom := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f
+  have h_comm : Novikov.Miscellany.RingEquivIntertwines φ_A φ_B rnghom := by
+    constructor
+    change (frobeniusRingHom (Λ := Λ) (A := B)).comp
+        (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) =
+      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f).comp
+        (frobeniusRingHom (Λ := Λ) (A := A))
+    exact frobeniusRingHom_comp_baseChange (Λ := Λ) f
+  { toLinearMap := Novikov.Miscellany.baseChangeMap rnghom φ.toLinearMap
+    commute_frobenius := fun x =>
+      Novikov.Miscellany.baseChangeSemilinearMapEquiv_baseChangeMap
+        rnghom φ_A φ_B h_comm M.F_M N.F_M φ.toLinearMap φ.toLinearMap
+        φ.commute_frobenius x }
 
+namespace NovikovIsocrystal
+
+/-- The underlying linear map of coefficient base change is the standard
+scalar extension of the original isocrystal morphism. -/
+@[simp]
+lemma baseChangeMap_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
+    (baseChangeMap f φ).toLinearMap =
+      Novikov.Miscellany.baseChangeMap
+        (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap :=
+  rfl
+
+/-- Coefficient base change of an isocrystal morphism on a pure tensor. -/
+@[simp]
+lemma baseChangeMap_tmul {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N)
+    (b : RealNovikovSeries B) (m : M.M) :
+    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+    baseChangeMap f φ (b ⊗ₜ[RealNovikovSeries A] m) =
+      b ⊗ₜ[RealNovikovSeries A] φ m :=
+  Novikov.Miscellany.baseChangeMap_tmul
+    (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap b m
+
+/-- Coefficient base change preserves the zero isocrystal morphism. -/
+@[simp]
+lemma baseChangeMap_zero (M N : NovikovIsocrystal (Λ := Λ) A) :
+    baseChangeMap f (0 : M ⟶ N) = 0 := by
+  apply hom_ext
+  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+    realNovikovSeriesAlgebra f
+  exact LinearMap.baseChange_zero
+
+/-- Coefficient base change preserves addition of isocrystal morphisms. -/
+@[simp]
+lemma baseChangeMap_add {M N : NovikovIsocrystal (Λ := Λ) A} (φ ψ : M ⟶ N) :
+    baseChangeMap f (φ + ψ) = baseChangeMap f φ + baseChangeMap f ψ := by
+  apply hom_ext
+  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+    realNovikovSeriesAlgebra f
+  exact LinearMap.baseChange_add φ.toLinearMap ψ.toLinearMap
+
+end NovikovIsocrystal
+
+/-- Compatibility name for `NovikovIsocrystal.baseChangeMap_tmul`. -/
 lemma baseChange_toLinearMap_tmul (M N : NovikovIsocrystal (Λ := Λ) A) (φ : M ⟶ N)
     (b : RealNovikovSeries B) (m : M.M) :
     letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
     letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
     (baseChangeMap f φ).toLinearMap (b ⊗ₜ[RealNovikovSeries A] m) =
-    b ⊗ₜ[RealNovikovSeries A] (φ.toLinearMap m) := by
-  rfl
+      b ⊗ₜ[RealNovikovSeries A] φ.toLinearMap m :=
+  NovikovIsocrystal.baseChangeMap_tmul f φ b m
 
+/-- Coefficient base change as a functor on Novikov isocrystals. -/
 noncomputable def baseChangeFunctor : NovikovIsocrystal (Λ := Λ) A ⥤ NovikovIsocrystal (Λ := Λ) B where
   obj := baseChange f
   map := baseChangeMap f
   map_id M := by
     apply NovikovIsocrystal.hom_ext
-    ext x
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    induction x using TensorProduct.induction_on with
-    | zero =>
-      have h1 : (baseChangeMap f (𝟙 M)).toLinearMap 0 = 0 := map_zero _
-      have h2 : (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) 0 = 0 := map_zero _
-      exact h1.trans h2.symm
-    | tmul b m => rfl
-    | add x y hx hy =>
-      have h1 : (baseChangeMap f (𝟙 M)).toLinearMap (x + y) = (baseChangeMap f (𝟙 M)).toLinearMap x + (baseChangeMap f (𝟙 M)).toLinearMap y := map_add _ x y
-      have h2 : (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) (x + y) = (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) x + (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) y := map_add _ x y
-      have h_mid : (baseChangeMap f (𝟙 M)).toLinearMap x + (baseChangeMap f (𝟙 M)).toLinearMap y = (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) x + (NovikovIsocrystal.Hom.toLinearMap (𝟙 (baseChange f M))) y := by rw [hx, hy]
-      exact h1.trans (h_mid.trans h2.symm)
-  map_comp {M N P} φ ψ := by
+    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+      realNovikovSeriesAlgebra f
+    exact LinearMap.baseChange_id
+  map_comp φ ψ := by
     apply NovikovIsocrystal.hom_ext
-    ext x
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    induction x using TensorProduct.induction_on with
-    | zero =>
-      have h1 : (baseChangeMap f (φ ≫ ψ)).toLinearMap 0 = 0 := map_zero _
-      have h2 : (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) 0 = 0 := map_zero _
-      exact h1.trans h2.symm
-    | tmul b m =>
-      change (baseChangeMap f (φ ≫ ψ)).toLinearMap (b ⊗ₜ[RealNovikovSeries A] m) =
-        (baseChangeMap f ψ).toLinearMap ((baseChangeMap f φ).toLinearMap (b ⊗ₜ[RealNovikovSeries A] m))
-      rw [baseChange_toLinearMap_tmul, baseChange_toLinearMap_tmul, baseChange_toLinearMap_tmul]
-      rfl
-    | add x y hx hy =>
-      have h1 : (baseChangeMap f (φ ≫ ψ)).toLinearMap (x + y) = (baseChangeMap f (φ ≫ ψ)).toLinearMap x + (baseChangeMap f (φ ≫ ψ)).toLinearMap y := map_add _ x y
-      have h2 : (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) (x + y) = (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) x + (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) y := map_add _ x y
-      have h_mid : (baseChangeMap f (φ ≫ ψ)).toLinearMap x + (baseChangeMap f (φ ≫ ψ)).toLinearMap y = (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) x + (NovikovIsocrystal.Hom.toLinearMap (baseChangeMap f φ ≫ baseChangeMap f ψ)) y := by rw [hx, hy]
-      exact h1.trans (h_mid.trans h2.symm)
+    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+      realNovikovSeriesAlgebra f
+    exact LinearMap.baseChange_comp (A := RealNovikovSeries B)
+      φ.toLinearMap ψ.toLinearMap
+
+namespace NovikovIsocrystal
+
+@[simp]
+lemma baseChangeFunctor_obj (M : NovikovIsocrystal (Λ := Λ) A) :
+    (baseChangeFunctor f).obj M = baseChange f M :=
+  rfl
+
+@[simp 900]
+lemma baseChangeFunctor_map {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
+    (baseChangeFunctor f).map φ = baseChangeMap f φ :=
+  rfl
+
+/-- Coefficient base change is additive on isocrystal morphisms. -/
+noncomputable instance baseChangeFunctorAdditive :
+    (baseChangeFunctor (Λ := Λ) f).Additive where
+  map_add := by
+    intro M N φ ψ
+    exact baseChangeMap_add f φ ψ
+
+end NovikovIsocrystal
 
 end BaseChangeFunctor
 

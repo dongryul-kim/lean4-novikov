@@ -1,7 +1,9 @@
 import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent
 import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Mathlib.CategoryTheory.Iso
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 open TensorProduct CategoryTheory
 
@@ -21,12 +23,16 @@ open Novikov.Miscellany
 
 -- The four ring universes appear together in the structure type but separately in its fields.
 set_option linter.checkUnivs false in
-/-- An extended cosimplicial ring adds a ring `R₀` and a map `R₀ → R₁`
-such that the two extensions `R₀ → R₁ → R₂` agree. -/
+/-- An extended face-only cosimplicial ring adds a level-zero ring `R₀` and
+an augmentation `R₀ → R₁` such that the two extensions `R₀ → R₁ → R₂`
+agree. It retains no degeneracy maps. -/
 structure ExtendedCosimplicialRing extends CosimplicialRing where
+  /-- The level-zero ring from which constant descent data are induced. -/
   R₀ : Type*
   [instR₀ : CommRing R₀]
+  /-- The augmentation from level zero to level one. -/
   π₀ : R₀ →+* R₁
+  /-- The two level-two composites of the augmentation agree. -/
   π₁_π₀_eq_π₂_π₀ : π₁.comp π₀ = π₂.comp π₀
 
 attribute [instance] ExtendedCosimplicialRing.instR₀
@@ -221,21 +227,19 @@ private lemma constantDescentDatum_pullback_factor
   letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
   letI A13 : Algebra E.R₁ E.R₃ := (g.comp E.π₁).toAlgebra
   ext x
-  refine TensorProduct.induction_on x ?_ ?_ ?_
-  · simp
-  · intro r y
-    refine TensorProduct.induction_on y ?_ ?_ ?_
-    · simp
-    · intro s m
+  induction x using TensorProduct.inductionOn with
+  | tmul r y =>
+    induction y using TensorProduct.inductionOn with
+    | tmul s m =>
       have htmul := constantDescentDatum_pullback_tmul E M g _ _ rfl rfl σ hσb r s m
       simp only [LinearEquiv.trans_apply]
       rw [htmul]
       rw [baseChange_assoc_eq_tmul E.π₀ (g.comp E.π₁) hσa M r s m]
       rfl
-    · intro a b ha' hb'
+    | add a b ha' hb' =>
       simp only [TensorProduct.tmul_add, map_add] at ha' hb' ⊢
       rw [ha', hb']
-  · intro a b ha' hb'
+  | add a b ha' hb' =>
     simp only [map_add] at ha' hb' ⊢
     rw [ha', hb']
 
@@ -399,7 +403,7 @@ lemma constantDescentDatum_φ_symm_tmul (M : Type*) [AddCommGroup M] [Module E.R
 /-- Applying the constant descent isomorphism to a `π₁`-pullback and then
 associating the `π₂` base change gives the same tensor as directly associating
 the original `π₁`-pullback. -/
-lemma constantDescentDatum_baseChange_assoc_φ_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+private lemma constantDescentDatum_baseChange_assoc_φ_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
     [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
     (r : E.R₂) (s : E.R₁) (m : M) :
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
@@ -429,7 +433,7 @@ lemma constantDescentDatum_baseChange_assoc_φ_tmul (M : Type*) [AddCommGroup M]
 /-- Arbitrary-element version of `constantDescentDatum_baseChange_assoc_φ_tmul`:
 applying the constant descent isomorphism to a `π₁` pullback and associating the
 `π₂` base change agrees with directly associating the original `π₁` pullback. -/
-lemma constantDescentDatum_baseChange_assoc_φ_one_tmul (M : Type*) [AddCommGroup M]
+private lemma constantDescentDatum_baseChange_assoc_φ_one_tmul (M : Type*) [AddCommGroup M]
     [Module E.R₀ M] [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
     (y : letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; E.R₁ ⊗[E.R₀] M) :
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
@@ -498,7 +502,7 @@ lemma constantDescentDatum_baseChange_assoc_φ_one_tmul (M : Type*) [AddCommGrou
 /-- Applying any linear map after the arbitrary-element association identity for
 constant descent.  This keeps later coordinate-comparison proofs from building
 large `congrArg` terms inline. -/
-lemma constantDescentDatum_baseChange_assoc_φ_one_tmul_linear_apply
+private lemma constantDescentDatum_baseChange_assoc_φ_one_tmul_linear_apply
     (M : Type*) [AddCommGroup M] [Module E.R₀ M]
     [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
     (Q : Type*) [AddCommGroup Q] [Module E.R₂ Q]
@@ -549,7 +553,7 @@ private lemma internalHom_φ_one_tmul_baseChange
 -- tactic-execution time). Restored to `semireducible` after the iso def.
 attribute [local irreducible] homBaseChangeEquiv
 
-lemma constantDescentDatum_internalHom_hom_commute_φ
+private lemma constantDescentDatum_internalHom_hom_commute_φ
     {E : ExtendedCosimplicialRing}
     (M N : Type*) [AddCommGroup M] [Module E.R₀ M] [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
     [AddCommGroup N] [Module E.R₀ N] [Module.Finite E.R₀ N] [Module.Projective E.R₀ N] :
@@ -571,13 +575,13 @@ lemma constantDescentDatum_internalHom_hom_commute_φ
   ext y
   obtain ⟨x, rfl⟩ := hα_surj y
   simp only [LinearMap.comp_apply]
-  refine TensorProduct.induction_on x ?_ ?_ ?_
-  · simp
-  · intro r f
+  induction x using TensorProduct.inductionOn with
+  | tmul r f =>
     have h_scale : α (r ⊗ₜ[E.R₀] f) = r • α ((1 : E.R₂) ⊗ₜ[E.R₀] f) := by
       simp [α, baseChange_assoc_eq_symm_tmul, TensorProduct.smul_tmul']
     rw [h_scale]
     simp only [map_smul]
+    erw [map_smul]
     congr 1
     have hα_one : α ((1 : E.R₂) ⊗ₜ[E.R₀] f) =
         (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
@@ -588,7 +592,7 @@ lemma constantDescentDatum_internalHom_hom_commute_φ
          (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] f)) =
         (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
          (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] f)) := by
-      simp [constantDescentDatum_φ_tmul]
+      simp only [constantDescentDatum_φ_tmul, map_one, one_mul] <;> rfl
     have hbc_one : (↑(homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁) :
         E.R₁ ⊗[E.R₀] Hom →ₗ[E.R₁] _)
         (1 ⊗ₜ[E.R₀] f) = LinearMap.baseChange E.R₁ f := by
@@ -626,8 +630,9 @@ lemma constantDescentDatum_internalHom_hom_commute_φ
       simp [LinearMap.baseChange_tmul, hbc_one]
     rw [hlhs, hbc_one]
     exact internalHom_φ_one_tmul_baseChange E M N f
-  · intro x y hx hy
-    simp [map_add, hx, hy]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy]
+    erw [map_add]
 
 lemma constantDescentDatum_internalHom_inv_commute_φ
     {E : ExtendedCosimplicialRing}
@@ -673,7 +678,64 @@ noncomputable def constantDescentDatum_internalHom
       exact LinearEquiv.right_inv (homBaseChangeEquiv E.R₁) x
   }
 
-attribute [local semireducible] homBaseChangeEquiv
+/-- The forward carrier map of the constant internal-Hom comparison is the
+canonical Hom/base-change equivalence. -/
+@[simp]
+lemma constantDescentDatum_internalHom_hom_toLinearMap
+    (M N : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    [AddCommGroup N] [Module E.R₀ N]
+    [Module.Finite E.R₀ N] [Module.Projective E.R₀ N] :
+    (constantDescentDatum_internalHom E M N).hom.toLinearMap =
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).toLinearMap) :=
+  rfl
+
+/-- The inverse carrier map of the constant internal-Hom comparison is the
+inverse canonical Hom/base-change equivalence. -/
+@[simp]
+lemma constantDescentDatum_internalHom_inv_toLinearMap
+    (M N : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    [AddCommGroup N] [Module E.R₀ N]
+    [Module.Finite E.R₀ N] [Module.Projective E.R₀ N] :
+    (constantDescentDatum_internalHom E M N).inv.toLinearMap =
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm.toLinearMap) :=
+  rfl
+
+/-- The forward constant internal-Hom comparison sends a pure tensor to the
+corresponding scalar multiple of a base-changed map. -/
+lemma constantDescentDatum_internalHom_hom_tmul
+    (M N : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    [AddCommGroup N] [Module E.R₀ N]
+    [Module.Finite E.R₀ N] [Module.Projective E.R₀ N]
+    (r : E.R₁) (f : M →ₗ[E.R₀] N) :
+    (constantDescentDatum_internalHom E M N).hom.toLinearMap
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       r ⊗ₜ[E.R₀] f) =
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       r • LinearMap.baseChange E.R₁ f) := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  exact homBaseChangeEquiv_tmul E.R₁ r f
+
+/-- The inverse constant internal-Hom comparison sends a scalar multiple of a
+base-changed map back to the corresponding pure tensor. -/
+lemma constantDescentDatum_internalHom_inv_smul_baseChange
+    (M N : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    [AddCommGroup N] [Module E.R₀ N]
+    [Module.Finite E.R₀ N] [Module.Projective E.R₀ N]
+    (r : E.R₁) (f : M →ₗ[E.R₀] N) :
+    (constantDescentDatum_internalHom E M N).inv.toLinearMap
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       r • LinearMap.baseChange E.R₁ f) =
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       r ⊗ₜ[E.R₀] f) := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  exact (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm_apply_eq.mpr
+    (homBaseChangeEquiv_tmul E.R₁ r f).symm
 
 /-- Base-changing a map of `R₀`-modules gives a morphism of the corresponding
 constant descent data. -/
@@ -712,5 +774,137 @@ noncomputable def constantDescentDatumFunctor :
     change LinearMap.baseChange E.R₁ (g.comp f) =
       (LinearMap.baseChange E.R₁ g).comp (LinearMap.baseChange E.R₁ f)
     exact LinearMap.baseChange_comp (A := E.R₁) f g
+
+/-- Formation of constant descent data is additive on morphisms. -/
+noncomputable instance constantDescentDatumFunctorAdditive :
+    (constantDescentDatumFunctor E).Additive where
+  map_add := by
+    intro M N f g
+    apply DescentDatum.hom_ext
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    exact LinearMap.baseChange_add f g
+
+/-! ### Descent constancy -/
+
+/-- A descent datum for an extended cosimplicial ring is constant when it is
+isomorphic to the constant descent datum of a finite projective module over the
+level-zero ring. -/
+def DescentDatum.IsConstant (E : ExtendedCosimplicialRing)
+    (M : DescentDatum E.toCosimplicialRing) : Prop :=
+  ∃ P : Novikov.Miscellany.FiniteProjectiveModule E.R₀,
+    Nonempty (M ≅ constantDescentDatum E P.M)
+
+/-- Every constant descent datum is constant. -/
+lemma DescentDatum.constantDescentDatum_isConstant
+    (E : ExtendedCosimplicialRing)
+    (P : Novikov.Miscellany.FiniteProjectiveModule E.R₀) :
+    DescentDatum.IsConstant E (constantDescentDatum E P.M) :=
+  ⟨P, ⟨Iso.refl _⟩⟩
+
+/-- Constantness is preserved by an isomorphism out of the constant datum. -/
+lemma DescentDatum.IsConstant.of_iso {E : ExtendedCosimplicialRing}
+    {M N : DescentDatum E.toCosimplicialRing}
+    (hM : DescentDatum.IsConstant E M) (e : M ≅ N) :
+    DescentDatum.IsConstant E N := by
+  rcases hM with ⟨P, ⟨eP⟩⟩
+  exact ⟨P, ⟨e.symm.trans eP⟩⟩
+
+/-- Constantness is preserved by an isomorphism into the constant datum. -/
+lemma DescentDatum.IsConstant.of_iso' {E : ExtendedCosimplicialRing}
+    {M N : DescentDatum E.toCosimplicialRing}
+    (hM : DescentDatum.IsConstant E M) (e : N ≅ M) :
+    DescentDatum.IsConstant E N :=
+  hM.of_iso e.symm
+
+/-- Isomorphic descent data are constant together. -/
+lemma DescentDatum.isConstant_iff_of_iso {E : ExtendedCosimplicialRing}
+    {M N : DescentDatum E.toCosimplicialRing} (e : M ≅ N) :
+    DescentDatum.IsConstant E M ↔ DescentDatum.IsConstant E N :=
+  ⟨fun hM => hM.of_iso e, fun hN => hN.of_iso e.symm⟩
+
+/-- Transport along equality of descent data, derived from `of_iso`. -/
+lemma DescentDatum.IsConstant.of_eq {E : ExtendedCosimplicialRing}
+    {M N : DescentDatum E.toCosimplicialRing}
+    (hM : DescentDatum.IsConstant E M) (h : M = N) :
+    DescentDatum.IsConstant E N := by
+  subst h
+  exact hM
+
+/-- The existential-spelling bridge: constantness is exactly the existence of a
+finite projective module with a nonempty isomorphism to the constant datum. -/
+lemma DescentDatum.isConstant_iff_exists {E : ExtendedCosimplicialRing}
+    (M : DescentDatum E.toCosimplicialRing) :
+    DescentDatum.IsConstant E M ↔
+      ∃ P : Novikov.Miscellany.FiniteProjectiveModule E.R₀,
+        Nonempty (M ≅ constantDescentDatum E P.M) :=
+  Iff.rfl
+
+/-- Bundled generic computation: for a constant descent datum, the conjugated
+Frobenius on `π₂^* (R₁ ⊗[R₀] M)` fixes the generator `1 ⊗ (1 ⊗ m)` whenever the
+ring equivalence fixes the `π₁`-base. -/
+lemma constantDescent_FM2_genericEquiv
+    (E : ExtendedCosimplicialRing)
+    (σ : E.R₂ ≃+* E.R₂) (hσπ₁ : RingEquivFixes σ E.π₁)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (m : M) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
+    (((Mdd.φ.symm.trans
+      (baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M)).trans Mdd.φ)
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  intro Mdd
+  let m0 : Mdd.M := (1 : E.R₁) ⊗ₜ[E.R₀] m
+  let x₂ : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
+  let x₁ : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
+    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
+  let T := baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M
+  change Mdd.φ (T (Mdd.φ.symm x₂)) = x₂
+  have hφ : Mdd.φ x₁ = x₂ := by
+    subst Mdd
+    dsimp [x₁, x₂, m0]
+    have h := constantDescentDatum_φ_tmul
+      (E := E) (M := M) (r := (1 : E.R₂)) (s := (1 : E.R₁)) (m := m)
+    exact h.trans (by rw [map_one, one_mul]; rfl)
+  have hφsymm : Mdd.φ.symm x₂ = x₁ := (LinearEquiv.symm_apply_eq _).mpr hφ.symm
+  have hT : T x₁ = x₁ := by
+    dsimp [T, x₁]
+    have ht := baseChangeSemilinearSelfEquiv_tmul E.π₁ σ hσπ₁ Mdd.M
+      (1 : E.R₂) m0
+    simpa using ht
+  rw [hφsymm, hT, hφ]
+
+/-- Compatibility form of `constantDescent_FM2_genericEquiv` for separate
+forward and inverse ring homomorphisms. -/
+lemma constantDescent_FM2_generic
+    (E : ExtendedCosimplicialRing)
+    (σ σinv : E.R₂ →+* E.R₂) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+    (hσπ₁ : σ.comp E.π₁ = E.π₁) (hσinvπ₁ : σinv.comp E.π₁ = E.π₁)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (m : M) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
+    (((Mdd.φ.symm.trans
+      (baseChangeSemilinearSelf E.π₁ σ σinv hσπ₁ hσinvπ₁ Mdd.M)).trans Mdd.φ)
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
+    (((Mdd.φ.symm.trans
+      (baseChangeSemilinearSelfEquiv E.π₁ e ⟨hσπ₁⟩ Mdd.M)).trans Mdd.φ)
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))
+  exact constantDescent_FM2_genericEquiv E e ⟨hσπ₁⟩ M m
 
 end Novikov.Descent.Abstract

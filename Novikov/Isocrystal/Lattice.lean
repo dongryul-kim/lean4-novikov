@@ -1,5 +1,6 @@
 import Novikov.Isocrystal.Lattice.Contraction
-import Novikov.Isocrystal.Injective
+import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
+import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
 import Novikov.Series.Projective -- shake: keep (direct API dependency)
 
 /-!
@@ -40,8 +41,10 @@ private lemma fixedGeneratorMap_frobenius {n : ℕ} (m : Fin n → M.M)
     (hm : ∀ i, M.F_M (m i) = m i) (x : RealNovikovSeries (Fin n → A)) :
     fixedGeneratorMap m (frobenius Λ x) = M.F_M (fixedGeneratorMap m x) := by
   classical
-  simp only [fixedGeneratorMap, LinearMap.comp_apply,
-    Fintype.linearCombination_apply, map_sum]
+  let e := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n) (⊤ : AddSubgroup ℝ)
+  change Fintype.linearCombination (RealNovikovSeries A) m (e (frobenius Λ x)) =
+    M.F_M (Fintype.linearCombination (RealNovikovSeries A) m (e x))
+  simp only [Fintype.linearCombination_apply, map_sum]
   apply Finset.sum_congr rfl
   intro i _
   rw [M.F_M.map_smulₛₗ, hm i]
@@ -288,7 +291,8 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
         exact LinearMap.congr_fun hp_split (φK x)
       change f x = g (pK (liftMap x))
       rw [hp_lift]
-      simp [g, φKEquiv]
+      change f x = f (φKEquiv.symm (φKEquiv x))
+      rw [LinearEquiv.symm_apply_apply]
     rw [heq]
     exact hgext.comp hlift
   have hresult : Module.Finite A K0 ∧ Module.Projective A K0 :=
@@ -385,7 +389,9 @@ private lemma fixedGeneratorSeriesEquiv_apply {n : ℕ}
     fixedGeneratorSeriesEquiv L m hm_fixed hm_span
         (seriesQuotientMap (fun i => (m i : M.M)) x) =
       fixedGeneratorMap (fun i => (m i : M.M)) x := by
-  simp [fixedGeneratorSeriesEquiv]
+  simp only [fixedGeneratorSeriesEquiv, LinearEquiv.trans_apply]
+  erw [LinearMap.quotKerEquivOfSurjective_symm_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 private lemma seriesQuotientMap_frobenius {n : ℕ} (m : Fin n → M.M)
     (x : RealNovikovSeries (Fin n → A)) :
@@ -490,7 +496,7 @@ theorem lattice_isocrystal
   letI : Module.Finite A N0 := hN0.1
   letI : Module.Projective A N0 := hN0.2
   let M0 : FiniteProjectiveModule A := { M := N0 }
-  let c := constIsocrystal_to_realSeries (Λ := Λ) M0
+  let c := NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) M0
   let e : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).M ≃ₗ[
       RealNovikovSeries A] M.M := c.trans eSeries
   have he_frobenius
@@ -503,7 +509,7 @@ theorem lattice_isocrystal
     have hc : c ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).F_M x) =
         frobenius Λ (c x) := by
       simpa [c] using
-        constIsocrystal_to_realSeries_commutes_frobenius (Λ := Λ) M0 x
+        NovikovIsocrystal.constIsocrystalToRealSeries_frobenius (Λ := Λ) M0 x
     rw [hc]
   let iso : M ≅ NovikovIsocrystal.ConstIsocrystal M0 :=
     { hom :=
@@ -531,5 +537,14 @@ theorem lattice_isocrystal
         intro x
         exact e.symm_apply_apply x }
   exact ⟨M0, ⟨iso⟩⟩
+
+/-- Constantness-valued wrapper for `lattice_isocrystal`. -/
+theorem lattice_isocrystal_isConstant
+    (M : NovikovIsocrystal.{u, u} (Λ := Λ) A)
+    (L : M.Lattice)
+    (hF : ∀ m : L.carrier, ∃ ε : ℝ, 0 < ε ∧
+      M.F_M (m : M.M) - (m : M.M) ∈ L.shift ε) :
+    M.IsConstant :=
+  lattice_isocrystal M L hF
 
 end Novikov

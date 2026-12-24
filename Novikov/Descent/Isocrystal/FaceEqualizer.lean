@@ -1,6 +1,7 @@
 import Novikov.Descent.Basic
+import Novikov.Descent.Abstract.Semilinear
 import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Miscellany.ModuleEqualizer
+import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
 import Novikov.Series.Restrict
 
 /-!
@@ -42,8 +43,9 @@ lemma novikovCosimplicialRing_equalizer_π₂ (x : (realC A).R₂)
       ext i
       fin_cases i <;> simp
     simpa [e, hleft] using heq
-  rw [novikovCosimplicialRing_π₂_apply]
-  simpa only [Novikov.restrictSecondAxis_apply] using coeff_eq
+  erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictSecondAxis x) d,
+    Novikov.restrictSecondAxis_apply]
+  exact coeff_eq
 
 /-- The second face map `π₂ : R₁ → R₂` as an `R₁`-linear map, where `R₂`
 is an `R₁`-module via `π₂`. -/
@@ -126,6 +128,7 @@ lemma π₂Retract_comp_π₂ :
     (π₂Retract (A := A)).comp (realC A).π₂ = RingHom.id (realC A).R₁ := by
   apply RingHom.ext
   intro f
+  change NovikovSeries (⊤ : AddSubgroup ℝ) Unit A at f
   change substitute (fun _ : Fin 2 => ())
       (substitute (fun _ : Unit => (1 : Fin 2)) f) = f
   rw [← substitute_comp]
@@ -186,6 +189,36 @@ theorem pi2_module_equalizer_oneTmul
     (π₁₃Subπ₂₃Linear (A := A))
     (π₂Linear_exact_π₁₃Subπ₂₃Linear (A := A)) M x hdelta
   exact ⟨m, hm⟩
+
+/-- Exact-normal-form corollary of `pi2_module_equalizer_oneTmul` with the
+face extensions in natural-extension form, matching the generic
+`EffectiveSecondFace` interface. -/
+theorem pi2_module_equalizer_oneTmul_natExt
+    (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
+    [Module.Flat (realC A).R₁ M]
+    (x : π₂s (realC A) M)
+    (h : natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M x =
+      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M x) :
+    ∃ m : M, x = oneTmulπ₂ (A := A) M m := by
+  refine pi2_module_equalizer_oneTmul (A := A) M x ?_
+  have h1 : ((π₁₃Linear (A := A)).rTensor M) x =
+      natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M x := by
+    exact (natExt_eq_rTensor (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm
+      M (π₁₃Linear (A := A)) (fun _ => rfl) x).symm
+  have h2 : ((π₂₃Linear (A := A)).rTensor M) x =
+      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M x := by
+    exact (natExt_eq_rTensor (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm
+      M (π₂₃Linear (A := A)) (fun _ => rfl) x).symm
+  rw [h1, h2, h]
+
+/-- The unit map `m ↦ 1 ⊗ m` is natural under base change along `π₂`, for
+plain linear maps. -/
+lemma baseChangeMap_π₂_oneTmulπ₂_linear {M N : Type*} [AddCommGroup M]
+    [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
+    (f : M →ₗ[(realC A).R₁] N) (m : M) :
+    Novikov.Miscellany.baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
+      oneTmulπ₂ (A := A) N (f m) := by
+  rw [oneTmulπ₂_apply, Novikov.Miscellany.baseChangeMap_tmul, oneTmulπ₂_apply]
 
 end FaceEqualizer
 

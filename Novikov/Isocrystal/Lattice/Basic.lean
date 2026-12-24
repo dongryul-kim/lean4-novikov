@@ -83,7 +83,9 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    rw [presentationMap, LinearMap.comp_apply, Fintype.linearCombination_apply]
+    rw [presentationMap]
+    erw [LinearMap.comp_apply]
+    rw [Fintype.linearCombination_apply]
     apply L.carrier.sum_mem
     intro i hi
     let p : RealNovikovPowerSeries A :=
@@ -110,7 +112,8 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
       funext i
       change (p i : RealNovikovSeries A).val d = 0
       exact (p i).property d hd
-    · rw [presentationMap, LinearMap.comp_apply]
+    · rw [presentationMap]
+      erw [LinearMap.comp_apply]
       change Fintype.linearCombination (RealNovikovSeries A)
         (fun i => (presentationGenerators L i : M.M)) v = y
       have hp_coe := congrArg Subtype.val hp
@@ -227,7 +230,6 @@ private lemma presentationMap_isOpenMap (L : M.Lattice) :
       inferInstance
       (canonicalTopology (RealNovikovSeries A) M.M)
       (presentationMap L) := by
-  letI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   have h := canonicalTopology.isOpenMap_of_surjective_of_projective
     (RealNovikovSeries A)
     (RealNovikovSeries (Fin (presentationRank L) → A)) M.M
@@ -264,7 +266,6 @@ lemma shift_isOpen (L : M.Lattice) (d : ℝ) :
     IsOpen (L.shift d : Set M.M) := by
   letI : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   letI : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isOpen_of_mem_nhds
@@ -277,7 +278,6 @@ lemma shift_isClosed (L : M.Lattice) (d : ℝ) :
     IsClosed (L.shift d : Set M.M) := by
   letI : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   letI : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isClosed_of_isOpen (L.shift_isOpen d)

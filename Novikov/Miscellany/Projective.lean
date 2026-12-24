@@ -1,3 +1,4 @@
+import Novikov.Miscellany.BaseChange
 import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Defs
@@ -6,12 +7,14 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.CategoryTheory.Category.Basic
 import Mathlib.CategoryTheory.Iso
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 namespace Novikov.Miscellany
@@ -36,6 +39,12 @@ instance {A : Type*} [CommRing A] : CategoryTheory.Category (FiniteProjectiveMod
   id_comp f := LinearMap.comp_id f
   comp_id f := LinearMap.id_comp f
   assoc f g h := LinearMap.comp_assoc f g h
+
+/-- The category of finite projective modules is preadditive. -/
+instance {A : Type*} [CommRing A] : Preadditive (FiniteProjectiveModule A) where
+  homGroup P Q := inferInstanceAs (AddCommGroup (P.M →ₗ[A] Q.M))
+  add_comp _ _ _ _ _ _ := LinearMap.comp_add _ _ _
+  comp_add _ _ _ _ _ _ := LinearMap.add_comp _ _ _
 
 /-! ### The category of finite projective modules -/
 
@@ -251,7 +260,9 @@ noncomputable def FiniteProjectiveModule.homModule (M₀ N₀ : FiniteProjective
 
 namespace FiniteProjectiveModule
 
-private noncomputable def isoOfLinearEquiv (A : Type*) [CommRing A]
+/-- Bundle a carrier linear equivalence as an isomorphism of finite projective
+modules. -/
+noncomputable def isoOfLinearEquiv (A : Type*) [CommRing A]
     {P Q : FiniteProjectiveModule A} (e : P.M ≃ₗ[A] Q.M) : P ≅ Q where
   hom := e.toLinearMap
   inv := e.symm.toLinearMap
@@ -262,9 +273,60 @@ private noncomputable def isoOfLinearEquiv (A : Type*) [CommRing A]
     apply LinearMap.ext
     exact e.apply_symm_apply
 
-private noncomputable def linearEquivOfIso (A : Type*) [CommRing A]
+/-- Recover the carrier linear equivalence of an isomorphism of finite
+projective modules. -/
+noncomputable def isoToLinearEquiv (A : Type*) [CommRing A]
     {P Q : FiniteProjectiveModule A} (e : P ≅ Q) : P.M ≃ₗ[A] Q.M :=
   LinearEquiv.ofLinear e.hom e.inv e.inv_hom_id e.hom_inv_id
+
+@[simp]
+lemma isoOfLinearEquiv_hom (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P.M ≃ₗ[A] Q.M) :
+    (isoOfLinearEquiv A e).hom = e.toLinearMap :=
+  rfl
+
+@[simp]
+lemma isoOfLinearEquiv_inv (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P.M ≃ₗ[A] Q.M) :
+    (isoOfLinearEquiv A e).inv = e.symm.toLinearMap :=
+  rfl
+
+@[simp]
+lemma isoToLinearEquiv_toLinearMap (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P ≅ Q) :
+    (isoToLinearEquiv A e).toLinearMap = e.hom :=
+  rfl
+
+@[simp]
+lemma isoToLinearEquiv_symm_toLinearMap (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P ≅ Q) :
+    (isoToLinearEquiv A e).symm.toLinearMap = e.inv :=
+  rfl
+
+@[simp]
+lemma isoToLinearEquiv_apply (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P ≅ Q) (x : P.M) :
+    isoToLinearEquiv A e x = (show P.M →ₗ[A] Q.M from e.hom) x :=
+  rfl
+
+@[simp]
+lemma isoToLinearEquiv_symm_apply (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P ≅ Q) (x : Q.M) :
+    (isoToLinearEquiv A e).symm x = (show Q.M →ₗ[A] P.M from e.inv) x :=
+  rfl
+
+@[simp]
+lemma isoToLinearEquiv_isoOfLinearEquiv (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P.M ≃ₗ[A] Q.M) :
+    isoToLinearEquiv A (isoOfLinearEquiv A e) = e := by
+  ext x
+  rfl
+
+@[simp]
+lemma isoOfLinearEquiv_isoToLinearEquiv (A : Type*) [CommRing A]
+    {P Q : FiniteProjectiveModule A} (e : P ≅ Q) :
+    isoOfLinearEquiv A (isoToLinearEquiv A e) = e := by
+  rfl
 
 /-- The ground ring as a finite projective module over itself. -/
 noncomputable def self (A : Type*) [CommRing A] : FiniteProjectiveModule A where
@@ -288,7 +350,7 @@ noncomputable def doubleDualIso (A : Type*) [CommRing A]
 an isomorphism in the opposite direction. -/
 noncomputable def dualIso (A : Type*) [CommRing A]
     {P Q : FiniteProjectiveModule A} (e : P ≅ Q) : dual A Q ≅ dual A P :=
-  isoOfLinearEquiv A (linearEquivOfIso A e).dualMap
+  isoOfLinearEquiv A (isoToLinearEquiv A e).dualMap
 
 end FiniteProjectiveModule
 
@@ -296,10 +358,16 @@ end FiniteProjectiveModule
 def homBaseChangeMap {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (S : Type*) [CommRing S] [Algebra R S] :
     S ⊗[R] (M →ₗ[R] N) →ₗ[S] (S ⊗[R] M →ₗ[S] S ⊗[R] N) :=
-  TensorProduct.AlgebraTensorModule.lift
-    ({ toFun := fun s => s • LinearMap.baseChangeHom R S M N,
-       map_add' := fun s1 s2 => by ext; simp [add_smul],
-       map_smul' := fun s1 s2 => by ext; simp [mul_smul] } : S →ₗ[S] (M →ₗ[R] N) →ₗ[R] _)
+  LinearMap.tensorProduct R S M N
+
+/-- `homBaseChangeMap` is Mathlib's standard tensor-product map from a base
+change of linear Hom to linear Hom between base changes. -/
+lemma homBaseChangeMap_eq_tensorProduct {M N : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (S : Type*) [CommRing S] [Algebra R S] :
+    homBaseChangeMap (R := R) (M := M) (N := N) S =
+      LinearMap.tensorProduct R S M N :=
+  rfl
 
 private theorem homBaseChangeMap_comp_homUP {M N F G : Type*}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -321,8 +389,8 @@ private theorem homBaseChangeMap_comp_homUP {M N F G : Type*}
     refine TensorProduct.induction_on (motive := fun y => (up_hom (homBaseChangeMap S (s ⊗ₜ f))) y =
       (homBaseChangeMap S (upS (s ⊗ₜ f))) y) m_tensor ?_ ?_ ?_
     · simp
-    · intro s' m; simp [homBaseChangeMap, up_hom, upS, homUP, baseChangeHom,
-        LinearMap.baseChange_tmul]
+    · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, up_hom, upS, homUP,
+        baseChangeHom, LinearMap.baseChange_tmul]
     · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
   · intro f1 f2 hf1 hf2
     simp only [map_add, LinearMap.add_apply]
@@ -348,8 +416,8 @@ private theorem homBaseChangeMap_comp_homDOWN {M N F G : Type*}
     refine TensorProduct.induction_on (motive := fun y => (homBaseChangeMap S (downS (s ⊗ₜ f))) y =
       (down_hom (homBaseChangeMap S (s ⊗ₜ f))) y) m_tensor ?_ ?_ ?_
     · simp
-    · intro s' m; simp [homBaseChangeMap, down_hom, downS, homDOWN, baseChangeHom,
-        LinearMap.baseChange_tmul]
+    · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, down_hom, downS, homDOWN,
+        baseChangeHom, LinearMap.baseChange_tmul]
     · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
   · intro f1 f2 hf1 hf2
     simp only [map_add, LinearMap.add_apply]
@@ -450,9 +518,7 @@ theorem homBaseChangeMap_tmul {M N : Type*} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N]
     (S : Type*) [CommRing S] [Algebra R S] (s : S) (f : M →ₗ[R] N) :
     homBaseChangeMap (R := R) (M := M) (N := N) S (s ⊗ₜ[R] f) =
-      s • LinearMap.baseChange S f := by
-  unfold homBaseChangeMap
-  rw [TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul]
+      s • LinearMap.baseChange S f :=
   rfl
 
 /-- Hom commutes with base change for finite projective modules. -/
@@ -461,7 +527,8 @@ noncomputable def homBaseChangeEquiv {M N : Type*} [AddCommGroup M] [Module R M]
     [Module.Finite R N] [Module.Projective R N]
     (S : Type*) [CommRing S] [Algebra R S] :
     (S ⊗[R] (M →ₗ[R] N)) ≃ₗ[S] (S ⊗[R] M →ₗ[S] S ⊗[R] N) :=
-  LinearEquiv.ofBijective (homBaseChangeMap (R := R) (M := M) (N := N) S) (homBaseChange_bijective S)
+  LinearEquiv.ofBijective (LinearMap.tensorProduct R S M N)
+    (homBaseChange_bijective S)
 
 /-- Formula for `homBaseChangeEquiv` on a pure tensor. -/
 @[simp]
@@ -473,8 +540,263 @@ theorem homBaseChangeEquiv_tmul {M N : Type*} [AddCommGroup M] [Module R M]
       s • LinearMap.baseChange S f :=
   homBaseChangeMap_tmul S s f
 
-/-- Base-changing the double-dual evaluation map and then applying the
-Hom/base-change equivalence is evaluation after base change. -/
+/-- Compatibility of `homBaseChangeEquiv` with precomposition. -/
+lemma homBaseChangeEquiv_precomp {S M N P : Type*} [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+    (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := P) S)
+      ((LinearMap.baseChange S
+        ({ toFun := fun g : N →ₗ[R] P => g.comp f
+           map_add' := by intro g h; ext m; simp
+           map_smul' := by intro r g; ext m; simp } :
+          (N →ₗ[R] P) →ₗ[R] (M →ₗ[R] P))) x) =
+    (homBaseChangeEquiv (R := R) (M := N) (N := P) S x) ∘ₗ
+      LinearMap.baseChange S f := by
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | add x y hx hy => simp [map_add, hx, hy, LinearMap.add_comp]
+  | tmul s g =>
+      apply LinearMap.ext
+      intro y
+      simp [LinearMap.baseChange_tmul, LinearMap.baseChange_comp,
+        LinearMap.smul_apply]
+
+/-- Compatibility of `homBaseChangeEquiv` with postcomposition. -/
+lemma homBaseChangeEquiv_postcomp {S M N P : Type*} [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+    (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := P) S)
+      ((LinearMap.baseChange S
+        ({ toFun := fun g : M →ₗ[R] N => f.comp g
+           map_add' := by intro g h; ext m; simp
+           map_smul' := by intro r g; ext m; simp } :
+          (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] P))) x) =
+    LinearMap.baseChange S f ∘ₗ
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) := by
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | add x y hx hy => simp [map_add, hx, hy, LinearMap.comp_add]
+  | tmul s g =>
+      apply LinearMap.ext
+      intro y
+      simp [LinearMap.baseChange_tmul, LinearMap.baseChange_comp,
+        LinearMap.smul_apply]
+
+/-- The Hom/base-change equivalence intertwines simultaneous precomposition
+and postcomposition with the corresponding base-changed maps. -/
+lemma homBaseChangeEquiv_internalHomMap
+    {S M' M N N' : Type*} [CommRing S] [Algebra R S]
+    [AddCommGroup M'] [Module R M'] [Module.Finite R M'] [Module.Projective R M']
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup N'] [Module R N'] [Module.Finite R N'] [Module.Projective R N']
+    (f : M' →ₗ[R] M) (g : N →ₗ[R] N')
+    (x : TensorProduct R S (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M') (N := N') S)
+        ((LinearMap.baseChange S
+          ((LinearMap.llcomp R M' N N' g).comp
+            (LinearMap.lcomp R N f))) x) =
+      (LinearMap.baseChange S g).comp
+        ((homBaseChangeEquiv (R := R) (M := M) (N := N) S x).comp
+          (LinearMap.baseChange S f)) := by
+  rw [LinearMap.baseChange_comp, LinearMap.comp_apply]
+  have hpost :
+      LinearMap.llcomp R M' N N' g =
+        ({ toFun := fun h : M' →ₗ[R] N => g.comp h
+           map_add' := by intro h k; ext m; simp
+           map_smul' := by intro r h; ext m; simp } :
+          (M' →ₗ[R] N) →ₗ[R] (M' →ₗ[R] N')) := by
+    ext h m
+    rfl
+  rw [hpost, homBaseChangeEquiv_postcomp]
+  have hpre :
+      LinearMap.lcomp R N f =
+        ({ toFun := fun h : M →ₗ[R] N => h.comp f
+           map_add' := by intro h k; ext m; simp
+           map_smul' := by intro r h; ext m; simp } :
+          (M →ₗ[R] N) →ₗ[R] (M' →ₗ[R] N)) := by
+    ext h m
+    rfl
+  rw [hpre, homBaseChangeEquiv_precomp]
+
+/-- Precomposition with the identity is the identity on Hom spaces. -/
+@[simp]
+lemma lcomp_id (M N : Type*) [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] :
+    LinearMap.lcomp R N (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
+  ext g x
+  rfl
+
+/-- Postcomposition with the identity is the identity on Hom spaces. -/
+@[simp]
+lemma llcomp_id (M N : Type*) [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] :
+    LinearMap.llcomp R M N N (LinearMap.id : N →ₗ[R] N) =
+      (LinearMap.id : (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] N)) := by
+  ext g x
+  rfl
+
+/-- Precomposition with a composite is the composite of the precompositions,
+in reverse order (precomposition is contravariant). -/
+lemma lcomp_comp {M M₂ M₃ N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] M₂) (g : M₂ →ₗ[R] M₃) :
+    LinearMap.lcomp R N (g.comp f) =
+      (LinearMap.lcomp R N f).comp (LinearMap.lcomp R N g) := by
+  ext h x
+  rfl
+
+/-- Postcomposition with a composite is the composite of the postcompositions.
+-/
+lemma llcomp_comp {M N P Q : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+    [AddCommGroup Q] [Module R Q]
+    (f : N →ₗ[R] P) (g : P →ₗ[R] Q) :
+    LinearMap.llcomp R M N Q (g.comp f) =
+      ((LinearMap.llcomp R M P Q g).comp (LinearMap.llcomp R M N P f) :
+        (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] Q)) := by
+  ext h x
+  rfl
+
+/-- Precomposition and postcomposition on Hom spaces commute. -/
+lemma llcomp_comp_lcomp_comm {M₂ M₃ N P : Type*} [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup M₃]
+    [Module R M₃] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+    (f : N →ₗ[R] P) (g : M₃ →ₗ[R] M₂) :
+    (LinearMap.llcomp R M₃ N P f).comp (LinearMap.lcomp R N g) =
+      (LinearMap.lcomp R P g).comp (LinearMap.llcomp R M₂ N P f) := by
+  ext h x
+  rfl
+
+/-- Precomposition with the identity is the identity on the Hom/base-change
+equivalence. -/
+lemma homBaseChangeEquiv_precomp_id
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := N) S)
+      ((LinearMap.baseChange S (LinearMap.lcomp R N (LinearMap.id : M →ₗ[R] M))) x) =
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S) x := by
+  rw [lcomp_id, LinearMap.baseChange_id]
+  simp
+
+/-- Postcomposition with the identity is the identity on the Hom/base-change
+equivalence. -/
+lemma homBaseChangeEquiv_postcomp_id
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := N) S)
+      ((LinearMap.baseChange S (LinearMap.llcomp R M N N (LinearMap.id : N →ₗ[R] N))) x) =
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S) x := by
+  rw [llcomp_id, LinearMap.baseChange_id]
+  simp
+
+/-- Precomposition by `f` at the level of `homBaseChangeEquiv`, in the
+`LinearMap.lcomp` formulation. -/
+lemma homBaseChangeEquiv_lcomp
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M M' N : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M']
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (f : M' →ₗ[R] M) (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M') (N := N) S)
+      ((LinearMap.baseChange S (LinearMap.lcomp R N f)) x) =
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) ∘ₗ
+        LinearMap.baseChange S f := by
+  change (homBaseChangeEquiv (R := R) (M := M') (N := N) S)
+    ((LinearMap.baseChange S
+      ({ toFun := fun g : M →ₗ[R] N => g.comp f
+         map_add' := by intro g h; ext m; simp
+         map_smul' := by intro r g; ext m; simp } :
+        (M →ₗ[R] N) →ₗ[R] (M' →ₗ[R] N))) x) =
+    (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) ∘ₗ
+      LinearMap.baseChange S f
+  exact homBaseChangeEquiv_precomp f x
+
+/-- Postcomposition by `g` at the level of `homBaseChangeEquiv`, in the
+`LinearMap.llcomp` formulation. -/
+lemma homBaseChangeEquiv_llcomp
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M N N' : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup N'] [Module R N'] [Module.Finite R N']
+    [Module.Projective R N']
+    (g : N →ₗ[R] N') (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := N') S)
+      ((LinearMap.baseChange S (LinearMap.llcomp R M N N' g)) x) =
+      LinearMap.baseChange S g ∘ₗ
+        (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) := by
+  change (homBaseChangeEquiv (R := R) (M := M) (N := N') S)
+    ((LinearMap.baseChange S
+      ({ toFun := fun f : M →ₗ[R] N => g.comp f
+         map_add' := by intro f h; ext m; simp
+         map_smul' := by intro r f; ext m; simp } :
+        (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] N'))) x) =
+    LinearMap.baseChange S g ∘ₗ
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S x)
+  exact homBaseChangeEquiv_postcomp g x
+
+/-- Precomposition with a composite corresponds to precomposition with the
+factors, in the contravariant order. -/
+lemma homBaseChangeEquiv_precomp_comp
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M M' N P : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] [AddCommGroup M'] [Module R M']
+    [Module.Finite R M'] [Module.Projective R M']
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+    (f : M' →ₗ[R] M) (g : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
+    (homBaseChangeEquiv (R := R) (M := M') (N := P) S)
+      ((LinearMap.baseChange S (LinearMap.lcomp R P (g.comp f))) x) =
+      ((homBaseChangeEquiv (R := R) (M := N) (N := P) S x) ∘ₗ
+          LinearMap.baseChange S g) ∘ₗ LinearMap.baseChange S f := by
+  rw [lcomp_comp, LinearMap.baseChange_comp]
+  rw [LinearMap.comp_apply]
+  rw [homBaseChangeEquiv_lcomp (f := f)]
+  rw [homBaseChangeEquiv_lcomp (f := g)]
+
+/-- Postcomposition with a composite corresponds to postcomposition with the
+factors, in the covariant order. -/
+lemma homBaseChangeEquiv_postcomp_comp
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M N P Q : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M] [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N]
+    [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+    [AddCommGroup Q] [Module R Q] [Module.Finite R Q] [Module.Projective R Q]
+    (f : N →ₗ[R] P) (g : P →ₗ[R] Q) (x : S ⊗[R] (M →ₗ[R] N)) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := Q) S)
+      ((LinearMap.baseChange S (LinearMap.llcomp R M N Q (g.comp f))) x) =
+      (LinearMap.baseChange S g) ∘ₗ (LinearMap.baseChange S f) ∘ₗ
+        (homBaseChangeEquiv (R := R) (M := M) (N := N) S) x := by
+  rw [llcomp_comp, LinearMap.baseChange_comp]
+  rw [LinearMap.comp_apply]
+  rw [homBaseChangeEquiv_llcomp (g := g)]
+  rw [homBaseChangeEquiv_llcomp (g := f)]
+
+/-- The Hom/base-change equivalence on a pure tensor, applied to a pure
+tensor: evaluation after base change. -/
+lemma homBaseChangeEquiv_apply_tmul
+    {S : Type*} [CommRing S] [Algebra R S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
+    (s : S) (f : M →ₗ[R] N) (s' : S) (m : M) :
+    (homBaseChangeEquiv (R := R) (M := M) (N := N) S (s ⊗ₜ[R] f))
+        (s' ⊗ₜ[R] m) = s • (s' ⊗ₜ[R] f m) := by
+  rw [homBaseChangeEquiv_tmul, LinearMap.smul_apply, LinearMap.baseChange_tmul]
 lemma homBaseChangeEquiv_baseChange_eval_apply {M : Type*}
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
     (S : Type*) [CommRing S] [Algebra R S]
@@ -551,6 +873,130 @@ noncomputable def FiniteProjectiveModule.baseChange {A B : Type*} [CommRing A] [
     instFinite := inferInstance
     instProjective := baseChange_projective (R := A) (S := B) (P := P.M)
   }
+
+namespace FiniteProjectiveModule
+
+universe uA uB uC uM
+
+variable {A : Type uA} {B : Type uB} {C : Type uC}
+variable [CommRing A] [CommRing B] [CommRing C]
+
+/-- Scalar extension along an explicit ring homomorphism, as a functor on the
+canonical category of finite projective modules. -/
+noncomputable def baseChangeFunctor (f : A →+* B) :
+    FiniteProjectiveModule.{uA, uM} A ⥤
+      FiniteProjectiveModule.{uB, max uB uM} B where
+  obj P := P.baseChange f
+  map {P Q} g :=
+    letI : Algebra A B := f.toAlgebra
+    LinearMap.baseChange B g
+  map_id P := by
+    letI : Algebra A B := f.toAlgebra
+    exact LinearMap.baseChange_id
+  map_comp g h := by
+    letI : Algebra A B := f.toAlgebra
+    exact LinearMap.baseChange_comp (A := B) g h
+
+/-- The carrier of scalar extension is the corresponding tensor product. -/
+lemma baseChange_M (f : A →+* B)
+    (P : FiniteProjectiveModule.{uA, uM} A) :
+    (P.baseChange f).M =
+      (letI : Algebra A B := f.toAlgebra
+       B ⊗[A] P.M) :=
+  rfl
+
+@[simp]
+lemma baseChangeFunctor_obj (f : A →+* B)
+    (P : FiniteProjectiveModule.{uA, uM} A) :
+    (baseChangeFunctor f).obj P = P.baseChange f :=
+  rfl
+
+@[simp]
+lemma baseChangeFunctor_map (f : A →+* B)
+    {P Q : FiniteProjectiveModule.{uA, uM} A} (g : P ⟶ Q) :
+    (baseChangeFunctor f).map g =
+      (letI : Algebra A B := f.toAlgebra
+       LinearMap.baseChange B g) :=
+  rfl
+
+/-- Scalar extension is additive on morphisms. -/
+noncomputable instance baseChangeFunctorAdditive (f : A →+* B) :
+    (baseChangeFunctor f).Additive where
+  map_add := by
+    intro P Q g h
+    letI : Algebra A B := f.toAlgebra
+    exact LinearMap.baseChange_add g h
+
+/-- Scalar extension along the identity ring homomorphism is naturally
+isomorphic to the identity functor. -/
+noncomputable def baseChangeIdIso (A : Type uA) [CommRing A] :
+    baseChangeFunctor (RingHom.id A) ≅
+      𝟭 (FiniteProjectiveModule.{uA, max uA uM} A) :=
+  NatIso.ofComponents
+    (fun P => isoOfLinearEquiv A (TensorProduct.lid A P.M))
+    (fun {P Q} g => by
+      apply LinearMap.ext
+      intro x
+      change (TensorProduct.lid A Q.M) (LinearMap.baseChange A g x) =
+        (show P.M →ₗ[A] Q.M from g) (TensorProduct.lid A P.M x)
+      induction x using TensorProduct.induction_on with
+      | zero => simp
+      | add x y hx hy => simp only [map_add, hx, hy]
+      | tmul a p => simp)
+
+/-- Iterated scalar extension is naturally isomorphic to scalar extension along
+the composite ring homomorphism. -/
+noncomputable def baseChangeCompIso (f : A →+* B) (g : B →+* C) :
+    (baseChangeFunctor f :
+        FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A ⥤
+          FiniteProjectiveModule.{uB, max uA (max uB (max uC uM))} B) ⋙
+      (baseChangeFunctor g :
+        FiniteProjectiveModule.{uB, max uA (max uB (max uC uM))} B ⥤
+          FiniteProjectiveModule.{uC, max uA (max uB (max uC uM))} C) ≅
+      (baseChangeFunctor (g.comp f) :
+        FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A ⥤
+          FiniteProjectiveModule.{uC, max uA (max uB (max uC uM))} C) :=
+  NatIso.ofComponents
+    (fun P => isoOfLinearEquiv C (baseChange_assoc f g P.M))
+    (fun {P Q} h => by
+      letI : Algebra A B := f.toAlgebra
+      letI : Algebra B C := g.toAlgebra
+      letI : Algebra A C := (g.comp f).toAlgebra
+      change (baseChange_assoc f g Q.M).toLinearMap.comp
+          (LinearMap.baseChange C (LinearMap.baseChange B h)) =
+        (LinearMap.baseChange C h).comp
+          (baseChange_assoc f g P.M).toLinearMap
+      exact (baseChange_assoc_naturality f g h).symm)
+
+@[simp]
+lemma baseChangeIdIso_hom (A : Type uA) [CommRing A]
+    (P : FiniteProjectiveModule.{uA, max uA uM} A) :
+    (baseChangeIdIso.{uA, uM} A).hom.app P =
+      (TensorProduct.lid A P.M).toLinearMap :=
+  rfl
+
+@[simp]
+lemma baseChangeIdIso_inv (A : Type uA) [CommRing A]
+    (P : FiniteProjectiveModule.{uA, max uA uM} A) :
+    (baseChangeIdIso.{uA, uM} A).inv.app P =
+      (TensorProduct.lid A P.M).symm.toLinearMap :=
+  rfl
+
+@[simp]
+lemma baseChangeCompIso_hom (f : A →+* B) (g : B →+* C)
+    (P : FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A) :
+    (baseChangeCompIso.{uA, uB, uC, uM} f g).hom.app P =
+      (baseChange_assoc f g P.M).toLinearMap :=
+  rfl
+
+@[simp]
+lemma baseChangeCompIso_inv (f : A →+* B) (g : B →+* C)
+    (P : FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A) :
+    (baseChangeCompIso.{uA, uB, uC, uM} f g).inv.app P =
+      (baseChange_assoc f g P.M).symm.toLinearMap :=
+  rfl
+
+end FiniteProjectiveModule
 
 namespace FiniteProjectiveModuleCat
 

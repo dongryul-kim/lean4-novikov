@@ -31,6 +31,14 @@ noncomputable def coeffwiseEvalRingHom (i : I) :
     NovikovSeries Γ ι (∀ j, K j) →+* NovikovSeries Γ ι (K i) :=
   mapRingHom (Γ := Γ) (ι := ι) (Pi.evalRingHom K i)
 
+/-- Coefficientwise evaluation at an exponent is evaluation of the original
+coefficient at the chosen component. -/
+@[simp]
+lemma coeffwiseEvalRingHom_apply (i : I)
+    (f : NovikovSeries Γ ι (∀ j, K j)) (d : ι → Γ) :
+    coeffwiseEvalRingHom K i f d = f d i :=
+  rfl
+
 /-- Coefficientwise evaluation sends a constant series to the constant series of
 its evaluated coefficient. -/
 @[simp]
@@ -48,13 +56,21 @@ noncomputable def coeffwisePiRingHom :
     NovikovSeries Γ ι (∀ i, K i) →+* (∀ i, NovikovSeries Γ ι (K i)) :=
   RingHom.pi fun i => coeffwiseEvalRingHom K i
 
+/-- The bundled coefficientwise product map evaluates componentwise at every
+exponent. -/
+@[simp]
+lemma coeffwisePiRingHom_apply (f : NovikovSeries Γ ι (∀ j, K j))
+    (i : I) (d : ι → Γ) :
+    (coeffwisePiRingHom K f i) d = f d i :=
+  rfl
+
 /-- The coefficientwise product map is injective: a Novikov series over the
 product ring is determined by its component projections. -/
 lemma coeffwisePiRingHom_injective :
     Function.Injective (coeffwisePiRingHom (Γ := Γ) (ι := ι) K) := by
   intro f g h
   ext d i
-  exact congrArg (fun z => (z i).val d) h
+  simpa using congrArg (fun z => z i d) h
 
 /-! ## Compatibility with substitution
 

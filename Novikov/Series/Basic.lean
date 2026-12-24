@@ -11,6 +11,7 @@ import Mathlib.Algebra.Group.Submonoid.Defs
 import Mathlib.Data.Real.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Module.Basic
+import Mathlib.Algebra.Module.LinearMap.Defs
 import Mathlib.Algebra.Module.Pi
 
 /-!
@@ -133,8 +134,14 @@ lemma NovikovSeries.ext {f g : NovikovSeries Γ ι A} (h : ∀ d, f.val d = g.va
 def NovikovSeries.support (f : NovikovSeries Γ ι A) : Set (ι → Γ) :=
   {d | f d ≠ 0}
 
+@[simp]
 lemma NovikovSeries.mem_support (f : NovikovSeries Γ ι A) (d : ι → Γ) :
     d ∈ f.support ↔ f d ≠ 0 := Iff.rfl
+
+/-- A bundled Novikov series satisfies the Novikov finiteness condition. -/
+lemma NovikovSeries.is_novikov_series (f : NovikovSeries Γ ι A) :
+    isNovikovSeries f :=
+  f.prop
 
 instance {R : Type*} [Semiring R] [Module R A] : SMul R (NovikovSeries Γ ι A) where
   smul r f := ⟨r • f.val, is_novikov_series_smul r f.prop⟩
@@ -147,6 +154,21 @@ instance {R : Type*} [Semiring R] [Module R A] : Module R (NovikovSeries Γ ι A
   add_smul r s f := Subtype.ext (add_smul r s f.val)
   zero_smul f := Subtype.ext (zero_smul R f.val)
 
+/-- Evaluation of a Novikov series at an exponent vector, as a linear map. -/
+def NovikovSeries.coefficientLinearMap (R : Type*) [Semiring R]
+    {M : Type*} [AddCommGroup M] [Module R M] (d : ι → Γ) :
+    NovikovSeries Γ ι M →ₗ[R] M where
+  toFun f := f d
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+lemma NovikovSeries.coefficientLinearMap_apply (R : Type*) [Semiring R]
+    {M : Type*} [AddCommGroup M] [Module R M]
+    (d : ι → Γ) (f : NovikovSeries Γ ι M) :
+    NovikovSeries.coefficientLinearMap R d f = f d :=
+  rfl
+
 /-- The `A`-scalar action on `NovikovSeries Γ ι M` is coefficient-wise. -/
 @[simp]
 lemma smul_val_apply {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
@@ -155,6 +177,12 @@ lemma smul_val_apply {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
 /-- The monomial `t^d` as a Novikov series. -/
 noncomputable def novikovMonomial (a : A) (d0 : ι → Γ) : NovikovSeries Γ ι A :=
   ⟨fun d => if d = d0 then a else 0, is_novikov_series_monomial a d0⟩
+
+/-- The coefficient of a Novikov monomial at an exponent vector. -/
+@[simp]
+lemma novikovMonomial_apply (a : A) (d₀ d : ι → Γ) :
+    novikovMonomial a d₀ d = if d = d₀ then a else 0 :=
+  rfl
 
 end WithAddSubmonoid
 

@@ -89,7 +89,6 @@ lemma frobenius_continuous :
     Continuous M.F_M := by
   letI : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   letI : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   apply continuous_of_continuousAt_zero
@@ -112,7 +111,6 @@ lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
       m' - m ∈ L.shift ε := by
   letI : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalRing (RealNovikovSeries A) := is_topological_ring
   letI : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   letI : T2Space M.M := L.canonicalTopology_t2

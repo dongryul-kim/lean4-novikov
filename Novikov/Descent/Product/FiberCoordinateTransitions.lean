@@ -236,7 +236,7 @@ private lemma fiberConstPullbackCoordπ₂_constant_φ_tmul
         ((1 : E.R₂) ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] p))) c =
     E.π₁ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ (s ⊗ₜ[E.R₀] p)) c)
-  rw [constantDescentDatum_φ_tmul]
+  erw [constantDescentDatum_φ_tmul E (fiberConstModule K M i).M 1 s p]
   letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
   letI : Algebra E.R₀ E.R₂ := (E.π₂.comp E.π₀).toAlgebra
   letI : Algebra (K i) E.R₂ := (E.π₂.comp E.π₀).toAlgebra
@@ -255,7 +255,8 @@ private lemma fiberConstPullbackCoordπ₂_constant_φ_tmul
     E.π₁ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ (s ⊗ₜ[K i] p)) c)
   rw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul]
-  rw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul]
+  erw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul K (fiberConstModule K M)
+    (productFiberRankBoundN K M) i E.R₁ s p]
   simp only [Algebra.smul_def]
   rw [show (algebraMap (K i) E.R₂)
         ((FiniteProjectiveModule.fiberCoordIntoFree K (fiberConstModule K M)
@@ -269,58 +270,9 @@ private lemma fiberConstPullbackCoordπ₂_constant_φ_tmul
         (fiberConstModule K M) (productFiberRankBoundN K M) i) p c))
     exact congrArg (fun f : E.R₀ →+* E.R₂ => f _)
       E.π₁_π₀_eq_π₂_π₀.symm]
-  rw [map_mul]
-
-/-- Zero case of the forward constant-coordinate calculation. -/
-private lemma fiberConstPullbackCoordπ₂_constant_φ_zero
-    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
-    (i : I) (c : Fin (productFiberRankBoundN K M)) :
-    let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i);
-    let P := (fiberConstModule K M i).M;
-    letI : Module E.R₀ P := (fiberConstModule K M i).instModule;
-    letI : Module.Finite E.R₀ P := (fiberConstModule K M i).instFinite;
-    letI : Module.Projective E.R₀ P := (fiberConstModule K M i).instProjective;
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
-    letI : Algebra (K i) E.R₁ := E.π₀.toAlgebra;
-    fiberConstPullbackCoordπ₂ K M i
-      ((constantDescentDatum E P).φ
-        ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-          (1 : E.R₂) ⊗ₜ[E.R₁] (0 : E.R₁ ⊗[E.R₀] P)))) c =
-    E.π₁ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-      (productFiberRankBoundN K M) i E.R₁ (0 : E.R₁ ⊗[E.R₀] P) c) := by
-  let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
-  let P := (fiberConstModule K M i).M
-  letI : Module E.R₀ P := (fiberConstModule K M i).instModule
-  letI : Module.Finite E.R₀ P := (fiberConstModule K M i).instFinite
-  letI : Module.Projective E.R₀ P := (fiberConstModule K M i).instProjective
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra (K i) E.R₁ := E.π₀.toAlgebra
-  letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  letI : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  have ht : ((1 : E.R₂) ⊗ₜ[E.R₁]
-      (0 : E.R₁ ⊗[E.R₀] P)) = 0 := by
-    rw [TensorProduct.tmul_zero]
-  calc
-    fiberConstPullbackCoordπ₂ K M i
-        ((constantDescentDatum E P).φ
-          ((1 : E.R₂) ⊗ₜ[E.R₁] (0 : E.R₁ ⊗[E.R₀] P))) c
-        = fiberConstPullbackCoordπ₂ K M i
-            ((constantDescentDatum E P).φ 0) c := by
-          exact congrArg (fun q => fiberConstPullbackCoordπ₂ K M i
-            ((constantDescentDatum E P).φ q) c) ht
-    _ = E.π₁ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-          (productFiberRankBoundN K M) i E.R₁ (0 : E.R₁ ⊗[E.R₀] P) c) := by
-          rw [map_zero]
-          have hL := congrFun (map_zero (fiberConstPullbackCoordπ₂ K M i)) c
-          have hR := congrFun (map_zero (FiniteProjectiveModule.fiberBaseChangeCoord K
-            (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁)) c
-          change (fiberConstPullbackCoordπ₂ K M i) 0 c =
-            E.π₁ ((FiniteProjectiveModule.fiberBaseChangeCoord K
-              (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁) 0 c)
-          rw [hL, hR]
-          change (0 : E.R₂) = E.π₁ (0 : E.R₁)
-          exact (map_zero E.π₁).symm
+  exact (map_mul E.π₁ (algebraMap (K i) E.R₁
+    (FiniteProjectiveModule.fiberCoordIntoFree K (fiberConstModule K M)
+      (productFiberRankBoundN K M) i p c)) s).symm
 
 /-- Additive step of the forward constant-coordinate calculation. -/
 private lemma fiberConstPullbackCoordπ₂_constant_φ_add
@@ -396,10 +348,10 @@ private lemma fiberConstPullbackCoordπ₂_constant_φ_add
           fiberConstPullbackCoordπ₂ K M i
             ((constantDescentDatum E P).φ ((1 : E.R₂) ⊗ₜ[E.R₁] y)) c := by
           exact congrFun (map_add (fiberConstPullbackCoordπ₂ K M i) _ _) c
-    _ = E.π₁ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
+    _ = (realC (K i)).π₁ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
           (productFiberRankBoundN K M) i E.R₁ (x + y) c) := by
-          rw [hx, hy, hcoord_add, map_add]
-          rfl
+          rw [hx, hy, hcoord_add]
+          exact (map_add E.π₁ _ _).symm
 
 /-- Applying the constant descent isomorphism to `1 ⊗ y` and taking `π₂`-pullback
 coordinates gives the `π₁`-image of the original coordinates. -/
@@ -432,9 +384,7 @@ private lemma fiberConstPullbackCoordπ₂_constant_φ_one_tmul
         ((1 : E.R₂) ⊗ₜ[E.R₁] y)) c =
     E.π₁ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ y) c)
-  induction y using TensorProduct.induction_on with
-  | zero =>
-      exact fiberConstPullbackCoordπ₂_constant_φ_zero K M i c
+  induction y using TensorProduct.inductionOn with
   | add x y hx hy =>
       exact fiberConstPullbackCoordπ₂_constant_φ_add K M i c x y hx hy
   | tmul s p =>
@@ -473,7 +423,7 @@ private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_tmul
         ((1 : E.R₂) ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] p))) c =
     E.π₂ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ (s ⊗ₜ[E.R₀] p)) c)
-  rw [constantDescentDatum_φ_symm_tmul]
+  erw [constantDescentDatum_φ_symm_tmul E (fiberConstModule K M i).M 1 s p]
   letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
   letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
   letI : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
@@ -492,7 +442,8 @@ private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_tmul
     E.π₂ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ (s ⊗ₜ[K i] p)) c)
   rw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul]
-  rw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul]
+  erw [FiniteProjectiveModule.fiberBaseChangeCoord_tmul K (fiberConstModule K M)
+    (productFiberRankBoundN K M) i E.R₁ s p]
   simp only [Algebra.smul_def]
   rw [show (algebraMap (K i) E.R₂)
         ((FiniteProjectiveModule.fiberCoordIntoFree K (fiberConstModule K M)
@@ -506,58 +457,9 @@ private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_tmul
         (fiberConstModule K M) (productFiberRankBoundN K M) i) p c))
     exact congrArg (fun f : E.R₀ →+* E.R₂ => f _)
       E.π₁_π₀_eq_π₂_π₀]
-  rw [map_mul]
-
-/-- Zero case of the inverse constant-coordinate calculation. -/
-private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_zero
-    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
-    (i : I) (c : Fin (productFiberRankBoundN K M)) :
-    let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i);
-    let P := (fiberConstModule K M i).M;
-    letI : Module E.R₀ P := (fiberConstModule K M i).instModule;
-    letI : Module.Finite E.R₀ P := (fiberConstModule K M i).instFinite;
-    letI : Module.Projective E.R₀ P := (fiberConstModule K M i).instProjective;
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
-    letI : Algebra (K i) E.R₁ := E.π₀.toAlgebra;
-    fiberConstPullbackCoordπ₁ K M i
-      ((constantDescentDatum E P).φ.symm
-        ((letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-          (1 : E.R₂) ⊗ₜ[E.R₁] (0 : E.R₁ ⊗[E.R₀] P)))) c =
-    E.π₂ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-      (productFiberRankBoundN K M) i E.R₁ (0 : E.R₁ ⊗[E.R₀] P) c) := by
-  let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
-  let P := (fiberConstModule K M i).M
-  letI : Module E.R₀ P := (fiberConstModule K M i).instModule
-  letI : Module.Finite E.R₀ P := (fiberConstModule K M i).instFinite
-  letI : Module.Projective E.R₀ P := (fiberConstModule K M i).instProjective
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra (K i) E.R₁ := E.π₀.toAlgebra
-  letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  letI : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  have ht : ((1 : E.R₂) ⊗ₜ[E.R₁]
-      (0 : E.R₁ ⊗[E.R₀] P)) = 0 := by
-    rw [TensorProduct.tmul_zero]
-  calc
-    fiberConstPullbackCoordπ₁ K M i
-        ((constantDescentDatum E P).φ.symm
-          ((1 : E.R₂) ⊗ₜ[E.R₁] (0 : E.R₁ ⊗[E.R₀] P))) c
-        = fiberConstPullbackCoordπ₁ K M i
-            ((constantDescentDatum E P).φ.symm 0) c := by
-          exact congrArg (fun q => fiberConstPullbackCoordπ₁ K M i
-            ((constantDescentDatum E P).φ.symm q) c) ht
-    _ = E.π₂ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-          (productFiberRankBoundN K M) i E.R₁ (0 : E.R₁ ⊗[E.R₀] P) c) := by
-          rw [map_zero]
-          have hL := congrFun (map_zero (fiberConstPullbackCoordπ₁ K M i)) c
-          have hR := congrFun (map_zero (FiniteProjectiveModule.fiberBaseChangeCoord K
-            (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁)) c
-          change (fiberConstPullbackCoordπ₁ K M i) 0 c =
-            E.π₂ ((FiniteProjectiveModule.fiberBaseChangeCoord K
-              (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁) 0 c)
-          rw [hL, hR]
-          change (0 : E.R₂) = E.π₂ (0 : E.R₁)
-          exact (map_zero E.π₂).symm
+  exact (map_mul E.π₂ (algebraMap (K i) E.R₁
+    (FiniteProjectiveModule.fiberCoordIntoFree K (fiberConstModule K M)
+      (productFiberRankBoundN K M) i p c)) s).symm
 
 /-- Additive step of the inverse constant-coordinate calculation. -/
 private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_add
@@ -633,10 +535,10 @@ private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_add
           fiberConstPullbackCoordπ₁ K M i
             ((constantDescentDatum E P).φ.symm ((1 : E.R₂) ⊗ₜ[E.R₁] y)) c := by
           exact congrFun (map_add (fiberConstPullbackCoordπ₁ K M i) _ _) c
-    _ = E.π₂ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
+    _ = (realC (K i)).π₂ (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
           (productFiberRankBoundN K M) i E.R₁ (x + y) c) := by
-          rw [hx, hy, hcoord_add, map_add]
-          rfl
+          rw [hx, hy, hcoord_add]
+          exact (map_add E.π₂ _ _).symm
 
 /-- Applying the inverse constant descent isomorphism to `1 ⊗ y` and taking
 `π₁`-pullback coordinates gives the `π₂`-image of the original coordinates. -/
@@ -669,9 +571,7 @@ private lemma fiberConstPullbackCoordπ₁_constant_φ_symm_one_tmul
         ((1 : E.R₂) ⊗ₜ[E.R₁] y)) c =
     E.π₂ ((FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) i E.R₁ y) c)
-  induction y using TensorProduct.induction_on with
-  | zero =>
-      exact fiberConstPullbackCoordπ₁_constant_φ_symm_zero K M i c
+  induction y using TensorProduct.inductionOn with
   | add x y hx hy =>
       exact fiberConstPullbackCoordπ₁_constant_φ_symm_add K M i c x y hx hy
   | tmul s p =>
@@ -769,9 +669,10 @@ private lemma fiberConstPullbackCoordπ₂_transition_sum
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
           (generatorTransitionCoeff K M j k)) *
           (realC (K i)).π₂ (trivializedCoordFamily K M (productFiberGenerator K M k) c i) := by
-  simp only [map_sum, Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [map_sum, Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro k _
+  erw [map_smul (fiberConstPullbackCoordπ₂ K M i), Pi.smul_apply, smul_eq_mul]
   rw [fiberConstPullbackCoordπ₂_generator]
 
 /-- Applying `π₁`-pullback coordinates to the inverse transition sum gives the
@@ -790,9 +691,10 @@ private lemma fiberConstPullbackCoordπ₁_inverse_transition_sum
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
           (generatorInverseTransitionCoeff K M j k)) *
           (realC (K i)).π₁ (trivializedCoordFamily K M (productFiberGenerator K M k) c i) := by
-  simp only [map_sum, Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [map_sum, Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro k _
+  erw [map_smul (fiberConstPullbackCoordπ₁ K M i), Pi.smul_apply, smul_eq_mul]
   rw [fiberConstPullbackCoordπ₁_generator]
 
 

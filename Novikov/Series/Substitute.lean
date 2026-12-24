@@ -241,6 +241,19 @@ lemma substitute_zero {A : Type*} [AddCommGroup A] (f : ι → ι') :
   simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq,
     not_true_eq_false, and_false] at hg
 
+/-- Substitution as an additive homomorphism. -/
+noncomputable def substituteAddHom (f : ι → ι') :
+    NovikovSeries Γ ι A →+ NovikovSeries Γ ι' A where
+  toFun := substitute f
+  map_zero' := substitute_zero f
+  map_add' := substitute_add f
+
+/-- The additive substitution homomorphism evaluates to raw substitution. -/
+@[simp]
+lemma substituteAddHom_apply (f : ι → ι') (x : NovikovSeries Γ ι A) :
+    substituteAddHom f x = substitute f x :=
+  rfl
+
 /-- Applying an additive map coefficientwise commutes with substitution. -/
 lemma map_substitute {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     (g : A →+ B) (f : ι → ι') (x : NovikovSeries Γ ι A) :
@@ -602,27 +615,27 @@ lemma substitute_algebraMap (f : ι → ι') (a : A) :
   have h_push0 : pushExponents f (0 : ι → Γ) = 0 := by
     ext j; simp [pushExponents]
   ext d'
-  simp only [substitute, substituteFun, algebraMapNovikov, RingHom.coe_mk, MonoidHom.coe_mk,
-    OneHom.coe_mk]
+  change substituteFun f (algebraMapNovikov a) d' = algebraMapNovikov a d'
+  rw [algebraMapNovikov_apply]
+  unfold substituteFun
   by_cases hd' : d' = 0
   · subst hd'
-    rw [Finset.sum_eq_single 0]
-    · simp
-    · intro g hg hg0
-      simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
-      have : g ≠ 0 := hg0
-      simp [this]
-    · intro h0
-      simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, not_and] at h0
-      simp only [ite_true]
-      exact not_not.mp (h0 h_push0)
-  · simp only [hd', ↓reduceIte]
+    rw [ite_eq_left rfl, Finset.sum_eq_single 0]
+    · simp only [algebraMapNovikov_apply, ↓reduceIte]
+    · intro g _ hg0
+      simp only [algebraMapNovikov_apply, ite_eq_right hg0]
+    · intro h
+      by_contra ha
+      exact h (mem_finite_substitution_support.mpr ⟨h_push0, ha⟩)
+  · rw [ite_eq_right hd']
     apply Finset.sum_eq_zero
     intro g hg
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hg
+    have h_push := (mem_finite_substitution_support.mp hg).1
     have hg0 : g ≠ 0 := by
-      intro hg0; exact hd' (by rw [← hg.1, hg0, h_push0])
-    simp [hg0]
+      intro hg0
+      rw [hg0, h_push0] at h_push
+      exact hd' h_push.symm
+    simp only [algebraMapNovikov_apply, ite_eq_right hg0]
 
 /-- Substitution is a ring homomorphism. -/
 noncomputable def substituteRingHom (f : ι → ι') :
@@ -632,6 +645,12 @@ noncomputable def substituteRingHom (f : ι → ι') :
   map_mul' := substitute_mul f
   map_zero' := substitute_zero f
   map_add' := substitute_add f
+
+/-- The substitution ring homomorphism evaluates to raw substitution. -/
+@[simp]
+lemma substituteRingHom_apply (f : ι → ι') (x : NovikovSeries Γ ι A) :
+    substituteRingHom f x = substitute f x :=
+  rfl
 
 /-- Substitution commutes with the constant-series embeddings. -/
 lemma substituteRingHom_comp_algebraMapNovikov (f : ι → ι') :
@@ -656,6 +675,12 @@ noncomputable def substituteAlgHom (f : ι → ι') :
     rw [(substituteRingHom f).map_mul]
     congr 1
     exact substitute_algebraMap f a)
+
+/-- The substitution algebra homomorphism evaluates to raw substitution. -/
+@[simp]
+lemma substituteAlgHom_apply (f : ι → ι') (x : NovikovSeries Γ ι A) :
+    substituteAlgHom f x = substitute f x :=
+  rfl
 
 universe uι uA
 

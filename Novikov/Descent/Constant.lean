@@ -130,77 +130,9 @@ noncomputable def cmpEquiv (P : FiniteProjectiveModule A) :
         erw [smul_add, map_add, hx, hy, map_add, smul_add]
         rfl
   · intro x
-    simp only [LinearEquiv.symm_apply_apply]
+    exact (idTensorAEquiv P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq).symm_apply_apply x
   · intro y
-    simp only [LinearEquiv.apply_symm_apply]
-
-/-- Bundled generic computation: for a constant descent datum, the conjugated
-Frobenius on `π₂^* (R₁ ⊗[R₀] M)` fixes the generator `1 ⊗ (1 ⊗ m)` whenever the
-ring equivalence fixes the `π₁`-base. -/
-lemma constantDescent_FM2_genericEquiv
-    (E : ExtendedCosimplicialRing)
-    (σ : E.R₂ ≃+* E.R₂) (hσπ₁ : RingEquivFixes σ E.π₁)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
-    (m : M) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-    (((Mdd.φ.symm.trans
-      (baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M)).trans Mdd.φ)
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  intro Mdd
-  let m0 : Mdd.M := (1 : E.R₁) ⊗ₜ[E.R₀] m
-  let x₂ : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
-  let x₁ : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; E.R₂ ⊗[E.R₁] Mdd.M) :=
-    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra; (1 : E.R₂) ⊗ₜ[E.R₁] m0)
-  let T := baseChangeSemilinearSelfEquiv E.π₁ σ hσπ₁ Mdd.M
-  change Mdd.φ (T (Mdd.φ.symm x₂)) = x₂
-  have hφ : Mdd.φ x₁ = x₂ := by
-    subst Mdd
-    dsimp [x₁, x₂, m0]
-    have h := constantDescentDatum_φ_tmul
-      (E := E) (M := M) (r := (1 : E.R₂)) (s := (1 : E.R₁)) (m := m)
-    exact h.trans (by rw [map_one, one_mul]; rfl)
-  have hφsymm : Mdd.φ.symm x₂ = x₁ := (LinearEquiv.symm_apply_eq _).mpr hφ.symm
-  have hT : T x₁ = x₁ := by
-    dsimp [T, x₁]
-    have ht := baseChangeSemilinearSelfEquiv_tmul E.π₁ σ hσπ₁ Mdd.M
-      (1 : E.R₂) m0
-    simpa using ht
-  rw [hφsymm, hT, hφ]
-
-/-- Compatibility form of `constantDescent_FM2_genericEquiv` for separate
-forward and inverse ring homomorphisms. -/
-lemma constantDescent_FM2_generic
-    (E : ExtendedCosimplicialRing)
-    (σ σinv : E.R₂ →+* E.R₂) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hσπ₁ : σ.comp E.π₁ = E.π₁) (hσinvπ₁ : σinv.comp E.π₁ = E.π₁)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
-    (m : M) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-    (((Mdd.φ.symm.trans
-      (baseChangeSemilinearSelf E.π₁ σ σinv hσπ₁ hσinvπ₁ Mdd.M)).trans Mdd.φ)
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
-  let e := RingHomInvPair.toRingEquiv σ σinv
-  change letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-    (((Mdd.φ.symm.trans
-      (baseChangeSemilinearSelfEquiv E.π₁ e ⟨hσπ₁⟩ Mdd.M)).trans Mdd.φ)
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))
-  exact constantDescent_FM2_genericEquiv E e ⟨hσπ₁⟩ M m
+    exact (idTensorAEquiv P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq).apply_symm_apply y
 
 -- Keep the semilinear tensor construction opaque while matching the generic
 -- computation against the concrete real-Novikov one.
@@ -229,7 +161,7 @@ lemma descentFrobeniusToFun_constant_one_tmul
       (1 : RealNovikovSeries A) p) : Mdd.M) := by
   intro Mdd
   apply oneTmulπ₂_injective (A := A) Mdd.M
-  rw [← descentFrobeniusToFun_spec, FM2_apply]
+  erw [← descentFrobeniusToFun_spec (Λ := Λ) A Mdd, FM2_apply (Λ := Λ) A Mdd]
   exact @constantDescent_FM2_genericEquiv
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)
     (F2Equiv (Λ := Λ) A) (F2Equiv_fixes_π₁ (Λ := Λ) A)
@@ -311,7 +243,7 @@ lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
               (r : RealNovikovSeries A) p) :
               ((descentToIsocrystal (Λ := Λ) A).obj
                 ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M))
-      rw [descentFrobeniusToFun_constant_tmul]
+      erw [descentFrobeniusToFun_constant_tmul (Λ := Λ) P r p]
       rw [show (cmpEquiv (Λ := Λ) P).toLinearMap
             ((@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _ cmpMod _
               (r : RealNovikovSeries A) p) :
@@ -319,7 +251,7 @@ lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
                 ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) =
           ((r : RealNovikovSeries A) ⊗ₜ[A] p :
             ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) by
-        simp [cmpEquiv]]
+        exact idTensorAEquiv_tmul P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq r p]
       rw [show (cmpEquiv (Λ := Λ) P).toLinearMap
             ((@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _ cmpMod _
               (frobeniusRingHom (Λ := Λ) (A := A) (r : RealNovikovSeries A)) p) :
@@ -327,8 +259,8 @@ lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
                 ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) =
           (frobeniusRingHom (Λ := Λ) (A := A) (r : RealNovikovSeries A) ⊗ₜ[A] p :
             ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) by
-        simp [cmpEquiv]]
-      rw [ConstIsocrystal_F_tmul]
+        exact idTensorAEquiv_tmul P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq (frobeniusRingHom (Λ := Λ) (A := A) r) p]
+      exact ConstIsocrystal_F_tmul (Λ := Λ) P r p
   | add x y hx hy =>
       let e := cmpEquiv (Λ := Λ) P
       change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
@@ -431,7 +363,7 @@ lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
                 ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) =
           ((r : RealNovikovSeries A) ⊗ₜ[A] p :
             ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) by
-        simp [cmpEquiv]]
+        exact idTensorAEquiv_tmul P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq r p]
       dsimp [NovikovIsocrystal.vectToNovIsoc]
       erw [LinearMap.baseChange_tmul]
       change ((@TensorProduct.tmul A _ (RealNovikovSeries A) Q.M _ _
@@ -467,7 +399,7 @@ lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
           ((@TensorProduct.tmul A _ (RealNovikovSeries A) Q.M _ _
             Novikov.novikovAlgebra.toModule _ (r : RealNovikovSeries A) (f.toFun p)) :
             ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj Q).M) by
-        simp [cmpEquiv]]
+        exact idTensorAEquiv_tmul Q cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq r (f.toFun p)]
   | add x y hx hy =>
       let eP := cmpEquiv (Λ := Λ) P
       let eQ := cmpEquiv (Λ := Λ) Q

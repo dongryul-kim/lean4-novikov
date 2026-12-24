@@ -1,6 +1,6 @@
 import Novikov.Descent.RecoverDDFromIsoc
 import Novikov.Isocrystal.Field
-import Novikov.Series.Module
+import Novikov.Series.Module -- shake: keep (direct API dependency)
 import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 
 /-!
@@ -155,10 +155,10 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
     -- so both factors of every contributing pair vanish in their first coordinate.
     have hzero : ∀ p ∈ S2, p.1 0 = 0 ∧ p.2 0 = 0 := by
       intro p hp
-      simp only [S2, Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hp
+      simp only [S2, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
       obtain ⟨hsum, hp1, _⟩ := hp
       have h10 : p.1 0 = 0 := by
-        rw [novikovCosimplicialRing_π₂_apply] at hp1
+        erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a] at hp1
         by_contra hne; simp [hne] at hp1
       refine ⟨h10, ?_⟩
       have h0 := congrFun hsum 0
@@ -173,16 +173,16 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
     · intro p hp
       obtain ⟨hp10, _⟩ := hzero p hp
       have hp2e := hp2emb p hp
-      simp only [S2, Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hp
+      simp only [S2, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
       obtain ⟨hsum, hp1, hp2⟩ := hp
-      simp only [S1, Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+      simp only [S1, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
       refine ⟨?_, ?_, ?_⟩
       · ext u
         fin_cases u
         have h1 := congrFun hsum 1
         simp [sl] at h1
         simpa using congrArg Subtype.val h1
-      · rw [novikovCosimplicialRing_π₂_apply] at hp1
+      · erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a] at hp1
         simpa [hp10] using hp1
       · rw [extract_t_degree_zero_apply]
         change y.val (emb (fun _ : Unit => p.2 1)) ≠ 0
@@ -200,22 +200,22 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
       · simpa using congrArg Subtype.val (congrFun hq2 ())
     · intro q hq
       refine ⟨(emb q.1, emb q.2), ?_, ?_⟩
-      · simp only [S2, Set.Finite.mem_toFinset, Set.mem_setOf_eq]
-        simp only [S1, Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hq
+      · simp only [S2, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+        simp only [S1, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hq
         obtain ⟨hsum, hq1, hq2⟩ := hq
         refine ⟨?_, ?_, ?_⟩
         · ext i
           fin_cases i <;> simp [sl, emb]
           have h := congrFun hsum ()
           simpa using congrArg Subtype.val h
-        · rw [novikovCosimplicialRing_π₂_apply]
+        · erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a]
           simp [emb, hq1]
         · show y.val (emb q.2) ≠ 0
           simpa [emb] using hq2
       · simp [emb]
     · intro p hp
       obtain ⟨hp10, _⟩ := hzero p hp
-      rw [novikovCosimplicialRing_π₂_apply]
+      erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a]
       simp [hp10]
       rw [show y.val p.2 = (extract_t_degree_zero y).val (fun _ : Unit => p.2 1) from by
         rw [extract_t_degree_zero_apply]
@@ -420,10 +420,7 @@ lemma constPiLinearEquiv_commute_frobenius (n : ℕ)
         ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M x) =
       fun i => frobeniusRingHom (Λ := Λ) (A := K)
         ((constPiLinearEquiv (Λ := Λ) (K := K) n x) i) := by
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      ext i d
-      rfl
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       rw [show (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
         ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M (x + y)) =

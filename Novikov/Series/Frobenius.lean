@@ -2,6 +2,7 @@ import Novikov.Series.OneVar
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Ring.CompTypeclasses
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Frobenius on Novikov series
@@ -508,6 +509,18 @@ lemma frobenius_apply_zero (f : RealNovikovSeries A) :
   cases x
   simp
 
+namespace RealNovikovSeries
+
+/-- Frobenius preserves the constant coefficient. -/
+@[simp]
+lemma constantCoeff_frobenius (f : RealNovikovSeries A) :
+    OneVarNovikovSeries.constantCoeff (frobenius Λ f) =
+      OneVarNovikovSeries.constantCoeff f := by
+  change (frobenius Λ f) 0 = f 0
+  exact frobenius_apply_zero f
+
+end RealNovikovSeries
+
 /-- Iterating the Frobenius endomorphism preserves the degree-0 coefficient. -/
 lemma frobenius_iterate_apply_zero (f : RealNovikovSeries A) (k : ℕ) :
     (frobenius Λ)^[k] f 0 = f 0 := by
@@ -543,7 +556,6 @@ lemma frobenius_iterate_filtration (f : RealNovikovSeries A) (D : ℝ)
 
 /-- The one-variable Frobenius is continuous for the filtration topology. -/
 lemma frobenius_continuous : Continuous (frobenius Λ : RealNovikovSeries A → RealNovikovSeries A) := by
-  haveI : IsTopologicalAddGroup (RealNovikovSeries A) := is_topological_add_group
   apply continuous_of_continuousAt_zero
   let FB := filtrationBasis (⊤ : AddSubgroup ℝ) A
   rw [ContinuousAt, map_zero, FB.nhds_zero_hasBasis.tendsto_iff FB.nhds_zero_hasBasis]
@@ -681,6 +693,19 @@ lemma frobenius_algebraMap (a : A) :
 lemma frobeniusRingHom_apply_zero (f : RealNovikovSeries A) :
     (frobeniusRingHom (Λ := Λ) (A := A)) f 0 = f 0 :=
   frobenius_apply_zero f
+
+namespace RealNovikovSeries
+
+/-- The bundled Frobenius ring homomorphism preserves the constant coefficient. -/
+@[simp]
+lemma constantCoeff_frobeniusRingHom (f : RealNovikovSeries A) :
+    OneVarNovikovSeries.constantCoeff
+        (frobeniusRingHom (Λ := Λ) (A := A) f) =
+      OneVarNovikovSeries.constantCoeff f := by
+  change (frobenius Λ f) 0 = f 0
+  exact frobenius_apply_zero f
+
+end RealNovikovSeries
 
 /-- Iterating the Frobenius ring homomorphism preserves the degree-0 coefficient. -/
 lemma frobeniusRingHom_iterate_apply_zero (f : RealNovikovSeries A) (k : ℕ) :

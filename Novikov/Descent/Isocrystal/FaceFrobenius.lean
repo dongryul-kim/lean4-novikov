@@ -1,5 +1,5 @@
 import Novikov.Descent.Basic
-import Novikov.Miscellany.Semilinear
+import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Series.FrobeniusSubstitute
 
 /-!

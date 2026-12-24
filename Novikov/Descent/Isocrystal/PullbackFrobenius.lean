@@ -1,4 +1,4 @@
-import Novikov.Descent.Abstract.Semilinear
+import Novikov.Descent.Abstract.ExtendedRightAction
 import Novikov.Descent.Isocrystal.FaceEqualizer
 import Novikov.Descent.Isocrystal.FaceFrobenius
 
@@ -14,10 +14,6 @@ the abstract semilinear API.
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
 namespace Novikov.Descent
-
-/-- Compatibility alias for abstract semilinear pullback naturality. -/
-alias pullbackMap_baseChangeSemilinearSelf :=
-  Novikov.Descent.Abstract.pullbackMap_baseChangeSemilinearSelf
 
 /-- Compatibility bridge identifying the former ring-hom semilinear self-map
 with the canonical bundled construction. Kept private for the legacy-shaped,
@@ -140,19 +136,6 @@ private lemma FM2_apply_legacy (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) 
 -- unfolding (in `hnat`) and produces a leaner term without the opaque marking.
 attribute [local semireducible] baseChangeSemilinearSelfEquiv pullbackMap_13 pullbackMap_23
 
-/-- Compatibility alias for abstract semilinear face-map naturality. -/
-alias pullbackMap_12_frob := Novikov.Descent.Abstract.pullbackMap_12_frob
-
-/-- Compatibility alias for the abstract semilinear conjugation argument. -/
-alias FM3_13_eq_FM3_23_generic := Novikov.Descent.Abstract.FM3_13_eq_FM3_23_generic
-
-/-- Compatibility alias for the bundled abstract semilinear face-map naturality. -/
-alias pullbackMap_12_frobEquiv := Novikov.Descent.Abstract.pullbackMap_12_frobEquiv
-
-/-- Compatibility alias for the bundled abstract semilinear conjugation argument. -/
-alias FM3_13_eq_FM3_23_genericEquiv :=
-  Novikov.Descent.Abstract.FM3_13_eq_FM3_23_genericEquiv
-
 -- Apply the bundled generic chain at `realC A` with the heavy bodies opaque, so
 -- the `exact` matches its conclusion syntactically.
 attribute [local irreducible] baseChangeSemilinearSelfEquiv pullbackMap_13 pullbackMap_23
@@ -174,6 +157,75 @@ noncomputable def FM3 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
   FM3_13 (Λ := Λ) A M
 
 end FMDefinitions
+
+section FrobeniusRightAction
+
+variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
+variable (A : Type*) [CommRing A]
+
+/-- The coordinate Frobenius automorphisms form one right action on `realC A`:
+`σ₁` is the one-variable Frobenius, `σ₂ := F2Equiv`, and `σ₃ := F3Equiv`, with
+the five last-vertex face laws supplied by the `F2Equiv`/`F3Equiv` face
+compatibility lemmas. -/
+noncomputable def realFrobeniusRightAction :
+    Novikov.Descent.Abstract.CosimplicialRing.RightAction (realC A) where
+  σ₁ := frobeniusRingEquiv (Λ := Λ) (A := A)
+  σ₂ := F2Equiv (Λ := Λ) A
+  σ₃ := F3Equiv (Λ := Λ) A
+  σ₂_fixes_π₁ := F2Equiv_fixes_π₁ (Λ := Λ) A
+  σ₂_intertwines_π₂ := F2Equiv_intertwines_π₂ (Λ := Λ) A
+  σ₃_fixes_π₁₂ := F3Equiv_fixes_π₁₂ (Λ := Λ) A
+  σ₃_intertwines_π₁₃ := F3Equiv_intertwines_π₁₃ (Λ := Λ) A
+  σ₃_intertwines_π₂₃ := F3Equiv_intertwines_π₂₃ (Λ := Λ) A
+
+/-- The level-one Frobenius in `realFrobeniusRightAction` fixes the
+augmentation from the coefficient ring. -/
+theorem realFrobeniusRightAction_σ₁_fixes_π₀ :
+    RingEquivFixes
+      (realFrobeniusRightAction (Λ := Λ) A).σ₁
+      (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A).π₀ := by
+  change RingEquivFixes (frobeniusRingEquiv (Λ := Λ) (A := A))
+    (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A).π₀
+  constructor
+  apply RingHom.ext
+  intro r
+  change frobeniusRingEquiv (Λ := Λ) (A := A)
+      (algebraMapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) r) =
+    algebraMapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) r
+  exact frobenius_algebraMap (Λ := Λ) r
+
+/-- The coordinate Frobenius automorphisms form an extended right action on
+`novikovExtendedCosimplicialRing`, with `σ₁` fixing its coefficient embedding. -/
+noncomputable def realFrobeniusExtendedRightAction :
+    ExtendedCosimplicialRing.RightAction
+      (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A) :=
+  { toRightAction := realFrobeniusRightAction (Λ := Λ) A
+    σ₁_fixes_π₀ := realFrobeniusRightAction_σ₁_fixes_π₀ (Λ := Λ) A }
+
+/-- The generic level-two action at `realFrobeniusRightAction` is exactly
+`FM2`, definitionally. -/
+lemma action₂_eq_FM2 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
+    (realFrobeniusRightAction (Λ := Λ) A).action₂ M = FM2 (Λ := Λ) A M :=
+  rfl
+
+/-- The generic `13` level-three action at `realFrobeniusRightAction` is
+exactly `FM3_13`, definitionally. -/
+lemma action₃₁₃_eq_FM3_13 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
+    (realFrobeniusRightAction (Λ := Λ) A).action₃₁₃ M = FM3_13 (Λ := Λ) A M :=
+  rfl
+
+/-- The generic `23` level-three action at `realFrobeniusRightAction` is
+exactly `FM3_23`, definitionally. -/
+lemma action₃₂₃_eq_FM3_23 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
+    (realFrobeniusRightAction (Λ := Λ) A).action₃₂₃ M = FM3_23 (Λ := Λ) A M :=
+  rfl
+
+/-- The common level-three action is exactly `FM3`, definitionally. -/
+lemma action₃_eq_FM3 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
+    (realFrobeniusRightAction (Λ := Λ) A).action₃ M = FM3 (Λ := Λ) A M :=
+  rfl
+
+end FrobeniusRightAction
 
 section DescentFrobenius
 
@@ -216,6 +268,17 @@ lemma oneTmulπ₂_faces (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] 
       (π₂₃star A M) (oneTmulπ₂ (A := A) M m) := by
   rw [π₁₃star_eq_natExt, π₂₃star_eq_natExt, oneTmulπ₂_apply]
   simp only [natExt_tmul, map_one]
+
+/-- The unit map lands in the `13`/`23` equalizer, in natural-extension form,
+matching the generic `EffectiveSecondFace` interface. -/
+lemma oneTmulπ₂_eq_faces_natExt (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
+    (m : M) :
+    natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M
+        (oneTmulπ₂ (A := A) M m) =
+      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M
+        (oneTmulπ₂ (A := A) M m) := by
+  rw [← π₁₃star_eq_natExt, ← π₂₃star_eq_natExt]
+  exact oneTmulπ₂_faces (A := A) M m
 
 -- Treat both sides of the compatibility boundary, together with the pullback
 -- constructions, as opaque while specialising `natExt_FM13`/`natExt_FM23` to

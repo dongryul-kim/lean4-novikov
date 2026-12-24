@@ -19,16 +19,22 @@ open Novikov.Miscellany
 
 universe uE₀ uE₁ uE₂ uE₃ uD₀ uD₁ uD₂ uD₃ uP
 
-/-- A morphism of extended cosimplicial rings. -/
+/-- A morphism of extended face-only cosimplicial rings, consisting of a
+cosimplicial morphism at levels one through three and a compatible level-zero
+map. -/
 structure ExtendedCosimplicialRingHom (E D : ExtendedCosimplicialRing)
     extends CosimplicialRingHom E.toCosimplicialRing D.toCosimplicialRing where
+  /-- Component on the level-zero ring. -/
   f₀ : E.R₀ →+* D.R₀
+  /-- Compatibility of the level-zero component with the augmentation. -/
   comm_π₀ : f₁.comp E.π₀ = D.π₀.comp f₀
 
 namespace ExtendedCosimplicialRingHom
 
 variable {E D H : ExtendedCosimplicialRing}
 
+/-- Two extended cosimplicial-ring homomorphisms are equal when their four
+level maps are equal. -/
 @[ext]
 lemma ext {F G : ExtendedCosimplicialRingHom E D}
     (h₀ : F.f₀ = G.f₀) (h₁ : F.f₁ = G.f₁)
@@ -63,9 +69,9 @@ def comp (G : ExtendedCosimplicialRingHom D H)
     rw [F.map_π₀_apply, G.map_π₀_apply]
 
 @[simp] lemma id_f₀ (E : ExtendedCosimplicialRing) : (id E).f₀ = RingHom.id _ := rfl
-@[simp] lemma id_f₁ (E : ExtendedCosimplicialRing) : (id E).f₁ = RingHom.id _ := rfl
-@[simp] lemma id_f₂ (E : ExtendedCosimplicialRing) : (id E).f₂ = RingHom.id _ := rfl
-@[simp] lemma id_f₃ (E : ExtendedCosimplicialRing) : (id E).f₃ = RingHom.id _ := rfl
+lemma id_f₁ (E : ExtendedCosimplicialRing) : (id E).f₁ = RingHom.id _ := rfl
+lemma id_f₂ (E : ExtendedCosimplicialRing) : (id E).f₂ = RingHom.id _ := rfl
+lemma id_f₃ (E : ExtendedCosimplicialRing) : (id E).f₃ = RingHom.id _ := rfl
 @[simp] lemma id_toCosimplicialRingHom (E : ExtendedCosimplicialRing) :
     (id E).toCosimplicialRingHom = CosimplicialRingHom.id E.toCosimplicialRing := rfl
 @[simp] lemma comp_f₀ (G : ExtendedCosimplicialRingHom D H)
@@ -81,6 +87,22 @@ def comp (G : ExtendedCosimplicialRingHom D H)
     (G.comp F).toCosimplicialRingHom =
       G.toCosimplicialRingHom.comp F.toCosimplicialRingHom := rfl
 
+@[simp]
+lemma comp_id (F : ExtendedCosimplicialRingHom E D) : F.comp (id E) = F := by
+  ext <;> rfl
+
+@[simp]
+lemma id_comp (F : ExtendedCosimplicialRingHom E D) : (id D).comp F = F := by
+  ext <;> rfl
+
+@[simp]
+lemma comp_assoc {K : ExtendedCosimplicialRing}
+    (F : ExtendedCosimplicialRingHom E D)
+    (G : ExtendedCosimplicialRingHom D H)
+    (L : ExtendedCosimplicialRingHom H K) :
+    (L.comp G).comp F = L.comp (G.comp F) := by
+  ext <;> rfl
+
 end ExtendedCosimplicialRingHom
 
 variable {E D : ExtendedCosimplicialRing}
@@ -92,24 +114,7 @@ noncomputable def constantDescentDatumBaseChangeEquiv
     (P : FiniteProjectiveModule E.R₀) :
     ((constantDescentDatum E P.M).baseChange F.toCosimplicialRingHom).M
       ≃ₗ[D.R₁] (constantDescentDatum D (P.baseChange F.f₀).M).M := by
-  letI : Algebra E.R₀ D.R₁ := (D.π₀.comp F.f₀).toAlgebra
-  let eL :
-      ((constantDescentDatum E P.M).baseChange F.toCosimplicialRingHom).M
-        ≃ₗ[D.R₁] D.R₁ ⊗[E.R₀] P.M := by
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
-    change (D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M))
-      ≃ₗ[D.R₁] D.R₁ ⊗[E.R₀] P.M
-    exact baseChange_assoc_eq E.π₀ F.f₁ F.comm_π₀ P.M
-  let eR :
-      (constantDescentDatum D (P.baseChange F.f₀).M).M
-        ≃ₗ[D.R₁] D.R₁ ⊗[E.R₀] P.M := by
-    letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
-    letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-    change (D.R₁ ⊗[D.R₀] (D.R₀ ⊗[E.R₀] P.M))
-      ≃ₗ[D.R₁] D.R₁ ⊗[E.R₀] P.M
-    exact baseChange_assoc F.f₀ D.π₀ P.M
-  exact eL.trans eR.symm
+  exact baseChangeSquare E.π₀ F.f₀ F.f₁ D.π₀ F.comm_π₀ P.M
 
 /-- Pure-tensor formula for `constantDescentDatumBaseChangeEquiv`. -/
 @[simp]
@@ -126,12 +131,7 @@ lemma constantDescentDatumBaseChangeEquiv_tmul
        letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
        ((F.f₁ t * s) ⊗ₜ[D.R₀] ((1 : D.R₀) ⊗ₜ[E.R₀] p) :
          D.R₁ ⊗[D.R₀] (D.R₀ ⊗[E.R₀] P.M))) := by
-  rw [constantDescentDatumBaseChangeEquiv]
-  simp only [id_eq]
-  rw [LinearEquiv.trans_apply]
-  erw [baseChange_assoc_eq_tmul]
-  erw [baseChange_assoc_symm_tmul]
-  rfl
+  exact baseChangeSquare_tmul E.π₀ F.f₀ F.f₁ D.π₀ F.comm_π₀ s t p
 
 private noncomputable def constantBaseChangeBaseElem
     (P : FiniteProjectiveModule E.R₀) (t : E.R₁) (p : P.M) :
@@ -307,13 +307,11 @@ private lemma constantBaseChangeSource_φ
   letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
   dsimp only
   rw [constantBaseChangeSourceXπ₁Elem]
-  simp only [CosimplicialRingHom.baseChangePhi, LinearEquiv.trans_apply]
-  have hpull := G.pullbackBaseChangeπ₁_tmul M.M r s
+  have hphi := G.baseChangePhi_tmul M r s
     (constantBaseChangeBaseElem P t p)
-  dsimp only [G] at hpull
+  dsimp only [G] at hphi
   with_reducible
-    erw [hpull]
-  rw [LinearEquiv.baseChange_tmul]
+    erw [hphi]
   rw [constantBaseChangeBaseElem]
   have hM := constantDescentDatum_φ_tmul E P.M (1 : E.R₂) t p
   with_reducible
@@ -681,5 +679,151 @@ noncomputable def constantDescentDatum_baseChangeIso
         (constantDescentDatumBaseChangeEquiv F P).symm.toLinearMap = LinearMap.id
     ext x
     exact (constantDescentDatumBaseChangeEquiv F P).apply_symm_apply x
+
+/-- The forward carrier map of the constant-descent base-change comparison is
+the canonical tensor associativity comparison. -/
+@[simp]
+lemma constantDescentDatum_baseChangeIso_hom_toLinearMap
+    {E : ExtendedCosimplicialRing.{uE₀, uE₃, uE₂, uE₁}}
+    {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀) :
+    (constantDescentDatum_baseChangeIso F P).hom.toLinearMap =
+      (constantDescentDatumBaseChangeEquiv F P).toLinearMap :=
+  rfl
+
+/-- The inverse carrier map of the constant-descent base-change comparison is
+the inverse canonical tensor associativity comparison. -/
+@[simp]
+lemma constantDescentDatum_baseChangeIso_inv_toLinearMap
+    {E : ExtendedCosimplicialRing.{uE₀, uE₃, uE₂, uE₁}}
+    {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀) :
+    (constantDescentDatum_baseChangeIso F P).inv.toLinearMap =
+      (constantDescentDatumBaseChangeEquiv F P).symm.toLinearMap :=
+  rfl
+
+/-- The forward constant-descent base-change comparison on a nested pure
+tensor. -/
+lemma constantDescentDatum_baseChangeIso_hom_tmul
+    {E : ExtendedCosimplicialRing.{uE₀, uE₃, uE₂, uE₁}}
+    {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀)
+    (s : D.R₁) (t : E.R₁) (p : P.M) :
+    (constantDescentDatum_baseChangeIso F P).hom.toLinearMap
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
+       (s ⊗ₜ[E.R₁] (t ⊗ₜ[E.R₀] p) :
+         D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M))) =
+      (letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
+       letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
+       ((F.f₁ t * s) ⊗ₜ[D.R₀] ((1 : D.R₀) ⊗ₜ[E.R₀] p) :
+         D.R₁ ⊗[D.R₀] (D.R₀ ⊗[E.R₀] P.M))) :=
+  constantDescentDatumBaseChangeEquiv_tmul F P s t p
+
+/-- The inverse constant-descent base-change comparison on the canonical nested
+pure tensor in its target. -/
+lemma constantDescentDatum_baseChangeIso_inv_tmul
+    {E : ExtendedCosimplicialRing.{uE₀, uE₃, uE₂, uE₁}}
+    {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀)
+    (s : D.R₁) (t : E.R₁) (p : P.M) :
+    (constantDescentDatum_baseChangeIso F P).inv.toLinearMap
+      (letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
+       letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
+       ((F.f₁ t * s) ⊗ₜ[D.R₀] ((1 : D.R₀) ⊗ₜ[E.R₀] p) :
+         D.R₁ ⊗[D.R₀] (D.R₀ ⊗[E.R₀] P.M))) =
+      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+       letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
+       (s ⊗ₜ[E.R₁] (t ⊗ₜ[E.R₀] p) :
+         D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M))) := by
+  let x :=
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
+    (s ⊗ₜ[E.R₁] (t ⊗ₜ[E.R₀] p) :
+      D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M))
+  have h := (constantDescentDatumBaseChangeEquiv F P).symm_apply_apply x
+  rw [constantDescentDatumBaseChangeEquiv_tmul] at h
+  exact h
+
+section Functoriality
+
+attribute [local semireducible] constantDescentDatumBaseChangeEquiv
+
+universe u
+
+variable {E D : ExtendedCosimplicialRing.{u, u, u, u}}
+
+/-- Naturality of the carrier comparison between base-changed constant descent
+and constant descent of a base-changed finite-projective module. -/
+lemma constantDescentDatumBaseChangeEquiv_naturality
+    (F : ExtendedCosimplicialRingHom E D)
+    (P Q : FiniteProjectiveModule.{u, u} E.R₀) (f : P ⟶ Q) :
+    (constantDescentDatumBaseChangeEquiv F Q).toLinearMap ∘ₗ
+        baseChangeMap F.f₁
+          (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+           LinearMap.baseChange E.R₁ f) =
+      (letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
+       LinearMap.baseChange D.R₁
+        (letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
+         LinearMap.baseChange D.R₀ f)) ∘ₗ
+        (constantDescentDatumBaseChangeEquiv F P).toLinearMap := by
+  exact baseChangeSquare_naturality E.π₀ F.f₀ F.f₁ D.π₀ F.comm_π₀ f
+
+/-- Constant descent commutes naturally with base change of the coefficient
+ring and the extended cosimplicial ring. -/
+noncomputable def constantDescentDatumBaseChangeNatIso
+    (F : ExtendedCosimplicialRingHom E D) :
+    (constantDescentDatumFunctor E :
+        FiniteProjectiveModule.{u, u} E.R₀ ⥤
+          DescentDatum.{u, u, u, u} E.toCosimplicialRing) ⋙
+        (baseChangeFunctor F.toCosimplicialRingHom :
+          DescentDatum.{u, u, u, u} E.toCosimplicialRing ⥤
+            DescentDatum.{u, u, u, u} D.toCosimplicialRing) ≅
+      (FiniteProjectiveModule.baseChangeFunctor F.f₀ :
+        FiniteProjectiveModule.{u, u} E.R₀ ⥤
+          FiniteProjectiveModule.{u, u} D.R₀) ⋙
+        (constantDescentDatumFunctor D :
+          FiniteProjectiveModule.{u, u} D.R₀ ⥤
+            DescentDatum.{u, u, u, u} D.toCosimplicialRing) :=
+  NatIso.ofComponents
+    (fun P => constantDescentDatum_baseChangeIso F P)
+    (fun {P Q} f => by
+      apply DescentDatum.hom_ext
+      change (constantDescentDatumBaseChangeEquiv F Q).toLinearMap ∘ₗ
+          baseChangeMap F.f₁
+            (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+             LinearMap.baseChange E.R₁ f) =
+        (letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
+         LinearMap.baseChange D.R₁
+          (letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
+           LinearMap.baseChange D.R₀ f)) ∘ₗ
+          (constantDescentDatumBaseChangeEquiv F P).toLinearMap
+      exact constantDescentDatumBaseChangeEquiv_naturality F P Q f)
+
+/-- The forward component of the constant-descent base-change natural
+isomorphism is the objectwise comparison. -/
+@[simp]
+lemma constantDescentDatumBaseChangeNatIso_hom_app
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{u, u} E.R₀) :
+    (constantDescentDatumBaseChangeNatIso F).hom.app P =
+      (constantDescentDatum_baseChangeIso F P).hom :=
+  rfl
+
+/-- The inverse component of the constant-descent base-change natural
+isomorphism is the inverse objectwise comparison. -/
+@[simp]
+lemma constantDescentDatumBaseChangeNatIso_inv_app
+    (F : ExtendedCosimplicialRingHom E D)
+    (P : FiniteProjectiveModule.{u, u} E.R₀) :
+    (constantDescentDatumBaseChangeNatIso F).inv.app P =
+      (constantDescentDatum_baseChangeIso F P).inv :=
+  rfl
+
+end Functoriality
 
 end Novikov.Descent.Abstract

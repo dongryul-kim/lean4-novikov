@@ -130,8 +130,9 @@ lemma novikovCosimplicialRing_π₁_apply (f : (novikovCosimplicialRing Γ A).R�
     (d : Fin 2 → Γ) :
     ((novikovCosimplicialRing Γ A).π₁ f).val d =
       if d 1 = 0 then f.val (fun _ : Unit => d 0) else 0 := by
+  change NovikovSeries Γ Unit A at f
   change (substitute (fun _ : Unit => (0 : Fin 2)) f).val d = _
-  rw [substitute_const_apply]
+  rw [substitute_const_apply (0 : Fin 2) f d]
   have hcond : (∀ j : Fin 2, j ≠ 0 → d j = 0) ↔ d 1 = 0 := by
     constructor
     · intro h; exact h 1 (by decide)
@@ -145,8 +146,9 @@ lemma novikovCosimplicialRing_π₂_apply (f : (novikovCosimplicialRing Γ A).R�
     (d : Fin 2 → Γ) :
     ((novikovCosimplicialRing Γ A).π₂ f).val d =
       if d 0 = 0 then f.val (fun _ : Unit => d 1) else 0 := by
+  change NovikovSeries Γ Unit A at f
   change (substitute (fun _ : Unit => (1 : Fin 2)) f).val d = _
-  rw [substitute_const_apply]
+  rw [substitute_const_apply (1 : Fin 2) f d]
   have hcond : (∀ j : Fin 2, j ≠ 1 → d j = 0) ↔ d 0 = 0 := by
     constructor
     · intro h; exact h 0 (by decide)
@@ -187,36 +189,25 @@ lemma novikovCosimplicialRing_π₂₃_apply (f : (novikovCosimplicialRing Γ A)
 /-- `ρ₁ = π₁₂ ∘ π₁` is substitution along the constant map `Unit → Fin 3` at `0`. -/
 lemma novikovCosimplicialRing_ρ₁_eq_substitute (f : (novikovCosimplicialRing Γ A).R₁) :
     (novikovCosimplicialRing Γ A).ρ₁ f = substitute (fun _ : Unit => (0 : Fin 3)) f := by
-  change substituteRingHom Fin.castSucc (substituteRingHom (fun _ : Unit => (0 : Fin 2)) f) =
-    substituteRingHom (fun _ : Unit => (0 : Fin 3)) f
-  simp only [substituteRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [← substitute_comp]
-  rfl
+  exact (substitute_comp (fun _ : Unit => (0 : Fin 2)) Fin.castSucc f).symm
 
 /-- `ρ₂ = π₂₃ ∘ π₁` is substitution along the constant map `Unit → Fin 3` at `1`. -/
 lemma novikovCosimplicialRing_ρ₂_eq_substitute (f : (novikovCosimplicialRing Γ A).R₁) :
     (novikovCosimplicialRing Γ A).ρ₂ f = substitute (fun _ : Unit => (1 : Fin 3)) f := by
-  change substituteRingHom Fin.succ (substituteRingHom (fun _ : Unit => (0 : Fin 2)) f) =
-    substituteRingHom (fun _ : Unit => (1 : Fin 3)) f
-  simp only [substituteRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [← substitute_comp]
-  rfl
+  exact (substitute_comp (fun _ : Unit => (0 : Fin 2)) Fin.succ f).symm
 
 /-- `ρ₃ = π₂₃ ∘ π₂` is substitution along the constant map `Unit → Fin 3` at `2`. -/
 lemma novikovCosimplicialRing_ρ₃_eq_substitute (f : (novikovCosimplicialRing Γ A).R₁) :
     (novikovCosimplicialRing Γ A).ρ₃ f = substitute (fun _ : Unit => (2 : Fin 3)) f := by
-  change substituteRingHom Fin.succ (substituteRingHom (fun _ : Unit => (1 : Fin 2)) f) =
-    substituteRingHom (fun _ : Unit => (2 : Fin 3)) f
-  simp only [substituteRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [← substitute_comp]
-  rfl
+  exact (substitute_comp (fun _ : Unit => (1 : Fin 2)) Fin.succ f).symm
 
 /-- Coefficient formula for `ρ₃ : R₁ → R₃`. -/
 lemma novikovCosimplicialRing_ρ₃_apply (f : (novikovCosimplicialRing Γ A).R₁)
     (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).ρ₃ f).val d =
       if d 0 = 0 ∧ d 1 = 0 then f.val (fun _ : Unit => d 2) else 0 := by
-  rw [novikovCosimplicialRing_ρ₃_eq_substitute, substitute_const_apply]
+  rw [novikovCosimplicialRing_ρ₃_eq_substitute]
+  erw [substitute_const_apply (2 : Fin 3) f d]
   have hcond : (∀ j : Fin 3, j ≠ 2 → d j = 0) ↔ (d 0 = 0 ∧ d 1 = 0) := by
     constructor
     · intro h; exact ⟨h 0 (by decide), h 1 (by decide)⟩
@@ -231,7 +222,8 @@ lemma novikovCosimplicialRing_ρ₁_apply (f : (novikovCosimplicialRing Γ A).R�
     (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).ρ₁ f).val d =
       if d 1 = 0 ∧ d 2 = 0 then f.val (fun _ : Unit => d 0) else 0 := by
-  rw [novikovCosimplicialRing_ρ₁_eq_substitute, substitute_const_apply]
+  rw [novikovCosimplicialRing_ρ₁_eq_substitute]
+  erw [substitute_const_apply (0 : Fin 3) f d]
   have hcond : (∀ j : Fin 3, j ≠ 0 → d j = 0) ↔ (d 1 = 0 ∧ d 2 = 0) := by
     constructor
     · intro h; exact ⟨h 1 (by decide), h 2 (by decide)⟩
@@ -246,7 +238,8 @@ lemma novikovCosimplicialRing_ρ₂_apply (f : (novikovCosimplicialRing Γ A).R�
     (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).ρ₂ f).val d =
       if d 0 = 0 ∧ d 2 = 0 then f.val (fun _ : Unit => d 1) else 0 := by
-  rw [novikovCosimplicialRing_ρ₂_eq_substitute, substitute_const_apply]
+  rw [novikovCosimplicialRing_ρ₂_eq_substitute]
+  erw [substitute_const_apply (1 : Fin 3) f d]
   have hcond : (∀ j : Fin 3, j ≠ 1 → d j = 0) ↔ (d 0 = 0 ∧ d 2 = 0) := by
     constructor
     · intro h; exact ⟨h 0 (by decide), h 2 (by decide)⟩
@@ -280,17 +273,18 @@ lemma novikovCosimplicialRing_equalizer (Γ : S) {A : Type*} [CommRing A]
     ∃ a : A, x = algebraMapNovikov a := by
   refine ⟨x.val 0, ?_⟩
   ext d
-  simp only [algebraMapNovikov, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
+  rw [algebraMapNovikov_apply]
   by_cases hd : d = 0
-  · simp [hd]
-  · simp only [hd, ite_false]
+  · rw [hd, ite_eq_left rfl]
+  · rw [ite_eq_right hd]
     -- Evaluate `π₁ x = π₂ x` at the exponent `![d (), 0]`: the `π₁` side reads off
     -- `x.val d`, the `π₂` side vanishes because its first coordinate `d () ≠ 0`.
     have hd' : d () ≠ 0 := fun h0 => hd (funext fun _ => h0)
     have hval := congr_fun (congr_arg Subtype.val h) (![d (), 0])
-    rw [novikovCosimplicialRing_π₁_apply, novikovCosimplicialRing_π₂_apply] at hval
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, if_neg hd'] at hval
-    exact hval
+    erw [novikovCosimplicialRing_π₁_apply Γ x ![d (), 0],
+      novikovCosimplicialRing_π₂_apply Γ x ![d (), 0]] at hval
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ↓reduceIte] at hval
+    exact hval.trans (ite_eq_right hd')
 
 /-- A Novikov descent datum is a descent datum for the Novikov cosimplicial ring. -/
 abbrev NovikovDescentDatum (Γ : S) (A : Type*) [CommRing A] :=
@@ -301,11 +295,24 @@ noncomputable def vectToNovikovDescent (Γ : S) (A : Type*) [CommRing A] :
     Novikov.Miscellany.FiniteProjectiveModule A ⥤ NovikovDescentDatum Γ A :=
   constantDescentDatumFunctor (novikovExtendedCosimplicialRing Γ A)
 
+/-- A Novikov descent datum is constant when the underlying abstract descent
+datum for the extended Novikov cosimplicial ring is constant. -/
+abbrev NovikovDescentDatum.IsConstant (Γ : S) (A : Type*) [CommRing A]
+    (M : NovikovDescentDatum Γ A) : Prop :=
+  Abstract.DescentDatum.IsConstant (novikovExtendedCosimplicialRing Γ A) M
+
+/-- Bridge between the concrete constancy predicate and the old existential
+spelling via `vectToNovikovDescent`. -/
+lemma NovikovDescentDatum.isConstant_iff_exists (Γ : S) (A : Type*) [CommRing A]
+    (M : NovikovDescentDatum Γ A) :
+    NovikovDescentDatum.IsConstant Γ A M ↔
+      ∃ P : Novikov.Miscellany.FiniteProjectiveModule A,
+        Nonempty (M ≅ (vectToNovikovDescent Γ A).obj P) := by
+  rfl
+
 lemma algebraMapNovikov_injective (Γ : S) (A : Type*) [CommRing A] :
-    Function.Injective (algebraMapNovikov : A → NovikovSeries Γ Unit A) := by
-  intro a b h
-  have h0 := congr_fun (congr_arg Subtype.val h) 0
-  simpa [algebraMapNovikov] using h0
+    Function.Injective (algebraMapNovikov : A → NovikovSeries Γ Unit A) :=
+  Novikov.algebraMapNovikov_injective
 
 lemma novikovExtendedCosimplicialRing_equalizer_bijective (Γ : S) (A : Type*) [CommRing A] :
     let E := novikovExtendedCosimplicialRing Γ A
@@ -319,6 +326,24 @@ lemma novikovExtendedCosimplicialRing_equalizer_bijective (Γ : S) (A : Type*) [
   · rintro ⟨x, h⟩
     rcases novikovCosimplicialRing_equalizer Γ x h with ⟨a, ha⟩
     exact ⟨a, Subtype.ext ha.symm⟩
+
+/-- The coefficient ring of the Novikov extended cosimplicial ring is
+isomorphic to the equalizer of its two face maps. -/
+noncomputable def novikovEqualizerRingEquiv (Γ : S) (A : Type*) [CommRing A] :
+    A ≃+* ↥((novikovCosimplicialRing Γ A).π₁.eqLocus (novikovCosimplicialRing Γ A).π₂) :=
+  equalizerRingEquiv (novikovExtendedCosimplicialRing Γ A)
+    (novikovExtendedCosimplicialRing_equalizer_bijective Γ A)
+
+/-- The equalizer ring equivalence of the Novikov extended cosimplicial ring is
+computed by the augmentation. -/
+lemma novikovEqualizerRingEquiv_apply (Γ : S) (A : Type*) [CommRing A] (a : A) :
+    ((novikovEqualizerRingEquiv Γ A a :
+        ↥((novikovCosimplicialRing Γ A).π₁.eqLocus (novikovCosimplicialRing Γ A).π₂)) :
+      (novikovCosimplicialRing Γ A).R₁) =
+      (algebraMapNovikov a : (novikovCosimplicialRing Γ A).R₁) := by
+  rw [novikovEqualizerRingEquiv]
+  exact equalizerRingEquiv_apply (novikovExtendedCosimplicialRing Γ A)
+    (novikovExtendedCosimplicialRing_equalizer_bijective Γ A) a
 
 /-- The constant-descent functor from finite projective `A`-modules to Novikov
 descent data is fully faithful. -/

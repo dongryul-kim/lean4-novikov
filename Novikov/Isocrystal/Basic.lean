@@ -16,12 +16,15 @@ A Novikov isocrystal over a ring `A` is a finite projective module over
 
 * `NovikovIsocrystal (Λ := Λ) A`: the type of Novikov isocrystals over `A`.
 * `NovikovIsocrystal.Hom M N`: morphisms commuting with Frobenius.
+* `NovikovIsocrystal.toFiniteProjectiveModule`: the underlying finite-projective
+  module.
 * `NovikovIsocrystal.dual`: the dual isocrystal.
 * `NovikovIsocrystal.internalHom`: the internal Hom isocrystal.
 
 ## Main results
 
-* `NovikovIsocrystal.hom_ext`: extensionality for isocrystal morphisms.
+* `NovikovIsocrystal.hom_ext` and `NovikovIsocrystal.Hom.ext`: linear-map and
+  pointwise extensionality for isocrystal morphisms.
 * `NovikovIsocrystal.frobenius_fixed_points`: morphisms are the Frobenius-fixed
   points of the internal Hom.
 -/
@@ -56,10 +59,48 @@ structure NovikovIsocrystal.Hom (M N : NovikovIsocrystal (Λ := Λ) A) where
 
 namespace NovikovIsocrystal
 
+/-- The underlying finite-projective module of a Novikov isocrystal. -/
+def toFiniteProjectiveModule (M : NovikovIsocrystal (Λ := Λ) A) :
+    Novikov.Miscellany.FiniteProjectiveModule (RealNovikovSeries A) where
+  M := M.M
+
+@[simp]
+lemma toFiniteProjectiveModule_M (M : NovikovIsocrystal (Λ := Λ) A) :
+    M.toFiniteProjectiveModule.M = M.M :=
+  rfl
+
 /-- Helper to show equality of morphisms. -/
 @[ext]
 lemma hom_ext {M N : NovikovIsocrystal (Λ := Λ) A} (f g : Hom M N) (h : f.toLinearMap = g.toLinearMap) : f = g := by
   cases f; cases g; congr
+
+namespace Hom
+
+/-- Isocrystal morphisms act on their underlying modules. -/
+noncomputable instance funLike (M N : NovikovIsocrystal (Λ := Λ) A) :
+    FunLike (Hom M N) M.M N.M where
+  coe f := f.toLinearMap
+  coe_injective f g h := by
+    apply hom_ext
+    apply LinearMap.ext
+    intro x
+    exact congrFun h x
+
+/-- Two isocrystal morphisms are equal if they agree pointwise. -/
+lemma ext {M N : NovikovIsocrystal (Λ := Λ) A} {f g : Hom M N}
+    (h : ∀ x, f x = g x) : f = g := by
+  apply hom_ext
+  apply LinearMap.ext
+  exact h
+
+/-- Pointwise Frobenius compatibility for an isocrystal morphism. -/
+@[simp]
+lemma commute_frobenius_apply {M N : NovikovIsocrystal (Λ := Λ) A}
+    (f : Hom M N) (x : M.M) :
+    N.F_M (f x) = f (M.F_M x) :=
+  f.commute_frobenius x
+
+end Hom
 
 /-- Category instance for Novikov isocrystals. -/
 noncomputable instance : Category (NovikovIsocrystal (Λ := Λ) A) where
@@ -79,6 +120,28 @@ noncomputable instance : Category (NovikovIsocrystal (Λ := Λ) A) where
   comp_id f := by ext; rfl
   assoc f g h := by ext; rfl
 
+/-- Categorical isocrystal morphisms act on their underlying modules without
+requiring category-Hom reduction during typeclass search. -/
+noncomputable instance homFunLike (M N : NovikovIsocrystal (Λ := Λ) A) :
+    FunLike (M ⟶ N) M.M N.M where
+  coe f := f.toLinearMap
+  coe_injective f g h := by
+    apply hom_ext
+    apply LinearMap.ext
+    intro x
+    exact congrFun h x
+
+@[simp]
+lemma id_toLinearMap (M : NovikovIsocrystal (Λ := Λ) A) :
+    (𝟙 M : Hom M M).toLinearMap = LinearMap.id :=
+  rfl
+
+@[simp]
+lemma comp_toLinearMap {M N P : NovikovIsocrystal (Λ := Λ) A}
+    (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).toLinearMap = g.toLinearMap.comp f.toLinearMap :=
+  rfl
+
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : Zero (M ⟶ N) where
   zero := { toLinearMap := 0, commute_frobenius := by intro x; simp only [LinearMap.zero_apply, map_zero] }
 
@@ -96,6 +159,38 @@ noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : SMul ℕ (M ⟶ 
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : SMul ℤ (M ⟶ N) where
   smul n f := { toLinearMap := n • f.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.smul_apply, map_zsmul, f.commute_frobenius] }
+
+@[simp]
+lemma zero_toLinearMap (M N : NovikovIsocrystal (Λ := Λ) A) :
+    (0 : M ⟶ N).toLinearMap = 0 :=
+  rfl
+
+@[simp]
+lemma add_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (f g : M ⟶ N) :
+    (f + g).toLinearMap = f.toLinearMap + g.toLinearMap :=
+  rfl
+
+@[simp]
+lemma neg_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (f : M ⟶ N) :
+    (-f).toLinearMap = -f.toLinearMap :=
+  rfl
+
+@[simp]
+lemma sub_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (f g : M ⟶ N) :
+    (f - g).toLinearMap = f.toLinearMap - g.toLinearMap :=
+  rfl
+
+@[simp]
+lemma nsmul_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A}
+    (n : ℕ) (f : M ⟶ N) :
+    (n • f).toLinearMap = n • f.toLinearMap :=
+  rfl
+
+@[simp]
+lemma zsmul_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A}
+    (n : ℤ) (f : M ⟶ N) :
+    (n • f).toLinearMap = n • f.toLinearMap :=
+  rfl
 
 noncomputable instance homGroup (M N : NovikovIsocrystal (Λ := Λ) A) : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup (fun f => f.toLinearMap) (fun f g h => by apply hom_ext; exact h)

@@ -404,8 +404,8 @@ lemma trivializedCoordFamily_generator_apply
         (productFiberRankBoundN K M) i (realC (K i)).R₁
           (fiberGeneratorConstTriv K M i j) c) := by
   rw [trivializedCoordFamily_apply]
-  rw [prodTrivializationCoord_apply]
-  rw [prodBaseChangeFiberEquiv_tmul]
+  erw [prodTrivializationCoord_apply K M _ c i]
+  erw [prodBaseChangeFiberEquiv_tmul K M 1 (productFiberGenerator K M j) i]
   rfl
 
 /-- The `π₁`-pullback of a chosen fiber generator. -/
@@ -508,8 +508,7 @@ lemma fiberGeneratorConstTriv_pullback₁
     (letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₁.toAlgebra
      LinearMap.baseChange (realC (K i)).R₂ (fiberTrivializationLinearEquiv K M i).toLinearMap
       (fiberGeneratorPullback₁ K M i j)) = fiberConstGeneratorPullback₁ K M i j := by
-  dsimp [fiberGeneratorPullback₁, fiberConstGeneratorPullback₁, fiberGenerator,
-    fiberGeneratorConstTriv]
+  rfl
 
 /-- Base-changing the fiber trivialization along `π₂` sends a generator pullback
 to the corresponding constant-generator pullback. -/
@@ -519,8 +518,7 @@ lemma fiberGeneratorConstTriv_pullback₂
     (letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₂.toAlgebra
      LinearMap.baseChange (realC (K i)).R₂ (fiberTrivializationLinearEquiv K M i).toLinearMap
       (fiberGeneratorPullback₂ K M i j)) = fiberConstGeneratorPullback₂ K M i j := by
-  dsimp [fiberGeneratorPullback₂, fiberConstGeneratorPullback₂, fiberGenerator,
-    fiberGeneratorConstTriv]
+  rfl
 
 end
 

@@ -1,6 +1,8 @@
 import Novikov.Isocrystal.Basic
+import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor -- shake: keep (direct API dependency)
 
 /-!
 # Constant Novikov isocrystals and the `ConstIsocrystal` functor
@@ -12,6 +14,10 @@ to Novikov isocrystals, and proves it is fully faithful.
 
 * `ConstIsocrystal`: the constant isocrystal attached to a finite projective
   coefficient module.
+* `IsConstant`: the proposition that an isocrystal is isomorphic to a constant
+  isocrystal.
+* `constIsocrystalToRealSeries`: the tensor/series equivalence underlying a
+  constant isocrystal.
 * `ConstIsocrystalHomIso`: internal Hom of constant isocrystals is constant.
 * `vectToNovIsoc A`: the constant-isocrystal functor from finite projective
   `A`-modules.
@@ -21,7 +27,8 @@ to Novikov isocrystals, and proves it is fully faithful.
 
 * `frobenius_fixed_points_tensor`: Frobenius-fixed tensors are exactly the
   constant pure tensors.
-* `vectToNovIsoc_fullyFaithful`: the functor `vectToNovIsoc` is fully faithful.
+* `vectToNovIsoc.fullyFaithful`: the functor `vectToNovIsoc` is fully faithful.
+  The former `vectToNovIsoc_fullyFaithful` name remains a compatibility facade.
 -/
 
 open CategoryTheory
@@ -32,12 +39,15 @@ open Miscellany
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
 section Isocrystal
-variable {A : Type*} [CommRing A]
+
+universe u v
+
+variable {A : Type u} [CommRing A]
 
 namespace NovikovIsocrystal
 
 /-- The inverse of the Frobenius endomorphism as an algebra homomorphism. -/
-noncomputable def frobeniusAlgHomInv : RealNovikovSeries A →ₐ[A] RealNovikovSeries A := 
+noncomputable def frobeniusAlgHomInv : RealNovikovSeries A →ₐ[A] RealNovikovSeries A :=
   @Novikov.frobeniusAlgHom (1/Λ) hΛinv A _
 
 /-- A finite projective `A`-module `M₀` gives rise to a Novikov isocrystal
@@ -82,6 +92,99 @@ noncomputable def ConstIsocrystal (M₀ : FiniteProjectiveModule A) :
           simp only [smul_add, map_add, hx, hy]
     }
   }
+
+/-- A Novikov isocrystal is constant if it is isomorphic to the constant
+isocrystal of a finite-projective coefficient module. -/
+def IsConstant
+    (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) : Prop :=
+  ∃ P : FiniteProjectiveModule.{u, v} A,
+    Nonempty (M ≅ ConstIsocrystal P)
+
+/-- A constant isocrystal is constant. -/
+lemma constIsocrystal_isConstant (P : FiniteProjectiveModule.{u, v} A) :
+    IsConstant (ConstIsocrystal (Λ := Λ) P) :=
+  ⟨P, ⟨Iso.refl _⟩⟩
+
+/-- Constantness is preserved by an isomorphism. -/
+lemma IsConstant.of_iso
+    {M N : NovikovIsocrystal.{u, max u v} (Λ := Λ) A}
+    (hM : M.IsConstant) (e : M ≅ N) : N.IsConstant := by
+  obtain ⟨P, ⟨i⟩⟩ := hM
+  exact ⟨P, ⟨e.symm ≪≫ i⟩⟩
+
+/-- Isomorphic isocrystals are constant simultaneously. -/
+lemma isConstant_iff_of_iso
+    {M N : NovikovIsocrystal.{u, max u v} (Λ := Λ) A} (e : M ≅ N) :
+    M.IsConstant ↔ N.IsConstant :=
+  ⟨fun h => h.of_iso e, fun h => h.of_iso e.symm⟩
+
+/-- The tensor carrier of a constant isocrystal is canonically the module of
+module-valued real Novikov series. -/
+noncomputable def constIsocrystalToRealSeries
+    (P : FiniteProjectiveModule.{u, v} A) :
+    (ConstIsocrystal (Λ := Λ) P).M ≃ₗ[RealNovikovSeries A]
+      RealNovikovSeries P.M := by
+  letI : Module.FinitePresentation A P.M :=
+    Module.finitePresentation_of_projective A P.M
+  exact novikovModule_base_change_equiv (⊤ : AddSubgroup ℝ)
+
+/-- The canonical constant-series equivalence is the generic Novikov-module
+base-change equivalence. -/
+lemma constIsocrystalToRealSeries_eq_novikovModule_base_change_equiv
+    (P : FiniteProjectiveModule.{u, v} A) :
+    constIsocrystalToRealSeries (Λ := Λ) P =
+      (letI : Module.FinitePresentation A P.M :=
+        Module.finitePresentation_of_projective A P.M
+       novikovModule_base_change_equiv (A := A) (M := P.M) (ι := Unit)
+        (⊤ : AddSubgroup ℝ)) :=
+  rfl
+
+@[simp]
+lemma constIsocrystalToRealSeries_tmul
+    (P : FiniteProjectiveModule.{u, v} A)
+    (r : RealNovikovSeries A) (p : P.M) :
+    constIsocrystalToRealSeries (Λ := Λ) P (r ⊗ₜ[A] p) =
+      r • (novikovMonomial p 0 : RealNovikovSeries P.M) :=
+  rfl
+
+@[simp]
+lemma constIsocrystalToRealSeries_symm_monomial
+    (P : FiniteProjectiveModule.{u, v} A) (p : P.M) :
+    (constIsocrystalToRealSeries (Λ := Λ) P).symm
+        (novikovMonomial p 0 : RealNovikovSeries P.M) =
+      (1 : RealNovikovSeries A) ⊗ₜ[A] p := by
+  apply (constIsocrystalToRealSeries (Λ := Λ) P).symm_apply_eq.mpr
+  rw [constIsocrystalToRealSeries_tmul, one_smul]
+
+/-- The canonical equivalence intertwines constant-isocrystal Frobenius with
+coefficientwise Frobenius on module-valued series. -/
+lemma constIsocrystalToRealSeries_frobenius
+    (P : FiniteProjectiveModule.{u, v} A)
+    (x : (ConstIsocrystal (Λ := Λ) P).M) :
+    constIsocrystalToRealSeries (Λ := Λ) P
+        ((ConstIsocrystal (Λ := Λ) P).F_M x) =
+      frobenius Λ (constIsocrystalToRealSeries (Λ := Λ) P x) := by
+  letI : Module.FinitePresentation A P.M :=
+    Module.finitePresentation_of_projective A P.M
+  change novikovModule_base_change_equiv (A := A) (M := P.M) (ι := Unit)
+      (⊤ : AddSubgroup ℝ)
+      (TensorProduct.map
+        (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x) =
+    frobenius Λ
+      (novikovModule_base_change_equiv (A := A) (M := P.M) (ι := Unit)
+        (⊤ : AddSubgroup ℝ) x)
+  exact novikovModule_base_change_equiv_frobenius x
+
+/-- The inverse canonical equivalence also intertwines Frobenius. -/
+lemma constIsocrystalToRealSeries_symm_frobenius
+    (P : FiniteProjectiveModule.{u, v} A)
+    (x : RealNovikovSeries P.M) :
+    (constIsocrystalToRealSeries (Λ := Λ) P).symm (frobenius Λ x) =
+      (ConstIsocrystal (Λ := Λ) P).F_M
+        ((constIsocrystalToRealSeries (Λ := Λ) P).symm x) := by
+  apply (constIsocrystalToRealSeries (Λ := Λ) P).symm_apply_eq.mpr
+  rw [constIsocrystalToRealSeries_frobenius,
+    LinearEquiv.apply_symm_apply]
 
 /-- The natural isomorphism between the base change of a Hom and the Hom of base changes. -/
 noncomputable def ConstIsocrystalHomIsoModule (M₀ N₀ : FiniteProjectiveModule A) :
@@ -183,11 +286,51 @@ noncomputable def ConstIsocrystalHomIso (M₀ N₀ : FiniteProjectiveModule A) :
         apply iso.injective
         change iso ((ConstIsocrystal (M₀.homModule N₀)).F_M (iso.symm x)) =
           iso (iso.symm (((ConstIsocrystal M₀).internalHom (ConstIsocrystal N₀)).F_M x))
-        rw [iso.apply_symm_apply, ← ConstIsocrystalHomIso_commute M₀ N₀, iso.apply_symm_apply]
+        erw [iso.apply_symm_apply, ← ConstIsocrystalHomIso_commute M₀ N₀, iso.apply_symm_apply]
     }
     hom_inv_id := by apply hom_ext; ext; exact iso.left_inv _
     inv_hom_id := by apply hom_ext; ext; exact iso.right_inv _
   }
+
+@[simp]
+lemma ConstIsocrystalHomIso_hom_toLinearMap
+    (P Q : FiniteProjectiveModule.{u, v} A) :
+    (ConstIsocrystalHomIso (Λ := Λ) P Q).hom.toLinearMap =
+      (ConstIsocrystalHomIsoModule (Λ := Λ) P Q).toLinearMap :=
+  rfl
+
+@[simp]
+lemma ConstIsocrystalHomIso_inv_toLinearMap
+    (P Q : FiniteProjectiveModule.{u, v} A) :
+    (ConstIsocrystalHomIso (Λ := Λ) P Q).inv.toLinearMap =
+      (ConstIsocrystalHomIsoModule (Λ := Λ) P Q).symm.toLinearMap :=
+  rfl
+
+@[simp]
+lemma ConstIsocrystalHomIso_hom_apply
+    (P Q : FiniteProjectiveModule.{u, v} A)
+    (x : (ConstIsocrystal (Λ := Λ) (P.homModule Q)).M) :
+    (ConstIsocrystalHomIso (Λ := Λ) P Q).hom x =
+      ConstIsocrystalHomIsoModule (Λ := Λ) P Q x :=
+  rfl
+
+@[simp]
+lemma ConstIsocrystalHomIso_inv_apply
+    (P Q : FiniteProjectiveModule.{u, v} A)
+    (f : (internalHom (ConstIsocrystal (Λ := Λ) P)
+      (ConstIsocrystal (Λ := Λ) Q)).M) :
+    (ConstIsocrystalHomIso (Λ := Λ) P Q).inv f =
+      (ConstIsocrystalHomIsoModule (Λ := Λ) P Q).symm f :=
+  rfl
+
+/-- The categorical constant internal-Hom comparison computes on pure tensors
+through its carrier linear equivalence. -/
+lemma ConstIsocrystalHomIso_hom_tmul
+    (P Q : FiniteProjectiveModule.{u, v} A)
+    (r : RealNovikovSeries A) (f : P.M →ₗ[A] Q.M) :
+    (ConstIsocrystalHomIso (Λ := Λ) P Q).hom (r ⊗ₜ[A] f) =
+      r • f.baseChange (RealNovikovSeries A) :=
+  ConstIsocrystalHomIsoModule_tmul P Q r f
 
 /-- The functor from the category of finite projective `A`-modules to the
     category of Novikov isocrystals. -/
@@ -214,19 +357,54 @@ noncomputable def vectToNovIsoc (A : Type*) [CommRing A] :
     apply hom_ext
     exact LinearMap.baseChange_comp f g
 
-/-- The constant term of a Novikov series. -/
-noncomputable def constantTerm (A : Type*) [CommRing A] : RealNovikovSeries A →ₗ[A] A where
-  toFun f := f 0
-  map_add' _ _ := rfl
-  map_smul' a f := by
-    simp only [RingHom.id_apply, Algebra.smul_def]
-    have h := novikovSeriesMul_left_monomial a f AddMonoidHom.mul 0 0
-    simp only [zero_add, AddMonoidHom.coe_mul, AddMonoidHom.coe_mulLeft] at h
-    exact h
+/-- The constant-isocrystal functor sends a finite-projective module to its
+constant isocrystal. -/
+lemma vectToNovIsoc_obj (P : FiniteProjectiveModule.{u, v} A) :
+    (vectToNovIsoc (Λ := Λ) (A := A)).obj P =
+      ConstIsocrystal (Λ := Λ) P :=
+  rfl
 
-lemma constantTerm_algebraMap (a : A) : constantTerm A (algebraMap A (RealNovikovSeries A) a) = a := by
-  dsimp [constantTerm, algebraMap, Algebra.algebraMap, algebraMapNovikov]
-  simp
+@[simp]
+lemma vectToNovIsoc_map_toLinearMap
+    {P Q : FiniteProjectiveModule.{u, v} A} (f : P ⟶ Q) :
+    ((vectToNovIsoc (Λ := Λ) (A := A)).map f).toLinearMap =
+      f.baseChange (RealNovikovSeries A) :=
+  rfl
+
+@[simp]
+lemma vectToNovIsoc_map_apply
+    {P Q : FiniteProjectiveModule.{u, v} A} (f : P ⟶ Q)
+    (x : ((vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) :
+    (vectToNovIsoc (Λ := Λ) (A := A)).map f x =
+      f.baseChange (RealNovikovSeries A) x :=
+  rfl
+
+/-- Formation of constant isocrystals is additive on morphisms. -/
+noncomputable instance vectToNovIsocAdditive :
+    (vectToNovIsoc (Λ := Λ) (A := A)).Additive where
+  map_add := by
+    intro P Q f g
+    apply hom_ext
+    exact LinearMap.baseChange_add f g
+
+/-- Compatibility name for the canonical constant-coefficient linear map. -/
+noncomputable def constantTerm (A : Type*) [CommRing A] :
+    RealNovikovSeries A →ₗ[A] A :=
+  OneVarNovikovSeries.constantCoeffLinearMap A
+
+/-- `constantTerm` is the canonical constant-coefficient linear map. -/
+lemma constantTerm_eq_constantCoeffLinearMap :
+    constantTerm A =
+      (OneVarNovikovSeries.constantCoeffLinearMap A :
+        RealNovikovSeries A →ₗ[A] A) :=
+  rfl
+
+lemma constantTerm_algebraMap (a : A) :
+    constantTerm A (algebraMap A (RealNovikovSeries A) a) = a := by
+  change OneVarNovikovSeries.constantCoeff
+    (algebraMap A (RealNovikovSeries A) a) = a
+  exact OneVarNovikovSeries.constantCoeff_algebraMap
+    (Γ := (⊤ : AddSubgroup ℝ)) a
 
 section FrobeniusFixedPointsTensor
 
@@ -398,8 +576,8 @@ lemma frobenius_fixed_points_tensor (P : Type*) [AddCommGroup P] [Module A P]
 
 end FrobeniusFixedPointsTensor
 
-/-- The functor `vectToNovIsoc` is fully faithful. -/
-noncomputable def vectToNovIsoc_fullyFaithful :
+/-- The constant-isocrystal functor is fully faithful. -/
+noncomputable def vectToNovIsoc.fullyFaithful :
     (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful := by
   have hFull : (vectToNovIsoc (Λ := Λ) (A := A)).Full := by
     refine { map_surjective := ?_ }
@@ -418,7 +596,7 @@ noncomputable def vectToNovIsoc_fullyFaithful :
         have h_eq : iso ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).F_M f) = iso f := by
           rw [← ConstIsocrystalHomIso_commute M₀ N₀ f]
           dsimp [f]
-          rw [iso.apply_symm_apply]
+          erw [iso.apply_symm_apply]
           exact h_g_fixed
         exact h_eq
       dsimp [ConstIsocrystal] at h_ofMod_fixed
@@ -428,8 +606,8 @@ noncomputable def vectToNovIsoc_fullyFaithful :
     have h_eq : ((vectToNovIsoc (Λ := Λ) (A := A)).map f₀).toLinearMap = g.toLinearMap := by
       dsimp [vectToNovIsoc]
       rw [← one_smul (RealNovikovSeries A) (f₀.baseChange (RealNovikovSeries A)),
-        ← ConstIsocrystalHomIsoModule_tmul M₀ N₀ (1 : RealNovikovSeries A) f₀, ← hf₀, hf_def,
-        iso.apply_symm_apply]
+        ← ConstIsocrystalHomIsoModule_tmul M₀ N₀ (1 : RealNovikovSeries A) f₀, ← hf₀, hf_def]
+      exact iso.apply_symm_apply _
     apply hom_ext
     exact h_eq
   have hFaithful : (vectToNovIsoc (Λ := Λ) (A := A)).Faithful := by
@@ -440,8 +618,8 @@ noncomputable def vectToNovIsoc_fullyFaithful :
     let ret := TensorProduct.map r (LinearMap.id (M := N₀.M))
     have h_val : (f.baseChange (RealNovikovSeries A)) (1 ⊗ₜ m) = (g.baseChange (RealNovikovSeries A)) (1 ⊗ₜ m) := by
       have := congr_arg NovikovIsocrystal.Hom.toLinearMap h_eq
-      dsimp [vectToNovIsoc] at this
-      exact DFunLike.congr_fun this (1 ⊗ₜ m)
+      change f.baseChange (RealNovikovSeries A) = g.baseChange (RealNovikovSeries A) at this
+      exact LinearMap.congr_fun this (1 ⊗ₜ m)
     let lid := TensorProduct.lid A N₀.M
     have h_eval := congr_arg (lid.toLinearMap ∘ₗ ret) h_val
     dsimp [ret, r, LinearMap.coe_comp, Function.comp_apply] at h_eval
@@ -455,6 +633,11 @@ noncomputable def vectToNovIsoc_fullyFaithful :
   letI := hFull
   letI := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful (vectToNovIsoc (Λ := Λ) (A := A))
+
+/-- Compatibility name for `vectToNovIsoc.fullyFaithful`. -/
+noncomputable def vectToNovIsoc_fullyFaithful :
+    (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
+  vectToNovIsoc.fullyFaithful
 
 end NovikovIsocrystal
 

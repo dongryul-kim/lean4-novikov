@@ -43,8 +43,7 @@ private lemma generatorTransitionCoeffFiberSupportReal_exists_weight_lower_bound
   have hd_orig : (generatorTransitionCoeff K M j k).val d ≠ 0 := by
     intro hzero
     apply hd_eval
-    have hcoeff_i : ((generatorTransitionCoeff K M j k).val d) i = 0 := congrFun hzero i
-    simpa [coeffwiseEvalRingHom] using hcoeff_i
+    exact congrFun hzero i
   have hCd := hC j k d hd_orig
   rw [Fin.sum_univ_two] at hCd
   norm_num [twoOneWeight] at hCd
@@ -71,8 +70,7 @@ private lemma generatorInverseTransitionCoeffFiberSupportReal_subset_global
   refine ⟨k, d, ?_, rfl⟩
   intro hzero
   apply hd_eval
-  have hcoeff_i : ((generatorInverseTransitionCoeff K M j k).val d) i = 0 := congrFun hzero i
-  simpa [coeffwiseEvalRingHom] using hcoeff_i
+  exact congrFun hzero i
 
 /-- Fiberwise support of a generator coordinate. -/
 private def generatorCoordSupportReal

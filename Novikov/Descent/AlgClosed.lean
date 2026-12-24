@@ -140,18 +140,14 @@ lemma pi2TriangularCoords_FM2_tmul {n : ℕ} (M : NovikovDescentDatum (⊤ : Add
       (fun j => F2 (Λ := Λ) K ((realC K).π₂ (e m j) * s)) by
     funext j
     rw [hcoord j]]
-  change (realC K).π₂ ((T *ᵥ fun j => frobeniusRingHom (Λ := Λ) (A := K) (e m j)) i) *
-      F2 (Λ := Λ) K s =
-    ((T.map (realC K).π₂) *ᵥ fun j =>
-      F2 (Λ := Λ) K ((realC K).π₂ (e m j) * s)) i
-  rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct]
-  simp only [Matrix.map_apply]
-  rw [map_sum]
-  simp only [map_mul, F2_π₂_apply_eq]
-  rw [Finset.sum_mul]
+  let σ : (realC K).R₁ →+* (realC K).R₁ := frobeniusRingHom (Λ := Λ) (A := K)
+  change (realC K).π₂ (∑ j, T i j * σ (e m j)) * F2 (Λ := Λ) K s =
+    ∑ j, (realC K).π₂ (T i j) * F2 (Λ := Λ) K ((realC K).π₂ (e m j) * s)
+  rw [map_sum, Finset.sum_mul]
   apply Finset.sum_congr rfl
-  intro x _
-  ring
+  intro j _
+  rw [map_mul, map_mul, F2_π₂_apply_eq (Λ := Λ) (K := K) (e m j), mul_assoc]
+  rfl
 
 /-- Coordinate equation for `FM2` under triangular coordinates. -/
 lemma pi2TriangularCoords_FM2 {n : ℕ} (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) K)
@@ -163,10 +159,7 @@ lemma pi2TriangularCoords_FM2 {n : ℕ} (M : NovikovDescentDatum (⊤ : AddSubgr
     pi2TriangularCoords M e (FM2 (Λ := Λ) K M x) =
       (T.map (realC K).π₂) *ᵥ
         (fun j => F2 (Λ := Λ) K (pi2TriangularCoords M e x j)) := by
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      ext i
-      simp [pi2TriangularCoords, Matrix.mulVec, dotProduct]
+  induction x using TensorProduct.inductionOn with
   | tmul s m =>
       exact pi2TriangularCoords_FM2_tmul (Λ := Λ) M e T hF s m
   | add x y hx hy =>
@@ -216,7 +209,7 @@ lemma matrixFixedSpans_of_descent {n : ℕ}
       T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e m j))) :
     matrixFixedSpans (Λ := Λ) (K := K) T := by
   intro l hl
-  letI : Algebra (realC K).R₁ (realC K).R₂ := (realC K).π₁.toAlgebra
+  let : Algebra (realC K).R₁ (realC K).R₂ := (realC K).π₁.toAlgebra
   let L : π₁s (realC K) M.M ≃ₗ[(realC K).R₂] (Fin n → (realC K).R₂) :=
     M.φ.trans (pi2TriangularLinearEquiv (K := K) M e)
   have hcomp : l.comp L.toLinearMap =
@@ -347,7 +340,7 @@ lemma top_unshear_fixed {n : ℕ}
       F2 (Λ := Λ) K (y j.castSucc) -
         (realC K).π₂ (frobeniusRingHom (Λ := Λ) (A := K) (Z j)) *
           F2 (Λ := Λ) K (y (Fin.last n)) := by
-    rw [map_sub, map_mul, F2_π₂_apply_eq]
+    rw [map_sub, map_mul, F2_π₂_apply_eq (Λ := Λ) (K := K) (Z j)]
   change _ = ∑ j, (realC K).π₂ (A i j) *
     F2 (Λ := Λ) K (y j.castSucc - (realC K).π₂ (Z j) * y (Fin.last n))
   simp_rw [hFsub]
@@ -363,7 +356,8 @@ lemma top_unshear_fixed {n : ℕ}
         map_add (realC K).π₂ _ _
       _ = (∑ j, (realC K).π₂ (A i j * frobeniusRingHom (Λ := Λ) (A := K) (Z j))) +
             (realC K).π₂ (C i) := by
-        rw [map_sum]
+        congr 1
+        exact map_sum (realC K).π₂ _ _
       _ = (∑ j, (realC K).π₂ (A i j) *
             (realC K).π₂ (frobeniusRingHom (Λ := Λ) (A := K) (Z j))) +
             (realC K).π₂ (C i) := by
@@ -542,12 +536,12 @@ functor `descentToIsocrystal`. -/
 theorem vectToNovikovDescent_isEquivalence_algClosed
     (K : Type u) [Field K] [IsAlgClosed K] :
     (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) K).IsEquivalence := by
-  letI : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
+  let : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
   let F := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) K
   have hFF : F.FullyFaithful := vectToNovikovDescent_fullyFaithful (⊤ : AddSubgroup ℝ) K
-  letI : F.Faithful := hFF.faithful
-  letI : F.Full := hFF.full
-  letI : F.EssSurj := by
+  let : F.Faithful := hFF.faithful
+  let : F.Full := hFF.full
+  let : F.EssSurj := by
     constructor
     intro M
     obtain ⟨P, ⟨e⟩⟩ := descentToIsocrystal_obj_is_const_of_algClosed (Λ := (2 : ℝ)) (K := K) M

@@ -1,5 +1,5 @@
 import Novikov.Descent.Abstract.DualBaseChange
-import Mathlib.CategoryTheory.Opposites
+import Mathlib.CategoryTheory.Preadditive.Opposite
 
 open TensorProduct CategoryTheory
 
@@ -166,6 +166,106 @@ noncomputable def dualFunctor (C : CosimplicialRing) : (DescentDatum C)ᵒᵖ �
     apply LinearMap.ext
     intro x
     rfl
+
+/-- Contravariant duality is additive on morphisms. -/
+noncomputable instance dualFunctorAdditive (C : CosimplicialRing) :
+    (dualFunctor C).Additive where
+  map_add := by
+    intro M N f g
+    apply DescentDatum.hom_ext
+    apply LinearMap.ext
+    intro h
+    apply LinearMap.ext
+    intro x
+    let h' : (Opposite.unop M).M →ₗ[C.R₁] C.R₁ := h
+    change h' ((f + g).unop.toLinearMap x) =
+      h' (f.unop.toLinearMap x) + h' (g.unop.toLinearMap x)
+    rw [CategoryTheory.unop_add]
+    simp only [DescentDatum.add_toLinearMap, LinearMap.add_apply, map_add]
+
+/-- Duality of an opposite object is the dual of the underlying object. -/
+@[simp]
+lemma dualFunctor_obj (C : CosimplicialRing) (M : (DescentDatum C)ᵒᵖ) :
+    (dualFunctor C).obj M = (Opposite.unop M).dual := rfl
+
+/-- Duality of an opposite morphism is the dual of the underlying morphism. -/
+@[simp]
+lemma dualFunctor_map (C : CosimplicialRing) {M N : (DescentDatum C)ᵒᵖ}
+    (f : M ⟶ N) : (dualFunctor C).map f = DescentDatum.Hom.dual (Opposite.unop f) := rfl
+
+/-- The forward underlying map of the dual-functor image of an isomorphism is
+the dual of the underlying inverse. -/
+lemma dualFunctor_mapIso_hom (C : CosimplicialRing) {M N : (DescentDatum C)ᵒᵖ}
+    (i : M ≅ N) : ((dualFunctor C).mapIso i).hom =
+      DescentDatum.Hom.dual (Opposite.unop i.hom) := by
+  rfl
+
+/-- Double dual as a functor on descent data. -/
+noncomputable def doubleDualFunctor (C : CosimplicialRing) :
+    DescentDatum C ⥤ DescentDatum C where
+  obj M := M.dual.dual
+  map f := DescentDatum.Hom.dual (DescentDatum.Hom.dual f)
+  map_id := by
+    intro M
+    apply DescentDatum.hom_ext
+    apply LinearMap.ext
+    intro g
+    change (M.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] C.R₁ at g
+    apply LinearMap.ext
+    intro x
+    change (M.M →ₗ[C.R₁] C.R₁) at x
+    change g ((DescentDatum.Hom.dual (𝟙 M)).toLinearMap x) = g x
+    change g (x.comp (LinearMap.id : M.M →ₗ[C.R₁] M.M)) = g x
+    simp
+  map_comp := by
+    intro M N P f g
+    apply DescentDatum.hom_ext
+    apply LinearMap.ext
+    intro h
+    change (M.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] C.R₁ at h
+    apply LinearMap.ext
+    intro x
+    change (P.M →ₗ[C.R₁] C.R₁) at x
+    change h (x.comp ((g.toLinearMap).comp f.toLinearMap)) =
+      h ((x.comp g.toLinearMap).comp f.toLinearMap)
+    rw [LinearMap.comp_assoc]
+
+/-- Double-dual reflexivity is natural in the descent datum. -/
+noncomputable def doubleDualNatIso (C : CosimplicialRing) :
+    𝟭 (DescentDatum C) ≅ doubleDualFunctor C :=
+  NatIso.ofComponents (fun M => DescentDatum.doubleDualIso M) (by
+    intro M N f
+    apply DescentDatum.hom_ext
+    apply LinearMap.ext
+    intro x
+    apply LinearMap.ext
+    intro h
+    rfl)
+
+/-- The forward underlying map of double-dual reflexivity is the ordinary
+double-dual evaluation equivalence. -/
+@[simp]
+lemma doubleDualIso_hom_toLinearMap (C : CosimplicialRing) (M : DescentDatum C) :
+    (doubleDualIso M).hom.toLinearMap = (Module.evalEquiv C.R₁ M.M).toLinearMap :=
+  rfl
+
+/-- The inverse underlying map of double-dual reflexivity is the inverse
+double-dual evaluation equivalence. -/
+@[simp]
+lemma doubleDualIso_inv_toLinearMap (C : CosimplicialRing) (M : DescentDatum C) :
+    (doubleDualIso M).inv.toLinearMap = (Module.evalEquiv C.R₁ M.M).symm.toLinearMap := by
+  simp [doubleDualIso, isoOfLinearEquiv_inv_toLinearMap]
+  rfl
+
+/-- The components of the natural double-dual isomorphism are the objectwise
+reflexivity isomorphisms. -/
+@[simp]
+lemma doubleDualNatIso_hom_app (C : CosimplicialRing) (M : DescentDatum C) :
+    (doubleDualNatIso C).hom.app M = (doubleDualIso M).hom := rfl
+
+@[simp]
+lemma doubleDualNatIso_inv_app (C : CosimplicialRing) (M : DescentDatum C) :
+    (doubleDualNatIso C).inv.app M = (doubleDualIso M).inv := rfl
 
 end DescentDatum
 

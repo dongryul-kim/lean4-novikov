@@ -29,8 +29,7 @@ lemma baseChange_linearMap_ext
     (h : ∀ m : M, L₁ ((1 : S) ⊗ₜ[R] m) = L₂ ((1 : S) ⊗ₜ[R] m)) :
     L₁ = L₂ := by
   ext x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | tmul s m =>
       have hs : s ⊗ₜ[R] m = s • ((1 : S) ⊗ₜ[R] m) := by
         rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
@@ -50,7 +49,7 @@ lemma recoverTopMap_add (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m n
 lemma oneTmulπ₁_smul (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
     (r : (realC A).R₁) (m : M) :
     oneTmulπ₁ A M (r • m) = (realC A).π₁ r • oneTmulπ₁ A M m := by
-  letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+  let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
   rw [oneTmulπ₁_apply, oneTmulπ₁_apply]
   change (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] (r • m) =
     (realC A).π₁ r • ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)
@@ -81,7 +80,7 @@ lemma linearMap_ext_of_eq_on_recoverTopMap
     (h : ∀ m : M.M, L₁ (recoverTopMap A M m) = L₂ (recoverTopMap A M m)) :
     L₁ = L₂ := by
   have key : L₁ ∘ₗ M.φ.toLinearMap = L₂ ∘ₗ M.φ.toLinearMap := by
-    letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+    let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
     apply baseChange_linearMap_ext
     intro m
     change L₁ (M.φ (oneTmulπ₁ A M.M m)) = L₂ (M.φ (oneTmulπ₁ A M.M m))
@@ -98,22 +97,13 @@ section Naturality
 
 variable (A : Type*) [CommRing A]
 
-/-- `baseChangeMap π₂` sends `oneTmulπ₂` to `oneTmulπ₂` of the image. -/
-lemma baseChangeMap_π₂_oneTmulπ₂_linear {M N : Type*} [AddCommGroup M]
-    [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
-    (f : M →ₗ[(realC A).R₁] N) (m : M) :
-    baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
-      oneTmulπ₂ (A := A) N (f m) := by
-  rw [oneTmulπ₂_apply, baseChangeMap_tmul, oneTmulπ₂_apply]
-
 /-- Naturality of `π₁₃star` with respect to a base-changed linear map. -/
 lemma baseChangeMap_ρ₃_π₁₃star {M N : Type*} [AddCommGroup M]
     [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
     (f : M →ₗ[(realC A).R₁] N) (x : π₂s (realC A) M) :
     baseChangeMap (realC A).ρ₃ f (π₁₃star A M x) =
       π₁₃star A N (baseChangeMap (realC A).π₂ f x) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | tmul s m =>
       simp only [π₁₃star, LinearMap.rTensor_tmul, baseChangeMap_tmul]
   | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
@@ -137,10 +127,9 @@ lemma natExt_smul_π₁₂_generic (M : Type*) [AddCommGroup M] [Module C.R₁ M
     (r : C.R₂) (x : π₂s C M) :
     natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M (r • x) =
       C.π₁₂ r • natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M x := by
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  letI : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
+  induction x using TensorProduct.inductionOn with
   | tmul s m =>
       have hl : r • (s ⊗ₜ[C.R₁] m) = (r * s) ⊗ₜ[C.R₁] m := by
         rw [TensorProduct.smul_tmul', smul_eq_mul]
@@ -155,8 +144,7 @@ lemma baseChangeMap_ρ₃_natExt_π₂₃_generic
     (f : M →ₗ[C.R₁] N) (y : π₂s C M) :
     baseChangeMap C.ρ₃ f (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M y) =
       natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm N (baseChangeMap C.π₂ f y) := by
-  induction y using TensorProduct.induction_on with
-  | zero => simp
+  induction y using TensorProduct.inductionOn with
   | tmul s m => rw [natExt_tmul, baseChangeMap_tmul, baseChangeMap_tmul, natExt_tmul]
   | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
 
@@ -236,8 +224,9 @@ lemma recoverBottomMap_add (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
 
 /-- `recoverBottomMap` is injective. -/
 lemma recoverBottomMap_injective (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    Function.Injective (recoverBottomMap A M) :=
-  recoverBottomMapGeneric_injective M (natExt_π₁₂_injective A M.M)
+    Function.Injective (recoverBottomMap A M) := by
+  change DescentDatum (realC A) at M
+  exact recoverBottomMapGeneric_injective (C := realC A) M (natExt_π₁₂_injective A M.M)
 
 /-- `recoverBottomMap` carries the `R₂`-action through `π₁₂`. -/
 lemma recoverBottomMap_smul_π₁₂ (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
@@ -287,8 +276,7 @@ lemma baseChangeMap_π₂_FM2_of_commute_frobenius
     (x : π₂s (realC A) M.M) :
     baseChangeMap (realC A).π₂ f (FM2 (Λ := Λ) A M x) =
       FM2 (Λ := Λ) A N (baseChangeMap (realC A).π₂ f x) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | tmul s m =>
       rw [FM2_tmulπ₂, baseChangeMap_tmul, baseChangeMap_tmul, FM2_tmulπ₂, hf]
   | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
@@ -311,8 +299,7 @@ lemma baseChangeMap_ρ₃_FM3_of_commute_frobenius
     rw [← face13_FM2, baseChangeMap_ρ₃_π₁₃star,
         baseChangeMap_π₂_FM2_of_commute_frobenius A f hf, face13_FM2,
         ← baseChangeMap_ρ₃_π₁₃star]
-  induction y using TensorProduct.induction_on with
-  | zero => simp
+  induction y using TensorProduct.inductionOn with
   | tmul s m =>
       have hg : (s ⊗ₜ[(realC A).R₁] m : ρ₃s (realC A) M.M) =
           s • π₁₃star A M.M (oneTmulπ₂ (A := A) M.M m) := by
@@ -392,10 +379,9 @@ lemma descentToIsocrystal_full_aux
       rw [baseChangeMap_π₂_oneTmulπ₂_linear, recoverBottomMap_oneTmulπ₂,
           recoverBottomMap_oneTmulπ₂, baseChangeMap_ρ₃_natExt_π₂₃_generic, ← hg_specL]
     intro x
-    induction x using TensorProduct.induction_on with
-    | zero => rw [map_zero, recoverBottomMap_zero, recoverBottomMap_zero, map_zero]
+    induction x using TensorProduct.inductionOn with
     | tmul s m =>
-        letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
+        let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
         have hsm : (s ⊗ₜ[(realC A).R₁] m : π₂s (realC A) M.M) =
             s • oneTmulπ₂ (A := A) M.M m := by
           rw [oneTmulπ₂_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one]

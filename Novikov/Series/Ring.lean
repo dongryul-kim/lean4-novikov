@@ -171,6 +171,13 @@ noncomputable def mapRingHom {B : Type*} [CommRing B] (f : A →+* B) :
 lemma mapRingHom_apply {B : Type*} [CommRing B] (f : A →+* B) (s : NovikovSeries Γ ι A) (d : ι → Γ) :
     (mapRingHom f s) d = f (s d) := map_apply _ _ _
 
+/-- An injective coefficient ring map induces an injective map on Novikov
+series rings. -/
+theorem mapRingHom_injective {B : Type*} [CommRing B]
+    (f : A →+* B) (hf : Function.Injective f) :
+    Function.Injective (mapRingHom (Γ := Γ) (ι := ι) f) :=
+  map_injective f.toAddMonoidHom hf
+
 /-- A surjective coefficient ring map induces a surjective map on Novikov
 series rings. -/
 theorem mapRingHom_surjective {B : Type*} [CommRing B]
@@ -200,6 +207,21 @@ noncomputable def algebraMapNovikov :
     dsimp
     split_ifs <;> simp
 
+/-- The coefficient of a constant series at an exponent vector. -/
+@[simp]
+lemma algebraMapNovikov_apply (a : A) (d : ι → Γ) :
+    algebraMapNovikov a d = if d = 0 then a else 0 :=
+  rfl
+
+/-- The constant-series embedding is injective for every finite variable type. -/
+theorem algebraMapNovikov_injective :
+    Function.Injective
+      (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A)) := by
+  intro a b h
+  have h₀ := congrArg
+    (fun f : NovikovSeries Γ ι A => f (0 : ι → Γ)) h
+  simpa using h₀
+
 /-- Coefficientwise maps on Novikov rings commute with constant coefficients.
 This is the pointwise naturality law for `algebraMapNovikovNatTrans`. -/
 lemma mapRingHom_comp_algebraMapNovikov {B : Type*} [CommRing B]
@@ -207,11 +229,8 @@ lemma mapRingHom_comp_algebraMapNovikov {B : Type*} [CommRing B]
     (mapRingHom (Γ := Γ) (ι := ι) q).comp algebraMapNovikov =
       algebraMapNovikov.comp q := by
   ext a d
-  simp only [RingHom.coe_comp, Function.comp_apply, mapRingHom_apply]
-  by_cases hd : d = 0
-  · subst d
-    simp [algebraMapNovikov]
-  · simp [algebraMapNovikov, hd]
+  simp only [RingHom.coe_comp, Function.comp_apply, mapRingHom_apply, algebraMapNovikov_apply]
+  split_ifs <;> simp only [map_zero]
 
 /-- Applying two coefficient maps successively agrees with applying their
 composite. -/
@@ -278,32 +297,10 @@ noncomputable instance novikovAlgebra :
   smul r f := ⟨r • f.val, is_novikov_series_smul r f.prop⟩
   smul_def' r f := by
     ext d
-    have h_lhs : (r • f).val d = r * f.val d := rfl
-    rw [h_lhs]
-    rw [novikovMul_val]
-    unfold novikovMulFun
-    rw [Finset.sum_eq_single ((0 : ι → Γ), d)]
-    · dsimp [algebraMapNovikov]
-      simp
-    · rintro ⟨b1, b2⟩ hb hne
-      simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at hb
-      rcases hb with ⟨hsum, hb1, hb2⟩
-      dsimp [algebraMapNovikov] at hb1
-      split_ifs at hb1 with h0
-      · subst h0
-        simp only [zero_add] at hsum
-        subst hsum
-        exact (hne rfl).elim
-      · contradiction
-    · intro h
-      simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at h
-      dsimp [algebraMapNovikov] at h
-      simp only [zero_add, ↓reduceIte, true_and, not_and, not_not] at h
-      by_cases hr : r = 0
-      · subst hr; simp
-      · by_cases hfd : f.val d = 0
-        · rw [hfd]; simp
-        · exfalso; simp_all only [not_false_eq_true, mul_zero, imp_false, not_true_eq_false]
+    change r * f d =
+      novikovSeriesMul (novikovMonomial r (0 : ι → Γ)) f AddMonoidHom.mul d
+    simpa only [zero_add, AddMonoidHom.coe_mul, AddMonoidHom.coe_mulLeft] using
+      (novikovSeriesMul_left_monomial r f AddMonoidHom.mul 0 d).symm
   commutes' r f := novikovMul_mul_comm _ _
   algebraMap := algebraMapNovikov
 

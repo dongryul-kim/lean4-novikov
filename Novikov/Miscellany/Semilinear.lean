@@ -8,8 +8,8 @@ The *semilinear companion* to base change.  Given a ring homomorphism
 `f : R →+* S` and an `S`-ring automorphism `σ` that fixes the image of `f`, the
 map `s ⊗ m ↦ σ s ⊗ m` is a `σ`-semilinear automorphism `baseChangeSemilinearSelf`
 of `baseChange_along f M = S ⊗[R] M`.  This file records that construction and its
-naturality with respect to `baseChangeMap`, `baseChange_assoc`,
-`LinearEquiv.baseChange`, and `rTensor`.
+naturality with respect to `baseChangeMap`, identity and associative scalar
+extension, `LinearEquiv.baseChange`, and `rTensor`.
 
 The naturality of `baseChangeSemilinearSelf` with respect to the cosimplicial
 `pullbackMap` lives with the descent machinery (`Novikov.Descent.Isocrystal`),
@@ -38,6 +38,19 @@ structure RingEquivFixes
 
 namespace RingEquivFixes
 
+/-- Pointwise form of `RingEquivFixes`. -/
+lemma apply
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σ : S ≃+* S} {f : R →+* S} (h : RingEquivFixes σ f) (r : R) :
+    σ (f r) = f r :=
+  DFunLike.congr_fun h.comp_eq r
+
+/-- The identity automorphism fixes every ring homomorphism. -/
+lemma refl
+    {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) : RingEquivFixes (RingEquiv.refl S) f :=
+  ⟨rfl⟩
+
 /-- If `σ` fixes the image of `f`, then so does `σ⁻¹`. -/
 lemma symm_comp_eq
     {R S : Type*} [Semiring R] [Semiring S]
@@ -51,6 +64,14 @@ lemma symm_comp_eq
     σ.symm (f r) = σ.symm (σ (f r)) := congrArg σ.symm hr.symm
     _ = f r := σ.symm_apply_apply _
 
+/-- Package inverse compatibility for an automorphism fixing a ring
+homomorphism. -/
+lemma symm
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σ : S ≃+* S} {f : R →+* S} (h : RingEquivFixes σ f) :
+    RingEquivFixes σ.symm f :=
+  ⟨h.symm_comp_eq⟩
+
 /-- An automorphism that fixes `g` also fixes every composite `g.comp f`. -/
 lemma comp
     {R S T : Type*} [Semiring R] [Semiring S] [Semiring T]
@@ -61,6 +82,18 @@ lemma comp
   intro r
   exact congrFun (congrArg DFunLike.coe h.comp_eq) (f r)
 
+/-- A composite of automorphisms fixing a ring homomorphism also fixes it. -/
+lemma trans
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σ τ : S ≃+* S} {f : R →+* S}
+    (hσ : RingEquivFixes σ f) (hτ : RingEquivFixes τ f) :
+    RingEquivFixes (σ.trans τ) f := by
+  constructor
+  apply RingHom.ext
+  intro r
+  change τ (σ (f r)) = f r
+  rw [hσ.apply, hτ.apply]
+
 end RingEquivFixes
 
 /-- The ring homomorphism `f` intertwines the automorphisms `σR` and `σS`. -/
@@ -70,6 +103,27 @@ structure RingEquivIntertwines
   comp_eq : σS.toRingHom.comp f = f.comp σR.toRingHom
 
 namespace RingEquivIntertwines
+
+/-- Pointwise form of `RingEquivIntertwines`. -/
+lemma apply
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σR : R ≃+* R} {σS : S ≃+* S} {f : R →+* S}
+    (h : RingEquivIntertwines σR σS f) (r : R) :
+    σS (f r) = f (σR r) :=
+  DFunLike.congr_fun h.comp_eq r
+
+/-- Every ring homomorphism intertwines identity automorphisms. -/
+lemma refl
+    {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) :
+    RingEquivIntertwines (RingEquiv.refl R) (RingEquiv.refl S) f :=
+  ⟨rfl⟩
+
+/-- The identity ring homomorphism intertwines an automorphism with itself. -/
+lemma id
+    {R : Type*} [Semiring R] (σ : R ≃+* R) :
+    RingEquivIntertwines σ σ (RingHom.id R) :=
+  ⟨rfl⟩
 
 /-- If `f` intertwines `σR` and `σS`, then it intertwines their inverses. -/
 lemma symm_comp_eq
@@ -87,6 +141,42 @@ lemma symm_comp_eq
     σS.symm (f r) = σS.symm (σS (f (σR.symm r))) := congrArg σS.symm hr.symm
     _ = f (σR.symm r) := σS.symm_apply_apply _
 
+/-- Package inverse compatibility for intertwined automorphisms. -/
+lemma symm
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σR : R ≃+* R} {σS : S ≃+* S} {f : R →+* S}
+    (h : RingEquivIntertwines σR σS f) :
+    RingEquivIntertwines σR.symm σS.symm f :=
+  ⟨h.symm_comp_eq⟩
+
+/-- Compatible ring homomorphisms remain compatible under composition. -/
+lemma comp
+    {R S T : Type*} [Semiring R] [Semiring S] [Semiring T]
+    {σR : R ≃+* R} {σS : S ≃+* S} {σT : T ≃+* T}
+    {f : R →+* S} {g : S →+* T}
+    (hg : RingEquivIntertwines σS σT g)
+    (hf : RingEquivIntertwines σR σS f) :
+    RingEquivIntertwines σR σT (g.comp f) := by
+  constructor
+  apply RingHom.ext
+  intro r
+  change σT (g (f r)) = g (f (σR r))
+  rw [hg.apply, hf.apply]
+
+/-- Pointwise composition of compatible automorphism pairs remains
+compatible. -/
+lemma trans
+    {R S : Type*} [Semiring R] [Semiring S]
+    {σR τR : R ≃+* R} {σS τS : S ≃+* S} {f : R →+* S}
+    (hσ : RingEquivIntertwines σR σS f)
+    (hτ : RingEquivIntertwines τR τS f) :
+    RingEquivIntertwines (σR.trans τR) (σS.trans τS) f := by
+  constructor
+  apply RingHom.ext
+  intro r
+  change τS (σS (f r)) = f (τR (σR r))
+  rw [hσ.apply, hτ.apply]
+
 end RingEquivIntertwines
 
 /-- Semilinear companion to base change from a bundled ring automorphism: if
@@ -98,11 +188,7 @@ noncomputable def baseChangeSemilinearSelfEquiv
     (M : Type*) [AddCommGroup M] [Module R M] :
     baseChange_along f M ≃ₛₗ[σ.toRingHom] baseChange_along f M := by
   letI : Algebra R S := f.toAlgebra
-  let e : S ≃ₐ[R] S :=
-    { σ with
-      commutes' := fun r => by
-        change σ (f r) = f r
-        exact congrFun (congrArg DFunLike.coe hσ.comp_eq) r }
+  let e : S ≃ₐ[R] S := AlgEquiv.ofCommutes σ hσ.apply
   let cR : (S ⊗[R] M) ≃ₗ[R] (S ⊗[R] M) :=
     TensorProduct.congr e.toLinearEquiv (LinearEquiv.refl R M)
   exact
@@ -130,11 +216,7 @@ lemma baseChangeSemilinearSelfEquiv_tmul
       (letI : Algebra R S := f.toAlgebra; s ⊗ₜ[R] m) =
       (letI : Algebra R S := f.toAlgebra; σ s ⊗ₜ[R] m) := by
   letI : Algebra R S := f.toAlgebra
-  let e : S ≃ₐ[R] S :=
-    { σ with
-      commutes' := fun r => by
-        change σ (f r) = f r
-        exact congrFun (congrArg DFunLike.coe hσ.comp_eq) r }
+  let e : S ≃ₐ[R] S := AlgEquiv.ofCommutes σ hσ.apply
   change (TensorProduct.congr e.toLinearEquiv (LinearEquiv.refl R M)) (s ⊗ₜ[R] m) = _
   rw [TensorProduct.congr_tmul]
   rfl
@@ -167,6 +249,18 @@ lemma baseChangeSemilinearSelf_tmul
   change baseChangeSemilinearSelfEquiv f e ⟨hσ⟩ M (s ⊗ₜ[R] m) =
     e s ⊗ₜ[R] m
   exact baseChangeSemilinearSelfEquiv_tmul f e ⟨hσ⟩ M s m
+
+/-- The paired-hom semilinear self-map on `σ σinv` is the bundled construction
+at `RingHomInvPair.toRingEquiv σ σinv`, definitionally. -/
+lemma baseChangeSemilinearSelf_eq_toRingEquiv
+    {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (σ σinv : S →+* S)
+    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+    (hσ : σ.comp f = f) (hσinv : σinv.comp f = f)
+    (M : Type*) [AddCommGroup M] [Module R M] :
+    @baseChangeSemilinearSelf R S _ _ f σ σinv _ _ hσ hσinv M _ _ =
+      baseChangeSemilinearSelfEquiv f (RingHomInvPair.toRingEquiv σ σinv) ⟨hσ⟩ M := by
+  rfl
 
 /-- Base change of a semilinear equivalence along a compatible square of
 bundled ring automorphisms. It sends `s ⊗ m` to `σS s ⊗ φ m`. -/
@@ -203,18 +297,15 @@ noncomputable def baseChangeSemilinearMapEquiv
   have h_G_tmul (s n) : F_bwd (s ⊗ₜ[R] n) = σS.symm s ⊗ₜ[R] φ.symm n :=
     TensorProduct.map_tmul σSinv_sl (φ.symm : N →ₛₗ[σR.symm.toRingHom] M) s n
   have h_FG (x : S ⊗[R] M) : F_bwd (F_fwd x) = x := by
-    induction x using TensorProduct.induction_on with
-    | zero => simp
+    induction x using TensorProduct.inductionOn with
     | tmul s m => rw [h_F_tmul, h_G_tmul, φ.symm_apply_apply, σS.symm_apply_apply]
     | add x y hx hy => rw [map_add, map_add, hx, hy]
   have h_GF (x : S ⊗[R] N) : F_fwd (F_bwd x) = x := by
-    induction x using TensorProduct.induction_on with
-    | zero => simp
+    induction x using TensorProduct.inductionOn with
     | tmul s n => rw [h_G_tmul, h_F_tmul, φ.apply_symm_apply, σS.apply_symm_apply]
     | add x y hx hy => rw [map_add, map_add, hx, hy]
   have h_F_semilinear (s : S) (x : S ⊗[R] M) : F_fwd (s • x) = σS s • F_fwd x := by
-    induction x using TensorProduct.induction_on with
-    | zero => simp
+    induction x using TensorProduct.inductionOn with
     | tmul b m =>
       rw [TensorProduct.smul_tmul', h_F_tmul, h_F_tmul,
         TensorProduct.smul_tmul', smul_eq_mul, σS.map_mul]
@@ -250,6 +341,32 @@ lemma baseChangeSemilinearMapEquiv_tmul
   change (TensorProduct.map σS_sl (φ : M →ₛₗ[σR.toRingHom] N)) (s ⊗ₜ[R] m) = _
   exact TensorProduct.map_tmul σS_sl (φ : M →ₛₗ[σR.toRingHom] N) s m
 
+/-- Base change preserves a commuting square between semilinear equivalences
+whose scalar automorphisms are intertwined by the coefficient map. -/
+lemma baseChangeSemilinearMapEquiv_baseChangeMap
+    {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (σR : R ≃+* R) (σS : S ≃+* S)
+    (hσ : RingEquivIntertwines σR σS f)
+    {M N M' N' : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    (F_M : M ≃ₛₗ[σR.toRingHom] M')
+    (F_N : N ≃ₛₗ[σR.toRingHom] N')
+    (φ : M →ₗ[R] N) (ψ : M' →ₗ[R] N')
+    (hφ : ∀ m, F_N (φ m) = ψ (F_M m))
+    (x : baseChange_along f M) :
+    baseChangeSemilinearMapEquiv f σR σS hσ N N' F_N
+        (baseChangeMap f φ x) =
+      baseChangeMap f ψ
+        (baseChangeSemilinearMapEquiv f σR σS hσ M M' F_M x) := by
+  letI : Algebra R S := f.toAlgebra
+  induction x using TensorProduct.induction_on with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s m =>
+      simp only [baseChangeMap_tmul, baseChangeSemilinearMapEquiv_tmul]
+      rw [hφ]
+
 /-- Compatibility form of `baseChangeSemilinearMapEquiv` for separate forward
 and inverse ring homomorphisms. -/
 noncomputable def baseChangeSemilinearMap
@@ -284,6 +401,19 @@ lemma baseChangeSemilinearMap_tmul
     eS s ⊗ₜ[R] φ m
   exact baseChangeSemilinearMapEquiv_tmul f eR eS ⟨hσ⟩ M N φ s m
 
+/-- Naturality of `baseChangeSemilinearSelfEquiv` in the module variable. -/
+lemma baseChangeSemilinearSelfEquiv_baseChangeMap
+    {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (σ : S ≃+* S) (hσ : RingEquivFixes σ f)
+    {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (φ : M →ₗ[R] N) (x : baseChange_along f M) :
+    baseChangeSemilinearSelfEquiv f σ hσ N (baseChangeMap f φ x) =
+      baseChangeMap f φ (baseChangeSemilinearSelfEquiv f σ hσ M x) := by
+  letI : Algebra R S := f.toAlgebra
+  induction x using TensorProduct.inductionOn with
+  | tmul s m => simp only [baseChangeMap_tmul, baseChangeSemilinearSelfEquiv_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- Naturality of `baseChangeSemilinearSelf` in the module variable. -/
 lemma baseChangeSemilinearSelf_baseChangeMap
     {R S : Type*} [CommRing R] [CommRing S]
@@ -294,65 +424,10 @@ lemma baseChangeSemilinearSelf_baseChangeMap
     (φ : M →ₗ[R] N) (x : baseChange_along f M) :
     baseChangeSemilinearSelf f σ σinv hσ hσinv N (baseChangeMap f φ x) =
       baseChangeMap f φ (baseChangeSemilinearSelf f σ σinv hσ hσinv M x) := by
-  letI : Algebra R S := f.toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul s m => simp only [baseChangeMap_tmul, baseChangeSemilinearSelf_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- Naturality of `baseChangeSemilinearSelfEquiv` in the module variable. -/
-lemma baseChangeSemilinearSelfEquiv_baseChangeMap
-    {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (σ : S ≃+* S) (hσ : RingEquivFixes σ f)
-    {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    (φ : M →ₗ[R] N) (x : baseChange_along f M) :
-    baseChangeSemilinearSelfEquiv f σ hσ N (baseChangeMap f φ x) =
-      baseChangeMap f φ (baseChangeSemilinearSelfEquiv f σ hσ M x) := by
-  letI : Algebra R S := f.toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp
-  | tmul s m => simp only [baseChangeMap_tmul, baseChangeSemilinearSelfEquiv_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- `baseChange_assoc` intertwines the semilinear self-maps at the middle ring
-`g` and at the composite `g ∘ f`, provided `σ` fixes the image of `g`. -/
-lemma baseChangeSemilinearSelf_baseChange_assoc
-    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
-    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    (σ σinv : R₃ →+* R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hσg : σ.comp g = g) (hσing : σinv.comp g = g)
-    (hσgf : σ.comp (g.comp f) = g.comp f) (hσingf : σinv.comp (g.comp f) = g.comp f)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (y : letI : Algebra R₁ R₂ := f.toAlgebra
-         letI : Algebra R₂ R₃ := g.toAlgebra
-         R₃ ⊗[R₂] (R₂ ⊗[R₁] M)) :
-    letI : Algebra R₁ R₂ := f.toAlgebra
-    letI : Algebra R₂ R₃ := g.toAlgebra
-    letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-    baseChangeSemilinearSelf (g.comp f) σ σinv hσgf hσingf M (baseChange_assoc f g M y) =
-      baseChange_assoc f g M
-        (baseChangeSemilinearSelf g σ σinv hσg hσing (R₂ ⊗[R₁] M) y) := by
-  letI : Algebra R₁ R₂ := f.toAlgebra
-  letI : Algebra R₂ R₃ := g.toAlgebra
-  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-  induction y using TensorProduct.induction_on with
-  | zero => simp only [LinearEquiv.map_zero]
-  | tmul c z =>
-    induction z using TensorProduct.induction_on with
-    | zero => simp only [TensorProduct.tmul_zero, LinearEquiv.map_zero]
-    | tmul b m =>
-      simp only [baseChange_assoc_tmul, baseChangeSemilinearSelf_tmul]
-      have hbc : σ (b • c) = b • σ c := by
-        rw [Algebra.smul_def, Algebra.smul_def, map_mul]
-        congr 1
-        exact congrFun (congrArg DFunLike.coe hσg) b
-      rw [hbc]
-    | add z₁ z₂ hz₁ hz₂ =>
-      rw [TensorProduct.tmul_add, LinearEquiv.map_add, LinearEquiv.map_add,
-        LinearEquiv.map_add, LinearEquiv.map_add, hz₁, hz₂]
-  | add y₁ y₂ h₁ h₂ =>
-    rw [LinearEquiv.map_add, LinearEquiv.map_add, LinearEquiv.map_add,
-      LinearEquiv.map_add, h₁, h₂]
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change baseChangeSemilinearSelfEquiv f e ⟨hσ⟩ N (baseChangeMap f φ x) =
+    baseChangeMap f φ (baseChangeSemilinearSelfEquiv f e ⟨hσ⟩ M x)
+  exact baseChangeSemilinearSelfEquiv_baseChangeMap f e ⟨hσ⟩ φ x
 
 /-- The `RingEquiv`-bundled form of
 `baseChangeSemilinearSelf_baseChange_assoc`. Compatibility with the composite
@@ -394,28 +469,33 @@ lemma baseChangeSemilinearSelfEquiv_baseChange_assoc
     rw [LinearEquiv.map_add, LinearEquiv.map_add, LinearEquiv.map_add,
       LinearEquiv.map_add, h₁, h₂]
 
-/-- The base change of an `R₂`-linear equivalence along `g` commutes with the
-semilinear self-map at `g`. -/
-lemma baseChangeSemilinearSelf_baseChange_comm
-    {R₂ R₃ : Type*} [CommRing R₂] [CommRing R₃]
-    (g : R₂ →+* R₃) (σ σinv : R₃ →+* R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+/-- `baseChange_assoc` intertwines the semilinear self-maps at the middle ring
+`g` and at the composite `g ∘ f`, provided `σ` fixes the image of `g`. -/
+lemma baseChangeSemilinearSelf_baseChange_assoc
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    (σ σinv : R₃ →+* R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
     (hσg : σ.comp g = g) (hσing : σinv.comp g = g)
-    {N P : Type*} [AddCommGroup N] [Module R₂ N] [AddCommGroup P] [Module R₂ P]
-    (φ : N ≃ₗ[R₂] P)
-    (y : letI : Algebra R₂ R₃ := g.toAlgebra; R₃ ⊗[R₂] N) :
+    (hσgf : σ.comp (g.comp f) = g.comp f) (hσingf : σinv.comp (g.comp f) = g.comp f)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (y : letI : Algebra R₁ R₂ := f.toAlgebra
+         letI : Algebra R₂ R₃ := g.toAlgebra
+         R₃ ⊗[R₂] (R₂ ⊗[R₁] M)) :
+    letI : Algebra R₁ R₂ := f.toAlgebra
     letI : Algebra R₂ R₃ := g.toAlgebra
-    (LinearEquiv.baseChange R₂ R₃ N P φ)
-        (baseChangeSemilinearSelf g σ σinv hσg hσing N y) =
-      baseChangeSemilinearSelf g σ σinv hσg hσing P
-        (LinearEquiv.baseChange R₂ R₃ N P φ y) := by
+    letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
+    baseChangeSemilinearSelf (g.comp f) σ σinv hσgf hσingf M (baseChange_assoc f g M y) =
+      baseChange_assoc f g M
+        (baseChangeSemilinearSelf g σ σinv hσg hσing (R₂ ⊗[R₁] M) y) := by
+  letI : Algebra R₁ R₂ := f.toAlgebra
   letI : Algebra R₂ R₃ := g.toAlgebra
-  induction y using TensorProduct.induction_on with
-  | zero => simp only [LinearEquiv.map_zero]
-  | tmul c v =>
-    simp only [baseChangeSemilinearSelf_tmul, LinearEquiv.baseChange_tmul]
-  | add a b ha hb =>
-    rw [LinearEquiv.map_add, LinearEquiv.map_add, LinearEquiv.map_add,
-      LinearEquiv.map_add, ha, hb]
+  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change baseChangeSemilinearSelfEquiv (g.comp f) e ⟨hσgf⟩ M
+      (baseChange_assoc f g M y) =
+    baseChange_assoc f g M
+      (baseChangeSemilinearSelfEquiv g e ⟨hσg⟩ (R₂ ⊗[R₁] M) y)
+  exact baseChangeSemilinearSelfEquiv_baseChange_assoc f g e ⟨hσg⟩ M y
 
 /-- The `RingEquiv`-bundled form of
 `baseChangeSemilinearSelf_baseChange_comm`. -/
@@ -439,24 +519,27 @@ lemma baseChangeSemilinearSelfEquiv_baseChange_comm
     rw [LinearEquiv.map_add, LinearEquiv.map_add, LinearEquiv.map_add,
       LinearEquiv.map_add, ha, hb]
 
-/-- The `σ`-semilinear self-map `baseChangeSemilinearSelf f σ …` on `S ⊗[R] M`
-agrees, as a function, with `F.rTensor M` for any `R`-linear `F : S → S` equal to
-`σ` pointwise.  Packages the recurring `TensorProduct.induction_on` bridge between
-a Frobenius self-map and `F ⊗ id`. -/
-lemma baseChangeSemilinearSelf_eq_rTensor
-    {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (σ σinv : S →+* S) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hσ : σ.comp f = f) (hσinv : σinv.comp f = f)
-    (M : Type*) [AddCommGroup M] [Module R M]
-    (F : letI := f.toAlgebra; S →ₗ[R] S) (hF : ∀ s, F s = σ s)
-    (w : baseChange_along f M) :
-    baseChangeSemilinearSelf f σ σinv hσ hσinv M w
-      = (letI := f.toAlgebra; F.rTensor M w) := by
-  letI := f.toAlgebra
-  induction w using TensorProduct.induction_on with
-  | zero => simp
-  | tmul s m => rw [baseChangeSemilinearSelf_tmul, LinearMap.rTensor_tmul, hF]
-  | add a b ha hb => simp only [map_add, ha, hb]
+/-- The base change of an `R₂`-linear equivalence along `g` commutes with the
+semilinear self-map at `g`. -/
+lemma baseChangeSemilinearSelf_baseChange_comm
+    {R₂ R₃ : Type*} [CommRing R₂] [CommRing R₃]
+    (g : R₂ →+* R₃) (σ σinv : R₃ →+* R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+    (hσg : σ.comp g = g) (hσing : σinv.comp g = g)
+    {N P : Type*} [AddCommGroup N] [Module R₂ N] [AddCommGroup P] [Module R₂ P]
+    (φ : N ≃ₗ[R₂] P)
+    (y : letI : Algebra R₂ R₃ := g.toAlgebra; R₃ ⊗[R₂] N) :
+    letI : Algebra R₂ R₃ := g.toAlgebra
+    (LinearEquiv.baseChange R₂ R₃ N P φ)
+        (baseChangeSemilinearSelf g σ σinv hσg hσing N y) =
+      baseChangeSemilinearSelf g σ σinv hσg hσing P
+        (LinearEquiv.baseChange R₂ R₃ N P φ y) := by
+  letI : Algebra R₂ R₃ := g.toAlgebra
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change (LinearEquiv.baseChange R₂ R₃ N P φ)
+      (baseChangeSemilinearSelfEquiv g e ⟨hσg⟩ N y) =
+    baseChangeSemilinearSelfEquiv g e ⟨hσg⟩ P
+      (LinearEquiv.baseChange R₂ R₃ N P φ y)
+  exact baseChangeSemilinearSelfEquiv_baseChange_comm g e ⟨hσg⟩ φ y
 
 /-- The `RingEquiv`-bundled form of `baseChangeSemilinearSelf_eq_rTensor`. -/
 lemma baseChangeSemilinearSelfEquiv_eq_rTensor
@@ -468,9 +551,243 @@ lemma baseChangeSemilinearSelfEquiv_eq_rTensor
     baseChangeSemilinearSelfEquiv f σ hσ M w =
       (letI := f.toAlgebra; F.rTensor M w) := by
   letI := f.toAlgebra
-  induction w using TensorProduct.induction_on with
-  | zero => simp
+  induction w using TensorProduct.inductionOn with
   | tmul s m => rw [baseChangeSemilinearSelfEquiv_tmul, LinearMap.rTensor_tmul, hF]
   | add a b ha hb => simp only [map_add, ha, hb]
+
+/-- The `σ`-semilinear self-map `baseChangeSemilinearSelf f σ …` on `S ⊗[R] M`
+agrees, as a function, with `F.rTensor M` for any `R`-linear `F : S → S` equal to
+`σ` pointwise.  Packages the recurring `TensorProduct.induction_on` bridge between
+a Frobenius self-map and `F ⊗ id`. -/
+lemma baseChangeSemilinearSelf_eq_rTensor
+    {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (σ σinv : S →+* S) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+    (hσ : σ.comp f = f) (hσinv : σinv.comp f = f)
+    (M : Type*) [AddCommGroup M] [Module R M]
+    (F : letI := f.toAlgebra; S →ₗ[R] S) (hF : ∀ s, F s = σ s)
+    (w : baseChange_along f M) :
+    baseChangeSemilinearSelf f σ σinv hσ hσinv M w =
+      (letI := f.toAlgebra; F.rTensor M w) := by
+  let e := RingHomInvPair.toRingEquiv σ σinv
+  change baseChangeSemilinearSelfEquiv f e ⟨hσ⟩ M w =
+    (letI := f.toAlgebra; F.rTensor M w)
+  exact baseChangeSemilinearSelfEquiv_eq_rTensor f e ⟨hσ⟩ M F hF w
+
+/-! ### Scalar extension along a composable ring map -/
+
+/-- Scalar extension along a composable ring map: the linear map
+`baseChange_along f M → baseChange_along (g.comp f) M` sending
+`s ⊗ m ↦ g s ⊗ m`. -/
+noncomputable def baseChangeAlongHom
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (M : Type*) [AddCommGroup M] [Module R₁ M] :
+    baseChange_along f M →ₗ[R₁] baseChange_along h M := by
+  subst hh
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
+  -- `g` is automatically an `R₁`-algebra hom (`commutes'` is `rfl` here), so its
+  -- underlying `R₁`-linear map is `AlgHom.toLinearMap`.
+  exact LinearMap.rTensor M
+    (({ g with commutes' := fun _ => rfl } : R₂ →ₐ[R₁] R₃).toLinearMap)
+
+@[simp]
+lemma baseChangeAlongHom_tmul
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (M : Type*) [AddCommGroup M] [Module R₁ M] (s : R₂) (m : M) :
+    baseChangeAlongHom f g hh M (letI : Algebra R₁ R₂ := f.toAlgebra; s ⊗ₜ[R₁] m) =
+      (letI : Algebra R₁ R₃ := h.toAlgebra; g s ⊗ₜ[R₁] m) := by
+  subst hh
+  rfl
+
+/-- Naturality of scalar extension along a composable ring map with respect to
+base-changed linear maps. -/
+lemma baseChangeAlongHom_baseChangeMap
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    {M N : Type*} [AddCommGroup M] [Module R₁ M]
+    [AddCommGroup N] [Module R₁ N] (φ : M →ₗ[R₁] N)
+    (w : baseChange_along f M) :
+    baseChangeAlongHom f g hh N (baseChangeMap f φ w) =
+      baseChangeMap h φ (baseChangeAlongHom f g hh M w) := by
+  subst hh
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m =>
+      rw [baseChangeMap_tmul, baseChangeAlongHom_tmul,
+        baseChangeAlongHom_tmul, baseChangeMap_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The scalar-extension map agrees, as a function, with `G.rTensor M` for any
+`R₁`-linear map `G : R₂ → R₃` equal to `g` pointwise (with the module
+structures induced by `f` and `h`). -/
+lemma baseChangeAlongHom_eq_rTensor
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (G : letI : Algebra R₁ R₂ := f.toAlgebra
+         letI : Algebra R₁ R₃ := h.toAlgebra
+         R₂ →ₗ[R₁] R₃)
+    (hG : ∀ s, G s = g s) (w : baseChange_along f M) :
+    baseChangeAlongHom f g hh M w =
+      (letI : Algebra R₁ R₂ := f.toAlgebra
+       letI : Algebra R₁ R₃ := h.toAlgebra
+       G.rTensor M w) := by
+  subst hh
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m => rw [baseChangeAlongHom_tmul, LinearMap.rTensor_tmul, hG]
+  | add a b ha hb => simp only [map_add, ha, hb]
+
+/-- The scalar-extension map agrees with the explicit-hom tensor map
+`g' ⊗ id` (`TensorProduct.map`, the `LinearMap.rTensor` construction) for any
+`R₁`-algebra hom `g'` equal to `g` pointwise. -/
+lemma baseChangeAlongHom_eq_map
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (g' : letI : Algebra R₁ R₂ := f.toAlgebra
+          letI : Algebra R₁ R₃ := h.toAlgebra
+          R₂ →ₐ[R₁] R₃)
+    (hg' : ∀ s, g' s = g s) :
+    baseChangeAlongHom f g hh M =
+      (letI : Algebra R₁ R₂ := f.toAlgebra
+       letI : Algebra R₁ R₃ := h.toAlgebra
+       TensorProduct.map (AlgHom.toLinearMap g') (LinearMap.id : M →ₗ[R₁] M)) := by
+  subst hh
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
+  apply LinearMap.ext
+  intro w
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m =>
+      simp only [baseChangeAlongHom_tmul, TensorProduct.map_tmul]
+      change g s ⊗ₜ[R₁] m = g' s ⊗ₜ[R₁] m
+      rw [hg']
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Scalar extension along the identity ring homomorphism is the identity
+linear map. -/
+@[simp]
+lemma baseChangeAlongHom_id
+    {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
+    (f : R₁ →+* R₂) (M : Type*) [AddCommGroup M] [Module R₁ M] :
+    baseChangeAlongHom f (RingHom.id R₂) rfl M = LinearMap.id := by
+  apply LinearMap.ext
+  intro w
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m => rw [baseChangeAlongHom_tmul, RingHom.id_apply, LinearMap.id_apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Composition: scalar extension along `g₁` followed by scalar extension along
+`g₂` is scalar extension along `g₂.comp g₁`. -/
+lemma baseChangeAlongHom_comp
+    {R₁ R₂ R₃ R₄ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+    (f : R₁ →+* R₂) (g₁ : R₂ →+* R₃) (g₂ : R₃ →+* R₄)
+    (M : Type*) [AddCommGroup M] [Module R₁ M] (w : baseChange_along f M) :
+    baseChangeAlongHom (g₁.comp f) g₂ rfl M (baseChangeAlongHom f g₁ rfl M w) =
+      baseChangeAlongHom f (g₂.comp g₁) rfl M w := by
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m =>
+      simp only [baseChangeAlongHom_tmul, RingHom.coe_comp, Function.comp_apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Map-level composition law for scalar extension along composable ring
+homomorphisms. -/
+lemma baseChangeAlongHom_comp_map
+    {R₁ R₂ R₃ R₄ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+    (f : R₁ →+* R₂) (g₁ : R₂ →+* R₃) (g₂ : R₃ →+* R₄)
+    (M : Type*) [AddCommGroup M] [Module R₁ M] :
+    (baseChangeAlongHom (g₁.comp f) g₂ rfl M).comp
+        (baseChangeAlongHom f g₁ rfl M) =
+      baseChangeAlongHom f (g₂.comp g₁) rfl M := by
+  apply LinearMap.ext
+  intro w
+  exact baseChangeAlongHom_comp f g₁ g₂ M w
+
+/-- `baseChangeAlongHom` is `baseChange_assoc` applied to the unit
+`w ↦ 1 ⊗ w`. -/
+lemma baseChangeAlongHom_eq_assoc
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (w : baseChange_along f M) :
+    baseChangeAlongHom f g rfl M w =
+      (letI : Algebra R₁ R₂ := f.toAlgebra
+       letI : Algebra R₂ R₃ := g.toAlgebra
+       baseChange_assoc f g M (1 ⊗ₜ[R₂] w)) := by
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  letI : Algebra R₂ R₃ := g.toAlgebra
+  induction w using TensorProduct.induction_on with
+  | zero => simp
+  | tmul s m =>
+      rw [baseChangeAlongHom_tmul, baseChange_assoc_tmul]
+      congr 1
+      rw [Algebra.smul_def, mul_one]
+      rfl
+  | add x y hx hy =>
+      rw [map_add, hx, hy, TensorProduct.tmul_add, map_add]
+
+/-- The `RingEquiv`-bundled form of the semilinear naturality law:
+`baseChangeAlongHom` intertwines the semilinear self-maps `τ` (at `R₂`) and
+`σ` (at `R₃`) when `g` intertwines them. -/
+lemma baseChangeAlongHom_baseChangeSemilinearSelfEquiv
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    (τ : R₂ ≃+* R₂) (σ : R₃ ≃+* R₃)
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (hτ : RingEquivFixes τ f) (hσ : RingEquivFixes σ h)
+    (hcompat : RingEquivIntertwines τ σ g)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (w : baseChange_along f M) :
+    baseChangeAlongHom f g hh M (baseChangeSemilinearSelfEquiv f τ hτ M w) =
+      baseChangeSemilinearSelfEquiv h σ hσ M (baseChangeAlongHom f g hh M w) := by
+  subst hh
+  letI : Algebra R₁ R₂ := f.toAlgebra
+  induction w using TensorProduct.inductionOn with
+  | tmul s m =>
+      rw [baseChangeSemilinearSelfEquiv_tmul, baseChangeAlongHom_tmul,
+          baseChangeAlongHom_tmul, baseChangeSemilinearSelfEquiv_tmul]
+      congr 1
+      exact (congrFun (congrArg DFunLike.coe hcompat.comp_eq) s).symm
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Compatibility form of the semilinear naturality law for separate forward
+and inverse ring homomorphisms, derived from the bundled
+`RingEquivFixes`/`RingEquivIntertwines` form. -/
+lemma baseChangeAlongHom_baseChangeSemilinearSelf
+    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
+    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
+    (τ τinv : R₂ →+* R₂) (σ σinv : R₃ →+* R₃)
+    [RingHomInvPair τ τinv] [RingHomInvPair τinv τ]
+    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
+    {h : R₁ →+* R₃} (hh : g.comp f = h)
+    (hτ : τ.comp f = f) (hτinv : τinv.comp f = f)
+    (hσ : σ.comp h = h) (hσinv : σinv.comp h = h)
+    (hcompat : σ.comp g = g.comp τ)
+    (M : Type*) [AddCommGroup M] [Module R₁ M]
+    (w : baseChange_along f M) :
+    baseChangeAlongHom f g hh M (baseChangeSemilinearSelf f τ τinv hτ hτinv M w) =
+      baseChangeSemilinearSelf h σ σinv hσ hσinv M (baseChangeAlongHom f g hh M w) := by
+  let eτ := RingHomInvPair.toRingEquiv τ τinv
+  let eσ := RingHomInvPair.toRingEquiv σ σinv
+  change baseChangeAlongHom f g hh M (baseChangeSemilinearSelfEquiv f eτ ⟨hτ⟩ M w) =
+    baseChangeSemilinearSelfEquiv h eσ ⟨hσ⟩ M (baseChangeAlongHom f g hh M w)
+  exact baseChangeAlongHom_baseChangeSemilinearSelfEquiv
+    f g eτ eσ hh ⟨hτ⟩ ⟨hσ⟩ ⟨hcompat⟩ M w
 
 end Novikov.Miscellany
