@@ -253,7 +253,7 @@ lemma pullbackBaseChangeπ₁Assoc_tmul
   rw [pullbackBaseChangeπ₁Assoc]
   simp only [LinearEquiv.trans_apply]
   rw [pullbackBaseChangeπ₁_tmul]
-  rw [baseChange_assoc_eq_tmul C.π₁ F.f₂ F.comm_π₁ M
+  rw [baseChangeAssocOfEq_tmul C.π₁ F.f₂ F.comm_π₁ M
     ((letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra; s • r)) (1 : C.R₂) m]
   let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   rw [one_smul]
@@ -271,7 +271,7 @@ lemma pullbackBaseChangeπ₂Assoc_tmul
   rw [pullbackBaseChangeπ₂Assoc]
   simp only [LinearEquiv.trans_apply]
   rw [pullbackBaseChangeπ₂_tmul]
-  rw [baseChange_assoc_eq_tmul C.π₂ F.f₂ F.comm_π₂ M
+  rw [baseChangeAssocOfEq_tmul C.π₂ F.f₂ F.comm_π₂ M
     ((letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra; s • r)) (1 : C.R₂) m]
   let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   rw [one_smul]
@@ -304,7 +304,7 @@ lemma baseChangePhi_assoc (M : DescentDatum C) :
           rw [pullbackBaseChangeπ₁Assoc, pullbackBaseChangeπ₂Assoc]
           simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
           rw [pullbackBaseChangeπ₁_tmul]
-          rw [baseChange_assoc_eq_tmul C.π₁ F.f₂ F.comm_π₁ M.M (s • r) (1 : C.R₂) m]
+          rw [baseChangeAssocOfEq_tmul C.π₁ F.f₂ F.comm_π₁ M.M (s • r) (1 : C.R₂) m]
           rw [pullbackMap_tmul_apply]
           simp [Algebra.smul_def]
 

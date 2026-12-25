@@ -31,13 +31,13 @@ open TensorProduct
 variable {R : Type*} [CommRing R]
 
 /-- Maps from a finite projective module to a finite module form a finite module. -/
-instance linearMap_finite_projective {M N : Type*} [AddCommGroup M] [Module R M]
+instance linearMap_finite_of_finite_projective {M N : Type*} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] [Module.Finite R M] [Module.Projective R M]
     [Module.Finite R N] : Module.Finite R (M →ₗ[R] N) :=
   Module.Finite.equiv (dualTensorHomEquiv R M N)
 
 /-- Maps from a finite projective module to a projective module form a projective module. -/
-instance linearMap_projective_projective {M N : Type*} [AddCommGroup M] [Module R M]
+instance linearMap_projective_of_finite_projective {M N : Type*} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] [Module.Finite R M] [Module.Projective R M]
     [Module.Projective R N] : Module.Projective R (M →ₗ[R] N) :=
   Module.Projective.of_equiv (dualTensorHomEquiv R M N)
@@ -46,8 +46,12 @@ instance linearMap_projective_projective {M N : Type*} [AddCommGroup M] [Module 
 noncomputable def FiniteProjectiveModule.homModule (M₀ N₀ : FiniteProjectiveModule R) :
     FiniteProjectiveModule R where
   M := M₀.M →ₗ[R] N₀.M
-  instFinite := linearMap_finite_projective (M := M₀.M) (N := N₀.M)
-  instProjective := linearMap_projective_projective (M := M₀.M) (N := N₀.M)
+  instFinite := linearMap_finite_of_finite_projective (M := M₀.M) (N := N₀.M)
+  instProjective := linearMap_projective_of_finite_projective (M := M₀.M) (N := N₀.M)
+
+-- Compatibility names for the original API.
+alias linearMap_finite_projective := linearMap_finite_of_finite_projective
+alias linearMap_projective_projective := linearMap_projective_of_finite_projective
 
 section HomBaseChange
 

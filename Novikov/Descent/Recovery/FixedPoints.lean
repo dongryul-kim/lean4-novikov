@@ -99,6 +99,6 @@ lemma recoverBottomAddEquiv_apply_fixed (x : FM2FixedPoints (Λ := Λ) A M) :
   obtain ⟨m, rfl⟩ := (recoverTopAddEquiv (Λ := Λ) A M).surjective x
   apply Subtype.ext
   simp only [coe_recoverBottomAddEquiv_apply, coe_recoverTopAddEquiv_apply]
-  exact ((recoverDDFromIsoc_equalizerLemma (Λ := Λ) A M).leftSquare m).symm
+  exact ((recoveryDiagram (Λ := Λ) A M).leftSquare m).symm
 
 end Novikov.Descent

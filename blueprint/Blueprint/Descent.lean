@@ -388,7 +388,7 @@ tensors.) Naturality holds on pure tensors.
 
 :::lem "lem:recover_dd_from_isoc"
 %%%
-lean := [Novikov.Descent.recoverDDFromIsoc_equalizerLemma, Novikov.Descent.RecoverDDFromIsocData]
+lean := [Novikov.Descent.recoveryDiagram, Novikov.Descent.RecoveryDiagram]
 uses := ["def:novikov_descent_datum", "def:face_frobenius_action", "lem:fm3_cocycle"]
 %%%
 *(Lemma 4.1: recovering descent data from Frobenius)*
@@ -426,7 +426,7 @@ base change along $`\pi_{12}^\ast`.
 
 :::lem "lem:descent_to_isoc_full_aux"
 %%%
-lean := [Novikov.Descent.descentToIsocrystal_full_aux]
+lean := [Novikov.Descent.commute_φ_of_commute_frobenius]
 uses := ["lem:recover_dd_from_isoc", "thm:descent_frobenius"]
 %%%
 *(Isocrystal morphisms preserve descent data)*

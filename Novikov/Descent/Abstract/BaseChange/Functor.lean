@@ -270,7 +270,7 @@ private lemma pullbackBaseChangeπ₂_comp
       dsimp only [H] at hH
       with_reducible erw [hH]
       erw [baseChangeMap_tmul]
-      have ha := baseChange_assoc_tmul F.f₁ G.f₁
+      have ha := baseChangeAssoc_tmul F.f₁ G.f₁
         (1 : E.R₁) (1 : D.R₁) m
       with_reducible erw [ha]
       with_reducible
@@ -319,7 +319,7 @@ noncomputable def DescentDatum.baseChangeCompIso
                       baseChangeMap E.π₂ e.toLinearMap
                         (G.baseChangePhi (M.baseChange F) _)
                     erw [baseChangeMap_tmul E.π₁ e.toLinearMap]
-                    have he := baseChange_assoc_tmul F.f₁ G.f₁ s t m
+                    have he := baseChangeAssoc_tmul F.f₁ G.f₁ s t m
                     with_reducible erw [he]
                     change (G.comp F).baseChangePhi M _ =
                       baseChangeMap E.π₂

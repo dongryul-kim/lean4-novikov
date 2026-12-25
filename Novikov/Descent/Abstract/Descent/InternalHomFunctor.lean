@@ -47,7 +47,7 @@ universe u v
 
 /-- Postcomposition by a morphism of descent data induces a morphism on
 internal Homs. -/
-noncomputable def internalHomCongrRightHom {C : CosimplicialRing}
+noncomputable def internalHomPostcompMap {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ⟶ D) :
     DescentDatum.internalHom A B ⟶ DescentDatum.internalHom A D := by
   let postcomp : (A.M →ₗ[C.R₁] B.M) →ₗ[C.R₁] (A.M →ₗ[C.R₁] D.M) :=
@@ -105,9 +105,9 @@ noncomputable def internalHomCongrRightHom {C : CosimplicialRing}
 
 /-- The underlying map of postcomposition on internal Homs is `LinearMap.llcomp`. -/
 @[simp]
-lemma internalHomCongrRightHom_toLinearMap {C : CosimplicialRing}
+lemma internalHomPostcompMap_toLinearMap {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ⟶ D) :
-    (internalHomCongrRightHom A B D i).toLinearMap =
+    (internalHomPostcompMap A B D i).toLinearMap =
       LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap :=
   rfl
 
@@ -185,7 +185,7 @@ argument and covariantly in the second. -/
 noncomputable def internalHomMap {C : CosimplicialRing}
     {M M' N N' : DescentDatum C} (f : M' ⟶ M) (g : N ⟶ N') :
     DescentDatum.internalHom M N ⟶ DescentDatum.internalHom M' N' :=
-  internalHomPrecompMap M M' N f ≫ internalHomCongrRightHom M' N N' g
+  internalHomPrecompMap M M' N f ≫ internalHomPostcompMap M' N N' g
 
 /-- The underlying map of the internal-Hom action on morphisms. -/
 @[simp]
@@ -236,8 +236,8 @@ noncomputable def internalHomFunctor (C : CosimplicialRing.{u, u, u}) :
 noncomputable def internalHomCongrRight {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ≅ D) :
     DescentDatum.internalHom A B ≅ DescentDatum.internalHom A D where
-  hom := internalHomCongrRightHom A B D i.hom
-  inv := internalHomCongrRightHom A D B i.inv
+  hom := internalHomPostcompMap A B D i.hom
+  inv := internalHomPostcompMap A D B i.inv
   hom_inv_id := by
     apply DescentDatum.hom_ext
     apply LinearMap.ext
@@ -293,6 +293,17 @@ noncomputable def internalHomCongrLeft {C : CosimplicialRing}
     have hc := LinearMap.congr_fun hlin x
     rw [hc]
     simp
+
+-- Compatibility names for the original API.
+noncomputable alias internalHomCongrRightHom := internalHomPostcompMap
+
+-- Keep the old head symbol on the left so `rw` can still match it.
+@[simp]
+lemma internalHomCongrRightHom_toLinearMap {C : CosimplicialRing}
+    (A B D : DescentDatum C) (i : B ⟶ D) :
+    (internalHomCongrRightHom A B D i).toLinearMap =
+      LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap :=
+  internalHomPostcompMap_toLinearMap A B D i
 
 end DescentDatum
 

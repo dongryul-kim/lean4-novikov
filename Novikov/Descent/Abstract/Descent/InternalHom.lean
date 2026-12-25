@@ -45,48 +45,39 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
         letI : Algebra C.R₁ C.R₃ := C.ρ₃.toAlgebra
         Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
           (M := M.M) (N := N.M) C.R₃
-      -- Key conjugation lemma for the 23 case. Direct instance of the
-      -- abstract `Novikov.Descent.Abstract.conj_lemma` at `(π₁, π₂, π₂₃)`: the
-      -- output types `ρ₂s/ρ₃s` are defeq to `baseChangeAlong (π₂₃∘π₁)/(π₂₃∘π₂)`
-      -- since `ρ₂ = π₂₃.comp π₁` and `ρ₃ = π₂₃.comp π₂` by definition.
-      have conj_lemma (x : ρ₂s C (M.M →ₗ[C.R₁] N.M)) :
+      -- The last face has definitional composites; the other two use the face identities.
+      have h₂₃ (x : ρ₂s C (M.M →ₗ[C.R₁] N.M)) :
           H₃ (pullbackMap₂₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
           (pullbackMap₂₃ C N.M N.φ).toLinearMap ∘ₗ H₂ x ∘ₗ
             (pullbackMap₂₃ C M.M M.φ).symm.toLinearMap :=
-        Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₂₃ rfl rfl M.M N.M M.φ N.φ x
-      -- Conjugation lemma for π₁₂.  Direct instance of `conj_lemma` at
-      -- `(π₁, π₂, π₁₂)` with codomain compositions `h₁ = ρ₁`, `h₂ = ρ₂`
-      -- and propositional witnesses from the cosimplicial structure.
-      -- Since `pullbackMap₁₂ = pullbackMap` by definition, this matches.
-      have conj_lemma_12 (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
+        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₂₃ rfl rfl M.M N.M M.φ N.φ x
+      have h₁₂ (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
           H₂ (pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ' x) =
           (pullbackMap₁₂ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
              Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
             (pullbackMap₁₂ C M.M M.φ).symm.toLinearMap :=
-        Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₁₂
+        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₂
           C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm M.M N.M M.φ N.φ x
-      -- Conjugation lemma for π₁₃.  Direct instance of `conj_lemma` at
-      -- `(π₁, π₂, π₁₃)` with codomain compositions `h₁ = ρ₁`, `h₂ = ρ₃`.
-      have conj_lemma_13 (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
+      have h₁₃ (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
           H₃ (pullbackMap₁₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
           (pullbackMap₁₃ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
              Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
             (pullbackMap₁₃ C M.M M.φ).symm.toLinearMap :=
-        Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₁₃
+        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₃
           C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm M.M N.M M.φ N.φ x
       -- N's cocycle (M's is folded into `cocycle_symm`).
       have hN := N.cocycle
-      -- The chase: cancel H₃ (injective), apply the three conj_lemmas and the
+      -- The chase: cancel H₃ (injective), apply the three conjugation identities and the
       -- M/N cocycles.
       funext x
       apply H₃.injective
       simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [conj_lemma ((pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ') x), conj_lemma_12 x,
-          conj_lemma_13 x]
+      rw [h₂₃ ((pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ') x), h₁₂ x,
+          h₁₃ x]
       apply LinearMap.ext
       intro y
       simp only [LinearMap.comp_apply]

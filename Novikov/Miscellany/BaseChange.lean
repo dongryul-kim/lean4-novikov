@@ -27,7 +27,7 @@ three-level tetrahedron coherence used by descent constructions.
 * `baseChangeAlongAlgebraMapEquiv`: compare explicit and ambient algebra actions.
 * `baseChangeCongrRingHom`: comparison of base changes along equal ring maps.
 * `baseChangeSquare`: comparison around a commutative square of ring maps.
-* `baseChange_assoc_tetrahedron`: coherence for three successive base changes.
+* `baseChangeAssoc_tetrahedron`: coherence for three successive base changes.
 -/
 
 @[expose] public section
@@ -309,7 +309,7 @@ lemma baseChangeAssocOfEq_rfl (f : A →+* B) (g : B →+* C)
 
 /-- `baseChangeAssoc` is Mathlib's standard cancellation of an iterated base
 change under the algebra structures induced by the explicit ring homomorphisms. -/
-lemma baseChange_assoc_eq_cancelBaseChange (f : A →+* B) (g : B →+* C)
+lemma baseChangeAssoc_eq_cancelBaseChange (f : A →+* B) (g : B →+* C)
     (M : Type*) [AddCommGroup M] [Module A M] :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
@@ -322,7 +322,7 @@ lemma baseChange_assoc_eq_cancelBaseChange (f : A →+* B) (g : B →+* C)
 
 /-- Pure-tensor formula for `baseChangeAssoc`. -/
 @[simp]
-theorem baseChange_assoc_tmul (f : A →+* B) (g : B →+* C)
+theorem baseChangeAssoc_tmul (f : A →+* B) (g : B →+* C)
     {M : Type*} [AddCommGroup M] [Module A M] (c : C) (b : B) (m : M) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
@@ -354,7 +354,7 @@ lemma cancelBaseChange_tmul_left {R A B M : Type*} [CommRing R] [CommRing A]
 
 /-- Pure-tensor formula for `baseChangeAssoc.symm`. -/
 @[simp]
-theorem baseChange_assoc_symm_tmul (f : A →+* B) (g : B →+* C)
+theorem baseChangeAssoc_symm_tmul (f : A →+* B) (g : B →+* C)
     {M : Type*} [AddCommGroup M] [Module A M] (c : C) (m : M) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
@@ -366,10 +366,10 @@ theorem baseChange_assoc_symm_tmul (f : A →+* B) (g : B →+* C)
   have : IsScalarTower A B C :=
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
   apply (baseChangeAssoc f g M).injective
-  rw [LinearEquiv.apply_symm_apply, baseChange_assoc_tmul, one_smul]
+  rw [LinearEquiv.apply_symm_apply, baseChangeAssoc_tmul, one_smul]
 
 @[simp]
-lemma baseChange_assoc_eq_tmul
+lemma baseChangeAssocOfEq_tmul
     {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
     (π₀ : R₀ →+* R₁) (π : R₁ →+* R₂)
     {ρ : R₀ →+* R₂} (h : π.comp π₀ = ρ)
@@ -380,10 +380,10 @@ lemma baseChange_assoc_eq_tmul
     letI : Algebra R₀ R₂ := ρ.toAlgebra
     (baseChangeAssocOfEq π₀ π h M) (c ⊗ₜ[R₁] (b ⊗ₜ[R₀] m)) = (b • c) ⊗ₜ[R₀] m := by
   subst h
-  exact Novikov.Miscellany.baseChange_assoc_tmul π₀ π c b m
+  exact Novikov.Miscellany.baseChangeAssoc_tmul π₀ π c b m
 
 @[simp]
-lemma baseChange_assoc_eq_symm_tmul
+lemma baseChangeAssocOfEq_symm_tmul
     {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
     (π₀ : R₀ →+* R₁) (π : R₁ →+* R₂)
     {ρ : R₀ →+* R₂} (h : π.comp π₀ = ρ)
@@ -394,7 +394,7 @@ lemma baseChange_assoc_eq_symm_tmul
     letI : Algebra R₀ R₂ := ρ.toAlgebra
     (baseChangeAssocOfEq π₀ π h M).symm (c ⊗ₜ[R₀] m) = c ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R₀] m) := by
   subst h
-  exact Novikov.Miscellany.baseChange_assoc_symm_tmul π₀ π c m
+  exact Novikov.Miscellany.baseChangeAssoc_symm_tmul π₀ π c m
 
 /-- Maps out of two successive scalar extensions are determined by the images of
 `1 ⊗ (1 ⊗ m)`. Use the composite base change so that no scalar tower is required on `N`. -/
@@ -411,7 +411,7 @@ lemma baseChange_ext₂ (f : A →+* B) (g : B →+* C)
   apply (LinearMap.cancel_right (g := e.toLinearMap) e.surjective).mp
   refine baseChange_ext (g.comp f) (M := M) fun m => ?_
   simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeUnit_apply,
-    baseChange_assoc_symm_tmul] using h m
+    baseChangeAssoc_symm_tmul] using h m
 
 /-- The three-step version of `baseChange_ext₂` for coherence diagrams. -/
 lemma baseChange_ext₃ (f : A →+* B) (g : B →+* C) (k : C →+* D)
@@ -430,10 +430,10 @@ lemma baseChange_ext₃ (f : A →+* B) (g : B →+* C) (k : C →+* D)
   apply (LinearMap.cancel_right (g := e.toLinearMap) e.surjective).mp
   refine baseChange_ext₂ f (k.comp g) (M := M) fun m => ?_
   simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    baseChange_assoc_symm_tmul] using h m
+    baseChangeAssoc_symm_tmul] using h m
 
 /-- Naturality: `LinearMap.baseChange` commutes with `baseChangeAssoc`. -/
-theorem baseChange_assoc_naturality (f : A →+* B) (g : B →+* C)
+theorem baseChangeAssoc_naturality (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (h : M →ₗ[A] N) :
     letI : Algebra A B := f.toAlgebra
@@ -446,7 +446,7 @@ theorem baseChange_assoc_naturality (f : A →+* B) (g : B →+* C)
   let : Algebra B C := g.toAlgebra
   let : Algebra A C := (g.comp f).toAlgebra
   refine baseChange_ext₂ f g (M := M) fun m => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChange_assoc_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeAssoc_tmul,
     LinearMap.baseChange_tmul]
 
 section RingHomCongr
@@ -479,7 +479,7 @@ lemma baseChangeCongrRingHom_tmul (h : f = g)
 
 /-- `baseChangeAssocOfEq` is `baseChangeAssoc` followed by the canonical
 congruence for the propositionally equal composite ring homomorphisms. -/
-lemma baseChange_assoc_eq_apply_eq_congr
+lemma baseChangeAssocOfEq_apply_eq_congr
     {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
     (π₀ : R₀ →+* R₁) (π : R₁ →+* R₂)
     {ρ : R₀ →+* R₂} (h : π.comp π₀ = ρ)
@@ -507,15 +507,15 @@ lemma baseChangeCongrRingHom_naturality {R S : Type*} [CommRing R] [CommRing S]
 end RingHomCongr
 
 /-- Naturality of `baseChangeAssoc` in `baseChangeMap` form. -/
-lemma baseChange_assoc_baseChangeMap_naturality (f : A →+* B) (g : B →+* C)
+lemma baseChangeAssoc_baseChangeMap_naturality (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (φ : M →ₗ[A] N) :
     (baseChangeAssoc f g N).toLinearMap ∘ₗ baseChangeMap g (baseChangeMap f φ) =
       baseChangeMap (g.comp f) φ ∘ₗ (baseChangeAssoc f g M).toLinearMap :=
-  (baseChange_assoc_naturality f g φ).symm
+  (baseChangeAssoc_naturality f g φ).symm
 
 /-- Naturality of `baseChangeAssocOfEq` with respect to a module map. -/
-lemma baseChange_assoc_eq_naturality
+lemma baseChangeAssocOfEq_naturality
     (f : A →+* B) (g : B →+* C) {ρ : A →+* C} (h : g.comp f = ρ)
     {M N : Type*} [AddCommGroup M] [Module A M]
     [AddCommGroup N] [Module A N] (φ : M →ₗ[A] N) :
@@ -526,7 +526,7 @@ lemma baseChange_assoc_eq_naturality
         (baseChangeMap g (baseChangeMap f φ)) =
       (baseChangeMap ρ φ).comp (baseChangeAssocOfEq f g h M).toLinearMap := by
   subst ρ
-  exact baseChange_assoc_baseChangeMap_naturality f g φ
+  exact baseChangeAssoc_baseChangeMap_naturality f g φ
 
 /-- Compare two ways of extending scalars around a commutative square of ring
 homomorphisms. -/
@@ -593,8 +593,8 @@ lemma baseChangeSquare_naturality (f : A →+* B) (f' : A →+* C)
     (baseChangeSquare f f' g g' h N).toLinearMap ∘ₗ baseChangeMap g (baseChangeMap f φ) =
       baseChangeMap g' (baseChangeMap f' φ) ∘ₗ
         (baseChangeSquare f f' g g' h M).toLinearMap := by
-  have nat1 := baseChange_assoc_baseChangeMap_naturality f g φ
-  have nat3 := baseChange_assoc_baseChangeMap_naturality f' g' φ
+  have nat1 := baseChangeAssoc_baseChangeMap_naturality f g φ
+  have nat3 := baseChangeAssoc_baseChangeMap_naturality f' g' φ
   have nat2 := baseChangeCongrRingHom_naturality h φ
   have nat3' : (baseChangeAssoc f' g' N).symm.toLinearMap ∘ₗ
         baseChangeMap (g'.comp f') φ =
@@ -643,7 +643,7 @@ lemma baseChangeAssocToAlgebra_trans [Algebra A C] [Algebra A D]
 Given ring maps `f : A → B`, `g : B → C`, `h : C → D` and an `A`-module `M`,
 the two natural ways to go from `D ⊗[C] (C ⊗[B] (B ⊗[A] M))` to `D ⊗[A] M`
 (inner assoc first vs outer assoc first) are equal. -/
-theorem baseChange_assoc_tetrahedron (f : A →+* B) (g : B →+* C) (h : C →+* D)
+theorem baseChangeAssoc_tetrahedron (f : A →+* B) (g : B →+* C) (h : C →+* D)
     {M : Type*} [AddCommGroup M] [Module A M] :
     letI : Algebra A B := f.toAlgebra;
     letI : Algebra B C := g.toAlgebra;
@@ -699,7 +699,7 @@ lemma baseChangeSquare_comp
   let := r₀.toAlgebra
   refine baseChange_ext₃ πA q₁ r₁ (M := M) fun m => ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap_tmul,
-    baseChangeSquare_tmul, baseChange_assoc_tmul, one_smul]
+    baseChangeSquare_tmul, baseChangeAssoc_tmul, one_smul]
 
 /-- The project identity-base-change equivalence has the same underlying map as
 Mathlib's left tensor-unit equivalence. -/
@@ -713,19 +713,19 @@ lemma baseChangeIdLinearEquivOfEq_toLinearMap_eq_lid
 
 /-- Associating scalar extension with identity extension on the right gives the
 canonical identity-base-change equivalence. -/
-lemma baseChange_assoc_eq_right_id
+lemma baseChangeAssocOfEq_right_id
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : (RingHom.id B).comp f = f)
     (M : Type u) [AddCommGroup M] [Module A M] :
     (baseChangeAssocOfEq f (RingHom.id B) h M).toLinearMap =
       (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong f M)).toLinearMap := by
   refine baseChange_ext₂ f (RingHom.id B) (M := M) fun m => ?_
-  simp only [LinearEquiv.coe_toLinearMap, baseChange_assoc_eq_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, baseChangeAssocOfEq_tmul,
     baseChangeIdLinearEquivOfEq_tmul, one_smul]
 
 /-- Associating identity extension on the left with scalar extension gives base
 change of the canonical identity-base-change equivalence. -/
-lemma baseChange_assoc_eq_left_id
+lemma baseChangeAssocOfEq_left_id
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : f.comp (RingHom.id A) = f)
     (M : Type u) [AddCommGroup M] [Module A M] :
@@ -733,8 +733,22 @@ lemma baseChange_assoc_eq_left_id
       baseChangeMap f (baseChangeIdLinearEquivOfEq rfl M).toLinearMap := by
   let := f.toAlgebra
   refine baseChange_ext₂ (RingHom.id A) f (M := M) fun m => ?_
-  simp only [LinearEquiv.coe_toLinearMap, baseChange_assoc_eq_tmul, baseChangeMap_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, baseChangeAssocOfEq_tmul, baseChangeMap_tmul,
     baseChangeIdLinearEquivOfEq_tmul, one_smul]
+
+-- Compatibility names for the original API.
+alias baseChange_assoc_tmul := baseChangeAssoc_tmul
+alias baseChange_assoc_symm_tmul := baseChangeAssoc_symm_tmul
+alias baseChange_assoc_naturality := baseChangeAssoc_naturality
+alias baseChange_assoc_tetrahedron := baseChangeAssoc_tetrahedron
+alias baseChange_assoc_eq_cancelBaseChange := baseChangeAssoc_eq_cancelBaseChange
+alias baseChange_assoc_baseChangeMap_naturality := baseChangeAssoc_baseChangeMap_naturality
+alias baseChange_assoc_eq_tmul := baseChangeAssocOfEq_tmul
+alias baseChange_assoc_eq_symm_tmul := baseChangeAssocOfEq_symm_tmul
+alias baseChange_assoc_eq_apply_eq_congr := baseChangeAssocOfEq_apply_eq_congr
+alias baseChange_assoc_eq_naturality := baseChangeAssocOfEq_naturality
+alias baseChange_assoc_eq_right_id := baseChangeAssocOfEq_right_id
+alias baseChange_assoc_eq_left_id := baseChangeAssocOfEq_left_id
 
 end BaseChange
 

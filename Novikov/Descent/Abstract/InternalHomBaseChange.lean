@@ -43,7 +43,7 @@ private lemma homBaseChangeEquiv_baseChangeAssoc
   refine baseChange_ext₂ f g (M := M) fun m => ?_
   simp only [LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.lcomp_apply,
     LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul, homBaseChangeEquiv_tmul,
-    baseChange_assoc_tmul, one_smul]
+    baseChangeAssoc_tmul, one_smul]
 
 namespace CosimplicialRingHom
 
@@ -54,14 +54,14 @@ private lemma pullbackBaseChangeπ₁Assoc_eq_baseChangeAssoc
     F.pullbackBaseChangeπ₁Assoc M = baseChangeAssoc F.f₁ D.π₁ M := by
   apply LinearEquiv.toLinearMap_injective
   refine baseChange_ext₂ F.f₁ D.π₁ (M := M) fun m => ?_
-  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₁Assoc_tmul, baseChange_assoc_tmul]
+  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₁Assoc_tmul, baseChangeAssoc_tmul]
 
 private lemma pullbackBaseChangeπ₂Assoc_eq_baseChangeAssoc
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
     F.pullbackBaseChangeπ₂Assoc M = baseChangeAssoc F.f₁ D.π₂ M := by
   apply LinearEquiv.toLinearMap_injective
   refine baseChange_ext₂ F.f₁ D.π₂ (M := M) fun m => ?_
-  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₂Assoc_tmul, baseChange_assoc_tmul]
+  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₂Assoc_tmul, baseChangeAssoc_tmul]
 
 /-- The underlying linear map from the base change of an internal Hom to the
 internal Hom of the base-changed descent data. -/
@@ -182,8 +182,8 @@ private lemma baseChangeInternalHomLinearMap_commute_φ (M N : DescentDatum C) :
     change (F.pullbackBaseChangeπ₂Assoc (M.M →ₗ[C.R₁] N.M)) (F.baseChangePhi MN x) =
       P_H ((F.pullbackBaseChangeπ₁Assoc (M.M →ₗ[C.R₁] N.M)) x) at hMN
     rw [hMN]
-    have hconj := conj_lemma C.π₁ C.π₂ F.f₂ F.comm_π₁ F.comm_π₂ M.M N.M M.φ N.φ
-      ((F.pullbackBaseChangeπ₁Assoc (M.M →ₗ[C.R₁] N.M)) x)
+    have hconj := homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ F.f₂ F.comm_π₁ F.comm_π₂
+      M.M N.M M.φ N.φ ((F.pullbackBaseChangeπ₁Assoc (M.M →ₗ[C.R₁] N.M)) x)
     change Hπ₂C (P_H ((F.pullbackBaseChangeπ₁Assoc (M.M →ₗ[C.R₁] N.M)) x)) =
       P_N.toLinearMap ∘ₗ
         Hπ₁C ((F.pullbackBaseChangeπ₁Assoc (M.M →ₗ[C.R₁] N.M)) x) ∘ₗ

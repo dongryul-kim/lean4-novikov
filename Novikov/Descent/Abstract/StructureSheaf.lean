@@ -65,7 +65,7 @@ lemma baseChangeSelfEquiv_comp {T : Type*} [CommRing T]
   let : Algebra R T := (g.comp f).toAlgebra
   apply TensorProduct.AlgebraTensorModule.ext
   intro t r
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChange_assoc_symm_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeAssoc_symm_tmul,
     baseChangeMap_tmul, baseChangeSelfEquiv_tmul, RingHom.comp_apply, mul_one]
 
 /-- The commutative-square comparison for a commuting cube of scalar
@@ -106,7 +106,7 @@ lemma pullbackMap_baseChangeSelfEquiv
   intro r a
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, pullbackMap_tmul_apply,
     LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
-    baseChange_assoc_eq_tmul, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+    baseChangeAssocOfEq_tmul, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
     RingHom.comp_apply, map_one, mul_one, one_mul]
 
 end Self
@@ -257,7 +257,7 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
   dsimp +instances only [structureSheaf, constantDescentDatum]
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
     LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
-    baseChange_assoc_eq_tmul, baseChange_assoc_eq_symm_tmul, AlgebraTensorModule.rid_tmul,
+    baseChangeAssocOfEq_tmul, baseChangeAssocOfEq_symm_tmul, AlgebraTensorModule.rid_tmul,
     Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_one, mul_one]
   let := E.π₂.toAlgebra
   rw [show E.π₁ (E.π₀ a) = E.π₂ (E.π₀ a) from RingHom.congr_fun E.π₁_π₀_eq_π₂_π₀ a]

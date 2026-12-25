@@ -49,7 +49,7 @@ lemma pullbackMap_tmul_apply (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
        (baseChangeAssocOfEq f₂ g hh₂ M₂)
         (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra
           (1 : R₂) ⊗ₜ[R₁] m))))) := by
-  simp only [pullbackMap, LinearEquiv.trans_apply, baseChange_assoc_eq_symm_tmul,
+  simp only [pullbackMap, LinearEquiv.trans_apply, baseChangeAssocOfEq_symm_tmul,
     LinearEquiv.baseChange_tmul]
 
 /-- Pullback of a linear equivalence is natural under module maps that commute
@@ -71,9 +71,9 @@ lemma pullbackMap_naturality
         (pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φM).toLinearMap := by
   subst h₁
   subst h₂
-  have h₁nat := baseChange_assoc_baseChangeMap_naturality f₁ g u₁
+  have h₁nat := baseChangeAssoc_baseChangeMap_naturality f₁ g u₁
   have h₁nat' := linearMap_comp_symm_of_comp h₁nat.symm
-  have h₂nat := baseChange_assoc_baseChangeMap_naturality f₂ g u₂
+  have h₂nat := baseChangeAssoc_baseChangeMap_naturality f₂ g u₂
   let : Algebra R₂ R₃ := g.toAlgebra
   have hφg := congrArg (LinearMap.baseChange R₃) hφ
   simp only [LinearMap.baseChange_comp] at hφg
@@ -255,9 +255,9 @@ lemma pullbackMap_baseChangeEquivOfCommSquare
               let : Algebra R₂ R₃ := g.toAlgebra
               let : Algebra R₁ R₃ := h₂.toAlgebra
               let : Algebra R₃ S₃ := q₃.toAlgebra
-              rw [baseChangeSquare_symm_tmul, baseChange_assoc_eq_tmul,
+              rw [baseChangeSquare_symm_tmul, baseChangeAssocOfEq_tmul,
                 baseChangeSquare_tmul]
-              simp only [baseChange_assoc_eq_tmul, Algebra.smul_def,
+              simp only [baseChangeAssocOfEq_tmul, Algebra.smul_def,
                 map_one, mul_one, one_mul]
               rw [tmul_eq_smul_one_tmul ((algebraMap R₂ R₃) c) m',
                 tmul_smul, smul_tmul']

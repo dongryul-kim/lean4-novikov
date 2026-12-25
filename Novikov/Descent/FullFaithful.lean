@@ -19,7 +19,7 @@ isocrystals is fully faithful.
 
 The argument mirrors the paper: an isocrystal morphism is an `R₁`-linear map
 commuting with the descended Frobenii, and the recovery diagram
-`recoverDDFromIsoc_equalizerLemma` is used to upgrade this to the descent-morphism
+`recoveryDiagram` is used to upgrade this to the descent-morphism
 condition (`commute_φ`).
 -/
 
@@ -118,13 +118,13 @@ private lemma recoverBottomMap_naturality
   intro m
   change recoverBottomMap A N (baseChangeMap (realC A).π₂ f (recoverTopMap A M m)) =
     baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M (recoverTopMap A M m))
-  rw [← (recoverDDFromIsoc_equalizerLemma (Λ := Λ) A M).leftSquare, baseChangeMap_ρ₃_π₁₃star]
+  rw [← (recoveryDiagram (Λ := Λ) A M).leftSquare, baseChangeMap_ρ₃_π₁₃star]
   exact congrArg Subtype.val (recoverBottomAddEquiv_apply_fixed A N ⟨_, h m⟩)
 
 /-- **Proposition 4.2, the key step.**  An `R₁`-linear map `f` commuting with the
 descended Frobenii is automatically a descent-datum morphism: its base changes
 along `π₁`/`π₂` commute with the cocycles `φ`. -/
-lemma descentToIsocrystal_full_aux
+lemma commute_φ_of_commute_frobenius
     {M N : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
     (f : M.M →ₗ[(realC A).R₁] N.M)
     (hf : ∀ m, descentFrobeniusToFun (Λ := Λ) A N (f m) =
@@ -161,7 +161,7 @@ noncomputable def descentToIsocrystalFullyFaithful :
     let f : M.M →ₗ[(realC A).R₁] N.M := F.toLinearMap
     have hf : ∀ m, descentFrobeniusToFun (Λ := Λ) A N (f m) =
         f (descentFrobeniusToFun (Λ := Λ) A M m) := F.commute_frobenius
-    refine ⟨{ toLinearMap := f, commute_φ := descentToIsocrystal_full_aux A f hf }, ?_⟩
+    refine ⟨{ toLinearMap := f, commute_φ := commute_φ_of_commute_frobenius A f hf }, ?_⟩
     apply NovikovIsocrystal.hom_ext
     rfl
   have hFaithful : (descentToIsocrystal (Λ := Λ) A).Faithful := by
@@ -172,6 +172,9 @@ noncomputable def descentToIsocrystalFullyFaithful :
   letI := hFull
   letI := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful (descentToIsocrystal (Λ := Λ) A)
+
+-- Compatibility names for the original API.
+alias descentToIsocrystal_full_aux := commute_φ_of_commute_frobenius
 
 end MainProof
 

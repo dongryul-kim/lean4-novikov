@@ -65,11 +65,11 @@ lemma baseChangeSemilinearMapEquiv_baseChange_assoc_eq
       | add y₁ y₂ hy₁ hy₂ =>
           simp only [TensorProduct.tmul_add, map_add, hy₁, hy₂]
       | tmul s m =>
-          rw [baseChange_assoc_eq_tmul,
+          rw [baseChangeAssocOfEq_tmul,
             baseChangeSemilinearMapEquiv_tmul,
             baseChangeSemilinearMapEquiv_tmul,
             baseChangeSemilinearMapEquiv_tmul,
-            baseChange_assoc_eq_tmul]
+            baseChangeAssocOfEq_tmul]
           have hscalar : σT (s • t) = σS s • σT t := by
             change σT (g s * t) = g (σS s) * σT t
             rw [map_mul, hg.apply]

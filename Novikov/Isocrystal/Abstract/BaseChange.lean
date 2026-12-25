@@ -212,7 +212,7 @@ lemma baseChangeCompLinearEquiv_tmul {E : RingWithAut.{w}}
       (letI : Algebra D.R E.R := G.toRingHom.toAlgebra
        letI : Algebra C.R E.R := (G.toRingHom.comp F.toRingHom).toAlgebra
        (d • e) ⊗ₜ[C.R] m) :=
-  Novikov.Miscellany.baseChange_assoc_tmul F.toRingHom G.toRingHom e d m
+  Novikov.Miscellany.baseChangeAssoc_tmul F.toRingHom G.toRingHom e d m
 
 /-- Composition coherence when the target map is only propositionally the composite.
 The identification of the scalar tower is shared by the object and naturality proofs. -/
@@ -234,7 +234,7 @@ noncomputable def baseChangeCompIsoOfEq {E : RingWithAut.{w}}
         h C.σ D.σ E.σ F.intertwines G.intertwines H.intertwines M.M M.semilinearAut))
     (fun φ => by
       apply hom_ext
-      exact baseChange_assoc_eq_naturality F.toRingHom G.toRingHom h φ.toLinearMap)
+      exact baseChangeAssocOfEq_naturality F.toRingHom G.toRingHom h φ.toLinearMap)
 
 /-- Iterated coefficient base change is naturally isomorphic to base change
 along the composite coefficient map. -/

@@ -469,7 +469,7 @@ lemma baseChangeSemilinearSelfEquiv_baseChange_assoc
   | tmul c z =>
     induction z using TensorProduct.inductionOn with
     | tmul b m =>
-      simp only [baseChange_assoc_tmul, baseChangeSemilinearSelfEquiv_tmul]
+      simp only [baseChangeAssoc_tmul, baseChangeSemilinearSelfEquiv_tmul]
       have hbc : σ (b • c) = b • σ c := by
         rw [Algebra.smul_def, Algebra.smul_def, map_mul]
         congr 1
@@ -734,7 +734,7 @@ lemma baseChangeAlongHom_eq_assoc
   let : Algebra R₂ R₃ := g.toAlgebra
   induction w using TensorProduct.inductionOn with
   | tmul s m =>
-      rw [baseChangeAlongHom_tmul, baseChange_assoc_tmul]
+      rw [baseChangeAlongHom_tmul, baseChangeAssoc_tmul]
       congr 1
       rw [Algebra.smul_def, mul_one]
       rfl

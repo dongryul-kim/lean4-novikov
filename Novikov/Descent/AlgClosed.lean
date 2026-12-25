@@ -523,7 +523,7 @@ theorem descentToIsocrystal_obj_is_const_of_algClosed [IsAlgClosed K]
       Nonempty ((descentToIsocrystal.{u,u} (Λ := Λ) K).obj M ≅
         (NovikovIsocrystal.vectToNovIsoc.{u,u} (Λ := Λ) (A := K)).obj P) := by
   let I := (descentToIsocrystal.{u,u} (Λ := Λ) K).obj M
-  obtain ⟨n, e, c, T, htri, hdiag, hF⟩ := nov_isoc_geom_pt_triangular (Λ := Λ) I
+  obtain ⟨n, e, c, T, htri, hdiag, hF⟩ := NovikovIsocrystal.exists_upperTriangular (Λ := Λ) I
   have hF' : ∀ m, e (descentFrobeniusToFun (Λ := Λ) K M m) =
       T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e m j)) := by
     intro m

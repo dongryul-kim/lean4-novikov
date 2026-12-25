@@ -68,7 +68,7 @@ private lemma constantDescentDatum_internalHom_hom_commute_φ
   induction x using TensorProduct.inductionOn with
   | tmul r f =>
     have h_scale : α (r ⊗ₜ[E.R₀] f) = r • α ((1 : E.R₂) ⊗ₜ[E.R₀] f) := by
-      simp [α, baseChange_assoc_eq_symm_tmul, TensorProduct.smul_tmul']
+      simp [α, baseChangeAssocOfEq_symm_tmul, TensorProduct.smul_tmul']
     rw [h_scale]
     simp only [map_smul]
     erw [map_smul]
@@ -76,7 +76,7 @@ private lemma constantDescentDatum_internalHom_hom_commute_φ
     have hα_one : α ((1 : E.R₂) ⊗ₜ[E.R₀] f) =
         (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
          (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] f)) := by
-      simp [α, baseChange_assoc_eq_symm_tmul]
+      simp [α, baseChangeAssocOfEq_symm_tmul]
     have hφ_step : (constantDescentDatum E Hom).φ
         (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
          (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] f)) =

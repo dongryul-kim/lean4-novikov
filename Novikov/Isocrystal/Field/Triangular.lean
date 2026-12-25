@@ -23,8 +23,8 @@ the quotient.
   descends to the quotient.
 * `semilinear_eq_mulVec`: a semilinear endomorphism of `Fin N → R` is matrix
   multiplication on the `σ`-twisted coordinate vector.
-* `triangular_aux`: the triangularization, by induction on the finrank.
-* `nov_isoc_geom_pt_triangular`: the triangularization for an isocrystal.
+* `exists_upperTriangular_of_finrank_eq`: the triangularization, by induction on the finrank.
+* `NovikovIsocrystal.exists_upperTriangular`: the triangularization for an isocrystal.
 -/
 
 @[expose] public section
@@ -94,7 +94,7 @@ end SemilinearMatrix
 section Triangular
 
 /-- Triangularization induction over the finrank. -/
-theorem triangular_aux :
+theorem exists_upperTriangular_of_finrank_eq :
     ∀ (n : ℕ) (V : Type*) [AddCommGroup V] [Module (RealNovikovSeries K) V]
       [Module.Finite (RealNovikovSeries K) V]
       (Φ : V ≃ₛₗ[frobeniusRingHom (Λ := Λ) (A := K)] V),
@@ -304,7 +304,7 @@ open NovikovIsocrystal in
 field** (`Prop:NovIsocGeomPt`). There is a coordinate equivalence
 `I.M ≃ₗ (Fin n → R)`, scalars `c i : Kˣ`, and an upper-triangular matrix `T` with
 diagonal `algebraMap (c i)` so that the Frobenius is `v ↦ T *ᵥ (σ ∘ v)`. -/
-theorem nov_isoc_geom_pt_triangular (I : NovikovIsocrystal (Λ := Λ) K) :
+theorem NovikovIsocrystal.exists_upperTriangular (I : NovikovIsocrystal (Λ := Λ) K) :
     ∃ (n : ℕ) (e : I.M ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K))
       (c : Fin n → Kˣ) (T : Matrix (Fin n) (Fin n) (RealNovikovSeries K)),
       (∀ i j, j < i → T i j = 0) ∧
@@ -312,7 +312,11 @@ theorem nov_isoc_geom_pt_triangular (I : NovikovIsocrystal (Λ := Λ) K) :
       (∀ x, e (I.frobeniusEquiv x) =
         T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :=
   ⟨Module.finrank (RealNovikovSeries K) I.M,
-    triangular_aux _ I.M I.frobeniusEquiv rfl⟩
+    exists_upperTriangular_of_finrank_eq _ I.M I.frobeniusEquiv rfl⟩
+
+-- Compatibility names for the original API.
+alias triangular_aux := exists_upperTriangular_of_finrank_eq
+alias nov_isoc_geom_pt_triangular := NovikovIsocrystal.exists_upperTriangular
 
 end Triangular
 

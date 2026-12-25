@@ -338,7 +338,7 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_eq_congr
   let : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
   have hcoord := piUniformBaseChangeCoord_congrRingHom K P N hN T h
     ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M) z) c
-  rw [baseChange_assoc_eq_apply_eq_congr]
+  rw [baseChangeAssocOfEq_apply_eq_congr]
   exact hcoord
 
 end AssocEqCongr

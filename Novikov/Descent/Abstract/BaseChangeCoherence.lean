@@ -251,7 +251,7 @@ noncomputable def baseChangeCompIso
           (baseChangeMap G.f₁ (baseChangeMap F.f₁ f.toLinearMap)) =
         (baseChangeMap (G.f₁.comp F.f₁) f.toLinearMap).comp
           (baseChangeAssoc F.f₁ G.f₁ M.M).toLinearMap
-      exact baseChange_assoc_baseChangeMap_naturality F.f₁ G.f₁ f.toLinearMap)
+      exact baseChangeAssoc_baseChangeMap_naturality F.f₁ G.f₁ f.toLinearMap)
 
 /-- The forward component of the composition natural isomorphism is the
 existing objectwise descent comparison. -/
@@ -305,7 +305,7 @@ lemma baseChangeCompIso_right_unit
   let h : (RingHom.id D.R₁).comp F.f₁ = F.f₁ := by ext; rfl
   change (baseChangeAssocOfEq F.f₁ (RingHom.id D.R₁) h M.M).toLinearMap =
     (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong F.f₁ M.M)).toLinearMap
-  exact baseChange_assoc_eq_right_id F.f₁ h M.M
+  exact baseChangeAssocOfEq_right_id F.f₁ h M.M
 
 /-- Left-unit coherence for composition base change.  The `eqToHom` transports
 along `F.comp (id C) = F`. -/
@@ -322,10 +322,10 @@ lemma baseChangeCompIso_left_unit
   let h : F.f₁.comp (RingHom.id C.R₁) = F.f₁ := by ext; rfl
   change (baseChangeAssocOfEq (RingHom.id C.R₁) F.f₁ h M.M).toLinearMap =
     baseChangeMap F.f₁ (baseChangeIdLinearEquivOfEq rfl M.M).toLinearMap
-  exact baseChange_assoc_eq_left_id F.f₁ h M.M
+  exact baseChangeAssocOfEq_left_id F.f₁ h M.M
 
 /-- Associativity coherence for three successive descent base changes.  It is
-the categorical specialization of `baseChange_assoc_tetrahedron`. -/
+the categorical specialization of `baseChangeAssoc_tetrahedron`. -/
 lemma baseChangeCompIso_assoc
     {C D E H : CosimplicialRing.{u, u, u}}
     (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
@@ -338,6 +338,6 @@ lemma baseChangeCompIso_assoc
           (CosimplicialRingHom.comp_assoc F G K)) := by
   apply DescentDatum.hom_ext
   simp only [DescentDatum.comp_toLinearMap, baseChangeCompIso_hom_app]
-  exact baseChange_assoc_tetrahedron F.f₁ G.f₁ K.f₁
+  exact baseChangeAssoc_tetrahedron F.f₁ G.f₁ K.f₁
 
 end Novikov.Descent.Abstract

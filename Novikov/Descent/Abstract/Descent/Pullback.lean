@@ -228,7 +228,7 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     IsScalarTower.of_algebraMap_eq (R := R₁) (S := R₂) (A := R₃) (fun _ => rfl)
   induction v using TensorProduct.inductionOn with
   | tmul a u =>
-    simp only [Novikov.Miscellany.baseChange_assoc_tmul,
+    simp only [Novikov.Miscellany.baseChangeAssoc_tmul,
                Novikov.Miscellany.homBaseChangeEquiv_tmul,
                LinearMap.smul_apply, LinearMap.baseChange_tmul,
                TensorProduct.smul_tmul', smul_eq_mul, mul_one]
@@ -243,7 +243,7 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
 applying `homBaseChangeEquiv` at the `h₂`-algebra equals the conjugation
 of the level-3 base-change of `x` by the pullbacks of `φ_M` and `φ_N`.
 Here `h₁` and `h₂` are ring homs propositionally equal to `g.comp f₁` and `g.comp f₂`. -/
-lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
+lemma homBaseChangeEquiv_pullbackMap_homConj (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
     (M N : Type*) [AddCommGroup M] [Module R₁ M]
     [Module.Finite R₁ M] [Module.Projective R₁ M]
@@ -269,16 +269,16 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     induction y using TensorProduct.inductionOn with
     | tmul s m =>
       -- Reduce both sides to a common form using the naturality helper and
-      -- `baseChange_assoc_naturality`.
+      -- `baseChangeAssoc_naturality`.
       simp only [pullbackMap, baseChangeAssocOfEq_rfl, homConj, LinearEquiv.trans_apply,
         LinearEquiv.coe_toLinearMap, LinearMap.coe_comp, Function.comp_apply,
-        baseChange_assoc_symm_tmul, LinearEquiv.baseChange_tmul, homBaseChangeEquiv_tmul]
+        baseChangeAssoc_symm_tmul, LinearEquiv.baseChange_tmul, homBaseChangeEquiv_tmul]
       -- LHS: apply naturality helper.
       rw [homBaseChangeEquiv_baseChange_assoc_apply_tmul,
           LinearEquiv.apply_symm_apply]
       -- LHS = r • baseChangeAssoc f₂ g N (s ⊗ L(1 ⊗ m)) where L is the conj
-      -- RHS: simplify via baseChange_assoc_naturality.
-      have hnat := Novikov.Miscellany.baseChange_assoc_naturality
+      -- RHS: simplify via baseChangeAssoc_naturality.
+      have hnat := Novikov.Miscellany.baseChangeAssoc_naturality
         (M := M) (N := N) f₁ g f
       have hnat_apply := congrFun (congrArg DFunLike.coe hnat)
         ((letI : Algebra R₁ R₂ := f₁.toAlgebra
@@ -287,7 +287,7 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
       simp only [LinearMap.coe_comp, Function.comp_apply,
                 LinearEquiv.coe_toLinearMap] at hnat_apply
       dsimp
-      simp only [baseChange_assoc_symm_tmul, ← LinearEquiv.baseChange_symm,
+      simp only [baseChangeAssoc_symm_tmul, ← LinearEquiv.baseChange_symm,
         LinearEquiv.baseChange_tmul]
       rw [hnat_apply]
       simp
@@ -297,6 +297,9 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
   | add x y hx hy =>
     simp only [map_add, LinearMap.add_comp, LinearMap.comp_add]
     rw [hx, hy]
+
+-- Compatibility names for the original API.
+alias conj_lemma := homBaseChangeEquiv_pullbackMap_homConj
 
 end AbstractPullback
 

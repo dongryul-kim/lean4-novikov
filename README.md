@@ -160,11 +160,14 @@ use a supplied algebra instance whose ring map is the augmentation. `ConstIsocry
 maps identified with the identity or a composite by an equality, use
 `SemilinearModule.baseChangeIdIsoOfEq` or `SemilinearModule.baseChangeCompIsoOfEq`.
 
-For the recovery diagram, import `Novikov.Descent.Recovery`. The top inclusion
-`recoverTopSemilinearMap A M` is `M.delta`; `recoverBottomSemilinearMap` acts along `π₁₂`.
+For the recovery diagram, import `Novikov.Descent.Recovery`. The theorem
+`recoveryDiagram (Λ := Λ) A M` bundles the two equalizers and their compatibility.
+The top inclusion `recoverTopSemilinearMap A M` is `M.delta`;
+`recoverBottomSemilinearMap` acts along `π₁₂`.
 `recoverTopAddEquiv` and `recoverBottomAddEquiv` identify their domains with the respective
 Frobenius-fixed additive subgroups. They do not assume fixed points are closed under
-arbitrary scalars. See [the descent examples](test/DescentSmoke.lean).
+arbitrary scalars. Import `Novikov.Descent.FullFaithful` for the application
+`commute_φ_of_commute_frobenius`. See [the descent examples](test/DescentSmoke.lean).
 
 ## Proof outline
 
@@ -203,6 +206,11 @@ from the right-hand column, for example `Novikov.Descent.Abstract.Descent.Basic`
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
 | `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `Semilinear`, `FixedPoints` |
 | `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
+
+For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.InternalHomFunctor`.
+In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `DoubleDual`
+for reflexivity, or `DualBaseChange` for compatibility with scalar extension. Neither
+comparison requires the other.
 
 - [`Novikov/Series/`](Novikov/Series/) — Novikov series, multiplication,
   substitution, modules, Frobenius, topology, and exponent extension.

@@ -32,7 +32,7 @@ $`T^{(2)}` for the matrix obtained by applying $`\pi_2^\ast` entrywise.
 
 :::thm "thm:nov_isoc_geom_pt_triangular"
 %%%
-lean := [Novikov.nov_isoc_geom_pt_triangular]
+lean := [Novikov.NovikovIsocrystal.exists_upperTriangular]
 uses := ["def:novikov_isocrystal", "thm:frobenius_eigenvector", "thm:novikov_field"]
 %%%
 *(Proposition 3.5: triangularization over an algebraically closed field)*

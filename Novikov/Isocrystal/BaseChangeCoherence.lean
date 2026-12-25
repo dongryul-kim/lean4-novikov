@@ -142,7 +142,7 @@ lemma baseChangeCompLinearEquiv_tmul
        letI : Algebra (RealNovikovSeries A) (RealNovikovSeries C) :=
         realNovikovSeriesAlgebra (g.comp f)
        (b • c) ⊗ₜ[RealNovikovSeries A] m) :=
-  Novikov.Miscellany.baseChange_assoc_eq_tmul _ _
+  Novikov.Miscellany.baseChangeAssocOfEq_tmul _ _
     (realNovikovSeriesMap_comp f g) M.M c b m
 
 /-- The inverse iterated-base-change equivalence inserts a unit tensor at the
@@ -164,7 +164,7 @@ lemma baseChangeCompLinearEquiv_symm_tmul
         realNovikovSeriesAlgebra g
        c ⊗ₜ[RealNovikovSeries B]
         ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m)) :=
-  Novikov.Miscellany.baseChange_assoc_eq_symm_tmul _ _
+  Novikov.Miscellany.baseChangeAssocOfEq_symm_tmul _ _
     (realNovikovSeriesMap_comp f g) M.M c m
 
 /-- Successive coefficient base change is naturally isomorphic to coefficient

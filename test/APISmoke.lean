@@ -197,7 +197,7 @@ example (f : A →+* B) (g : B →+* C) :
       IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
     baseChangeAssoc f g M =
       TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M :=
-  baseChange_assoc_eq_cancelBaseChange f g M
+  baseChangeAssoc_eq_cancelBaseChange f g M
 
 -- The target keeps its given A-algebra, even when its scalar action is not definitionally
 -- the one induced by the composite. The inverse still inserts a unit tensor by definition.
@@ -263,14 +263,14 @@ example (f : A →+* B) (g : B →+* C) (c : C) (b : B) (m : M) :
     letI : Algebra A C := (g.comp f).toAlgebra
     baseChangeAssoc f g M (c ⊗ₜ[B] (b ⊗ₜ[A] m)) =
       (b • c) ⊗ₜ[A] m :=
-  baseChange_assoc_tmul f g c b m
+  baseChangeAssoc_tmul f g c b m
 example (f : A →+* B) (g : B →+* C) (c : C) (m : M) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
     letI : Algebra A C := (g.comp f).toAlgebra
     (baseChangeAssoc f g M).symm (c ⊗ₜ[A] m) =
       c ⊗ₜ[B] ((1 : B) ⊗ₜ[A] m) :=
-  baseChange_assoc_symm_tmul f g c m
+  baseChangeAssoc_symm_tmul f g c m
 example (S : Type*) [CommRing S] [Algebra A S]
     (s : S) (φ : M →ₗ[A] N) :
     homBaseChangeMap (R := A) (M := M) (N := N) S (s ⊗ₜ[A] φ) =

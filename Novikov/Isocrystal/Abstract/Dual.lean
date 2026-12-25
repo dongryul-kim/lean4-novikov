@@ -79,8 +79,8 @@ noncomputable def internalHomSemilinearAut
 noncomputable def internalHom (M : SemilinearModule.{u, v} C)
     (N : SemilinearModule.{u, w} C) : SemilinearModule.{u, max v w} C :=
   { M := M.M →ₗ[C.R] N.M
-    instFinite := linearMap_finite_projective
-    instProjective := linearMap_projective_projective
+    instFinite := linearMap_finite_of_finite_projective
+    instProjective := linearMap_projective_of_finite_projective
     semilinearAut := internalHomSemilinearAut M N }
 
 lemma internalHom_M (M : SemilinearModule.{u, v} C)

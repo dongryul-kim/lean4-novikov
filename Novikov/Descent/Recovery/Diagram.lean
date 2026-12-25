@@ -276,7 +276,7 @@ lemma recoverLeftSquare (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m :
 commutes and both rows are equalizers of `id` against the descended Frobenius.
 The vertical maps are `recoverTopMap = φ ∘ π₁^*` (left), `π₁₃^*` (middle and
 right); the rows run from `M`/`π₂^* M` through `π₂^* M`/`ρ₃^* M`. -/
-structure RecoverDDFromIsocData
+structure RecoveryDiagram
     (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : Prop where
   /-- The left square commutes. -/
   leftSquare : ∀ m : M.M,
@@ -300,15 +300,47 @@ structure RecoverDDFromIsocData
 
 /-- **Lemma 4.1.** For a real Novikov descent datum `M`, the
 two-row recovery diagram commutes and both rows are equalizers. -/
-theorem recoverDDFromIsoc_equalizerLemma
+theorem recoveryDiagram
     (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    RecoverDDFromIsocData (Λ := Λ) A M where
+    RecoveryDiagram (Λ := Λ) A M where
   leftSquare := recoverLeftSquare A M
   rightSquare x := face13_FM2 (Λ := Λ) A M x
   topMem m := recoverTopMap_mem_equalizer (Λ := Λ) A M m
   topEqualizer x hx := recoverTopMap_equalizer (Λ := Λ) A M x hx
   bottomMem x := recoverBottomMap_mem_equalizer (Λ := Λ) A M x
   bottomEqualizer y hy := recoverBottomMap_equalizer (Λ := Λ) A M y hy
+
+-- Compatibility names for the original API.
+@[reducible] alias RecoverDDFromIsocData := RecoveryDiagram
+alias recoverDDFromIsoc_equalizerLemma := recoveryDiagram
+
+namespace RecoverDDFromIsocData
+
+alias mk := RecoveryDiagram.mk
+
+-- Dot notation requires the old name in the type of the receiver.
+variable {A} {M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
+variable (h : RecoverDDFromIsocData (Λ := Λ) A M)
+
+/-- Compatibility projection for `RecoveryDiagram.leftSquare`. -/
+abbrev leftSquare := RecoveryDiagram.leftSquare h
+
+/-- Compatibility projection for `RecoveryDiagram.rightSquare`. -/
+abbrev rightSquare := RecoveryDiagram.rightSquare h
+
+/-- Compatibility projection for `RecoveryDiagram.topMem`. -/
+abbrev topMem := RecoveryDiagram.topMem h
+
+/-- Compatibility projection for `RecoveryDiagram.topEqualizer`. -/
+abbrev topEqualizer := RecoveryDiagram.topEqualizer h
+
+/-- Compatibility projection for `RecoveryDiagram.bottomMem`. -/
+abbrev bottomMem := RecoveryDiagram.bottomMem h
+
+/-- Compatibility projection for `RecoveryDiagram.bottomEqualizer`. -/
+abbrev bottomEqualizer := RecoveryDiagram.bottomEqualizer h
+
+end RecoverDDFromIsocData
 
 end RecoverFinal
 

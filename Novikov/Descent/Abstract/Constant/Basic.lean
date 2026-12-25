@@ -116,7 +116,7 @@ lemma baseChangeMap_conj_baseChange_assoc
     exact baseChangeMap π₂ (LinearMap.baseChange R₁ f)
   have h₁ : (LinearMap.baseChange R₂ f) ∘ₗ e₁M.toLinearMap = e₁N.toLinearMap ∘ₗ L₁ := by
     let : Algebra R₁ R₂ := π₁.toAlgebra
-    exact baseChange_assoc_naturality π₀ π₁ f
+    exact baseChangeAssoc_naturality π₀ π₁ f
   have h₂ : (LinearMap.baseChange R₂ f) ∘ₗ e₂M.toLinearMap = e₂N.toLinearMap ∘ₗ L₂ := by
     let : Algebra R₁ R₂ := π₂.toAlgebra
     have aux {ρ : R₀ →+* R₂} (hρ : π₂.comp π₀ = ρ) :
@@ -127,7 +127,7 @@ lemma baseChangeMap_conj_baseChange_assoc
           (baseChangeAssocOfEq π₀ π₂ hρ N).toLinearMap ∘ₗ
             (LinearMap.baseChange R₂ (LinearMap.baseChange R₁ f)) := by
       subst hρ
-      exact baseChange_assoc_naturality π₀ π₂ f
+      exact baseChangeAssoc_naturality π₀ π₂ f
     exact aux h.symm
   have hkey : e₁N.toLinearMap ∘ₗ L₁ ∘ₗ e₁M.symm.toLinearMap = LinearMap.baseChange R₂ f := by
     calc
@@ -188,16 +188,16 @@ private lemma constantDescentDatum_pullback_tmul
   let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
   let : Algebra E.R₀ E.R₃ := σ.toAlgebra
   let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-  rw [baseChange_assoc_eq_symm_tmul E.π₀ ρ_right hσ_right M _ _]
+  rw [baseChangeAssocOfEq_symm_tmul E.π₀ ρ_right hσ_right M _ _]
   apply pullbackMap_tmul_eq_tmul
   rw [pullbackMap, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
-  rw [baseChange_assoc_eq_symm_tmul E.π₁ g rfl _ r (s ⊗ₜ[E.R₀] m)]
+  rw [baseChangeAssocOfEq_symm_tmul E.π₁ g rfl _ r (s ⊗ₜ[E.R₀] m)]
   rw [LinearEquiv.baseChange_tmul]
   dsimp only [LinearEquiv.trans_apply]
-  rw [baseChange_assoc_eq_tmul E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M (1 : E.R₂) s m]
+  rw [baseChangeAssocOfEq_tmul E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M (1 : E.R₂) s m]
   let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-  rw [baseChange_assoc_eq_symm_tmul E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M (s • (1 : E.R₂)) m]
-  rw [baseChange_assoc_eq_tmul E.π₂ g rfl _ r (s • (1 : E.R₂)) ((1 : E.R₁) ⊗ₜ[E.R₀] m)]
+  rw [baseChangeAssocOfEq_symm_tmul E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M (s • (1 : E.R₂)) m]
+  rw [baseChangeAssocOfEq_tmul E.π₂ g rfl _ r (s • (1 : E.R₂)) ((1 : E.R₁) ⊗ₜ[E.R₀] m)]
   congr 1
   change g (E.π₁ s * 1) * r = g (E.π₁ s) * r
   simp only [mul_one]
@@ -237,7 +237,7 @@ private lemma constantDescentDatum_pullback_factor
       have htmul := constantDescentDatum_pullback_tmul E M g _ _ rfl rfl σ hσb r s m
       simp only [LinearEquiv.trans_apply]
       rw [htmul]
-      rw [baseChange_assoc_eq_tmul E.π₀ (g.comp E.π₁) hσa M r s m]
+      rw [baseChangeAssocOfEq_tmul E.π₀ (g.comp E.π₁) hσa M r s m]
       rfl
     | add a b ha' hb' =>
       simp only [TensorProduct.tmul_add, map_add] at ha' hb' ⊢
@@ -341,10 +341,10 @@ lemma constantDescentDatum_φ_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M
       (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
        r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m)) = _
   rw [LinearEquiv.trans_apply]
-  rw [baseChange_assoc_eq_tmul]
+  rw [baseChangeAssocOfEq_tmul]
   change (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
       ((E.π₁ s * r) ⊗ₜ[E.R₀] m) = _
-  rw [baseChange_assoc_eq_symm_tmul]
+  rw [baseChangeAssocOfEq_symm_tmul]
 
 /-- The generator map of a constant datum moves the coefficient along the first face. -/
 @[simp]

@@ -159,7 +159,7 @@ noncomputable def baseChangeCompIso (f : A →+* B) (g : B →+* C) :
           (LinearMap.baseChange C (LinearMap.baseChange B h)) =
         (LinearMap.baseChange C h).comp
           (baseChangeAssoc f g P.M).toLinearMap
-      exact (baseChange_assoc_naturality f g h).symm)
+      exact (baseChangeAssoc_naturality f g h).symm)
 
 @[simp]
 lemma baseChangeIdIso_hom (A : Type uA) [CommRing A]

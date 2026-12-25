@@ -79,6 +79,7 @@ example {T : Type*} [CommRing T] (f₁ f₂ : R →+* S) (g : S →+* T)
       φN.toLinearMap ∘ₗ
         ((letI := f₁.toAlgebra
           homBaseChangeEquiv (R := R) (M := M) (N := N) S) x) ∘ₗ φM.symm.toLinearMap := by
+  have _ := homBaseChangeEquiv_pullbackMap_homConj f₁ f₂ g rfl rfl M N φM φN y
   have _ := conj_lemma f₁ f₂ g rfl rfl M N φM φN y
   exact homBaseChangeEquiv_homConj f₁ f₂ M N φM φN x
 
@@ -179,6 +180,12 @@ open CategoryTheory Descent.Abstract Miscellany
 variable {C D E H : CosimplicialRing.{u, u, u}}
 variable {M N P : DescentDatum.{u, u, u, u} C}
 
+example (F : CosimplicialRingHom C D) {m : M.M}
+    (h : M.delta m = baseChangeUnit C.π₂ m) :
+    (M.baseChange F).delta (baseChangeUnit F.f₁ m) =
+      baseChangeUnit D.π₂ (baseChangeUnit F.f₁ m) :=
+  DescentDatum.delta_baseChange_unit F M h
+
 example (F : CosimplicialRingHom C D) :
     F.comp (CosimplicialRingHom.id C) = F ∧
       (CosimplicialRingHom.id D).comp F = F := by
@@ -190,6 +197,14 @@ example (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
   simp
 
 variable {E₀ D₀ H₀ K₀ : ExtendedCosimplicialRing}
+
+-- The constant comparison is determined by the original coefficient module.
+example (F : ExtendedCosimplicialRingHom E₀ D₀) (Q : FiniteProjectiveModule E₀.R₀)
+    {T : Type*} [AddCommGroup T] [Module D₀.R₂ T]
+    (u v : baseChangeAlong D₀.π₁ (baseChangeAlong F.f₁ (baseChangeAlong E₀.π₀ Q.M)) →ₗ[D₀.R₂] T)
+    (h : ∀ q : Q.M, u (baseChangeUnit D₀.π₁ (baseChangeUnit F.f₁ (baseChangeUnit E₀.π₀ q))) =
+      v (baseChangeUnit D₀.π₁ (baseChangeUnit F.f₁ (baseChangeUnit E₀.π₀ q)))) : u = v :=
+  baseChange_ext₃ E₀.π₀ F.f₁ D₀.π₁ h
 
 example (F : ExtendedCosimplicialRingHom E₀ D₀) :
     F.comp (ExtendedCosimplicialRingHom.id E₀) = F ∧
@@ -212,6 +227,8 @@ example {E₀ D₀ H₀ : ExtendedCosimplicialRing.{u, u, u, u}}
   have _ := CosimplicialRingHom.structureSheafBaseChangeIso_id E₀.toCosimplicialRing
   have _ := CosimplicialRingHom.structureSheafBaseChangeIso_comp
     F.toCosimplicialRingHom G.toCosimplicialRingHom
+  have _ := constantDescentDatum_delta_unit E₀ Q.M
+  have _ := constantDescentDatumBaseChangeEquiv_commute F Q
   have _ := constantDescentDatumBaseChangeEquiv_naturality F Q Q (𝟙 Q)
   have _ := constantDescentDatumBaseChangeNatIso_hom_app F Q
   have _ := constantDescentDatumBaseChangeNatIso_inv_app F Q
@@ -251,7 +268,10 @@ example {E₀ D₀ : ExtendedCosimplicialRing.{u, u, u, u}}
 example (F : CosimplicialRingHom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
     (f : A' ⟶ A) (g : B ⟶ B') (i : A ≅ B) (j : B ≅ B')
     (h : A.M →ₗ[C.R₁] B.M) (x : A'.M) : True := by
-  have _ := DescentDatum.internalHomCongrRightHom_toLinearMap A B B' g
+  have _ := DescentDatum.internalHomPostcompMap_toLinearMap A B B' g
+  have : (DescentDatum.internalHomCongrRightHom A B B' g).toLinearMap =
+      LinearMap.llcomp C.R₁ A.M B.M B'.M g.toLinearMap := by
+    rw [DescentDatum.internalHomCongrRightHom_toLinearMap]
   have _ := DescentDatum.internalHomPrecompMap_toLinearMap A A' B f
   have _ := DescentDatum.internalHomMap_toLinearMap f g
   have _ := DescentDatum.internalHomMap_apply f g h x
@@ -795,6 +815,13 @@ open Descent Descent.Abstract
 
 variable {Λ : ℝ} [Fact (Λ > 1)] (A : Type*) [CommRing A]
 variable (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
+
+example : RecoveryDiagram (Λ := Λ) A M := recoverDDFromIsoc_equalizerLemma A M
+
+example : RecoverDDFromIsocData (Λ := Λ) A M := recoveryDiagram A M
+
+example (h : RecoverDDFromIsocData (Λ := Λ) A M) (m : M.M) :
+    FM2 (Λ := Λ) A M (recoverTopMap A M m) = recoverTopMap A M m := h.topMem m
 
 example : recoverTopSemilinearMap A M = M.delta := rfl
 
