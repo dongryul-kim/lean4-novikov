@@ -1,6 +1,9 @@
 module
 
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Topology.Algebra.Module.IsWeak
+import Mathlib.Topology.Algebra.Module.ModuleTopology
+import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Order
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -44,17 +47,22 @@ It is the coarsest topology making all `A`-linear maps `M → A` continuous. -/
 def canonicalTopology : TopologicalSpace M :=
   ⨅ (f : M →ₗ[A] A), TopologicalSpace.induced f ‹_›
 
+/-- The canonical topology is the weak topology for evaluation against the algebraic dual. -/
+private theorem canonicalTopology.isWeak :
+    letI := canonicalTopology A M; (Module.Dual.eval A M).IsWeak := by
+  let := canonicalTopology A M
+  constructor
+  rw [induced_to_pi]
+  rfl
+
 lemma canonicalTopology.continuous_linearMap (φ : M →ₗ[A] N) :
     @Continuous M N (canonicalTopology A M) (canonicalTopology A N) φ := by
-  unfold canonicalTopology
-  rw [continuous_iInf_rng]
-  intro f
-  rw [continuous_induced_rng]
-  have h : (⨅ (g : M →ₗ[A] A), TopologicalSpace.induced g ‹_›) ≤
-      TopologicalSpace.induced (f.comp φ) ‹_› :=
-    iInf_le (fun g : M →ₗ[A] A => TopologicalSpace.induced g ‹_›) (f.comp φ)
-  rw [← continuous_iff_le_induced] at h
-  simpa using h
+  let := canonicalTopology A M
+  let := canonicalTopology A N
+  have := canonicalTopology.isWeak A M
+  have := canonicalTopology.isWeak A N
+  exact LinearMap.IsWeak.continuous_of_continuous_eval (Module.Dual.eval A N) fun f =>
+    LinearMap.IsWeak.continuous_eval (Module.Dual.eval A M) (f.comp φ)
 
 /-- Negation is continuous for the canonical topology on a module. -/
 lemma canonicalTopology.continuousNeg :
@@ -71,56 +79,23 @@ variable [IsTopologicalRing A]
 
 lemma canonicalTopology_self_eq :
     canonicalTopology A A = ‹TopologicalSpace A› := by
-  let tA : TopologicalSpace A := ‹_›
   apply le_antisymm
-  · calc
-      canonicalTopology A A = ⨅ (f : A →ₗ[A] A), tA.induced f := rfl
-      _ ≤ tA.induced (LinearMap.id : A →ₗ[A] A) := iInf_le _ _
-      _ = tA := induced_id
-  · refine le_iInf ?_
-    intro f
-    have h_cont : Continuous[tA, tA] (f : A → A) := by
-      have h_eq : (f : A → A) = fun x => f 1 * x := by
-        ext x
-        simpa [smul_eq_mul, mul_comm] using f.map_smul x (1 : A)
-      rw [h_eq]
-      exact continuous_const_mul (f 1)
-    rw [continuous_iff_le_induced] at h_cont
-    exact h_cont
+  · exact (iInf_le (fun f : A →ₗ[A] A => TopologicalSpace.induced f ‹_›)
+      LinearMap.id).trans_eq induced_id
+  · exact le_iInf fun f => continuous_iff_le_induced.mp
+      (IsModuleTopology.continuous_of_linearMap f)
 
 lemma canonicalTopology.continuousAdd : @ContinuousAdd M (canonicalTopology A M) _ := by
-  let : TopologicalSpace M := canonicalTopology A M
-  have h : Continuous[induced Prod.fst (canonicalTopology A M) ⊓
-      induced Prod.snd (canonicalTopology A M), canonicalTopology A M]
-      (fun p : M × M => p.1 + p.2) := by
-    rw [continuous_iInf_rng]
-    intro f
-    rw [continuous_induced_rng]
-    have hf : Continuous[canonicalTopology A M, ‹TopologicalSpace A›] (f : M → A) := by
-      rw [continuous_iff_le_induced]
-      dsimp [canonicalTopology]
-      exact iInf_le (fun g : M →ₗ[A] A => TopologicalSpace.induced g ‹_›) f
-    have h_eq : (f ∘ (fun p : M × M => p.1 + p.2)) =
-        (fun p : M × M => f p.1) + (fun p : M × M => f p.2) := by
-      ext p; simp [map_add]
-    rw [h_eq]
-    have h_fst : Continuous[induced Prod.fst (canonicalTopology A M) ⊓
-        induced Prod.snd (canonicalTopology A M), ‹TopologicalSpace A›] (fun p : M × M => f p.1) :=
-      hf.comp (continuous_le_dom inf_le_left continuous_induced_dom)
-    have h_snd : Continuous[induced Prod.fst (canonicalTopology A M) ⊓
-        induced Prod.snd (canonicalTopology A M), ‹TopologicalSpace A›] (fun p : M × M => f p.2) :=
-      hf.comp (continuous_le_dom inf_le_right continuous_induced_dom)
-    exact h_fst.add h_snd
-  refine @ContinuousAdd.mk M (canonicalTopology A M) _ ?_
-  simpa using h
+  let := canonicalTopology A M
+  have := canonicalTopology.isWeak A M
+  exact LinearMap.IsWeak.continuousAdd (Module.Dual.eval A M)
 
 /-- The canonical topology makes a module into a topological additive group. -/
 lemma canonicalTopology.isTopologicalAddGroup :
     @IsTopologicalAddGroup M (canonicalTopology A M) _ := by
-  let : TopologicalSpace M := canonicalTopology A M
-  let : ContinuousAdd M := canonicalTopology.continuousAdd A M
-  let : ContinuousNeg M := canonicalTopology.continuousNeg A M
-  exact IsTopologicalAddGroup.mk
+  let := canonicalTopology A M
+  have := canonicalTopology.isWeak A M
+  exact LinearMap.IsWeak.isTopologicalAddGroup (Module.Dual.eval A M)
 
 /-- A surjective linear map onto a projective module is open when both modules
 carry their canonical topologies. -/
@@ -148,116 +123,31 @@ lemma canonicalTopology.isOpenMap_of_surjective_of_projective
 
 lemma canonicalTopology.continuousSMul :
     @ContinuousSMul A M _ ‹TopologicalSpace A› (canonicalTopology A M) := by
-  let : TopologicalSpace M := canonicalTopology A M
-  have h : Continuous[‹TopologicalSpace A›.induced Prod.fst ⊓
-      (canonicalTopology A M).induced Prod.snd, canonicalTopology A M]
-      (fun p : A × M => p.1 • p.2) := by
-    rw [continuous_iInf_rng]
-    intro f
-    rw [continuous_induced_rng]
-    have h_eq : (f ∘ (fun (p : A × M) => p.1 • p.2)) = (fun (p : A × M) => p.1 * f p.2) := by
-      ext ⟨a, x⟩; simp [f.map_smul, smul_eq_mul]
-    rw [h_eq]
-    have h_mul : Continuous[‹TopologicalSpace A›.induced Prod.fst ⊓
-        ‹TopologicalSpace A›.induced Prod.snd, ‹TopologicalSpace A›]
-        (fun (p : A × A) => p.1 * p.2) := by
-      simpa using continuous_mul (M := A)
-    have hf : Continuous[canonicalTopology A M, ‹TopologicalSpace A›] (f : M → A) := by
-      rw [continuous_iff_le_induced]
-      dsimp [canonicalTopology]
-      exact iInf_le (fun g : M →ₗ[A] A => TopologicalSpace.induced g ‹_›) f
-    have h_prod : Continuous[‹TopologicalSpace A›.induced Prod.fst ⊓
-        (canonicalTopology A M).induced Prod.snd,
-        ‹TopologicalSpace A›.induced Prod.fst ⊓ ‹TopologicalSpace A›.induced Prod.snd]
-        (fun (p : A × M) => (p.1, f p.2) : A × M → A × A) :=
-      (continuous_le_dom inf_le_left continuous_induced_dom).prodMk
-        (hf.comp (continuous_le_dom inf_le_right continuous_induced_dom))
-    have h_eq2 : (fun (p : A × M) => p.1 * f p.2) = (fun (p : A × A) => p.1 * p.2) ∘
-        (fun (p : A × M) => (p.1, f p.2)) := by
-      ext ⟨a, x⟩; simp
-    rw [h_eq2]
-    exact h_mul.comp h_prod
-  refine @ContinuousSMul.mk A M _ ‹TopologicalSpace A› (canonicalTopology A M) ?_
-  simpa using h
+  let := canonicalTopology A M
+  have := canonicalTopology.isWeak A M
+  exact LinearMap.IsWeak.continuousSMul (Module.Dual.eval A M)
 
 lemma canonicalTopology_prod_eq :
     canonicalTopology A (M × N) =
     @TopologicalSpace.induced (M × N) M Prod.fst (canonicalTopology A M) ⊓
     @TopologicalSpace.induced (M × N) N Prod.snd (canonicalTopology A N) := by
-  let tA : TopologicalSpace A := ‹_›
-  let tProd := (canonicalTopology A M).induced Prod.fst ⊓ (canonicalTopology A N).induced Prod.snd
-  have h_functions : ∀ f : (M × N) →ₗ[A] A, tProd ≤ tA.induced f := by
-    intro f
-    let f₁ : M →ₗ[A] A := f.comp (LinearMap.inl A M N)
-    let f₂ : N →ₗ[A] A := f.comp (LinearMap.inr A M N)
-    have h_decomp : (f : M × N → A) =
-        (fun (x : M × N) => f₁ x.1) + (fun (x : M × N) => f₂ x.2) := by
-      ext ⟨m, n⟩
-      calc
-        f (m, n) = f ((m, 0) + (0, n)) := by simp
-        _ = f (m, 0) + f (0, n) := by rw [f.map_add]
-        _ = f₁ m + f₂ n := by simp [f₁, f₂]
-        _ = ((fun (x : M × N) => f₁ x.1) + (fun (x : M × N) => f₂ x.2)) (m, n) := rfl
-    let : TopologicalSpace M := canonicalTopology A M
-    let : TopologicalSpace N := canonicalTopology A N
-    let : TopologicalSpace (M × N) := tProd
-    have h₁_cont : Continuous (f₁ : M → A) := by
-      rw [continuous_iff_le_induced]
-      simpa [canonicalTopology] using iInf_le (fun g : M →ₗ[A] A => tA.induced g) f₁
-    have h₂_cont : Continuous (f₂ : N → A) := by
-      rw [continuous_iff_le_induced]
-      simpa [canonicalTopology] using iInf_le (fun g : N →ₗ[A] A => tA.induced g) f₂
-    have h₁ : Continuous (fun (x : M × N) => f₁ x.1) :=
-      h₁_cont.comp continuous_fst
-    have h₂ : Continuous (fun (x : M × N) => f₂ x.2) :=
-      h₂_cont.comp continuous_snd
-    rw [h_decomp]
-    have h_add_cont : Continuous ((fun (x : M × N) => f₁ x.1) + (fun (x : M × N) => f₂ x.2)) :=
-      h₁.add h₂
-    rw [continuous_iff_le_induced] at h_add_cont
-    simpa using h_add_cont
-  have h_prod_le_canon : tProd ≤ canonicalTopology A (M × N) := by
-    unfold canonicalTopology
-    exact le_iInf h_functions
-  have h_canon_le_prod : canonicalTopology A (M × N) ≤ tProd := by
-    apply le_inf
-    · -- canonical ≤ (canonical M).induced fst
-      have h_subs : ∀ g : M →ₗ[A] A, canonicalTopology A (M × N) ≤
-          (tA.induced (g : M → A)).induced Prod.fst := by
-        intro g
-        have h_ind : tA.induced (g.comp (LinearMap.fst A M N)) =
-            (tA.induced (g : M → A)).induced Prod.fst := by
-          calc
-            tA.induced (g.comp (LinearMap.fst A M N)) = tA.induced ((g : M → A) ∘ Prod.fst) := rfl
-            _ = (tA.induced (g : M → A)).induced Prod.fst := by rw [induced_compose]
-        calc
-          canonicalTopology A (M × N) ≤ tA.induced (g.comp (LinearMap.fst A M N)) := by
-            unfold canonicalTopology
-            exact iInf_le (fun f : (M × N) →ₗ[A] A => tA.induced f)
-              (g.comp (LinearMap.fst A M N))
-          _ = (tA.induced (g : M → A)).induced Prod.fst := h_ind
-      rw [canonicalTopology, show (canonicalTopology A M).induced Prod.fst =
-          (⨅ (g : M →ₗ[A] A), tA.induced g).induced Prod.fst from rfl, induced_iInf]
-      exact le_iInf h_subs
-    · -- canonical ≤ (canonical N).induced snd
-      have h_subs : ∀ g : N →ₗ[A] A, canonicalTopology A (M × N) ≤
-          (tA.induced (g : N → A)).induced Prod.snd := by
-        intro g
-        have h_ind : tA.induced (g.comp (LinearMap.snd A M N)) =
-            (tA.induced (g : N → A)).induced Prod.snd := by
-          calc
-            tA.induced (g.comp (LinearMap.snd A M N)) = tA.induced ((g : N → A) ∘ Prod.snd) := rfl
-            _ = (tA.induced (g : N → A)).induced Prod.snd := by rw [induced_compose]
-        calc
-          canonicalTopology A (M × N) ≤ tA.induced (g.comp (LinearMap.snd A M N)) := by
-            unfold canonicalTopology
-            exact iInf_le (fun f : (M × N) →ₗ[A] A => tA.induced f)
-              (g.comp (LinearMap.snd A M N))
-          _ = (tA.induced (g : N → A)).induced Prod.snd := h_ind
-      rw [canonicalTopology, show (canonicalTopology A N).induced Prod.snd =
-          (⨅ (g : N →ₗ[A] A), tA.induced g).induced Prod.snd from rfl, induced_iInf]
-      exact le_iInf h_subs
-  exact le_antisymm h_canon_le_prod h_prod_le_canon
+  let := canonicalTopology A M
+  let := canonicalTopology A N
+  apply le_antisymm
+  · exact le_inf (continuous_iff_le_induced.mp
+      (canonicalTopology.continuous_linearMap A _ _ (LinearMap.fst A M N)))
+      (continuous_iff_le_induced.mp
+        (canonicalTopology.continuous_linearMap A _ _ (LinearMap.snd A M N)))
+  refine le_iInf fun f => continuous_iff_le_induced.mp ?_
+  have := canonicalTopology.isWeak A M
+  have := canonicalTopology.isWeak A N
+  have h₁ := LinearMap.IsWeak.continuous_eval (Module.Dual.eval A M) (f.comp (LinearMap.inl A M N))
+  have h₂ := LinearMap.IsWeak.continuous_eval (Module.Dual.eval A N) (f.comp (LinearMap.inr A M N))
+  convert (h₁.comp continuous_fst).add (h₂.comp continuous_snd) using 1
+  funext p
+  change f p = f (p.1, 0) + f (0, p.2)
+  rw [← map_add]
+  simp
 
 lemma canonicalTopology_pi_eq (A : Type*) [CommRing A] [TopologicalSpace A]
     [IsTopologicalRing A] (n : ℕ) :
@@ -266,24 +156,7 @@ lemma canonicalTopology_pi_eq (A : Type*) [CommRing A] [TopologicalSpace A]
   · unfold Pi.topologicalSpace
     apply le_iInf; intro i
     exact iInf_le (fun L : (Fin n → A) →ₗ[A] A => TopologicalSpace.induced L ‹_›) (LinearMap.proj i)
-  · let : TopologicalSpace (Fin n → A) := Pi.topologicalSpace
-    apply le_iInf; intro L
-    rw [← continuous_iff_le_induced]
-    have hL : (L : (Fin n → A) → A) = fun x => ∑ i, L (Pi.basisFun A (Fin n) i) * x i := by
-      ext x
-      have hx : ∑ i, ((Pi.basisFun A (Fin n)).repr x) i • Pi.basisFun A (Fin n) i = x :=
-        (Pi.basisFun A (Fin n)).sum_repr x
-      have h_repr : ∀ i, ((Pi.basisFun A (Fin n)).repr x) i = x i := fun _ => rfl
-      simp_rw [h_repr] at hx
-      calc
-        L x = L (∑ i, x i • Pi.basisFun A (Fin n) i) := congrArg L hx.symm
-        _ = ∑ i, L (x i • Pi.basisFun A (Fin n) i) := map_sum _ _ _
-        _ = ∑ i, x i * L (Pi.basisFun A (Fin n) i) := by simp_rw [LinearMap.map_smul, smul_eq_mul]
-        _ = ∑ i, L (Pi.basisFun A (Fin n) i) * x i := by simp_rw [mul_comm]
-    rw [hL]
-    refine continuous_finsetSum (s := Finset.univ) ?_
-    intro i hi
-    exact Continuous.mul continuous_const (continuous_apply i)
+  · exact le_iInf fun L => continuous_iff_le_induced.mp L.continuous_on_pi
 
 /-- The canonical topology is compatible with `R`-linear isomorphisms: if `φ : F ≃ₗ[R] G`,
 then the canonical topology on `F` equals the topology induced by `φ` from the canonical
@@ -296,22 +169,7 @@ lemma canonicalTopology_linearEquiv {R F G : Type*} [CommRing R] [TopologicalSpa
   dsimp [canonicalTopology]
   rw [induced_iInf]
   simp_rw [induced_compose]
-  let e : (G →ₗ[R] R) → (F →ₗ[R] R) := fun g => g.comp φ.toLinearMap
-  have he_equiv : Function.Bijective e := by
-    constructor
-    · intro g1 g2 h
-      apply LinearMap.ext; intro x
-      have hx := congrArg (fun (f : F →ₗ[R] R) => f (φ.symm x)) h
-      simpa [e, φ.apply_symm_apply] using hx
-    · intro f
-      refine ⟨f.comp φ.symm.toLinearMap, ?_⟩
-      ext x; simp [e]
-  have h_eq := (Equiv.ofBijective e he_equiv).iInf_congr
-    (f := fun (g : G →ₗ[R] R) => TopologicalSpace.induced
-      (g.comp φ.toLinearMap : F → R) inferInstance)
-    (g := fun (f' : F →ₗ[R] R) => TopologicalSpace.induced (f' : F → R) inferInstance)
-    (h := fun _ => rfl)
-  simpa [e] using h_eq.symm
+  exact (φ.dualMap.toEquiv.iInf_congr fun _ => rfl).symm
 
 lemma isClosedEmbedding_baseChange {S R : Type*} [CommRing S]
     [TopologicalSpace S] [IsTopologicalRing S]

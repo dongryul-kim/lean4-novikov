@@ -1,7 +1,8 @@
 module
 
 public import Novikov.Miscellany.ProdModule.Coordinates
-import Mathlib.Tactic.Ring
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Coordinate projectors for uniformly bounded products
@@ -85,12 +86,6 @@ lemma piUniformProjectorCoord_single
   simp [piUniformProjectorCoord, piUniformBaseChangeCoord,
     piUniformBaseChangeIntoFree, piUniformProjectorMatrix, Algebra.smul_def]
 
-private lemma fin_sum_single_eq {S : Type*} [AddCommMonoid S]
-    (v : Fin N → S) :
-    (∑ c : Fin N, Pi.single c (v c)) = v := by
-  ext d
-  simp
-
 /-- Finite matrix formula for the coordinate projector after any base change. -/
 lemma piUniformProjectorCoord_apply
     (S : Type*) [CommRing S] [Algebra (∀ i, K i) S]
@@ -98,32 +93,8 @@ lemma piUniformProjectorCoord_apply
     piUniformProjectorCoord K P N hN S v d =
       ∑ c : Fin N,
         algebraMap (∀ i, K i) S (piUniformProjectorMatrix K P N hN d c) * v c := by
-  classical
-  calc
-    piUniformProjectorCoord K P N hN S v d =
-        piUniformProjectorCoord K P N hN S (∑ c : Fin N, Pi.single c (v c)) d := by
-          rw [fin_sum_single_eq]
-    _ = (∑ c : Fin N, piUniformProjectorCoord K P N hN S (Pi.single c (v c)) :
-          Fin N → S) d := by
-          rw [map_sum]
-    _ = ∑ c : Fin N, piUniformProjectorCoord K P N hN S (Pi.single c (v c)) d := by
-          simp
-    _ = ∑ c : Fin N,
-          algebraMap (∀ i, K i) S (piUniformProjectorMatrix K P N hN d c) * v c := by
-          apply Finset.sum_congr rfl
-          intro c _
-          have hsingle := piUniformProjectorCoord_single K P N hN S d c
-          have hsmul : Pi.single c (v c) = v c • Pi.single c (1 : S) := by
-            ext e
-            by_cases h : e = c
-            · subst e
-              simp
-            · rw [Pi.single_eq_of_ne h]
-              simp [Pi.single_eq_of_ne h]
-          rw [hsmul, map_smul]
-          change (v c * (piUniformProjectorCoord K P N hN S (Pi.single c (1 : S)) d)) = _
-          rw [hsingle]
-          ring
+  rw [← LinearMap.toMatrix'_mulVec]
+  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply, piUniformProjectorCoord_single]
 
 /-- The coordinate projector onto the finite-free coordinate image of one fiber,
 after base change to an algebra `S`. -/
@@ -197,32 +168,9 @@ lemma fiberBaseChangeProjectorCoord_apply
     fiberBaseChangeProjectorCoord K P N hN i S v d =
       ∑ c : Fin N,
         algebraMap (K i) S (fiberProjectorMatrix K P N hN i d c) * v c := by
-  classical
-  calc
-    fiberBaseChangeProjectorCoord K P N hN i S v d =
-        fiberBaseChangeProjectorCoord K P N hN i S (∑ c : Fin N, Pi.single c (v c)) d := by
-          rw [fin_sum_single_eq]
-    _ = (∑ c : Fin N, fiberBaseChangeProjectorCoord K P N hN i S (Pi.single c (v c)) :
-          Fin N → S) d := by
-          rw [map_sum]
-    _ = ∑ c : Fin N, fiberBaseChangeProjectorCoord K P N hN i S (Pi.single c (v c)) d := by
-          simp
-    _ = ∑ c : Fin N,
-          algebraMap (K i) S (fiberProjectorMatrix K P N hN i d c) * v c := by
-          apply Finset.sum_congr rfl
-          intro c _
-          have hsingle := fiberBaseChangeProjectorCoord_single K P N hN i S d c
-          have hsmul : Pi.single c (v c) = v c • Pi.single c (1 : S) := by
-            ext e
-            by_cases h : e = c
-            · subst e
-              simp
-            · rw [Pi.single_eq_of_ne h]
-              simp [Pi.single_eq_of_ne h]
-          rw [hsmul, map_smul]
-          change (v c * (fiberBaseChangeProjectorCoord K P N hN i S (Pi.single c (1 : S)) d)) = _
-          rw [hsingle]
-          ring
+  rw [← LinearMap.toMatrix'_mulVec]
+  simp only [Matrix.mulVec, dotProduct, LinearMap.toMatrix'_apply,
+    fiberBaseChangeProjectorCoord_single]
 
 end FiniteProjectiveModule
 

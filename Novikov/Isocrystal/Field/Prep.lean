@@ -5,8 +5,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
@@ -72,26 +73,12 @@ lemma exists_linear_relation_of_finite_module (φ : V → V) (v : V) (hv : v ≠
       have hn_eq : (n - 1) + 1 = n := by omega
       rw [hn_eq] at h_prev
       exact h_prev
-    -- Relate Fin (n+1) family to Fin.snoc
-    set f : Fin n → V := fun (i : Fin n) => φ^[i] v
-    have h_snoc_eq : Fin.snoc f (φ^[n] v) = (fun (i : Fin (n + 1)) => φ^[i] v) := by
-      ext i
-      induction i using Fin.lastCases with
-      | last => simp [Fin.snoc]
-      | cast i => simp [f, Fin.snoc]
-    rw [← h_snoc_eq] at hn_dep
-    -- Using linearIndependent_finSnoc
-    rw [linearIndependent_finSnoc] at hn_dep
-    by_cases h_indep_f : LinearIndependent R f
-    · have h_span : φ^[n] v ∈ Submodule.span R (Set.range f) := by
-        by_contra h_not_span
-        exact hn_dep ⟨h_indep_f, h_not_span⟩
-      rw [Submodule.mem_span_range_iff_exists_fun] at h_span
-      rcases h_span with ⟨a, ha⟩
-      use n, hn_pos, a, h_indep_first
-      simpa [f] using ha.symm
-    · exfalso
-      simpa [f] using h_indep_f h_indep_first
+    have h_span : φ^[n] v ∈ Submodule.span R (Set.range fun i : Fin n => φ^[i] v) := by
+      by_contra h
+      exact hn_dep (linearIndependent_finSucc'.mpr ⟨h_indep_first, h⟩)
+    rw [Submodule.mem_span_range_iff_exists_fun] at h_span
+    obtain ⟨a, ha⟩ := h_span
+    exact ⟨n, hn_pos, a, h_indep_first, ha.symm⟩
 
 end LinearRelation
 
@@ -123,32 +110,15 @@ lemma normalize_coeffs_by_scaling (n : ℕ) (_hn : 1 ≤ n) (a : Fin n → RealN
   have h_nonzero_ne : nonzero.Nonempty := by
     rcases h_nonzero with ⟨i, hi⟩
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
-  let image : Finset ℝ := nonzero.image crit_r
-  have h_image_ne : image.Nonempty :=
-    Finset.Nonempty.image h_nonzero_ne crit_r
-  let r := image.max' h_image_ne
-  have h_r_mem : r ∈ image := Finset.max'_mem _ h_image_ne
-  rcases Finset.mem_image.mp h_r_mem with ⟨j, hj, hj_eq⟩
+  obtain ⟨j, hj, hmax⟩ := nonzero.exists_max_image crit_r h_nonzero_ne
+  let r := crit_r j
   have hj_nonzero : a j ≠ 0 := (Finset.mem_filter.mp hj).2
-  have hr_ge (i : Fin n) (hi : a i ≠ 0) : crit_r i ≤ r :=
-    Finset.le_max' _ (crit_r i) (Finset.mem_image.mpr
-      ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩, rfl⟩)
-  have h_r_plus_min_nonneg (i : Fin n) (hi : a i ≠ 0) : r * s i + (minDegree (a i) () : ℝ) ≥ 0 := by
-    have h := hr_ge i hi
-    dsimp [crit_r] at h
-    have h' : -(minDegree (a i) () : ℝ) ≤ r * s i := by
-      calc
-        -(minDegree (a i) () : ℝ) = (-(minDegree (a i) () : ℝ) / s i) * s i := by
-          field_simp [(hs_pos i).ne']
-        _ ≤ r * s i := mul_le_mul_of_nonneg_right h (hs_pos i).le
-    linarith
+  have h_r_plus_min_nonneg (i : Fin n) (hi : a i ≠ 0) :
+      0 ≤ r * s i + (minDegree (a i) () : ℝ) := by
+    have h : crit_r i ≤ r := hmax i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
+    exact neg_le_iff_add_nonneg.mp ((div_le_iff₀ (hs_pos i)).mp h)
   have h_r_plus_min_eq_zero : r * s j + (minDegree (a j) () : ℝ) = 0 := by
-    dsimp [crit_r] at hj_eq
-    calc
-      r * s j + (minDegree (a j) () : ℝ)
-          = (-(minDegree (a j) () : ℝ) / s j) * s j + (minDegree (a j) () : ℝ) := by rw [hj_eq]
-      _ = -(minDegree (a j) () : ℝ) + (minDegree (a j) () : ℝ) := by field_simp [(hs_pos j).ne']
-      _ = 0 := by ring
+    simp only [r, crit_r, div_mul_cancel₀ _ (hs_pos j).ne', neg_add_cancel]
   let s_deg (i : Fin n) : Unit → ↥(⊤ : AddSubgroup ℝ) :=
     fun _ : Unit => ⟨r * s i, AddSubgroup.mem_top _⟩
   let a' (i : Fin n) : RealNovikovSeries K :=

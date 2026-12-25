@@ -6,6 +6,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Algebra.Group.Basic
+import Mathlib.Algebra.Group.Support
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Basic.Real.Basic
@@ -64,19 +65,12 @@ lemma is_novikov_series_zero : isNovikovSeries (0 : (ι → Γ) → A) :=
   hasNovikovFiniteness_empty.subset (fun _ hd => (hd rfl).elim)
 
 lemma is_novikov_series_add {f g : (ι → Γ) → A} (hf : isNovikovSeries f) (hg : isNovikovSeries g) :
-    isNovikovSeries (f + g) := by
-  refine (hf.union hg).subset (fun d hd => ?_)
-  simp only [Set.mem_union, Set.mem_ofPred_eq, ne_eq] at hd ⊢
-  by_cases hf0 : f d = 0
-  · right; intro h; apply hd; rw [Pi.add_apply, hf0, h]; simp
-  · left; exact hf0
+    isNovikovSeries (f + g) :=
+  (hf.union hg).subset (Function.support_add f g)
 
 lemma is_novikov_series_neg {f : (ι → Γ) → A} (hf : isNovikovSeries f) :
-    isNovikovSeries (-f) := by
-  apply is_novikov_series_of_subset hf
-  intro d hd h
-  rw [Pi.neg_apply, h, neg_zero] at hd
-  exact hd rfl
+    isNovikovSeries (-f) :=
+  hf.subset (Function.support_neg f).subset
 
 lemma is_novikov_series_pi {ι' : Type*} {M : ι' → Type*} [∀ j, AddCommGroup (M j)]
     {f : (ι → Γ) → (∀ j, M j)} (hf : isNovikovSeries f) (j : ι') :
@@ -107,7 +101,7 @@ lemma is_novikov_series_pi_inv {ι' : Type*} [Fintype ι'] {M : ι' → Type*}
 
 lemma is_novikov_series_smul {R : Type*} [Semiring R] [Module R A] (r : R) {f : (ι → Γ) → A}
     (hf : isNovikovSeries f) : isNovikovSeries (r • f) :=
-  is_novikov_series_of_subset hf (fun d hd h_zero => hd (by simp [h_zero]))
+  hf.subset (Function.support_const_smul_subset r f)
 
 /-- The additive subgroup of coefficient functions whose supports satisfy Novikov finiteness.
 Addition is coefficientwise, so the exponent set need not be closed under addition. -/

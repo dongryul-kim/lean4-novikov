@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Series.Basic -- shake: keep (direct API dependency)
+import Novikov.Series.Finite -- shake: keep (direct API dependency)
 public import Novikov.Series.Ring
 public import Novikov.Series.Exact -- shake: keep (direct API dependency)
 public import Mathlib.Topology.Algebra.Ring.Basic
@@ -310,36 +311,11 @@ lemma filtration_mul [AddSubmonoidClass S ℝ] [CommRing A] {D₁ D₂ : ℝ} :
 
 lemma exists_filtration [AddCommGroup A] (f : OneVarNovikovSeries Γ A) :
     ∃ D : ℝ, f ∈ filtration Γ A D := by
-  by_cases h0 : ∀ d : Unit → Γ, f d = 0
-  · use 0
-    intro d _
-    apply h0
-  · push Not at h0
-    rcases h0 with ⟨d0, hd0⟩
-    let C := (d0 () : ℝ) + 1
-    let S := {d : Unit → Γ | f d ≠ 0 ∧ (d () : ℝ) < C}
-    have hS : S.Finite := finite_support_below f C
-    have hSne : S.Nonempty := ⟨d0, hd0, by linarith⟩
-    let Sf := hS.toFinset
-    let D := (Sf.image (fun d => (d () : ℝ))).min' (by
-      rcases hSne with ⟨x, hx⟩
-      use (x () : ℝ)
-      simp only [Sf, Finset.mem_image, Set.Finite.mem_toFinset, S]
-      exact ⟨x, hx, rfl⟩)
-    use D
-    intro d hd
-    by_contra h_nz
-    have hmem : d ∈ S := ⟨h_nz, lt_trans hd (by
-      have hD : D ≤ (d0 () : ℝ) := by
-        apply Finset.min'_le
-        simp only [Sf, Finset.mem_image, Set.Finite.mem_toFinset, S]
-        exact ⟨d0, ⟨hd0, by linarith⟩, rfl⟩
-      linarith)⟩
-    have h_ge : (d () : ℝ) ≥ D := by
-      apply Finset.min'_le
-      simp only [Sf, Finset.mem_image, Set.Finite.mem_toFinset, S]
-      exact ⟨d, hmem, rfl⟩
-    linarith
+  obtain ⟨D, hD⟩ := hasNovikovFiniteness.exists_weighted_lower_bound f.property
+    (fun _ => 1) (fun _ => zero_lt_one)
+  refine ⟨D, fun d hd => ?_⟩
+  by_contra h
+  exact hd.not_ge (by simpa using hD d h)
 
 /-- The filter basis of filtrations. -/
 @[reducible]

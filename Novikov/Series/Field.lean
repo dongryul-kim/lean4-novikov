@@ -2,6 +2,7 @@ module
 
 public import Novikov.Series.OneVar
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic.Linarith
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Real.Basic
@@ -54,57 +55,19 @@ lemma flat_support_eq_vector_support (f : OneVarNovikovSeries Γ A) :
   rfl
 
 lemma support_finite_below (f : OneVarNovikovSeries Γ A) (C : ℝ) :
-    {d | d ∈ support f ∧ (d () : ℝ) < C}.Finite := by
-  let s : Unit → ℝ := fun _ => 1
-  have hs : ∀ i, 0 < s i := fun _ => zero_lt_one
-  have h_sum : ∀ d : Unit → Γ, ∑ i, s i * (d i : ℝ) = (d () : ℝ) := by
-    intro d
-    simp [s, Finset.sum_singleton]
-  have h_eq : {d | d ∈ support f ∧ (d () : ℝ) < C} =
-      {d | f.val d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
-    ext d
-    simp only [support, NovikovSeries.mem_support, h_sum]
-  rw [h_eq]
-  exact f.property s hs C
+    {d | d ∈ support f ∧ (d () : ℝ) < C}.Finite :=
+  finite_support_below f C
 
 lemma support_has_min (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
     ∃ d ∈ support f, ∀ d' ∈ support f, (d () : ℝ) ≤ (d' () : ℝ) := by
-  classical
-  obtain ⟨d0, hd0⟩ : ∃ d0, f d0 ≠ 0 := by
-    contrapose! hf
+  have hne : (support f).Nonempty := by
+    by_contra h
+    apply hf
     ext d
-    exact hf d
-  let S := {d | d ∈ support f ∧ (d () : ℝ) ≤ (d0 () : ℝ)}
-  have hS_fin : S.Finite := by
-    apply Set.Finite.subset (support_finite_below f ((d0 () : ℝ) + 1))
-    rintro d ⟨hd_supp, hd_le⟩
-    exact ⟨hd_supp, by linarith⟩
-  have hS_ne : S.Nonempty := ⟨d0, hd0, le_refl _⟩
-  let Sf := hS_fin.toFinset
-  let d_min_val := (Sf.image (fun d => (d () : ℝ))).min' (by
-    rcases hS_ne with ⟨x, hx⟩
-    use (x () : ℝ)
-    simp only [Sf, Finset.mem_image, Set.Finite.mem_toFinset]
-    exact ⟨x, hx, rfl⟩)
-  have h_mem_min : d_min_val ∈ Sf.image (fun d => (d () : ℝ)) := Finset.min'_mem _ _
-  obtain ⟨d, hd, hd_eq⟩ := Finset.mem_image.1 h_mem_min
-  use d
-  have hd_supp : d ∈ support f := by
-    simp only [Sf, Set.Finite.mem_toFinset] at hd
-    exact hd.1
-  refine ⟨hd_supp, ?_⟩
-  intro d' hd'_supp
-  by_cases h_le : (d' () : ℝ) ≤ (d0 () : ℝ)
-  · have hd'_Sf : d' ∈ Sf := by
-      simp only [Sf, Set.Finite.mem_toFinset]
-      exact ⟨hd'_supp, h_le⟩
-    have h_min :=
-      Finset.min'_le (Sf.image (fun d => (d () : ℝ))) (d' () : ℝ) (Finset.mem_image_of_mem _ hd'_Sf)
-    rwa [hd_eq]
-  · have : (d () : ℝ) ≤ (d0 () : ℝ) := by
-      simp only [Sf, Set.Finite.mem_toFinset] at hd
-      exact hd.2
-    linarith
+    exact not_ne_iff.mp fun hd => h ⟨d, hd⟩
+  have hfin : hasNovikovFiniteness (support f) := f.property
+  simpa only [Fintype.sum_unique, one_mul] using
+    hfin.exists_min_weight (fun _ => 1) (fun _ => zero_lt_one) hne
 
 end Support
 

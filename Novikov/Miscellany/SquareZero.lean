@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Idempotents
+import Mathlib.Algebra.Module.Submodule.Ker
+import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
 # Lifting across square-zero ring maps
@@ -56,18 +58,7 @@ theorem reductionMap_apply (q : A →+* B) (m : M) :
 theorem reductionMap_surjective (q : A →+* B) (hq : Function.Surjective q) :
     Function.Surjective (reductionMap q M) := by
   let : Algebra A B := q.toAlgebra
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-      obtain ⟨x, rfl⟩ := hx
-      obtain ⟨y, rfl⟩ := hy
-      exact ⟨x + y, by rw [map_add]⟩
-  | tmul b m =>
-      obtain ⟨a, rfl⟩ := hq b
-      refine ⟨a • m, ?_⟩
-      rw [reductionMap_apply, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
-      change (q a * 1) ⊗ₜ[A] m = q a ⊗ₜ[A] m
-      rw [mul_one]
+  exact TensorProduct.mk_surjective A M B hq
 
 private noncomputable def quotientKerAlgEquiv (q : A →+* B)
     (hq : Function.Surjective q) :
@@ -80,35 +71,14 @@ private noncomputable def quotientKerAlgEquiv (q : A →+* B)
 theorem reductionMap_ker (q : A →+* B) (hq : Function.Surjective q) :
     LinearMap.ker (reductionMap q M) = RingHom.ker q • (⊤ : Submodule A M) := by
   let : Algebra A B := q.toAlgebra
-  let e : ((A ⧸ RingHom.ker q) ⊗[A] M) ≃ₗ[A] B ⊗[A] M :=
-    (quotientKerAlgEquiv q hq).toLinearEquiv.rTensor M
-  have he (m : M) :
-      e (reductionMap (Ideal.Quotient.mk (RingHom.ker q)) M m) = reductionMap q M m := by
-    rw [reductionMap_apply, reductionMap_apply]
-    change ((quotientKerAlgEquiv q hq).toLinearEquiv.rTensor M) (1 ⊗ₜ[A] m) =
-      1 ⊗ₜ[A] m
+  let e := (quotientKerAlgEquiv q hq).toLinearEquiv.rTensor M
+  have he : reductionMap q M = e.toLinearMap.comp (TensorProduct.mk A (A ⧸ RingHom.ker q) M 1) := by
+    ext m
+    change (1 : B) ⊗ₜ[A] m = (quotientKerAlgEquiv q hq).toLinearEquiv.rTensor M (1 ⊗ₜ[A] m)
     rw [LinearEquiv.rTensor_tmul]
-    change (quotientKerAlgEquiv q hq) 1 ⊗ₜ[A] m = 1 ⊗ₜ[A] m
+    change (1 : B) ⊗ₜ[A] m = (quotientKerAlgEquiv q hq) 1 ⊗ₜ[A] m
     rw [map_one]
-  rw [← LinearMap.ker_tensorProductMk (Q := M) (I := RingHom.ker q)]
-  ext m
-  simp only [LinearMap.mem_ker]
-  constructor
-  · intro hm
-    change reductionMap (Ideal.Quotient.mk (RingHom.ker q)) M m = 0
-    apply e.injective
-    calc
-      e (reductionMap (Ideal.Quotient.mk (RingHom.ker q)) M m) =
-          reductionMap q M m := he m
-      _ = 0 := hm
-      _ = e 0 := (map_zero e).symm
-  · intro hm
-    change reductionMap (Ideal.Quotient.mk (RingHom.ker q)) M m = 0 at hm
-    calc
-      reductionMap q M m =
-          e (reductionMap (Ideal.Quotient.mk (RingHom.ker q)) M m) := (he m).symm
-      _ = e 0 := congrArg e hm
-      _ = 0 := map_zero e
+  rw [he, LinearEquiv.ker_comp, LinearMap.ker_tensorProductMk]
 
 /-- A map whose base change is zero has image in the kernel ideal times the target. -/
 theorem range_le_ker_smul_of_baseChangeMap_eq_zero
@@ -358,25 +328,18 @@ private theorem piScalarRight_baseChange_toLin (q : A →+* B) {n : ℕ}
       Matrix.toLinAlgEquiv' (q.mapMatrix e) ∘ₗ κ.toLinearMap := by
   classical
   let : Algebra A B := q.toAlgebra
-  let κ := TensorProduct.piScalarRight A B B (Fin n)
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, LinearMap.comp_apply, hx, hy]
-  | tmul b v =>
-      simp only [LinearMap.comp_apply, baseChangeMap_tmul]
-      change TensorProduct.piScalarRightHom A B B (Fin n)
-          (b ⊗ₜ[A] Matrix.toLinAlgEquiv' e v) =
-        Matrix.toLinAlgEquiv' (q.mapMatrix e)
-          (TensorProduct.piScalarRightHom A B B (Fin n) (b ⊗ₜ[A] v))
-      rw [TensorProduct.piScalarRightHom_tmul,
-        TensorProduct.piScalarRightHom_tmul]
-      rw [Matrix.toLinAlgEquiv'_apply, RingHom.mapMatrix_apply]
-      ext i
-      change q (Matrix.mulVec e v i) * b =
-        Matrix.mulVec (e.map q) (fun j => q (v j) * b) i
-      rw [RingHom.map_mulVec q e v i]
-      simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro b v
+  simp only [LinearMap.comp_apply, baseChangeMap_tmul]
+  change TensorProduct.piScalarRightHom A B B (Fin n) (b ⊗ₜ[A] Matrix.toLinAlgEquiv' e v) =
+    Matrix.toLinAlgEquiv' (q.mapMatrix e)
+      (TensorProduct.piScalarRightHom A B B (Fin n) (b ⊗ₜ[A] v))
+  rw [TensorProduct.piScalarRightHom_tmul, TensorProduct.piScalarRightHom_tmul,
+    Matrix.toLinAlgEquiv'_apply, RingHom.mapMatrix_apply]
+  ext i
+  change q (Matrix.mulVec e v i) * b = Matrix.mulVec (e.map q) (fun j => q (v j) * b) i
+  rw [RingHom.map_mulVec q e v i]
+  simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
 
 private theorem exists_idempotent_matrix_lift (q : A →+* B)
     (hq : Function.Surjective q) (hq_sq : RingHom.ker q ^ 2 = ⊥)

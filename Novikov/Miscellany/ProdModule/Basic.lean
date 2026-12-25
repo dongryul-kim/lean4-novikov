@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Miscellany.Projective
+public import Mathlib.Algebra.Group.Equiv.Basic
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.CategoryTheory.Iso
@@ -158,55 +160,10 @@ noncomputable def piOfUniformFinrankIso
     {Q : ∀ i, FiniteProjectiveModule (K i)} {NQ : ℕ}
     {hQ : ∀ i, Module.finrank (K i) (Q i).M ≤ NQ}
     (e : ∀ i, CategoryTheory.Iso (P i) (Q i)) :
-    CategoryTheory.Iso (piOfUniformFinrank K P N hN) (piOfUniformFinrank K Q NQ hQ) where
-  hom := {
-    toFun := fun p i =>
-      let h : (P i).M →ₗ[K i] (Q i).M := (e i).hom
-      h (p i)
-    map_add' := by
-      intro p q
-      funext i
-      let h : (P i).M →ₗ[K i] (Q i).M := (e i).hom
-      exact map_add h (p i) (q i)
-    map_smul' := by
-      intro a p
-      funext i
-      let h : (P i).M →ₗ[K i] (Q i).M := (e i).hom
-      exact map_smul h (a i) (p i) }
-  inv := {
-    toFun := fun q i =>
-      let h : (Q i).M →ₗ[K i] (P i).M := (e i).inv
-      h (q i)
-    map_add' := by
-      intro p q
-      funext i
-      let h : (Q i).M →ₗ[K i] (P i).M := (e i).inv
-      exact map_add h (p i) (q i)
-    map_smul' := by
-      intro a p
-      funext i
-      let h : (Q i).M →ₗ[K i] (P i).M := (e i).inv
-      exact map_smul h (a i) (p i) }
-  hom_inv_id := by
-    apply LinearMap.ext
-    intro p
-    funext i
-    let hPQ : (P i).M →ₗ[K i] (Q i).M := (e i).hom
-    let hQP : (Q i).M →ₗ[K i] (P i).M := (e i).inv
-    change hQP (hPQ (p i)) = p i
-    have hlin : hQP.comp hPQ = LinearMap.id := by
-      exact (e i).hom_inv_id
-    exact LinearMap.congr_fun hlin (p i)
-  inv_hom_id := by
-    apply LinearMap.ext
-    intro q
-    funext i
-    let hPQ : (P i).M →ₗ[K i] (Q i).M := (e i).hom
-    let hQP : (Q i).M →ₗ[K i] (P i).M := (e i).inv
-    change hPQ (hQP (q i)) = q i
-    have hlin : hPQ.comp hQP = LinearMap.id := by
-      exact (e i).inv_hom_id
-    exact LinearMap.congr_fun hlin (q i)
+    CategoryTheory.Iso (piOfUniformFinrank K P N hN) (piOfUniformFinrank K Q NQ hQ) :=
+  isoOfLinearEquiv _ <|
+    (AddEquiv.piCongrRight fun i => (isoToLinearEquiv (K i) (e i)).toAddEquiv).toLinearEquiv
+      fun a p => funext fun i => map_smul (isoToLinearEquiv (K i) (e i)) (a i) (p i)
 
 @[simp]
 lemma piOfUniformFinrankIso_hom_apply

@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.FinitePresentation
+import Mathlib.Algebra.Order.Monoid.NatCast
+import Mathlib.Data.Fintype.Order
+import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Tactic.Linarith
 
 /-! # Descent of finite projectivity along Novikov series
@@ -88,9 +91,7 @@ lemma module_finite_of_realNovikovSeries
   -- Step 2: Each component of `σ` is `R`-linear, hence continuous.
   let σi : Fin n → (RealNovikovSeries M →ₗ[R] R) := fun i => (LinearMap.proj i).comp σ
   have hσi_cont : ∀ i, Continuous (σi i) := fun i => h_canonical (σi i)
-  -- Step 3: Therefore `σ` itself is continuous.
-  have hσ_cont : Continuous σ := continuous_pi (fun i => hσi_cont i)
-  -- Step 4-5: Find a uniform filtration depth `N` working for all components.
+  -- Steps 3–5: Find a uniform filtration depth `N` working for all components.
   obtain ⟨N, hN⟩ : ∃ N : ℝ, ∀ i x, x ∈ filtration (⊤ : AddSubgroup ℝ) M N →
       σi i x ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := by
     have h_nhd_zero : ∀ i, ∃ Ni : ℝ, ∀ x ∈ filtration (⊤ : AddSubgroup ℝ) M Ni,
@@ -109,15 +110,8 @@ lemma module_finite_of_realNovikovSeries
       obtain ⟨V, ⟨D, rfl⟩, hVsub⟩ := hbasis_M.mem_iff.mp h_pre
       exact ⟨D, fun x hx => hVsub hx⟩
     choose Ns hNs using h_nhd_zero
-    by_cases hn : n = 0
-    · subst hn; refine ⟨0, fun i => i.elim0⟩
-    · have hne : (Finset.univ.image Ns).Nonempty :=
-        ⟨Ns ⟨0, Nat.pos_of_ne_zero hn⟩, by simp⟩
-      refine ⟨(Finset.univ.image Ns).max' hne, fun i x hx => ?_⟩
-      apply hNs
-      have h_le : Ns i ≤ (Finset.univ.image Ns).max' hne :=
-        Finset.le_max' _ _ (by simp)
-      exact filtration_mono h_le hx
+    obtain ⟨N, hN⟩ := Finite.exists_le Ns
+    exact ⟨N, fun i x hx => hNs i x (filtration_mono (hN i) hx)⟩
   -- Step 6: Generators `xi i := π (Pi.single i 1)` of `RealNovikovSeries M`.
   let xi : Fin n → RealNovikovSeries M := fun i => π (Pi.single i 1)
   have hπ_eq : ∀ v : Fin n → R, π v = ∑ i, v i • xi i := by
@@ -143,13 +137,8 @@ lemma module_finite_of_realNovikovSeries
       {q : Unit → ↥(⊤ : AddSubgroup ℝ) |
         (xi i : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) q ≠ 0 ∧ (q () : ℝ) ≤ N}.Finite := by
     intro i
-    have h_nov := (xi i).prop
-    have hfin := h_nov (fun _ => (1 : ℝ)) (fun _ => one_pos) (N + 1)
-    apply hfin.subset
-    rintro d ⟨h_nz, h_le⟩
-    refine ⟨h_nz, ?_⟩
-    simp only [Fintype.sum_unique, one_mul]
-    linarith
+    exact (finite_support_below (xi i) (N + 1)).subset fun _ hd =>
+      ⟨hd.1, hd.2.trans_lt (lt_add_one N)⟩
   -- Step 10: Assemble the finite set of candidate generators of `M`.
   let qset : Fin n → Finset (Unit → ↥(⊤ : AddSubgroup ℝ)) :=
     fun i => (h_supp_finite i).toFinset
@@ -341,23 +330,7 @@ lemma module_finitePresentation_of_realNovikovSeries
     intro f
     let g : K_seq →ₗ[R] R := f.comp φ_K_equiv.symm.toLinearMap
     let g_ext : (Fin m → R) →ₗ[R] R := g.comp s'
-    -- Lemma A: any R-linear map (Fin m → R) →ₗ[R] R is continuous (R is a topological ring)
-    have h_g_ext_cont : Continuous g_ext := by
-      have h_formula (v : Fin m → R) : g_ext v = ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i := by
-        have hv : ∑ i, v i • Pi.basisFun R (Fin m) i = v := (Pi.basisFun R (Fin m)).sum_repr v
-        calc
-          g_ext v = g_ext (∑ i, v i • Pi.basisFun R (Fin m) i) := by conv_lhs => rw [← hv]
-          _ = ∑ i, g_ext (v i • Pi.basisFun R (Fin m) i) := map_sum _ _ _
-          _ = ∑ i, v i • g_ext (Pi.basisFun R (Fin m) i) := by simp only [map_smul]
-          _ = ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i := by
-            refine Finset.sum_congr rfl (fun i _ => ?_)
-            exact mul_comm (v i) _
-      have h_eq : (g_ext : (Fin m → R) → R) =
-          (fun (v : Fin m → R) => ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i) := by
-        funext v; exact h_formula v
-      rw [h_eq]
-      refine continuous_finsetSum (M := R) Finset.univ (fun i _ => ?_)
-      exact (continuous_const.mul (continuous_apply i))
+    have h_g_ext_cont : Continuous g_ext := g_ext.continuous_on_pi
     -- Lemma B.1: lmap is continuous (preserves filtration)
     have h_lmap_cont : Continuous
         (lmap (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (K.subtype : K →ₗ[A] (Fin m → A))) := by
@@ -455,26 +428,7 @@ lemma every_linearMap_continuous_pi {n : ℕ}
     (⊤ : AddSubgroup ℝ)
   let g' : (Fin n → RealNovikovSeries A) →ₗ[RealNovikovSeries A] RealNovikovSeries A :=
     g ∘ₗ π.symm.toLinearMap
-  have hg' : Continuous g' := by
-    have h_formula (v : Fin n → RealNovikovSeries A) :
-        g' v = ∑ i, g' (Pi.basisFun (RealNovikovSeries A) (Fin n) i) * v i := by
-      have hv : ∑ i, v i • Pi.basisFun (RealNovikovSeries A) (Fin n) i = v :=
-        (Pi.basisFun (RealNovikovSeries A) (Fin n)).sum_repr v
-      calc
-        g' v = g' (∑ i, v i • Pi.basisFun (RealNovikovSeries A) (Fin n) i) := by
-          conv_lhs => rw [← hv]
-        _ = ∑ i, g' (v i • Pi.basisFun (RealNovikovSeries A) (Fin n) i) := map_sum _ _ _
-        _ = ∑ i, v i • g' (Pi.basisFun (RealNovikovSeries A) (Fin n) i) := by
-          simp only [map_smul]
-        _ = ∑ i, g' (Pi.basisFun (RealNovikovSeries A) (Fin n) i) * v i := by
-          refine Finset.sum_congr rfl (fun i _ => ?_)
-          exact mul_comm (v i) _
-    have h_eq : (g' : (Fin n → RealNovikovSeries A) → RealNovikovSeries A) =
-        fun v => ∑ i, g' (Pi.basisFun (RealNovikovSeries A) (Fin n) i) * v i := by
-      funext v; exact h_formula v
-    rw [h_eq]
-    refine continuous_finsetSum Finset.univ (fun i _ => ?_)
-    exact continuous_const.mul (continuous_apply i)
+  have hg' : Continuous g' := g'.continuous_on_pi
   have h_decompose : (g : RealNovikovSeries (Fin n → A) → RealNovikovSeries A) =
       (g' : (Fin n → RealNovikovSeries A) → RealNovikovSeries A) ∘ (π : _ → _) := by
     funext s

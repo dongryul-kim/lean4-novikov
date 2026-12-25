@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Product.Ring
+public import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Data.Fintype.Order
 import Mathlib.Tactic.Linarith
 
@@ -116,20 +117,12 @@ lemma inCoeffwiseRange_mul_left (a : NovikovSeries Γ ι (∀ i, K i))
 
 end CoefficientwiseRange
 
-/-- A Novikov-finite support is bounded below for every positive linear weight. -/
+/-- Compatibility name for the lower bound now proved at the level of supports. -/
 lemma hasNovikovFiniteness.exists_weighted_lower_bound {ι : Type*} [Fintype ι]
     {T : Set (ι → Γ)} (hT : hasNovikovFiniteness T)
     (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
-    ∃ C : ℝ, ∀ d ∈ T, C ≤ ∑ i, w i * (d i : ℝ) := by
-  let W : (ι → Γ) → ℝ := fun d => ∑ i, w i * (d i : ℝ)
-  let B : Set (ι → Γ) := {d | d ∈ T ∧ W d < 0}
-  have hB : B.Finite := hT w hw 0
-  obtain ⟨C, hC⟩ := (hB.image W).bddBelow
-  refine ⟨min C 0, ?_⟩
-  intro d hd
-  by_cases hneg : W d < 0
-  · exact (min_le_left C 0).trans (hC ⟨d, ⟨hd, hneg⟩, rfl⟩)
-  · exact (min_le_right C 0).trans (le_of_not_gt hneg)
+    ∃ C : ℝ, ∀ d ∈ T, C ≤ ∑ i, w i * (d i : ℝ) :=
+  Novikov.hasNovikovFiniteness.exists_weighted_lower_bound hT w hw
 
 /-- A finite family of predicates with lower bounds admits one common lower
 bound. -/

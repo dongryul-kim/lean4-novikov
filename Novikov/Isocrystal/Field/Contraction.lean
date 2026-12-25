@@ -2,6 +2,9 @@ module
 
 public import Novikov.Isocrystal.Basic
 public import Novikov.Series.Field
+import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.Finset.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -618,29 +621,10 @@ private lemma fin_erase_last_sum {α : Type*} [AddCommMonoid α] (n : ℕ)
     (hn : 1 ≤ n) (f : Fin n → α) :
     ∑ i ∈ ((Finset.univ : Finset (Fin n)).erase ⟨n-1, by omega⟩), f i =
     ∑ k : Fin (n-1), f ⟨k.val, by omega⟩ := by
-  let embed (k : Fin (n-1)) : Fin n := ⟨k.val, by omega⟩
-  refine (Finset.sum_bij (fun k _ => embed k) (fun k hk => ?_)
-    (fun a ha b hb h => ?_) (fun i hi => ?_) (fun k _ => rfl)).symm
-  · rw [Finset.mem_erase]
-    refine ⟨?_, Finset.mem_univ _⟩
-    intro h_eq
-    have hval : k.val = n-1 := congrArg Fin.val h_eq
-    have : k.val < n-1 := k.is_lt
-    linarith
-  · -- injectivity: embed a = embed b → a = b
-    -- h : embed a = embed b
-    ext; simpa using congrArg Fin.val h
-  · rw [Finset.mem_erase] at hi
-    rcases hi with ⟨hi_ne, hi_mem⟩
-    have hi_val : i.val < n-1 := by
-      have h_lt_n : i.val < n := i.is_lt
-      by_contra! h
-      have : i.val = n-1 := by omega
-      apply hi_ne
-      ext
-      exact this
-    refine ⟨⟨i.val, hi_val⟩, Finset.mem_univ _, ?_⟩
-    ext; rfl
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  change ∑ i ∈ Finset.univ.erase (Fin.last m), f i = ∑ k : Fin m, f k.castSucc
+  rw [Fin.univ_castSuccEmb, Finset.erase_cons, Finset.sum_map]
+  rfl
 
 lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*)
     [Field K] (M : NovikovIsocrystal (Λ := Λ) K) (m : M.M) (_hm : m ≠ 0)

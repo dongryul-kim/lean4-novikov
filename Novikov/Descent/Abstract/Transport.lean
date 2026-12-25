@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.BaseChange
 public import Mathlib.CategoryTheory.Iso
+import Mathlib.Algebra.Module.LinearMap.Defs
 
 /-!
 # Transport of descent data
@@ -210,14 +211,8 @@ private theorem linearMap_eq_of_commute
     (h₂ : φ₂.comp g₁ = g₂.comp φM)
     (hfg₁ : f₁ = g₁) (hfg₂ : f₂ = g₂)
     (hg₁ : Function.Surjective g₁) : φ₁ = φ₂ := by
-  apply LinearMap.ext
-  intro x
-  obtain ⟨z, rfl⟩ := hg₁ x
-  have hz₁ := LinearMap.congr_fun h₁ z
-  have hz₂ := LinearMap.congr_fun h₂ z
-  simp only [LinearMap.comp_apply] at hz₁ hz₂
-  rw [hfg₁, hfg₂] at hz₁
-  exact hz₁.trans hz₂.symm
+  rw [hfg₁, hfg₂] at h₁
+  exact (LinearMap.cancel_right hg₁).mp (h₁.trans h₂.symm)
 
 /-- If an isomorphism after base change has underlying equivalence equal to the
 base change of `e`, then base change of the datum transported along `e` has the

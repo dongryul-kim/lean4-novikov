@@ -4,6 +4,7 @@ public import Novikov.Isocrystal.Basic
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.Module
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -95,21 +96,9 @@ lemma frobenius_iterate_tendsto_const (s : RealNovikovSeries M₀)
   obtain ⟨ε, hε_pos, hε_lower⟩ :
       ∃ ε : ℝ, 0 < ε ∧ ∀ d' ∈ PosSupp, ε ≤ (d' () : ℝ) := by
     by_cases hPS : PosSupp.Nonempty
-    · let f : (Unit → (⊤ : AddSubgroup ℝ)) → ℝ := fun d' => (d' () : ℝ)
-      set PSFinset := hPosSupp_finite.toFinset with hPSFinset_def
-      have hPSFne : PSFinset.Nonempty := by
-        rcases hPS with ⟨x, hx⟩
-        exact ⟨x, by simpa [PSFinset, hPSFinset_def] using hx⟩
-      have h_img_ne : (PSFinset.image f).Nonempty :=
-        Finset.Nonempty.image hPSFne f
-      refine ⟨(PSFinset.image f).min' h_img_ne, ?_, ?_⟩
-      · obtain ⟨v, hv_mem, hv_eq⟩ := Finset.mem_image.mp
-          ((PSFinset.image f).min'_mem h_img_ne)
-        have hv : v ∈ PosSupp := by simpa [PSFinset, hPSFinset_def] using hv_mem
-        rw [← hv_eq]; exact hv.2.1
-      · intro d' hd'
-        have hd'_in : d' ∈ PSFinset := by simpa [PSFinset, hPSFinset_def] using hd'
-        exact Finset.min'_le _ _ (Finset.mem_image.mpr ⟨d', hd'_in, rfl⟩)
+    · obtain ⟨d, hd, hmin⟩ := Set.exists_min_image PosSupp (fun d => (d () : ℝ))
+        hPosSupp_finite hPS
+      exact ⟨d (), hd.2.1, hmin⟩
     · exact ⟨1, by norm_num, fun d' hd' => absurd ⟨d', hd'⟩ hPS⟩
   -- Choose `K` with `Λ^K > D/ε` for all k ≥ K.
   have hΛ_pos : (0 : ℝ) < Λ := by have := hΛ1.out; linarith

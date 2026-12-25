@@ -3,6 +3,11 @@ module
 public import Novikov.Miscellany.BaseChange
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.Projective
+import Mathlib.Algebra.Algebra.Basic
+import Mathlib.Algebra.Module.LinearMap.Defs
+import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -204,40 +209,21 @@ section
 
 variable {R : Type*} [CommRing R]
 
-/-- If fM : F -> M is a retraction with gM : M -> F its section,
-    and fN : G -> N is a retraction with gN : N -> G its section,
-    then Hom(M, N) is a retract of Hom(F, G). -/
-private def homUP {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+/-- Simultaneous postcomposition and precomposition on linear maps. -/
+private def homMap {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
-    (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) : (M →ₗ[R] N) →ₗ[R] (F →ₗ[R] G) where
-  toFun := fun f => gN.comp (f.comp fM)
-  map_add' := fun f g => by ext; simp
-  map_smul' := fun r f => by ext; simp
+    (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) : (M →ₗ[R] N) →ₗ[R] (F →ₗ[R] G) :=
+  (LinearMap.compRight R gN).comp (LinearMap.lcomp R N fM)
 
-private def homDOWN {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
-    (fN : G →ₗ[R] N) (gM : M →ₗ[R] F) : (F →ₗ[R] G) →ₗ[R] (M →ₗ[R] N) where
-  toFun := fun f => fN.comp (f.comp gM)
-  map_add' := fun f g => by ext; simp
-  map_smul' := fun r f => by ext; simp
-
-private theorem homDOWN_homUP {M N F G : Type*} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N]
-    [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
-    (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) (fN : G →ₗ[R] N) (gM : M →ₗ[R] F)
-    (hM : fM.comp gM = .id) (hN : fN.comp gN = .id) (f : M →ₗ[R] N) :
-    homDOWN fN gM (homUP gN fM f) = f := by
-  apply LinearMap.ext; intro x
-  simp only [homDOWN, homUP, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply]
-  rw [← LinearMap.comp_apply fM gM x, hM, LinearMap.id_apply]
-  rw [← LinearMap.comp_apply fN gN (f x), hN, LinearMap.id_apply]
-
-private theorem homDOWN_comp_homUP {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N]
-    [Module R N] [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
-    (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) (fN : G →ₗ[R] N) (gM : M →ₗ[R] F)
+private theorem homMap_comp_eq_id {M N F G : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
+    {gN : N →ₗ[R] G} {fM : F →ₗ[R] M} {fN : G →ₗ[R] N} {gM : M →ₗ[R] F}
     (hM : fM.comp gM = .id) (hN : fN.comp gN = .id) :
-    (homDOWN fN gM).comp (homUP gN fM) = LinearMap.id :=
-  LinearMap.ext (homDOWN_homUP gN fM fN gM hM hN)
+    (homMap fN gM).comp (homMap gN fM) = LinearMap.id := by
+  ext f x
+  change fN (gN (f (fM (gM x)))) = f x
+  rw [← LinearMap.comp_apply fM gM, hM, LinearMap.id_apply]
+  exact LinearMap.congr_fun hN (f x)
 
 /-- If M and N are finite projective over R, then Hom(M, N) is finite over R. -/
 instance linearMap_finite_projective {M N : Type*} [AddCommGroup M] [Module R M]
@@ -245,8 +231,8 @@ instance linearMap_finite_projective {M N : Type*} [AddCommGroup M] [Module R M]
     [Module.Finite R N] [Module.Projective R N] : Module.Finite R (M →ₗ[R] N) := by
   obtain ⟨nM, fM, gM, _, _, hM⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   obtain ⟨nN, fN, gN, _, _, hN⟩ := Module.Finite.exists_comp_eq_id_of_projective R N
-  exact Module.Finite.of_surjective (homDOWN fN gM)
-    (fun f => ⟨homUP gN fM f, LinearMap.ext_iff.mp (homDOWN_comp_homUP gN fM fN gM hM hN) f⟩)
+  exact Module.Finite.of_surjective (homMap fN gM)
+    (LinearMap.surjective_of_comp_eq_id _ _ (homMap_comp_eq_id hM hN))
 
 /-- If M and N are finite projective over R, then Hom(M, N) is projective over R. -/
 instance linearMap_projective_projective {M N : Type*} [AddCommGroup M] [Module R M]
@@ -254,8 +240,7 @@ instance linearMap_projective_projective {M N : Type*} [AddCommGroup M] [Module 
     [Module.Finite R N] [Module.Projective R N] : Module.Projective R (M →ₗ[R] N) := by
   obtain ⟨nM, fM, gM, _, _, hM⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   obtain ⟨nN, fN, gN, _, _, hN⟩ := Module.Finite.exists_comp_eq_id_of_projective R N
-  exact Module.Projective.of_split (homUP gN fM) (homDOWN fN gM)
-    (homDOWN_comp_homUP gN fM fN gM hM hN)
+  exact Module.Projective.of_split (homMap gN fM) (homMap fN gM) (homMap_comp_eq_id hM hN)
 
 /-- The Hom between two finite projective modules as a finite projective module. -/
 noncomputable def FiniteProjectiveModule.homModule (M₀ N₀ : FiniteProjectiveModule R) :
@@ -375,55 +360,17 @@ lemma homBaseChangeMap_eq_tensorProduct {M N : Type*}
       LinearMap.tensorProduct R S M N :=
   rfl
 
-private theorem homBaseChangeMap_comp_homUP {M N F G : Type*}
+private theorem homMap_comp_homBaseChangeMap {M N F G : Type*}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
     (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) (S : Type*) [CommRing S] [Algebra R S] :
-    (homUP (LinearMap.baseChange S gN) (LinearMap.baseChange S fM)) ∘ₗ
-      (homBaseChangeMap (R := R) (M := M) (N := N) S) =
-    (homBaseChangeMap (R := R) (M := F) (N := G) S) ∘ₗ
-      (LinearMap.baseChange S (homUP gN fM)) := by
-  let up_hom := homUP (LinearMap.baseChange S gN) (LinearMap.baseChange S fM)
-  let upS := LinearMap.baseChange S (homUP gN fM)
-  apply LinearMap.ext_iff.mpr; intro f_tensor; apply LinearMap.ext_iff.mpr; intro m_tensor
-  change (up_hom (homBaseChangeMap S f_tensor)) m_tensor =
-    (homBaseChangeMap S (upS f_tensor)) m_tensor
-  refine TensorProduct.inductionOn (motive := fun x => (up_hom (homBaseChangeMap S x)) m_tensor =
-    (homBaseChangeMap S (upS x)) m_tensor) f_tensor ?_ ?_
-  · intro s f
-    refine TensorProduct.inductionOn (motive := fun y => (up_hom (homBaseChangeMap S (s ⊗ₜ f))) y =
-      (homBaseChangeMap S (upS (s ⊗ₜ f))) y) m_tensor ?_ ?_
-    · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, up_hom, upS, homUP,
-        baseChangeHom, LinearMap.baseChange_tmul]
-    · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
-  · intro f1 f2 hf1 hf2
-    simp only [map_add, LinearMap.add_apply]
-    rw [hf1, hf2]
-
-private theorem homBaseChangeMap_comp_homDOWN {M N F G : Type*}
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
-    (fN : G →ₗ[R] N) (gM : M →ₗ[R] F) (S : Type*) [CommRing S] [Algebra R S] :
-    (homBaseChangeMap (R := R) (M := M) (N := N) S) ∘ₗ
-      (LinearMap.baseChange S (homDOWN fN gM)) =
-    (homDOWN (LinearMap.baseChange S fN) (LinearMap.baseChange S gM)) ∘ₗ
-      (homBaseChangeMap (R := R) (M := F) (N := G) S) := by
-  let down_hom := homDOWN (LinearMap.baseChange S fN) (LinearMap.baseChange S gM)
-  let downS := LinearMap.baseChange S (homDOWN fN gM)
-  apply LinearMap.ext_iff.mpr; intro f_tensor; apply LinearMap.ext_iff.mpr; intro m_tensor
-  change (homBaseChangeMap S (downS f_tensor)) m_tensor =
-    (down_hom (homBaseChangeMap S f_tensor)) m_tensor
-  refine TensorProduct.inductionOn (motive := fun x => (homBaseChangeMap S (downS x)) m_tensor =
-    (down_hom (homBaseChangeMap S x)) m_tensor) f_tensor ?_ ?_
-  · intro s f
-    refine TensorProduct.inductionOn (motive := fun y => (homBaseChangeMap S (downS (s ⊗ₜ f))) y =
-      (down_hom (homBaseChangeMap S (s ⊗ₜ f))) y) m_tensor ?_ ?_
-    · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, down_hom, downS, homDOWN,
-        baseChangeHom, LinearMap.baseChange_tmul]
-    · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
-  · intro f1 f2 hf1 hf2
-    simp only [map_add, LinearMap.add_apply]
-    rw [hf1, hf2]
+    homMap (gN.baseChange S) (fM.baseChange S) ∘ₗ homBaseChangeMap S =
+      homBaseChangeMap S ∘ₗ (homMap gN fM).baseChange S := by
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro s f
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro t x
+  simp [homMap, homBaseChangeMap, LinearMap.tensorProduct, baseChangeHom]
 
 /-- Hom commutes with base change for finite projective modules. -/
 theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M]
@@ -435,12 +382,12 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M]
   obtain ⟨nN, fN, gN, _, _, hN⟩ := Module.Finite.exists_comp_eq_id_of_projective R N
   let F := Fin nM → R
   let G := Fin nN → R
-  let up := homUP gN fM
-  let down := homDOWN fN gM
+  let up := homMap gN fM
+  let down := homMap fN gM
   let upS := LinearMap.baseChange S up
   let downS := LinearMap.baseChange S down
-  let up_hom := homUP (LinearMap.baseChange S gN) (LinearMap.baseChange S fM)
-  let down_hom := homDOWN (LinearMap.baseChange S fN) (LinearMap.baseChange S gM)
+  let up_hom := homMap (gN.baseChange S) (fM.baseChange S)
+  let down_hom := homMap (fN.baseChange S) (gM.baseChange S)
   have h_free : Function.Bijective (homBaseChangeMap (R := R) (M := F) (N := G) S) := by
     let jF : IsBaseChange S ((TensorProduct.mk R S F) 1) := TensorProduct.isBaseChange R F S
     let jG : IsBaseChange S ((TensorProduct.mk R S G) 1) := TensorProduct.isBaseChange R G S
@@ -449,21 +396,10 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M]
     have hbc_eq : ∀ f : F →ₗ[R] G, LinearMap.baseChange S f =
         jF.linearMapLeftRightHom (β := (TensorProduct.mk R S G) 1) f := by
       intro f
-      apply LinearMap.ext
-      intro y
-      refine TensorProduct.inductionOn (motive := fun y => LinearMap.baseChange S f y =
-          jF.linearMapLeftRightHom (β := (TensorProduct.mk R S G) 1) f y) y ?_ ?_
-      · intro s' x
-        rw [LinearMap.baseChange_tmul]
-        have h1 : s' ⊗ₜ[R] x = s' • ((TensorProduct.mk R S F) 1 x) := by
-          change s' ⊗ₜ[R] x = s' • (1 ⊗ₜ[R] x : S ⊗[R] F)
-          rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-        rw [h1, LinearMap.map_smul]
-        rw [IsBaseChange.linearMapLeftRightHom_comp_apply]
-        change s' ⊗ₜ[R] f x = s' • (1 ⊗ₜ[R] f x : S ⊗[R] G)
-        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-      · intro y1 y2 hy1 hy2
-        rw [map_add, map_add, hy1, hy2]
+      apply jF.algHom_ext
+      intro x
+      rw [IsBaseChange.linearMapLeftRightHom_comp_apply]
+      rfl
     have hmap : (homBaseChangeMap (R := R) (M := F) (N := G) S) = h_ibc.equiv.toLinearMap := by
       apply TensorProduct.AlgebraTensorModule.ext
       intro s f
@@ -476,42 +412,32 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M]
     exact h_ibc.equiv.bijective
   have h_comm : up_hom ∘ₗ (homBaseChangeMap (M := M) (N := N) S) =
       (homBaseChangeMap (M := F) (N := G) S) ∘ₗ upS :=
-    homBaseChangeMap_comp_homUP gN fM S
+    homMap_comp_homBaseChangeMap gN fM S
   have h_comm_down : (homBaseChangeMap (M := M) (N := N) S) ∘ₗ downS =
       down_hom ∘ₗ (homBaseChangeMap (M := F) (N := G) S) :=
-    homBaseChangeMap_comp_homDOWN fN gM S
+    (homMap_comp_homBaseChangeMap fN gM S).symm
   let k := LinearEquiv.ofBijective _ h_free
   let inv : (S ⊗[R] M →ₗ[S] S ⊗[R] N) →ₗ[S] S ⊗[R] (M →ₗ[R] N) :=
     downS ∘ₗ (k.symm.toLinearMap ∘ₗ up_hom)
-  have hcomp_du : down.comp up = LinearMap.id := homDOWN_comp_homUP gN fM fN gM hM hN
-  have h_dnS_upS : ∀ y, downS (upS y) = y := fun y => by
-    change LinearMap.baseChange S down (LinearMap.baseChange S up y) = y
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hcomp_du, LinearMap.baseChange_id]
-    rfl
-  have h_dn_up : ∀ h y, down_hom (up_hom h) y = h y := by
-    intro h y
-    change (LinearMap.baseChange S fN)
-        ((LinearMap.baseChange S gN) (h ((LinearMap.baseChange S fM)
-          ((LinearMap.baseChange S gM) y)))) = h y
-    have e1 : (LinearMap.baseChange S fM) ((LinearMap.baseChange S gM) y) = y := by
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hM, LinearMap.baseChange_id]; rfl
-    have e2 : ∀ z, (LinearMap.baseChange S fN) ((LinearMap.baseChange S gN) z) = z := fun z => by
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hN, LinearMap.baseChange_id]; rfl
-    rw [e1, e2]
+  have h_dnS_upS : downS.comp upS = LinearMap.id := by
+    rw [← LinearMap.baseChange_comp, show down.comp up = .id from homMap_comp_eq_id hM hN,
+      LinearMap.baseChange_id]
+  have h_dn_up : down_hom.comp up_hom = LinearMap.id := by
+    apply homMap_comp_eq_id
+    · rw [← LinearMap.baseChange_comp, hM, LinearMap.baseChange_id]
+    · rw [← LinearMap.baseChange_comp, hN, LinearMap.baseChange_id]
   have h_left : ∀ x, inv (homBaseChangeMap S x) = x := fun x => by
-    refine TensorProduct.inductionOn (motive := fun x => inv (homBaseChangeMap S x) = x) x ?_ ?_
-    · intro s f
-      change downS (k.symm (up_hom (homBaseChangeMap S (s ⊗ₜ[R] f)))) = s ⊗ₜ[R] f
-      rw [← LinearMap.comp_apply up_hom (homBaseChangeMap S), h_comm, LinearMap.comp_apply]
-      change downS (k.symm (k (upS (s ⊗ₜ[R] f)))) = s ⊗ₜ[R] f
-      rw [k.symm_apply_apply, h_dnS_upS]
-    · intro x y hx hy; rw [map_add, map_add, hx, hy]
+    change downS (k.symm (up_hom (homBaseChangeMap S x))) = x
+    rw [← LinearMap.comp_apply up_hom (homBaseChangeMap S), h_comm, LinearMap.comp_apply]
+    change downS (k.symm (k (upS x))) = x
+    rw [k.symm_apply_apply]
+    exact LinearMap.congr_fun h_dnS_upS x
   have h_right : ∀ x, homBaseChangeMap S (inv x) = x := fun x => by
-    apply LinearMap.ext; intro m_S
-    change homBaseChangeMap S (downS (k.symm (up_hom x))) m_S = x m_S
+    change homBaseChangeMap S (downS (k.symm (up_hom x))) = x
     rw [← LinearMap.comp_apply (homBaseChangeMap S) downS, h_comm_down, LinearMap.comp_apply]
-    change down_hom (k (k.symm (up_hom x))) m_S = x m_S
-    rw [k.apply_symm_apply, h_dn_up]
+    change down_hom (k (k.symm (up_hom x))) = x
+    rw [k.apply_symm_apply]
+    exact LinearMap.congr_fun h_dn_up x
   exact ⟨Function.LeftInverse.injective h_left, Function.RightInverse.surjective h_right⟩
 
 /-- Formula for `homBaseChangeMap` on a pure tensor. -/
@@ -835,13 +761,8 @@ lemma one_tmul_injective_of_injective
     [AddCommGroup M] [Module R M] [Module.Flat R M]
     (hAlg : Function.Injective (algebraMap R S)) :
     Function.Injective (fun m : M => ((1 : S) ⊗ₜ[R] m : S ⊗[R] M)) := by
-  let φ : R →ₗ[R] S := Algebra.linearMap R S
-  have hφ : Function.Injective φ := hAlg
-  have hTensor := Module.Flat.rTensor_preserves_injective_linearMap (M := M) φ hφ
-  intro m₁ m₂ h
-  apply (TensorProduct.lid R M).symm.injective
-  apply hTensor
-  simpa [φ, TensorProduct.lid_symm_apply, LinearMap.rTensor_tmul] using h
+  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
+  exact Module.Flat.tensorProduct_mk_injective R M S
 
 /-- Base change along an injective ring map reflects equality of linear maps
 whose codomain is flat. -/
@@ -853,11 +774,8 @@ lemma linearMap_eq_of_baseChange_eq_of_injective
     {f g : X →ₗ[R] Y}
     (h : LinearMap.baseChange S f = LinearMap.baseChange S g) :
     f = g := by
-  apply LinearMap.ext
-  intro x
-  apply one_tmul_injective_of_injective hAlg
-  have hx := LinearMap.congr_fun h ((1 : S) ⊗ₜ[R] x)
-  simpa only [LinearMap.baseChange_tmul, one_smul] using hx
+  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
+  exact (LinearMap.baseChange_inj R X S).mp h
 
 end FaithfulBaseChange
 

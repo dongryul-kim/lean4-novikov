@@ -28,6 +28,8 @@ import Novikov.Isocrystal.Field.Contraction
 import Novikov.Isocrystal.Injective -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Lattice -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
+import Novikov.Series.Finite -- shake: keep (direct API dependency)
+import Mathlib.Order.Northcott
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute -- shake: keep (direct API dependency)
@@ -1124,6 +1126,16 @@ variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
 example (f : NovikovSeries Γ ι M) (d : ι → Γ) :
     d ∈ f.support ↔ f d ≠ 0 := by
   simp
+example (f : NovikovSeries Γ ι M) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (C : ℝ) :
+    {d : f.support | ∑ i, w i * (d.val i : ℝ) ≤ C}.Finite := by
+  have hf : hasNovikovFiniteness f.support := f.is_novikov_series
+  exact (hf.northcott w hw).finite_le C
+
+example (f : NovikovSeries Γ ι M) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (hne : f.support.Nonempty) :
+    ∃ d ∈ f.support, ∀ e ∈ f.support, ∑ i, w i * (d i : ℝ) ≤ ∑ i, w i * (e i : ℝ) := by
+  have hf : hasNovikovFiniteness f.support := f.is_novikov_series
+  exact hf.exists_min_weight w hw hne
+
 example (a : M) (d : ι → Γ) :
     novikovMonomial a d d = a := by
   simp
