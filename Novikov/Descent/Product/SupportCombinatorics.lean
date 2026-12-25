@@ -1,8 +1,13 @@
 module
 
 public import Novikov.Descent.Product.Ring
+public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
+public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.Order
+import Mathlib.Order.Northcott
+import Mathlib.Order.SetNotation
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -177,22 +182,6 @@ private lemma hasNovikovFiniteness_unit_of_finite_below
   simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton] at hdlt
   exact (lt_div_iff₀' (hs ())).2 hdlt
 
-/-- In one exponent variable, Novikov finiteness implies finiteness below each
-strict cutoff. -/
-private lemma finite_below_of_hasNovikovFiniteness_unit
-    {T : Set (Unit → Γ)} (hT : hasNovikovFiniteness T) (C : ℝ) :
-    {d ∈ T | (d () : ℝ) < C}.Finite := by
-  simpa using hT (fun _ : Unit => (1 : ℝ)) (fun _ => zero_lt_one) C
-
-/-- In one exponent variable, Novikov finiteness implies finiteness below each
-closed cutoff. -/
-private lemma finite_le_of_hasNovikovFiniteness_unit
-    {T : Set (Unit → Γ)} (hT : hasNovikovFiniteness T) (C : ℝ) :
-    {d ∈ T | (d () : ℝ) ≤ C}.Finite := by
-  refine Set.Finite.subset (finite_below_of_hasNovikovFiniteness_unit hT (C + 1)) ?_
-  intro d hd
-  exact ⟨hd.1, lt_of_le_of_lt hd.2 (by linarith)⟩
-
 /-- In one exponent variable, Novikov finiteness follows from finiteness below
 each closed cutoff. -/
 private lemma hasNovikovFiniteness_unit_of_finite_le
@@ -207,69 +196,21 @@ def oneVarSupportReal {A : Type*} [AddCommGroup A]
     (x : NovikovSeries Γ Unit A) : Set ℝ :=
   {r | ∃ d, x d ≠ 0 ∧ r = (d () : ℝ)}
 
-/-- Real-valued support union of a family of one-variable Novikov series. -/
-private def oneVarSupportRealUnion {J A : Type*} [AddCommGroup A]
-    (x : J → NovikovSeries Γ Unit A) : Set ℝ :=
-  {r | ∃ j d, x j d ≠ 0 ∧ r = (d () : ℝ)}
-
-private lemma oneVarSupportReal_subset_union {J A : Type*} [AddCommGroup A]
-    (x : J → NovikovSeries Γ Unit A) (j : J) :
-    oneVarSupportReal (x j) ⊆ oneVarSupportRealUnion x := by
-  intro r hr
-  rcases hr with ⟨d, hd, rfl⟩
-  exact ⟨j, d, hd, rfl⟩
-
-/-- A finite family of one-variable Novikov supports is finite below each closed
-real cutoff, after coercing exponents to real numbers. -/
-private lemma oneVarSupportRealUnion_finite_le {J A : Type*} [Fintype J] [AddCommGroup A]
-    (x : J → NovikovSeries Γ Unit A) (C : ℝ) :
-    {r ∈ oneVarSupportRealUnion x | r ≤ C}.Finite := by
-  let B : J → Set (Unit → Γ) := fun j => {d | x j d ≠ 0 ∧ (d () : ℝ) ≤ C}
-  have hB : ∀ j, (B j).Finite := fun j => finite_le_of_hasNovikovFiniteness_unit (x j).prop C
-  let U : Set ℝ := ⋃ j, (fun d : Unit → Γ => (d () : ℝ)) '' B j
-  have hU : U.Finite := by
-    simpa [U] using Set.finite_iUnion (fun j => (hB j).image (fun d : Unit → Γ => (d () : ℝ)))
-  refine Set.Finite.subset hU ?_
-  intro r hr
-  rcases hr with ⟨hrT, hrle⟩
-  rcases hrT with ⟨j, d, hd, rfl⟩
-  exact Set.mem_iUnion.2 ⟨j, ⟨d, ⟨hd, hrle⟩, rfl⟩⟩
-
-/-- A nonempty finite family of one-variable Novikov supports has a least real
-exponent after coercing exponents to real numbers. -/
-private lemma oneVarSupportRealUnion_exists_min {J A : Type*} [Fintype J] [AddCommGroup A]
-    (x : J → NovikovSeries Γ Unit A) (hne : (oneVarSupportRealUnion x).Nonempty) :
-    ∃ D ∈ oneVarSupportRealUnion x, ∀ r ∈ oneVarSupportRealUnion x, D ≤ r := by
-  rcases hne with ⟨r0, hr0⟩
-  let Tle : Set ℝ := {r | r ∈ oneVarSupportRealUnion x ∧ r ≤ r0}
-  have hTle_fin : Tle.Finite := oneVarSupportRealUnion_finite_le x r0
-  have hTle_ne : Tle.Nonempty := ⟨r0, hr0, le_rfl⟩
-  rcases Set.exists_min_image Tle (fun r : ℝ => r) hTle_fin hTle_ne with
-    ⟨D, hDle, hDmin⟩
-  refine ⟨D, hDle.1, ?_⟩
-  intro r hr
-  by_cases hrle : r ≤ r0
-  · exact hDmin r ⟨hr, hrle⟩
-  · have hDr0 : D ≤ r0 := hDle.2
-    have hr0r : r0 < r := lt_of_not_ge hrle
-    exact le_trans hDr0 (le_of_lt hr0r)
-
-/-- A nonempty finite family of one-variable Novikov supports has a least real
-exponent, stated in terms of the individual support sets. -/
-private lemma oneVarSupportRealUnion_exists_min_for_family {J A : Type*} [Fintype J]
+/-- If a finite family of one-variable series has a nonzero coefficient,
+its supports have a least real exponent. -/
+private lemma oneVarSupportReal_exists_min_for_family {J A : Type*} [Finite J]
     [AddCommGroup A] (x : J → NovikovSeries Γ Unit A)
     (hne : ∃ r, ∃ j, r ∈ oneVarSupportReal (x j)) :
     ∃ D, (∃ j, D ∈ oneVarSupportReal (x j)) ∧
       ∀ r j, r ∈ oneVarSupportReal (x j) → D ≤ r := by
-  rcases hne with ⟨r0, j0, hr0⟩
-  have hneU : (oneVarSupportRealUnion x).Nonempty :=
-    ⟨r0, oneVarSupportReal_subset_union x j0 hr0⟩
-  rcases oneVarSupportRealUnion_exists_min x hneU with ⟨D, hDU, hDmin⟩
-  rcases hDU with ⟨jD, dD, hdD, hD⟩
-  refine ⟨D, ?_, ?_⟩
-  · exact ⟨jD, dD, hdD, hD⟩
-  · intro r j hr
-    exact hDmin r (oneVarSupportReal_subset_union x j hr)
+  have hT : hasNovikovFiniteness (⋃ j, (x j).support) :=
+    Novikov.hasNovikovFiniteness.iUnion fun j => (x j).prop
+  obtain ⟨_, j, d, hd, _⟩ := hne
+  obtain ⟨e, he, hmin⟩ := hT.exists_min_unit ⟨d, Set.mem_iUnion.2 ⟨j, hd⟩⟩
+  obtain ⟨k, hk⟩ := Set.mem_iUnion.1 he
+  refine ⟨(e () : ℝ), ⟨k, e, hk, rfl⟩, ?_⟩
+  rintro _ i ⟨f, hf, rfl⟩
+  exact hmin f (Set.mem_iUnion.2 ⟨i, hf⟩)
 
 /-- Instantiation of `lower_bound_of_transition_relation` for finite families of
 one-variable Novikov series. -/
@@ -286,7 +227,7 @@ lemma lower_bound_of_series_transition_relation
   refine lower_bound_of_transition_relation
       (fun i j => oneVarSupportReal (g i j)) T C hT hrel ?_ i j x hx
   intro i hne
-  exact oneVarSupportRealUnion_exists_min_for_family (g i) hne
+  exact oneVarSupportReal_exists_min_for_family (g i) hne
 
 /-- Real-valued support union of a family of two-variable Novikov series. -/
 def twoVarSupportRealUnion {J A : Type*} [AddCommGroup A]
@@ -298,27 +239,15 @@ def twoVarSupportRealUnion {J A : Type*} [AddCommGroup A]
 private lemma twoVarSupportRealUnion_finite_weighted_le {J A : Type*} [Fintype J] [AddCommGroup A]
     (a : J → NovikovSeries Γ (Fin 2) A) (C : ℝ) :
     {p ∈ twoVarSupportRealUnion a | p.1 + p.2 ≤ C}.Finite := by
-  let B : J → Set (Fin 2 → Γ) := fun j =>
-    {d | a j d ≠ 0 ∧ (d 0 : ℝ) + (d 1 : ℝ) ≤ C}
-  have hB : ∀ j, (B j).Finite := by
-    intro j
-    refine Set.Finite.subset
-      ((a j).prop (fun _ : Fin 2 => (1 : ℝ)) (fun _ => zero_lt_one) (C + 1)) ?_
-    intro d hd
-    rcases hd with ⟨hdnz, hdle⟩
-    refine ⟨hdnz, ?_⟩
-    rw [Fin.sum_univ_two]
-    simp only [one_mul]
-    linarith
-  let U : Set (ℝ × ℝ) := ⋃ j, (fun d : Fin 2 → Γ => ((d 0 : ℝ), (d 1 : ℝ))) '' B j
-  have hU : U.Finite := by
-    simpa [U] using Set.finite_iUnion
-      (fun j => (hB j).image (fun d : Fin 2 → Γ => ((d 0 : ℝ), (d 1 : ℝ))))
-  refine Set.Finite.subset hU ?_
-  intro p hp
-  rcases hp with ⟨hpT, hple⟩
-  rcases hpT with ⟨j, d, hdnz, rfl⟩
-  exact Set.mem_iUnion.2 ⟨j, ⟨d, ⟨hdnz, hple⟩, rfl⟩⟩
+  let T := ⋃ j, (a j).support
+  have hT : hasNovikovFiniteness T :=
+    Novikov.hasNovikovFiniteness.iUnion fun j => (a j).prop
+  have hfin := hT.northcott (fun _ => 1) (fun _ => zero_lt_one) |>.finite_le C
+  refine (hfin.image (fun d : T => ((d.val 0 : ℝ), (d.val 1 : ℝ)))).subset ?_
+  rintro _ ⟨⟨j, d, hd, rfl⟩, hle⟩
+  refine ⟨⟨d, Set.mem_iUnion.2 ⟨j, hd⟩⟩, ?_, rfl⟩
+  change ∑ i, (1 : ℝ) * (d i : ℝ) ≤ C
+  simpa only [Fin.sum_univ_two, one_mul] using hle
 
 /-- A numerical lower bound on the one-variable exponent yields finiteness of
 possible second-coordinate values below each combined cutoff. -/

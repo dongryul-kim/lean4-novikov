@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.Descent
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Ring
 
 /-!
@@ -48,17 +49,8 @@ lemma pullbackMap_tmul_apply (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
        (baseChangeAssocOfEq f₂ g hh₂ M₂)
         (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra
           (1 : R₂) ⊗ₜ[R₁] m))))) := by
-  subst hh₁
-  subst hh₂
-  change pullbackMap f₁ f₂ g rfl rfl M₁ M₂ φ
-      (letI : Algebra R₁ R₃ := (g.comp f₁).toAlgebra; r ⊗ₜ[R₁] m) =
-    (letI : Algebra R₁ R₂ := f₂.toAlgebra
-     letI : Algebra R₂ R₃ := g.toAlgebra
-     letI : Algebra R₁ R₃ := (g.comp f₂).toAlgebra
-     (baseChangeAssoc f₂ g M₂)
-      (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra
-        (1 : R₂) ⊗ₜ[R₁] m)))))
-  simp [pullbackMap]
+  simp only [pullbackMap, LinearEquiv.trans_apply, baseChange_assoc_eq_symm_tmul,
+    LinearEquiv.baseChange_tmul]
 
 /-- Pullback of a linear equivalence is natural under module maps that commute
 with the original equivalences. -/
@@ -96,8 +88,8 @@ lemma pullbackMap_naturality
   have e₂ := LinearMap.congr_fun h₂nat
     (baseChangeMap g φM.toLinearMap ((baseChangeAssoc f₁ g M₁).symm x))
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e₁ eφ e₂
-  simp only [pullbackMap, LinearEquiv.trans_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
+  simp only [pullbackMap, baseChangeAssocOfEq_rfl, LinearEquiv.trans_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [← e₁]
   change (baseChangeAssoc f₂ g N₂)
       (baseChangeMap g φN.toLinearMap

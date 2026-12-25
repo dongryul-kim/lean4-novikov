@@ -728,7 +728,7 @@ two-row recovery diagram commutes and both rows are equalizers. -/
 theorem recoverDDFromIsoc_equalizerLemma
     (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
     RecoverDDFromIsocData (Λ := Λ) A M where
-  leftSquare m := by rw [π₁₃star_eq_natExt]; exact recoverLeftSquare A M m
+  leftSquare := recoverLeftSquare A M
   rightSquare x := face13_FM2 (Λ := Λ) A M x
   topMem m := recoverTopMap_mem_equalizer (Λ := Λ) A M m
   topEqualizer x hx := recoverTopMap_equalizer (Λ := Λ) A M x hx

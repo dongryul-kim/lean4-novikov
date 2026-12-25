@@ -162,13 +162,11 @@ noncomputable def pullbackMap (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
     (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂) :
-    baseChangeAlong h₁ M₁ ≃ₗ[R₃] baseChangeAlong h₂ M₂ := by
-  subst hh₁; subst hh₂
-  exact
-    letI : Algebra R₂ R₃ := g.toAlgebra
-    (Novikov.Miscellany.baseChangeAssoc f₁ g M₁).symm.trans
-      ((LinearEquiv.baseChange R₂ R₃ (baseChangeAlong f₁ M₁) (baseChangeAlong f₂ M₂) φ).trans
-        (Novikov.Miscellany.baseChangeAssoc f₂ g M₂))
+    baseChangeAlong h₁ M₁ ≃ₗ[R₃] baseChangeAlong h₂ M₂ :=
+  letI := g.toAlgebra
+  (baseChangeAssocOfEq f₁ g hh₁ M₁).symm.trans
+    ((LinearEquiv.baseChange R₂ R₃ (baseChangeAlong f₁ M₁) (baseChangeAlong f₂ M₂) φ).trans
+      (baseChangeAssocOfEq f₂ g hh₂ M₂))
 
 lemma pullbackMap_tmul_eq_tmul (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁)
@@ -277,10 +275,9 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     | tmul s m =>
       -- Reduce both sides to a common form using the naturality helper and
       -- `baseChange_assoc_naturality`.
-      simp only [pullbackMap, homConj, LinearEquiv.trans_apply,
-                LinearEquiv.coe_toLinearMap, LinearMap.coe_comp,
-                Function.comp_apply, baseChange_assoc_symm_tmul,
-                LinearEquiv.baseChange_tmul, homBaseChangeEquiv_tmul]
+      simp only [pullbackMap, baseChangeAssocOfEq_rfl, homConj, LinearEquiv.trans_apply,
+        LinearEquiv.coe_toLinearMap, LinearMap.coe_comp, Function.comp_apply,
+        baseChange_assoc_symm_tmul, LinearEquiv.baseChange_tmul, homBaseChangeEquiv_tmul]
       -- LHS: apply naturality helper.
       rw [homBaseChangeEquiv_baseChange_assoc_apply_tmul,
           LinearEquiv.apply_symm_apply]

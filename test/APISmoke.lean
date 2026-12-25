@@ -179,6 +179,16 @@ example (f : A →+* B) (g : B →+* C) :
     baseChangeAssoc f g M =
       TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M :=
   baseChange_assoc_eq_cancelBaseChange f g M
+
+-- No module structure over A or B is needed on the target.
+example {P : Type*} [AddCommGroup P] [Module C P] (f : A →+* B) (g : B →+* C)
+    (u v : baseChangeAlong g (baseChangeAlong f M) →ₗ[C] P)
+    (h : letI := f.toAlgebra
+         letI := g.toAlgebra
+         ∀ m : M, u (1 ⊗ₜ[B] (1 ⊗ₜ[A] m)) = v (1 ⊗ₜ[B] (1 ⊗ₜ[A] m))) :
+    u = v :=
+  baseChange_ext₂ f g h
+
 example (S : Type*) [CommRing S] [Algebra A S] :
     homBaseChangeMap (R := A) (M := M) (N := N) S =
       LinearMap.tensorProduct A S M N :=
@@ -1135,6 +1145,13 @@ example (f : NovikovSeries Γ ι M) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (hne 
     ∃ d ∈ f.support, ∀ e ∈ f.support, ∑ i, w i * (d i : ℝ) ≤ ∑ i, w i * (e i : ℝ) := by
   have hf : hasNovikovFiniteness f.support := f.is_novikov_series
   exact hf.exists_min_weight w hw hne
+
+example {J : Type*} [Finite J] (x : J → NovikovSeries Γ Unit M)
+    (hne : (⋃ j, (x j).support).Nonempty) :
+    ∃ d ∈ ⋃ j, (x j).support, ∀ e ∈ ⋃ j, (x j).support, (d () : ℝ) ≤ (e () : ℝ) := by
+  have hT : hasNovikovFiniteness (⋃ j, (x j).support) :=
+    hasNovikovFiniteness.iUnion fun j => (x j).is_novikov_series
+  exact hT.exists_min_unit hne
 
 example (a : M) (d : ι → Γ) :
     novikovMonomial a d d = a := by

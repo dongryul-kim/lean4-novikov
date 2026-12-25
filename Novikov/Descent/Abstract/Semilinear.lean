@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.Descent
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.Semilinear
 
 /-!
@@ -257,8 +258,8 @@ lemma pullbackMap_natExt
       natExt f₂ g hh₂ M (φ w) := by
   subst hh₁ hh₂
   rw [natExt_eq_assoc f₁ g M, natExt_eq_assoc f₂ g M]
-  simp only [pullbackMap, LinearEquiv.trans_apply,
-             LinearEquiv.symm_apply_apply, LinearEquiv.baseChange_tmul]
+  simp only [pullbackMap, baseChangeAssocOfEq_rfl, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, LinearEquiv.baseChange_tmul]
 
 /-- The `RingEquiv`-bundled form of `natExt_FM_generic`. -/
 lemma natExt_FM_genericEquiv {C : CosimplicialRing}

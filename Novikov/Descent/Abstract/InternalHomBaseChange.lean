@@ -1,7 +1,13 @@
 module
 
 public import Novikov.Descent.Abstract.StructureSheaf
-import Mathlib.Tactic.Ring
+public import Novikov.Descent.Abstract.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Module.Equiv.Defs
+public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 @[expose] public section
 
@@ -78,141 +84,48 @@ lemma homBaseChangeEquiv_homConj
 
 end HomBaseChangePrecomp
 
+/-- The Hom comparison for two successive base changes agrees with that for the
+composite after identifying the source and target by `baseChangeAssoc`. -/
+private lemma homBaseChangeEquiv_baseChangeAssoc
+    {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    (f : R →+* S) (g : S →+* T)
+    (M N : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N] :
+    letI : Algebra R S := f.toAlgebra
+    letI : Algebra S T := g.toAlgebra
+    letI : Algebra R T := (g.comp f).toAlgebra
+    LinearMap.llcomp T (T ⊗[S] (S ⊗[R] M)) _ _ (baseChangeAssoc f g N).toLinearMap ∘ₗ
+        (homBaseChangeEquiv (R := S) (M := S ⊗[R] M) (N := S ⊗[R] N) T).toLinearMap ∘ₗ
+        LinearMap.baseChange T (homBaseChangeEquiv (R := R) (M := M) (N := N) S).toLinearMap =
+      LinearMap.lcomp T (T ⊗[R] N) (baseChangeAssoc f g M).toLinearMap ∘ₗ
+        (homBaseChangeEquiv (R := R) (M := M) (N := N) T).toLinearMap ∘ₗ
+        (baseChangeAssoc f g (M →ₗ[R] N)).toLinearMap := by
+  let := f.toAlgebra
+  let := g.toAlgebra
+  let := (g.comp f).toAlgebra
+  refine baseChange_ext₂ f g (M := M →ₗ[R] N) fun η => ?_
+  refine baseChange_ext₂ f g (M := M) fun m => ?_
+  simp only [LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.lcomp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul, homBaseChangeEquiv_tmul,
+    baseChange_assoc_tmul, one_smul]
+
 namespace CosimplicialRingHom
 
 variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
 
-/-- Compatibility of `homBaseChangeEquiv` with the `π₁` pullback/base-change
-associativity comparison for a cosimplicial-ring homomorphism. -/
-private lemma homBaseChangeEquiv_pullbackBaseChangeπ₁Assoc
-    (M N : Type*) [AddCommGroup M] [Module C.R₁ M]
-    [Module.Finite C.R₁ M] [Module.Projective C.R₁ M]
-    [AddCommGroup N] [Module C.R₁ N]
-    [Module.Finite C.R₁ N] [Module.Projective C.R₁ N]
-    (x : baseChangeAlong D.π₁ (baseChangeAlong F.f₁ (M →ₗ[C.R₁] N))) :
-    letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-    letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-    letI : Algebra C.R₁ D.R₂ := (D.π₁.comp F.f₁).toAlgebra
-    letI : Module.Finite D.R₁ (baseChangeAlong F.f₁ M) :=
-      Module.Finite.base_change C.R₁ D.R₁ M
-    letI : Module.Projective D.R₁ (baseChangeAlong F.f₁ M) :=
-      Novikov.Miscellany.baseChange_projective M
-    letI : Module.Finite D.R₁ (baseChangeAlong F.f₁ N) :=
-      Module.Finite.base_change C.R₁ D.R₁ N
-    letI : Module.Projective D.R₁ (baseChangeAlong F.f₁ N) :=
-      Novikov.Miscellany.baseChange_projective N
-    (F.pullbackBaseChangeπ₁Assoc N).toLinearMap ∘ₗ
-        (homBaseChangeEquiv (R := D.R₁) (M := baseChangeAlong F.f₁ M)
-          (N := baseChangeAlong F.f₁ N) D.R₂)
-          ((LinearMap.baseChange D.R₂
-            (homBaseChangeEquiv (R := C.R₁) (M := M) (N := N) D.R₁).toLinearMap) x) =
-      (homBaseChangeEquiv (R := C.R₁) (M := M) (N := N) D.R₂)
-          ((F.pullbackBaseChangeπ₁Assoc (M →ₗ[C.R₁] N)).toLinearMap x) ∘ₗ
-        (F.pullbackBaseChangeπ₁Assoc M).toLinearMap := by
-  apply LinearMap.ext
-  intro y
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ =>
-      simp only [map_add, LinearMap.comp_add, LinearMap.add_comp, LinearMap.add_apply]
-      rw [hx₁, hx₂]
-  | tmul a x0 =>
-      induction x0 using TensorProduct.inductionOn with
-      | add x₁ x₂ hx₁ hx₂ =>
-          let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-          rw [TensorProduct.tmul_add]
-          simp only [map_add, LinearMap.comp_add, LinearMap.add_comp, LinearMap.add_apply]
-          rw [hx₁, hx₂]
-      | tmul b η =>
-          induction y using TensorProduct.inductionOn with
-          | add y₁ y₂ hy₁ hy₂ =>
-              simp only [map_add]
-              rw [hy₁, hy₂]
-          | tmul c y0 =>
-              induction y0 using TensorProduct.inductionOn with
-              | add y₁ y₂ hy₁ hy₂ =>
-                  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-                  rw [TensorProduct.tmul_add]
-                  simp only [map_add]
-                  rw [hy₁, hy₂]
-              | tmul d m =>
-                  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
-                    homBaseChangeEquiv_tmul, LinearMap.baseChange_smul,
-                    LinearMap.coe_comp, LinearMap.coe_smul, Function.comp_apply,
-                    Pi.smul_apply, map_smul, pullbackBaseChangeπ₁Assoc_tmul]
-                  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-                  have hp := F.pullbackBaseChangeπ₁Assoc_tmul N (b • c) d (η m)
-                  exact (congrArg (fun z => a • z) hp).trans (by
-                    let : Algebra C.R₁ D.R₂ := (D.π₁.comp F.f₁).toAlgebra
-                    rw [TensorProduct.smul_tmul', TensorProduct.smul_tmul']
-                    congr 1
-                    simp [Algebra.smul_def]
-                    ring_nf)
+private lemma pullbackBaseChangeπ₁Assoc_eq_baseChangeAssoc
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeπ₁Assoc M = baseChangeAssoc F.f₁ D.π₁ M := by
+  apply LinearEquiv.toLinearMap_injective
+  refine baseChange_ext₂ F.f₁ D.π₁ (M := M) fun m => ?_
+  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₁Assoc_tmul, baseChange_assoc_tmul]
 
-/-- Compatibility of `homBaseChangeEquiv` with the `π₂` pullback/base-change
-associativity comparison for a cosimplicial-ring homomorphism. -/
-private lemma homBaseChangeEquiv_pullbackBaseChangeπ₂Assoc
-    (M N : Type*) [AddCommGroup M] [Module C.R₁ M]
-    [Module.Finite C.R₁ M] [Module.Projective C.R₁ M]
-    [AddCommGroup N] [Module C.R₁ N]
-    [Module.Finite C.R₁ N] [Module.Projective C.R₁ N]
-    (x : baseChangeAlong D.π₂ (baseChangeAlong F.f₁ (M →ₗ[C.R₁] N))) :
-    letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-    letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-    letI : Algebra C.R₁ D.R₂ := (D.π₂.comp F.f₁).toAlgebra
-    letI : Module.Finite D.R₁ (baseChangeAlong F.f₁ M) :=
-      Module.Finite.base_change C.R₁ D.R₁ M
-    letI : Module.Projective D.R₁ (baseChangeAlong F.f₁ M) :=
-      Novikov.Miscellany.baseChange_projective M
-    letI : Module.Finite D.R₁ (baseChangeAlong F.f₁ N) :=
-      Module.Finite.base_change C.R₁ D.R₁ N
-    letI : Module.Projective D.R₁ (baseChangeAlong F.f₁ N) :=
-      Novikov.Miscellany.baseChange_projective N
-    (F.pullbackBaseChangeπ₂Assoc N).toLinearMap ∘ₗ
-        (homBaseChangeEquiv (R := D.R₁) (M := baseChangeAlong F.f₁ M)
-          (N := baseChangeAlong F.f₁ N) D.R₂)
-          ((LinearMap.baseChange D.R₂
-            (homBaseChangeEquiv (R := C.R₁) (M := M) (N := N) D.R₁).toLinearMap) x) =
-      (homBaseChangeEquiv (R := C.R₁) (M := M) (N := N) D.R₂)
-          ((F.pullbackBaseChangeπ₂Assoc (M →ₗ[C.R₁] N)).toLinearMap x) ∘ₗ
-        (F.pullbackBaseChangeπ₂Assoc M).toLinearMap := by
-  apply LinearMap.ext
-  intro y
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ =>
-      simp only [map_add, LinearMap.comp_add, LinearMap.add_comp, LinearMap.add_apply]
-      rw [hx₁, hx₂]
-  | tmul a x0 =>
-      induction x0 using TensorProduct.inductionOn with
-      | add x₁ x₂ hx₁ hx₂ =>
-          let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-          rw [TensorProduct.tmul_add]
-          simp only [map_add, LinearMap.comp_add, LinearMap.add_comp, LinearMap.add_apply]
-          rw [hx₁, hx₂]
-      | tmul b η =>
-          induction y using TensorProduct.inductionOn with
-          | add y₁ y₂ hy₁ hy₂ =>
-              simp only [map_add]
-              rw [hy₁, hy₂]
-          | tmul c y0 =>
-              induction y0 using TensorProduct.inductionOn with
-              | add y₁ y₂ hy₁ hy₂ =>
-                  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                  rw [TensorProduct.tmul_add]
-                  simp only [map_add]
-                  rw [hy₁, hy₂]
-              | tmul d m =>
-                  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
-                    homBaseChangeEquiv_tmul, LinearMap.baseChange_smul,
-                    LinearMap.coe_comp, LinearMap.coe_smul, Function.comp_apply,
-                    Pi.smul_apply, map_smul, pullbackBaseChangeπ₂Assoc_tmul]
-                  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                  have hp := F.pullbackBaseChangeπ₂Assoc_tmul N (b • c) d (η m)
-                  exact (congrArg (fun z => a • z) hp).trans (by
-                    let : Algebra C.R₁ D.R₂ := (D.π₂.comp F.f₁).toAlgebra
-                    rw [TensorProduct.smul_tmul', TensorProduct.smul_tmul']
-                    congr 1
-                    simp [Algebra.smul_def]
-                    ring_nf)
+private lemma pullbackBaseChangeπ₂Assoc_eq_baseChangeAssoc
+    (M : Type*) [AddCommGroup M] [Module C.R₁ M] :
+    F.pullbackBaseChangeπ₂Assoc M = baseChangeAssoc F.f₁ D.π₂ M := by
+  apply LinearEquiv.toLinearMap_injective
+  refine baseChange_ext₂ F.f₁ D.π₂ (M := M) fun m => ?_
+  simp only [LinearEquiv.coe_toLinearMap, pullbackBaseChangeπ₂Assoc_tmul, baseChange_assoc_tmul]
 
 /-- The underlying linear map from the base change of an internal Hom to the
 internal Hom of the base-changed descent data. -/
@@ -307,8 +220,9 @@ private lemma baseChangeInternalHomLinearMap_commute_φ (M N : DescentDatum C) :
         ((H2D ((letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra;
           LinearMap.baseChange D.R₂ H1C.toLinearMap) (F.baseChangePhi MN x))) y)
     rw [hB]
-    have hH1 := LinearMap.congr_fun
-      (F.homBaseChangeEquiv_pullbackBaseChangeπ₁Assoc M.M N.M x) (A.φ.symm y)
+    have hH1 := LinearMap.congr_fun₂
+      (homBaseChangeEquiv_baseChangeAssoc F.f₁ D.π₁ M.M N.M) x (A.φ.symm y)
+    simp only [← F.pullbackBaseChangeπ₁Assoc_eq_baseChangeAssoc] at hH1
     change (F.pullbackBaseChangeπ₁Assoc N.M)
         ((H1D ((letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra;
           LinearMap.baseChange D.R₂ H1C.toLinearMap) x)) (A.φ.symm y)) =
@@ -319,8 +233,9 @@ private lemma baseChangeInternalHomLinearMap_commute_φ (M N : DescentDatum C) :
     change (F.pullbackBaseChangeπ₁Assoc M.M) (A.φ.symm y) =
       P_M.symm ((F.pullbackBaseChangeπ₂Assoc M.M) y) at hMsymm
     rw [hMsymm]
-    have hH2 := LinearMap.congr_fun
-      (F.homBaseChangeEquiv_pullbackBaseChangeπ₂Assoc M.M N.M (F.baseChangePhi MN x)) y
+    have hH2 := LinearMap.congr_fun₂
+      (homBaseChangeEquiv_baseChangeAssoc F.f₁ D.π₂ M.M N.M) (F.baseChangePhi MN x) y
+    simp only [← F.pullbackBaseChangeπ₂Assoc_eq_baseChangeAssoc] at hH2
     change (F.pullbackBaseChangeπ₂Assoc N.M)
       ((H2D ((letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra;
         LinearMap.baseChange D.R₂ H1C.toLinearMap) (F.baseChangePhi MN x))) y) =

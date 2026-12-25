@@ -191,15 +191,14 @@ private lemma constantDescentDatum_pullback_tmul
   let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
   rw [baseChange_assoc_eq_symm_tmul E.π₀ ρ_right hσ_right M _ _]
   apply pullbackMap_tmul_eq_tmul
-  simp only [pullbackMap]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply]
-  rw [Novikov.Miscellany.baseChange_assoc_symm_tmul E.π₁ g r (s ⊗ₜ[E.R₀] m)]
+  rw [pullbackMap, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+  rw [baseChange_assoc_eq_symm_tmul E.π₁ g rfl _ r (s ⊗ₜ[E.R₀] m)]
   rw [LinearEquiv.baseChange_tmul]
   dsimp only [LinearEquiv.trans_apply]
   rw [baseChange_assoc_eq_tmul E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M (1 : E.R₂) s m]
   let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
   rw [baseChange_assoc_eq_symm_tmul E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M (s • (1 : E.R₂)) m]
-  rw [Novikov.Miscellany.baseChange_assoc_tmul E.π₂ g r (s • (1 : E.R₂)) ((1 : E.R₁) ⊗ₜ[E.R₀] m)]
+  rw [baseChange_assoc_eq_tmul E.π₂ g rfl _ r (s • (1 : E.R₂)) ((1 : E.R₁) ⊗ₜ[E.R₀] m)]
   congr 1
   change g (E.π₁ s * 1) * r = g (E.π₁ s) * r
   simp only [mul_one]

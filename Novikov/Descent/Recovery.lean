@@ -6,6 +6,8 @@ public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API depend
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Group.Equiv.Defs
+public import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
 # Bundled maps in the recovery diagram
@@ -45,10 +47,8 @@ lemma recoverTopSemilinearMap_apply (m : M.M) :
 
 /-- The bottom inclusion for real Novikov descent data. -/
 noncomputable def recoverBottomSemilinearMap :
-    π₂s (realC A) M.M →ₛₗ[(realC A).π₁₂] ρ₃s (realC A) M.M where
-  toFun := recoverBottomMap A M
-  map_add' := recoverBottomMap_add A M
-  map_smul' := recoverBottomMap_smul_π₁₂ A M
+    π₂s (realC A) M.M →ₛₗ[(realC A).π₁₂] ρ₃s (realC A) M.M :=
+  recoverBottomSemilinearMapGeneric (realC A) M
 
 lemma recoverBottomSemilinearMap_apply (x : π₂s (realC A) M.M) :
     recoverBottomSemilinearMap A M x = recoverBottomMap A M x := rfl
@@ -58,6 +58,16 @@ lemma recoverTopSemilinearMap_injective : Function.Injective (recoverTopSemiline
 
 lemma recoverBottomSemilinearMap_injective : Function.Injective (recoverBottomSemilinearMap A M) :=
   recoverBottomMap_injective A M
+
+/-- Identify an additive map's source with a prescribed subgroup of its target using
+existence and uniqueness of preimages, as in each row of the recovery diagram. -/
+noncomputable def addEquivOfUniquePreimage {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (f : X →+ Y) (S : AddSubgroup Y) (hS : ∀ x, f x ∈ S) (hu : ∀ y ∈ S, ∃! x, f x = y) :
+    X ≃+ S := by
+  let g := f.codRestrict S hS
+  refine AddEquiv.ofBijective g ((Function.bijective_iff_existsUnique g).mpr fun y => ?_)
+  exact (existsUnique_congr fun x => (Subtype.ext_iff : g x = y ↔ f x = y.val)).mpr
+    (hu y y.property)
 
 variable {Λ : ℝ} [Fact (Λ > 1)]
 
@@ -78,12 +88,10 @@ lemma mem_FM3FixedPoints (y : ρ₃s (realC A) M.M) :
     y ∈ FM3FixedPoints (Λ := Λ) A M ↔ FM3 (Λ := Λ) A M y = y := Iff.rfl
 
 /-- The top inclusion identifies `M` with the `FM2`-fixed elements of `π₂^* M`. -/
-noncomputable def recoverTopAddEquiv : M.M ≃+ FM2FixedPoints (Λ := Λ) A M := by
-  let f := (recoverTopSemilinearMap A M).toAddMonoidHom.codRestrict
+noncomputable def recoverTopAddEquiv : M.M ≃+ FM2FixedPoints (Λ := Λ) A M :=
+  addEquivOfUniquePreimage (recoverTopSemilinearMap A M).toAddMonoidHom
     (FM2FixedPoints (Λ := Λ) A M) (recoverTopMap_mem_equalizer (Λ := Λ) A M)
-  refine AddEquiv.ofBijective f ((Function.bijective_iff_existsUnique f).mpr fun x => ?_)
-  exact (existsUnique_congr fun m => (Subtype.ext_iff : f m = x ↔ (f m).val = x.val)).mpr
-    (recoverTopMap_equalizer (Λ := Λ) A M x.val x.property)
+    (recoverTopMap_equalizer (Λ := Λ) A M)
 
 lemma coe_recoverTopAddEquiv_apply (m : M.M) :
     (recoverTopAddEquiv (Λ := Λ) A M m).val = recoverTopMap A M m := rfl
@@ -102,12 +110,10 @@ lemma range_recoverTopSemilinearMap :
   ((recoverTopAddEquiv (Λ := Λ) A M).surjective.range_comp Subtype.val).trans Subtype.range_val
 
 /-- The bottom inclusion identifies `π₂^* M` with the `FM3`-fixed elements of `ρ₃^* M`. -/
-noncomputable def recoverBottomAddEquiv : π₂s (realC A) M.M ≃+ FM3FixedPoints (Λ := Λ) A M := by
-  let f := (recoverBottomSemilinearMap A M).toAddMonoidHom.codRestrict
+noncomputable def recoverBottomAddEquiv : π₂s (realC A) M.M ≃+ FM3FixedPoints (Λ := Λ) A M :=
+  addEquivOfUniquePreimage (recoverBottomSemilinearMap A M).toAddMonoidHom
     (FM3FixedPoints (Λ := Λ) A M) (recoverBottomMap_mem_equalizer (Λ := Λ) A M)
-  refine AddEquiv.ofBijective f ((Function.bijective_iff_existsUnique f).mpr fun y => ?_)
-  exact (existsUnique_congr fun x => (Subtype.ext_iff : f x = y ↔ (f x).val = y.val)).mpr
-    (recoverBottomMap_equalizer (Λ := Λ) A M y.val y.property)
+    (recoverBottomMap_equalizer (Λ := Λ) A M)
 
 lemma coe_recoverBottomAddEquiv_apply (x : π₂s (realC A) M.M) :
     (recoverBottomAddEquiv (Λ := Λ) A M x).val = recoverBottomMap A M x := rfl
@@ -136,7 +142,7 @@ lemma recoverBottomAddEquiv_apply_fixed (x : FM2FixedPoints (Λ := Λ) A M) :
       ⟨π₁₃star A M.M x.val, π₁₃star_mem_FM3FixedPoints (Λ := Λ) A M x⟩ := by
   obtain ⟨m, rfl⟩ := (recoverTopAddEquiv (Λ := Λ) A M).surjective x
   apply Subtype.ext
-  exact (recoverLeftSquare A M m).symm.trans
-    (LinearMap.congr_fun (π₁₃star_eq_natExt A M.M) (recoverTopMap A M m)).symm
+  simp only [coe_recoverBottomAddEquiv_apply, coe_recoverTopAddEquiv_apply]
+  exact ((recoverDDFromIsoc_equalizerLemma (Λ := Λ) A M).leftSquare m).symm
 
 end Novikov.Descent

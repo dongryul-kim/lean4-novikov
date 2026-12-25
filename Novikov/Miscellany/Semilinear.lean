@@ -2,6 +2,8 @@ module
 
 public import Novikov.Miscellany.BaseChange
 public import Mathlib.Algebra.Ring.CompTypeclasses
+public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Semilinear base change
@@ -511,14 +513,8 @@ lemma baseChangeSemilinearSelfEquiv_baseChange_comm
     (LinearEquiv.baseChange R₂ R₃ N P φ)
         (baseChangeSemilinearSelfEquiv g σ hσg N y) =
       baseChangeSemilinearSelfEquiv g σ hσg P
-        (LinearEquiv.baseChange R₂ R₃ N P φ y) := by
-  let : Algebra R₂ R₃ := g.toAlgebra
-  induction y using TensorProduct.inductionOn with
-  | tmul c v =>
-    simp only [baseChangeSemilinearSelfEquiv_tmul, LinearEquiv.baseChange_tmul]
-  | add a b ha hb =>
-    rw [LinearEquiv.map_add, LinearEquiv.map_add, LinearEquiv.map_add,
-      LinearEquiv.map_add, ha, hb]
+        (LinearEquiv.baseChange R₂ R₃ N P φ y) :=
+  (baseChangeSemilinearSelfEquiv_baseChangeMap g σ hσg φ.toLinearMap y).symm
 
 /-- The base change of an `R₂`-linear equivalence along `g` commutes with the
 semilinear self-map at `g`. -/
@@ -584,14 +580,12 @@ noncomputable def baseChangeAlongHom
     (f : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h : R₁ →+* R₃} (hh : g.comp f = h)
     (M : Type*) [AddCommGroup M] [Module R₁ M] :
-    baseChangeAlong f M →ₗ[R₁] baseChangeAlong h M := by
-  subst hh
-  letI : Algebra R₁ R₂ := f.toAlgebra
-  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-  -- `g` is automatically an `R₁`-algebra hom (`commutes'` is `rfl` here), so its
-  -- underlying `R₁`-linear map is `AlgHom.toLinearMap`.
-  exact LinearMap.rTensor M
-    (({ g with commutes' := fun _ => rfl } : R₂ →ₐ[R₁] R₃).toLinearMap)
+    baseChangeAlong f M →ₗ[R₁] baseChangeAlong h M :=
+  letI := f.toAlgebra
+  letI := h.toAlgebra
+  -- Use the square only in the proof field, avoiding a cast of the whole tensor product.
+  let G : R₂ →ₐ[R₁] R₃ := { g with commutes' := RingHom.congr_fun hh }
+  G.toLinearMap.rTensor M
 
 @[simp]
 lemma baseChangeAlongHom_tmul
@@ -600,9 +594,7 @@ lemma baseChangeAlongHom_tmul
     {h : R₁ →+* R₃} (hh : g.comp f = h)
     (M : Type*) [AddCommGroup M] [Module R₁ M] (s : R₂) (m : M) :
     baseChangeAlongHom f g hh M (letI : Algebra R₁ R₂ := f.toAlgebra; s ⊗ₜ[R₁] m) =
-      (letI : Algebra R₁ R₃ := h.toAlgebra; g s ⊗ₜ[R₁] m) := by
-  subst hh
-  rfl
+      (letI : Algebra R₁ R₃ := h.toAlgebra; g s ⊗ₜ[R₁] m) := rfl
 
 /-- Naturality of scalar extension along a composable ring map with respect to
 base-changed linear maps. -/
@@ -615,13 +607,10 @@ lemma baseChangeAlongHom_baseChangeMap
     (w : baseChangeAlong f M) :
     baseChangeAlongHom f g hh N (baseChangeMap f φ w) =
       baseChangeMap h φ (baseChangeAlongHom f g hh M w) := by
-  subst hh
-  let : Algebra R₁ R₂ := f.toAlgebra
-  induction w using TensorProduct.inductionOn with
-  | tmul s m =>
-      rw [baseChangeMap_tmul, baseChangeAlongHom_tmul,
-        baseChangeAlongHom_tmul, baseChangeMap_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  let := f.toAlgebra
+  let := h.toAlgebra
+  exact LinearMap.rTensor_baseChange
+    ({ g with commutes' := RingHom.congr_fun hh } : R₂ →ₐ[R₁] R₃) w φ
 
 /-- The scalar-extension map agrees, as a function, with `G.rTensor M` for any
 `R₁`-linear map `G : R₂ → R₃` equal to `g` pointwise (with the module
@@ -639,12 +628,12 @@ lemma baseChangeAlongHom_eq_rTensor
       (letI : Algebra R₁ R₂ := f.toAlgebra
        letI : Algebra R₁ R₃ := h.toAlgebra
        G.rTensor M w) := by
-  subst hh
-  let : Algebra R₁ R₂ := f.toAlgebra
-  let : Algebra R₁ R₃ := (g.comp f).toAlgebra
-  induction w using TensorProduct.inductionOn with
-  | tmul s m => rw [baseChangeAlongHom_tmul, LinearMap.rTensor_tmul, hG]
-  | add a b ha hb => simp only [map_add, ha, hb]
+  let := f.toAlgebra
+  let := h.toAlgebra
+  let G' : R₂ →ₐ[R₁] R₃ := { g with commutes' := RingHom.congr_fun hh }
+  have he : G = G'.toLinearMap := LinearMap.ext hG
+  rw [he]
+  rfl
 
 /-- The scalar-extension map agrees with the explicit-hom tensor map
 `g' ⊗ id` (`TensorProduct.map`, the `LinearMap.rTensor` construction) for any
@@ -661,18 +650,10 @@ lemma baseChangeAlongHom_eq_map
     baseChangeAlongHom f g hh M =
       (letI : Algebra R₁ R₂ := f.toAlgebra
        letI : Algebra R₁ R₃ := h.toAlgebra
-       TensorProduct.map (AlgHom.toLinearMap g') (LinearMap.id : M →ₗ[R₁] M)) := by
-  subst hh
-  let : Algebra R₁ R₂ := f.toAlgebra
-  let : Algebra R₁ R₃ := (g.comp f).toAlgebra
-  apply LinearMap.ext
-  intro w
-  induction w using TensorProduct.inductionOn with
-  | tmul s m =>
-      simp only [baseChangeAlongHom_tmul, TensorProduct.map_tmul]
-      change g s ⊗ₜ[R₁] m = g' s ⊗ₜ[R₁] m
-      rw [hg']
-  | add x y hx hy => simp only [map_add, hx, hy]
+       TensorProduct.map (AlgHom.toLinearMap g') (LinearMap.id : M →ₗ[R₁] M)) :=
+  letI := f.toAlgebra
+  letI := h.toAlgebra
+  LinearMap.ext (baseChangeAlongHom_eq_rTensor f g hh M g'.toLinearMap hg')
 
 /-- Scalar extension along the identity ring homomorphism is the identity
 linear map. -/
@@ -681,12 +662,8 @@ lemma baseChangeAlongHom_id
     {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
     (f : R₁ →+* R₂) (M : Type*) [AddCommGroup M] [Module R₁ M] :
     baseChangeAlongHom f (RingHom.id R₂) rfl M = LinearMap.id := by
-  apply LinearMap.ext
-  intro w
-  let : Algebra R₁ R₂ := f.toAlgebra
-  induction w using TensorProduct.inductionOn with
-  | tmul s m => rw [baseChangeAlongHom_tmul, RingHom.id_apply, LinearMap.id_apply]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  let := f.toAlgebra
+  exact LinearMap.rTensor_id M R₂
 
 /-- Composition: scalar extension along `g₁` followed by scalar extension along
 `g₂` is scalar extension along `g₂.comp g₁`. -/
@@ -696,11 +673,12 @@ lemma baseChangeAlongHom_comp
     (M : Type*) [AddCommGroup M] [Module R₁ M] (w : baseChangeAlong f M) :
     baseChangeAlongHom (g₁.comp f) g₂ rfl M (baseChangeAlongHom f g₁ rfl M w) =
       baseChangeAlongHom f (g₂.comp g₁) rfl M w := by
-  let : Algebra R₁ R₂ := f.toAlgebra
-  induction w using TensorProduct.inductionOn with
-  | tmul s m =>
-      simp only [baseChangeAlongHom_tmul, RingHom.coe_comp, Function.comp_apply]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  let := f.toAlgebra
+  let := (g₁.comp f).toAlgebra
+  let := (g₂.comp (g₁.comp f)).toAlgebra
+  let G₁ : R₂ →ₐ[R₁] R₃ := { g₁ with commutes' := fun _ => rfl }
+  let G₂ : R₃ →ₐ[R₁] R₄ := { g₂ with commutes' := fun _ => rfl }
+  exact LinearMap.congr_fun (LinearMap.rTensor_comp M G₂.toLinearMap G₁.toLinearMap).symm w
 
 /-- Map-level composition law for scalar extension along composable ring
 homomorphisms. -/

@@ -273,10 +273,13 @@ $$`F^k(t^{-d}s)\longrightarrow s_d`
 
 in the Novikov filtration topology: the exponent-zero term stays fixed and every other exponent
 is multiplied by $`\lambda^k`. Stability under shifts and Frobenius, followed by closedness,
-therefore puts the constant series $`s_d` in $`S`. For a general exponent $`d`, there are only
-finitely many supported exponents below $`d`. Repeatedly isolate and subtract their monomials;
-induction on this finite set reduces to the least-exponent case and shows that the constant
-series $`s_d` lies in $`S`. This proves $`S\subseteq S_0((t^{\mathbb{R}}))`.
+therefore puts the constant series $`s_d` in $`S`.
+
+If some coefficient of $`s` did not give a constant series in $`S`, Novikov finiteness would
+give a least such exponent $`d`. Every earlier coefficient gives a constant series in $`S`,
+so shift-stability puts each of the finitely many earlier monomials in $`S`. Subtracting their
+sum leaves a series in $`S` with least exponent $`d` and coefficient $`s_d`, contradicting the
+least-exponent case. This proves $`S\subseteq S_0((t^{\mathbb{R}}))`.
 
 Conversely, every finite monomial truncation of a series in $`S_0((t^{\mathbb{R}}))` lies in
 $`S` by shift-stability. These truncations converge to the original series, so closedness gives

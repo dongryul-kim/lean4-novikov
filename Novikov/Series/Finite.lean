@@ -76,6 +76,15 @@ lemma hasNovikovFiniteness.union {T1 T2 : Set (ι → Γ)}
   intro s hs C
   exact ((h1 s hs C).union (h2 s hs C)).subset fun _ hd => or_and_right.mp hd
 
+/-- A finite union of Novikov-finite sets is Novikov-finite. -/
+lemma hasNovikovFiniteness.iUnion {J : Type*} [Finite J] {T : J → Set (ι → Γ)}
+    (h : ∀ j, hasNovikovFiniteness (T j)) : hasNovikovFiniteness (⋃ j, T j) := by
+  intro w hw C
+  refine (Set.finite_iUnion fun j => h j w hw C).subset ?_
+  rintro d ⟨hd, hlt⟩
+  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hd
+  exact Set.mem_iUnion.mpr ⟨j, hj, hlt⟩
+
 /-- Each positive weight is a Northcott function on a Novikov-finite set. -/
 lemma hasNovikovFiniteness.northcott {T : Set (ι → Γ)} (hT : hasNovikovFiniteness T)
     (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
@@ -93,6 +102,13 @@ lemma hasNovikovFiniteness.exists_min_weight {T : Set (ι → Γ)} (hT : hasNovi
   obtain ⟨d, -, hd⟩ := Northcott.exists_min_image (fun d : T => ∑ i, w i * (d.val i : ℝ))
     Set.univ ⟨⟨x, hx⟩, Set.mem_univ _⟩
   exact ⟨d, d.property, fun e he => hd ⟨e, he⟩ (Set.mem_univ _)⟩
+
+/-- A nonempty Novikov-finite set of one-variable exponents has a least degree. -/
+lemma hasNovikovFiniteness.exists_min_unit {T : Set (Unit → Γ)}
+    (hT : hasNovikovFiniteness T) (hne : T.Nonempty) :
+    ∃ d ∈ T, ∀ e ∈ T, (d () : ℝ) ≤ (e () : ℝ) := by
+  simpa only [Fintype.sum_unique, one_mul] using
+    hT.exists_min_weight (fun _ => 1) (fun _ => zero_lt_one) hne
 
 /-- A Novikov-finite support is bounded below for every positive linear weight. -/
 lemma hasNovikovFiniteness.exists_weighted_lower_bound {T : Set (ι → Γ)}

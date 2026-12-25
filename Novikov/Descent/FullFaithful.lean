@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Isocrystal
 public import Novikov.Descent.RecoverDDFromIsoc
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+import Mathlib.RingTheory.IsTensorProduct
 
 /-!
 # Full faithfulness of the descent-to-isocrystal functor
@@ -31,14 +33,8 @@ lemma baseChange_linearMap_ext
     [AddCommGroup P] [Module S P]
     {L₁ L₂ : S ⊗[R] M →ₗ[S] P}
     (h : ∀ m : M, L₁ ((1 : S) ⊗ₜ[R] m) = L₂ ((1 : S) ⊗ₜ[R] m)) :
-    L₁ = L₂ := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-      have hs : s ⊗ₜ[R] m = s • ((1 : S) ⊗ₜ[R] m) := by
-        rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-      rw [hs, map_smul, map_smul, h]
-  | add a b ha hb => rw [map_add, map_add, ha, hb]
+    L₁ = L₂ :=
+  (TensorProduct.isBaseChange R M S).algHom_ext L₁ L₂ h
 
 section RecoverMapLemmas
 
@@ -106,11 +102,9 @@ lemma baseChangeMap_ρ₃_π₁₃star {M N : Type*} [AddCommGroup M]
     [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
     (f : M →ₗ[(realC A).R₁] N) (x : π₂s (realC A) M) :
     baseChangeMap (realC A).ρ₃ f (π₁₃star A M x) =
-      π₁₃star A N (baseChangeMap (realC A).π₂ f x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-      simp only [π₁₃star, LinearMap.rTensor_tmul, baseChangeMap_tmul]
-  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
+      π₁₃star A N (baseChangeMap (realC A).π₂ f x) :=
+  (baseChangeAlongHom_baseChangeMap (realC A).π₂ (realC A).π₁₃
+    (realC A).ρ₃_eq_π₁₃_π₂.symm f x).symm
 
 /-- `π₁₃star` sends the generator `oneTmulπ₂ m` to the pure tensor `1 ⊗ m` in
 `ρ₃^* M`. -/
@@ -147,10 +141,8 @@ lemma baseChangeMap_ρ₃_natExt_π₂₃_generic
     {M N : Type*} [AddCommGroup M] [Module C.R₁ M] [AddCommGroup N] [Module C.R₁ N]
     (f : M →ₗ[C.R₁] N) (y : π₂s C M) :
     baseChangeMap C.ρ₃ f (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M y) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm N (baseChangeMap C.π₂ f y) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul s m => rw [natExt_tmul, baseChangeMap_tmul, baseChangeMap_tmul, natExt_tmul]
-  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
+      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm N (baseChangeMap C.π₂ f y) :=
+  (baseChangeAlongHom_baseChangeMap C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm f y).symm
 
 /-- `pullbackMap₂₃` intertwines the `π₂₃`-extensions of a `π₁`-generator and the
 corresponding `π₂`-element through `φ`.  Stated over an abstract `C` so that a

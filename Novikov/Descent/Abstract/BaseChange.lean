@@ -1,9 +1,11 @@
 module
 
+public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.Algebra.Group.Ext
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.Tactic.Ring
 
 /-! # Homomorphisms of cosimplicial rings and base change of descent data
@@ -688,13 +690,10 @@ noncomputable def DescentDatum.baseChange
         have e13 := LinearMap.congr_fun (F.pullbackMap_13_baseChangePhi M) z
         simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e23 e12 e13 ⊢
         rw [e23, e12, e13]
-        generalize (F.pullbackBaseChangeρ₁ M.M) z = w
-        induction w using TensorProduct.inductionOn with
-        | add a b ha hb => simp only [map_add, ha, hb]
-        | tmul d v =>
-          simp only [LinearEquiv.baseChange_tmul]
-          congr 1
-          exact congrFun M.cocycle v }
+        have hc : (pullbackMap₁₂ C M.M M.φ).trans (pullbackMap₂₃ C M.M M.φ) =
+            pullbackMap₁₃ C M.M M.φ :=
+          LinearEquiv.ext fun v => congrFun M.cocycle v
+        rw [← LinearEquiv.trans_apply, ← LinearEquiv.baseChange_trans, hc] }
 
 /-- The carrier equivalence from the stored base-change datum to the canonical
 scalar-extension tensor product.  This only transports the module-instance

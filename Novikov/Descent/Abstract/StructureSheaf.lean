@@ -2,7 +2,14 @@ module
 
 public import Novikov.Descent.Abstract.BaseChange
 public import Novikov.Descent.Abstract.Constant
-import Mathlib.Tactic.Ring
+public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Module.Equiv.Defs
+public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.CategoryTheory.Iso
+public import Mathlib.LinearAlgebra.TensorProduct.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Novikov.Descent.Abstract.PullbackBaseChange -- shake: keep (direct proof dependency)
 
 @[expose] public section
 
@@ -55,14 +62,11 @@ lemma baseChangeSelfEquiv_comp {T : Type*} [CommRing T]
       (baseChangeSelfEquiv g).toLinearMap ∘ₗ
         (baseChangeMap g (baseChangeSelfEquiv f).toLinearMap ∘ₗ
           (baseChangeAssoc f g R).symm.toLinearMap) := by
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul t r =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        baseChange_assoc_symm_tmul, baseChangeMap_tmul,
-        baseChangeSelfEquiv_tmul, RingHom.comp_apply, mul_one]
+  let : Algebra R T := (g.comp f).toAlgebra
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro t r
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChange_assoc_symm_tmul,
+    baseChangeMap_tmul, baseChangeSelfEquiv_tmul, RingHom.comp_apply, mul_one]
 
 /-- The commutative-square comparison for a commuting cube of scalar
 extensions intertwines the self-base-change identification with the canonical
@@ -79,21 +83,11 @@ lemma baseChangeSquare_baseChangeSelfEquiv_comp_rid
        (TensorProduct.AlgebraTensorModule.rid C T T).toLinearMap) ∘ₗ
         (baseChangeMap π (baseChangeSelfEquiv f₀).toLinearMap ∘ₗ
           (baseChangeSquare π₀ f₀ f₁ π h A).toLinearMap) := by
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul t y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
-      | tmul s a =>
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            baseChangeMap_tmul, baseChangeSquare_tmul, baseChangeSelfEquiv_tmul,
-            TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def,
-            RingHom.algebraMap_toAlgebra, map_mul, mul_one]
-          have ha : f₁ (π₀ a) = π (f₀ a) := RingHom.congr_fun h a
-          rw [ha]
-          ring
+  refine baseChange_ext₂ π₀ f₁ (M := A) fun a => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap_tmul,
+    baseChangeSquare_tmul, baseChangeSelfEquiv_tmul, TensorProduct.AlgebraTensorModule.rid_tmul,
+    Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_one, mul_one]
+  exact RingHom.congr_fun h a
 
 /-- Pulling back the canonical self-base-change equivalence remains canonical. -/
 lemma pullbackMap_baseChangeSelfEquiv
@@ -105,14 +99,15 @@ lemma pullbackMap_baseChangeSelfEquiv
     (baseChangeSelfEquiv h₁).trans (baseChangeSelfEquiv h₂).symm := by
   subst hh₁
   subst hh₂
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-      simp only [map_add, hx, hy]
-  | tmul r a =>
-      rw [pullbackMap_tmul_apply]
-      simp [baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply, Algebra.smul_def,
-        RingHom.algebraMap_toAlgebra, mul_comm]
+  let : Algebra R₁ R₃ := (g.comp f₁).toAlgebra
+  apply LinearEquiv.toLinearMap_injective
+  rw [LinearEquiv.coe_trans, LinearEquiv.eq_toLinearMap_symm_comp]
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro r a
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, pullbackMap_tmul_apply,
+    LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
+    baseChange_assoc_eq_tmul, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+    RingHom.comp_apply, map_one, mul_one, one_mul]
 
 end Self
 
@@ -161,108 +156,18 @@ private lemma structureSheafBaseChangeIso_hom_commute :
       (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
        LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap) ∘ₗ
         (F.baseChangePhi (structureSheaf C)).toLinearMap := by
-  let e := baseChangeSelfEquiv F.f₁
-  let L := (structureSheaf D).φ.toLinearMap ∘ₗ
-    (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-     LinearMap.baseChange D.R₂ e.toLinearMap)
-  let R := (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-    LinearMap.baseChange D.R₂ e.toLinearMap) ∘ₗ (F.baseChangePhi (structureSheaf C)).toLinearMap
-  change L = R
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-      simp only [L.map_add, hx, hy]
-      exact (R.map_add x y).symm
-  | tmul r y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz =>
-          simp only [TensorProduct.tmul_add, L.map_add, hy, hz]
-          exact (R.map_add _ _).symm
-      | tmul s a =>
-          let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-          let same : (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra; D.R₂ ⊗[D.R₁] D.R₁) :=
-            (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-             (D.π₁ ((baseChangeSelfEquiv F.f₁) (s ⊗ₜ[C.R₁] a)) * r) ⊗ₜ[D.R₁] (1 : D.R₁))
-          have hbc1 :
-              (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-               LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap
-                (r ⊗ₜ[D.R₁] (s ⊗ₜ[C.R₁] a))) =
-              (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-               r ⊗ₜ[D.R₁] ((baseChangeSelfEquiv F.f₁) (s ⊗ₜ[C.R₁] a))) := by
-            let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-            rw [LinearMap.baseChange_tmul]
-            rfl
-          have hL :
-              (structureSheaf D).φ
-                ((letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-                  LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap
-                    (r ⊗ₜ[D.R₁] (s ⊗ₜ[C.R₁] a)))) = same := by
-            refine (congrArg (fun z => (structureSheaf D).φ z) hbc1).trans ?_
-            exact structureSheaf_φ_tmul D r (e (s ⊗ₜ[C.R₁] a))
-          have hphi := F.baseChangePhi_tmul (structureSheaf C) r s a
-          have hR :
-              (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-               LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap)
-                  (F.baseChangePhi (structureSheaf C)
-                    (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra;
-                     r ⊗ₜ[D.R₁] (s ⊗ₜ[C.R₁] a))) = same := by
-            calc
-              (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-               LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap)
-                  (F.baseChangePhi (structureSheaf C)
-                    (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra;
-                     r ⊗ₜ[D.R₁] (s ⊗ₜ[C.R₁] a))) =
-                (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                 LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap)
-                  ((F.pullbackBaseChangeπ₂ (structureSheaf C).M).symm
-                    ((letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-                      letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-                      (s • r) ⊗ₜ[C.R₂]
-                        ((structureSheaf C).φ ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
-                          (1 : C.R₂) ⊗ₜ[C.R₁] a)))))) := by
-                    rw [hphi]
-              _ = same := by
-                    rw [structureSheaf_φ_tmul]
-                    let u : D.R₂ := (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra; s • r)
-                    have hpb := F.pullbackBaseChangeπ₂_symm_tmul' (structureSheaf C).M
-                      u (C.π₁ a * 1) (1 : C.R₁)
-                    have hbc2 (v : D.R₂) :
-                        (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                         LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap
-                          (v ⊗ₜ[D.R₁] ((1 : D.R₁) ⊗ₜ[C.R₁] (1 : C.R₁)))) =
-                        (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                         v ⊗ₜ[D.R₁] ((baseChangeSelfEquiv F.f₁)
-                          ((1 : D.R₁) ⊗ₜ[C.R₁] (1 : C.R₁)))) := by
-                      let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                      rw [LinearMap.baseChange_tmul]
-                      rfl
-                    calc
-                      (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                       LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap)
-                          ((F.pullbackBaseChangeπ₂ (structureSheaf C).M).symm
-                            ((letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-                              u ⊗ₜ[C.R₂]
-                                (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-                                 (C.π₁ a * 1) ⊗ₜ[C.R₁] (1 : C.R₁)))) ) =
-                        (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                         LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap)
-                          ((letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                            letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-                            ((C.π₁ a * 1) • u) ⊗ₜ[D.R₁]
-                              ((1 : D.R₁) ⊗ₜ[C.R₁] (1 : C.R₁)))) := by
-                            exact congrArg (fun z =>
-                              (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                               LinearMap.baseChange D.R₂
-                                 (baseChangeSelfEquiv F.f₁).toLinearMap) z) hpb
-                      _ = same := by
-                        rw [hbc2]
-                        dsimp [same, u]
-                        rw [baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_tmul]
-                        simp only [CosimplicialRingHom.map_π₁_apply, Algebra.smul_def,
-                          RingHom.algebraMap_toAlgebra, map_mul, map_one, mul_one]
-                        ring_nf
-          exact hL.trans hR.symm
+  let := F.f₁.toAlgebra
+  let := F.f₂.toAlgebra
+  let := D.π₂.toAlgebra
+  refine baseChange_ext₂ F.f₁ D.π₁ (M := C.R₁) (N := baseChangeAlong D.π₂ D.R₁) fun a => ?_
+  let := D.π₁.toAlgebra
+  have hφ := F.baseChangePhi_tmul (structureSheaf C) 1 1 a
+  rw [structureSheaf_φ_tmul] at hφ
+  dsimp +instances only [structureSheaf] at hφ ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
+    hφ, pullbackBaseChangeπ₂_symm_tmul', Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+    map_π₁_apply, map_one, mul_one]
 
 /-- The inverse structure-sheaf base-change comparison is a morphism of descent data. -/
 private lemma structureSheafBaseChangeIso_inv_commute :
@@ -345,86 +250,19 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
        LinearMap.baseChange E.R₂
         (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap) ∘ₗ
         (constantDescentDatum E E.R₀).φ.toLinearMap := by
-  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
-  let L := (structureSheaf E.toCosimplicialRing).φ.toLinearMap ∘ₗ
-    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-     LinearMap.baseChange E.R₂ e.toLinearMap)
-  let R := (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-    LinearMap.baseChange E.R₂ e.toLinearMap) ∘ₗ (constantDescentDatum E E.R₀).φ.toLinearMap
-  change L = R
-  apply LinearMap.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-      simp only [L.map_add, hx, hy]
-      exact (R.map_add x y).symm
-  | tmul r y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz =>
-          simp only [TensorProduct.tmul_add, L.map_add, hy, hz]
-          exact (R.map_add _ _).symm
-      | tmul s a =>
-          let same : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra; E.R₂ ⊗[E.R₁] E.R₁) :=
-            (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-             (E.π₁ (e (s ⊗ₜ[E.R₀] a)) * r) ⊗ₜ[E.R₁] (1 : E.R₁))
-          have hbc1 :
-              (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-               LinearMap.baseChange E.R₂ e.toLinearMap
-                (r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] a))) =
-              (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-               r ⊗ₜ[E.R₁] (e (s ⊗ₜ[E.R₀] a))) := by
-            let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-            rw [LinearMap.baseChange_tmul]
-            rfl
-          have hL :
-              (structureSheaf E.toCosimplicialRing).φ
-                ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-                  LinearMap.baseChange E.R₂ e.toLinearMap
-                    (r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] a)))) = same := by
-            refine (congrArg (fun z => (structureSheaf E.toCosimplicialRing).φ z) hbc1).trans ?_
-            exact structureSheaf_φ_tmul E.toCosimplicialRing r (e (s ⊗ₜ[E.R₀] a))
-          have hbc2 (u : E.R₂) :
-              (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-               LinearMap.baseChange E.R₂ e.toLinearMap
-                (u ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] a))) =
-              (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-               u ⊗ₜ[E.R₁] (e ((1 : E.R₁) ⊗ₜ[E.R₀] a))) := by
-            let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-            rw [LinearMap.baseChange_tmul]
-            rfl
-          have hR :
-              (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-               LinearMap.baseChange E.R₂ e.toLinearMap)
-                  ((constantDescentDatum E E.R₀).φ
-                    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-                     r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] a))) = same := by
-            calc
-              (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-               LinearMap.baseChange E.R₂ e.toLinearMap)
-                  ((constantDescentDatum E E.R₀).φ
-                    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-                     r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] a))) =
-                (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-                 LinearMap.baseChange E.R₂ e.toLinearMap)
-                  ((letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-                    (E.π₁ s * r) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] a))) := by
-                    rw [constantDescentDatum_φ_tmul]
-              _ = same := by
-                    rw [hbc2]
-                    dsimp [same, e]
-                    let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-                    change (E.π₁ s * r) ⊗ₜ[E.R₁] ((E.π₀ a) • (1 : E.R₁)) =
-                      (E.π₁ (E.π₀ a * s) * r) ⊗ₜ[E.R₁] (1 : E.R₁)
-                    rw [TensorProduct.tmul_smul]
-                    change (E.π₂ (E.π₀ a) * (E.π₁ s * r)) ⊗ₜ[E.R₁] (1 : E.R₁) =
-                      (E.π₁ (E.π₀ a * s) * r) ⊗ₜ[E.R₁] (1 : E.R₁)
-                    have ha : E.π₂ (E.π₀ a) = E.π₁ (E.π₀ a) :=
-                      (RingHom.congr_fun E.π₁_π₀_eq_π₂_π₀ a).symm
-                    rw [ha]
-                    simp only [map_mul]
-                    ring_nf
-          exact hL.trans hR.symm
+  let := E.π₀.toAlgebra
+  let := E.π₂.toAlgebra
+  refine baseChange_ext₂ E.π₀ E.π₁ (M := E.R₀) (N := baseChangeAlong E.π₂ E.R₁) fun a => ?_
+  let := E.π₁.toAlgebra
+  dsimp +instances only [structureSheaf, constantDescentDatum]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
+    baseChange_assoc_eq_tmul, baseChange_assoc_eq_symm_tmul, AlgebraTensorModule.rid_tmul,
+    Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_one, mul_one]
+  let := E.π₂.toAlgebra
+  rw [show E.π₁ (E.π₀ a) = E.π₂ (E.π₀ a) from RingHom.congr_fun E.π₁_π₀_eq_π₂_π₀ a]
+  simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_one, RingHom.id_apply] using
+    (TensorProduct.smul_tmul (R := E.R₁) (E.π₀ a) (1 : E.R₂) (1 : E.R₁))
 
 /-- The constant descent datum attached to the rank-one free module is the structure sheaf:
 the inverse comparison commutes with descent isomorphisms. -/

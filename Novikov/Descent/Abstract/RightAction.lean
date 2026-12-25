@@ -1,8 +1,10 @@
 module
 
+public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Novikov.Descent.Abstract.Semilinear
 public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Right semilinear actions
@@ -210,17 +212,24 @@ noncomputable def action₃₂₃ (M : DescentDatum C) :
     (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M)).trans
     (pullbackMap₂₃ C M.M M.φ)
 
+/-- Evaluation of the level-three action through the `13` face. -/
+theorem action₃₁₃_apply (M : DescentDatum C) (y : ρ₃s C M.M) :
+    a.action₃₁₃ M y = pullbackMap₁₃ C M.M M.φ
+      (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
+        ((pullbackMap₁₃ C M.M M.φ).symm y)) := rfl
+
+/-- Evaluation of the level-three action through the `23` face. -/
+theorem action₃₂₃_apply (M : DescentDatum C) (y : ρ₃s C M.M) :
+    a.action₃₂₃ M y = pullbackMap₂₃ C M.M M.φ
+      (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M
+        ((pullbackMap₂₃ C M.M M.φ).symm y)) := rfl
+
 /-- The two level-three constructions agree. -/
 theorem action₃₁₃_eq_action₃₂₃ (M : DescentDatum C) :
     action₃₁₃ a M = action₃₂₃ a M := by
   apply LinearEquiv.ext
   intro y
-  change pullbackMap₁₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
-        ((pullbackMap₁₃ C M.M M.φ).symm y)) =
-    pullbackMap₂₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M
-        ((pullbackMap₂₃ C M.M M.φ).symm y))
+  rw [a.action₃₁₃_apply, a.action₃₂₃_apply]
   exact FM3_13_eq_FM3_23_genericEquiv a.σ₃ a.σ₃_fixes_π₁₂ a.σ₃_fixes_ρ₁ a.σ₃_fixes_ρ₂ M y
 
 /-- The common level-three action; by convention the `13` construction. -/

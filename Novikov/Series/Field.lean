@@ -2,7 +2,6 @@ module
 
 public import Novikov.Series.OneVar
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic.Linarith
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Real.Basic
@@ -66,8 +65,7 @@ lemma support_has_min (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
     ext d
     exact not_ne_iff.mp fun hd => h ⟨d, hd⟩
   have hfin : hasNovikovFiniteness (support f) := f.property
-  simpa only [Fintype.sum_unique, one_mul] using
-    hfin.exists_min_weight (fun _ => 1) (fun _ => zero_lt_one) hne
+  exact hfin.exists_min_unit hne
 
 end Support
 
