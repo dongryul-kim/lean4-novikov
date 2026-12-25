@@ -1,78 +1,24 @@
 module
 
+public import Novikov.Descent.Abstract.Dual
 public import Novikov.Descent.Abstract.InternalHomBaseChange
+public import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (structure sheaf comparison)
+public import Novikov.Descent.Abstract.Constant.InternalHom -- shake: keep (constant internal Hom)
+public import Novikov.Descent.Abstract.Descent.InternalHomFunctor -- shake: keep (postcomposition)
 public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (evaluation pairing)
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.BilinearMap
 
-@[expose] public section
-
-open TensorProduct CategoryTheory
-
 /-!
-# Duals and base change in abstract descent
-
-This file defines dual descent data and dual morphisms, compares duals with
-constant descent and cosimplicial base change, and records the corresponding
-pointwise and naturality formulas.
+# Compatibility of duals with constant descent and base change
 -/
 
+@[expose] public section
+
+open TensorProduct CategoryTheory Novikov.Miscellany
+
 namespace Novikov.Descent.Abstract
-open Novikov.Miscellany
-
-namespace DescentDatum
-
-/-- The dual descent datum, defined as the internal Hom into the structure sheaf. -/
-noncomputable def dual {C : CosimplicialRing} (M : DescentDatum C) : DescentDatum C :=
-  DescentDatum.internalHom M (structureSheaf C)
-
-@[simp]
-lemma dual_M {C : CosimplicialRing} (M : DescentDatum C) :
-    M.dual.M = (M.M →ₗ[C.R₁] C.R₁) := rfl
-
-/-- Applying the Hom/base-change equivalence to the descent isomorphism on the
-dual datum unwraps it as conjugation by the descent isomorphism of `M` and the
-structure sheaf.  This is a lightweight rewrite lemma for later duality
-compatibility proofs. -/
-lemma dual_φ_homBaseChangeEquiv {C : CosimplicialRing} (M : DescentDatum C)
-    (x : π₁s C M.dual.M) :
-    (let H2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
-          (N := (structureSheaf C).M) C.R₂;
-      H2 (M.dual.φ x)) =
-    (let H1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
-          (N := (structureSheaf C).M) C.R₂;
-      (M.φ.arrowCongr (structureSheaf C).φ) (H1 x)) := by
-  let H1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
-      (N := (structureSheaf C).M) C.R₂
-  let H2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
-      (N := (structureSheaf C).M) C.R₂
-  change H2 (M.dual.φ x) = (M.φ.arrowCongr (structureSheaf C).φ) (H1 x)
-  dsimp [DescentDatum.dual, DescentDatum.internalHom]
-  change H2 ((H1.trans ((M.φ.arrowCongr (structureSheaf C).φ).trans H2.symm)) x) = _
-  exact H2.apply_symm_apply _
-
-end DescentDatum
-
-namespace DescentDatum.Hom
-
-variable {C : CosimplicialRing} {M N : DescentDatum C}
-
-/-- Dual of a morphism of descent data, obtained by precomposition. -/
-noncomputable def dual (f : M ⟶ N) : N.dual ⟶ M.dual :=
-  DescentDatum.internalHomPrecompMap N M (structureSheaf C) f
-
-@[simp]
-lemma dual_toLinearMap_apply {C : CosimplicialRing} {M N : DescentDatum C}
-    (f : M ⟶ N) (g : N.M →ₗ[C.R₁] C.R₁) :
-    DFunLike.coe (F := (N.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] M.M →ₗ[C.R₁] C.R₁)
-      f.dual.toLinearMap g = g.comp f.toLinearMap := rfl
-
-end DescentDatum.Hom
 
 namespace CosimplicialRingHom
 

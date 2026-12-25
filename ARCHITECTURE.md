@@ -48,8 +48,11 @@ projectivity. The base-change equivalence needs neither. Precomposition requires
 projectivity of both sources, but not of a module through which the map factors. This
 also applies to [conjugation and pullback](Novikov/Descent/Abstract/Descent/Pullback.lean).
 Both modules still have to be finite projective to form **objects** of the descent category.
-The [double-dual comparison](Novikov/Descent/Abstract/DualBaseChange.lean) writes an element
-as the image of base-changed evaluation and applies `homBaseChangeEquiv_baseChange_eval_apply`.
+[Functoriality](Novikov/Descent/Abstract/Descent/InternalHomFunctor.lean) defines
+precomposition and postcomposition independently of the [base-change comparison](Novikov/Descent/Abstract/InternalHomBaseChange.lean).
+[Duality](Novikov/Descent/Abstract/Dual.lean) takes internal Hom into the structure sheaf.
+[Reflexivity](Novikov/Descent/Abstract/DoubleDual.lean) and [base change of duals](Novikov/Descent/Abstract/DualBaseChange.lean)
+are independent consequences. Both use `homBaseChangeEquiv_baseChange_eval_apply`.
 
 **Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
 the same ring map but not definitionally identical scalar actions.
@@ -109,6 +112,6 @@ Keep the named face formulas: `SquareZeroDeformation` uses the conjugation resul
 [blueprint](blueprint/Blueprint/Isocrystal.lean) cites it. Prefer `homBaseChangeEquiv_lcomp`
 and `homBaseChangeEquiv_llcomp` in new proofs. The `precomp` and `postcomp` versions keep
 explicit linear maps so `rw` still matches older goals. The
-[descent names](Novikov/Descent/Abstract/InternalHomBaseChange.lean) are aliases. Prefer
+[descent names](Novikov/Descent/Abstract/Descent/InternalHomFunctor.lean) are aliases. Prefer
 named arguments over positional `@` applications when specializing these lemmas: removing
 unneeded instances changes their argument lists.

@@ -2,6 +2,8 @@ module
 
 public import Novikov.Descent.Exponent.Restrict
 public import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.DoubleDual -- shake: keep (evaluation)
+public import Novikov.Descent.Abstract.DualBaseChange -- shake: keep (dual comparison)
 
 /-!
 # Duality for exponent restriction

@@ -1,7 +1,8 @@
 module
 
 public import Novikov.Descent.Product.Fiber
-public import Novikov.Descent.Abstract.Dual
+public import Novikov.Descent.Abstract.Dual -- shake: keep (dual isomorphisms)
+public import Novikov.Descent.Abstract.DualBaseChange
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
