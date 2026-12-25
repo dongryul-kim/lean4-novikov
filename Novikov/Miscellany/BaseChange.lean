@@ -414,7 +414,7 @@ lemma baseChange_ext₂ (f : A →+* B) (g : B →+* C)
     baseChange_assoc_symm_tmul] using h m
 
 /-- The three-step version of `baseChange_ext₂` for coherence diagrams. -/
-private lemma baseChange_ext₃ (f : A →+* B) (g : B →+* C) (k : C →+* D)
+lemma baseChange_ext₃ (f : A →+* B) (g : B →+* C) (k : C →+* D)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module D N]
     {u v : baseChangeAlong k (baseChangeAlong g (baseChangeAlong f M)) →ₗ[D] N}
     (h : letI := f.toAlgebra

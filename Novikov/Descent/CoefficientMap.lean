@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison
 public import Novikov.Descent.Basic
 public import Novikov.Series.Product
 

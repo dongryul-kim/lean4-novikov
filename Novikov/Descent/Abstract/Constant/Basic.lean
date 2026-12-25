@@ -356,6 +356,13 @@ lemma constantDescentDatum_delta_tmul (M : Type*) [AddCommGroup M] [Module E.R�
   let := E.π₀.toAlgebra
   exact (constantDescentDatum_φ_tmul E M 1 s m).trans (by rw [mul_one])
 
+/-- A generator of a constant datum is invariant. -/
+lemma constantDescentDatum_delta_unit (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] (m : M) :
+    (constantDescentDatum E M).delta (baseChangeUnit E.π₀ m) =
+      baseChangeUnit E.π₂ (baseChangeUnit E.π₀ m) :=
+  (constantDescentDatum_delta_tmul E M 1 m).trans (by rw [map_one]; rfl)
+
 /-- Associating the target of the constant descent isomorphism recovers the
 association of its source.  This is the arbitrary-source form of the defining
 formula for the constant descent isomorphism. -/

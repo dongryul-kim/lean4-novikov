@@ -1,7 +1,8 @@
 module
 
 public import Novikov.Descent.Basic
-public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.ConstantBaseChange.Naturality
+public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison -- shake: keep (tensor formula)
 public import Novikov.Series.Exponent
 
 /-!

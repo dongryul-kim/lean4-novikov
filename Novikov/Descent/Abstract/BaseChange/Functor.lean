@@ -15,6 +15,18 @@ namespace Novikov.Descent.Abstract
 
 open Novikov.Miscellany TensorProduct
 
+/-- Base change preserves invariant elements. -/
+lemma DescentDatum.delta_baseChange_unit {C D : CosimplicialRing}
+    (F : CosimplicialRingHom C D) (M : DescentDatum C) {m : M.M}
+    (h : M.delta m = baseChangeUnit C.π₂ m) :
+    (M.baseChange F).delta (baseChangeUnit F.f₁ m) =
+      baseChangeUnit D.π₂ (baseChangeUnit F.f₁ m) := by
+  refine (F.baseChangePhi_tmul M 1 1 m).trans ?_
+  let := D.π₁.toAlgebra
+  rw [one_smul]
+  exact (congrArg (fun x => (F.pullbackBaseChangeπ₂ M.M).symm (baseChangeUnit F.f₂ x)) h).trans
+    (F.pullbackBaseChangeπ₂_symm_tmul M.M 1 m)
+
 /-- The carrier equivalence from the stored base-change datum to the canonical
 scalar-extension tensor product.  This only transports the module-instance
 presentation; its underlying function is the identity. -/

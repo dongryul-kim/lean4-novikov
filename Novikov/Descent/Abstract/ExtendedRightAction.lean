@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.ConstantBaseChange.RingHom
 public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Constant
