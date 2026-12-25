@@ -3,6 +3,8 @@ module
 public import Novikov.Isocrystal.Abstract.Basic -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Real
+public import Novikov.Isocrystal.Abstract.RealFixedRing -- shake: keep (fixed coefficients)
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 public import Novikov.Isocrystal.Constant
 public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
@@ -145,36 +147,9 @@ noncomputable def constIsocrystalToSemilinearModuleIso
     (P : FiniteProjectiveModule.{u, v} A) :
     (ConstIsocrystal (Λ := Λ) P).toSemilinearModule ≅
       Isocrystal.Abstract.constantSemilinearModule
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) P := by
-  let C := realNovikovRingWithAut (Λ := Λ) A
-  let M := (ConstIsocrystal (Λ := Λ) P).toSemilinearModule
-  let N := Isocrystal.Abstract.constantSemilinearModule
-    (realNovikovExtendedRingWithAut (Λ := Λ) A) P
-  letI : Module C.R M.M := M.instModule
-  letI : Module C.R N.M := N.instModule
-  let e := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P
-  let hom : Isocrystal.Abstract.SemilinearModule.Hom M N :=
-    { toLinearMap := e.toLinearMap
-      commute := by exact constIsocrystalToSemilinearModule_action P }
-  let inv : Isocrystal.Abstract.SemilinearModule.Hom N M :=
-    { toLinearMap := e.symm.toLinearMap
-      commute := by
-        intro y
-        apply e.injective
-        calc
-          e ((ConstIsocrystal (Λ := Λ) P).frobeniusEquiv (e.symm y)) =
-              N.semilinearAut (e (e.symm y)) :=
-            (constIsocrystalToSemilinearModule_action P (e.symm y)).symm
-          _ = N.semilinearAut y := congrArg _ (e.apply_symm_apply y)
-          _ = e (e.symm (N.semilinearAut y)) :=
-            (e.apply_symm_apply _).symm }
-  refine ⟨hom, inv, ?_, ?_⟩
-  · apply Isocrystal.Abstract.SemilinearModule.hom_ext
-    apply LinearMap.ext
-    exact e.symm_apply_apply
-  · apply Isocrystal.Abstract.SemilinearModule.hom_ext
-    apply LinearMap.ext
-    exact e.apply_symm_apply
+        (realNovikovExtendedRingWithAut (Λ := Λ) A) P :=
+  SemilinearModule.isoOfLinearEquiv (constIsocrystalToSemilinearModuleLinearEquiv P)
+    (by exact constIsocrystalToSemilinearModule_action P)
 
 /-- The constant-object isomorphism is natural in the coefficient module. -/
 lemma constIsocrystalToSemilinearModuleIso_hom_naturality

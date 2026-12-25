@@ -100,32 +100,6 @@ lemma baseChange_tmul (F : RingWithAut.Hom C D)
 
 end Hom
 
-private noncomputable def isoOfLinearEquiv
-    {M N : SemilinearModule.{u, w} C} (e : M.M ≃ₗ[C.R] N.M)
-    (h : ∀ x, N.semilinearAut (e x) = e (M.semilinearAut x)) : M ≅ N where
-  hom :=
-    { toLinearMap := e.toLinearMap
-      commute := h }
-  inv :=
-    { toLinearMap := e.symm.toLinearMap
-      commute := by
-        intro y
-        apply e.injective
-        calc
-          e (M.semilinearAut (e.symm y)) =
-              N.semilinearAut (e (e.symm y)) := (h (e.symm y)).symm
-          _ = N.semilinearAut y := congrArg N.semilinearAut (e.apply_symm_apply y)
-          _ = e (e.symm (N.semilinearAut y)) :=
-            (e.apply_symm_apply (N.semilinearAut y)).symm }
-  hom_inv_id := by
-    apply hom_ext
-    apply LinearMap.ext
-    exact e.symm_apply_apply
-  inv_hom_id := by
-    apply hom_ext
-    apply LinearMap.ext
-    exact e.apply_symm_apply
-
 /-- Coefficient base change as a functor on semilinear modules. -/
 noncomputable def baseChangeFunctor (F : RingWithAut.Hom C D) :
     SemilinearModule.{u, w} C ⥤ SemilinearModule.{v, max v w} D where
@@ -176,19 +150,20 @@ lemma baseChangeIdLinearEquiv_tmul
          c ⊗ₜ[C.R] m) = c • m :=
   Novikov.Miscellany.baseChangeIdLinearEquivOfEq_tmul rfl M.M c m
 
-private lemma baseChangeIdIso_commute
-    (M : SemilinearModule.{u, max u w} C)
-    (x : (M.baseChange (RingWithAut.Hom.id C)).M) :
-    M.semilinearAut (baseChangeIdLinearEquiv M x) =
-      baseChangeIdLinearEquiv M
-        ((M.baseChange (RingWithAut.Hom.id C)).semilinearAut x) :=
-  baseChangeSemilinearMapEquiv_baseChangeIdLinearEquivOfEq rfl C.σ
-    (RingEquivIntertwines.id C.σ) M.M M.semilinearAut x
-
-private noncomputable def baseChangeIdIsoApp
-    (M : SemilinearModule.{u, max u w} C) :
-    M.baseChange (RingWithAut.Hom.id C) ≅ M :=
-  isoOfLinearEquiv (baseChangeIdLinearEquiv M) (baseChangeIdIso_commute M)
+/-- Identity coherence for a coefficient map known to be the identity. -/
+noncomputable def baseChangeIdIsoOfEq (F : RingWithAut.Hom C C)
+    (h : F.toRingHom = RingHom.id C.R) :
+    baseChangeFunctor F ≅ 𝟭 (SemilinearModule.{u, max u w} C) := by
+  have he : F = RingWithAut.Hom.id C := RingWithAut.Hom.ext h
+  subst F
+  exact NatIso.ofComponents
+    (fun M => isoOfLinearEquiv (baseChangeIdLinearEquiv M)
+      (baseChangeSemilinearMapEquiv_baseChangeIdLinearEquivOfEq rfl C.σ
+        (RingEquivIntertwines.id C.σ) M.M M.semilinearAut))
+    (fun φ => by
+      apply hom_ext
+      apply LinearMap.ext
+      exact baseChangeIdLinearEquivOfEq_naturality rfl φ.toLinearMap)
 
 /-- Scalar extension along the identity coefficient map is naturally isomorphic
  to the identity functor. -/
@@ -196,17 +171,7 @@ private noncomputable def baseChangeIdIsoApp
 noncomputable def baseChangeIdIso (C : RingWithAut.{u}) :
     baseChangeFunctor (RingWithAut.Hom.id C) ≅
       𝟭 (SemilinearModule.{u, max u w} C) :=
-  NatIso.ofComponents
-    (fun M => baseChangeIdIsoApp M)
-    (fun {M N} φ => by
-      apply hom_ext
-      change (baseChangeIdLinearEquiv N).toLinearMap.comp
-          (Novikov.Miscellany.baseChangeMap (RingHom.id C.R) φ.toLinearMap) =
-        φ.toLinearMap.comp (baseChangeIdLinearEquiv M).toLinearMap
-      apply LinearMap.ext
-      intro x
-      exact Novikov.Miscellany.baseChangeIdLinearEquivOfEq_naturality
-        rfl φ.toLinearMap x)
+  baseChangeIdIsoOfEq (RingWithAut.Hom.id C) rfl
 
 @[simp]
 lemma baseChangeIdIso_hom (C : RingWithAut.{u})
@@ -249,38 +214,27 @@ lemma baseChangeCompLinearEquiv_tmul {E : RingWithAut.{w}}
        (d • e) ⊗ₜ[C.R] m) :=
   Novikov.Miscellany.baseChange_assoc_tmul F.toRingHom G.toRingHom e d m
 
-private lemma baseChangeComp_commute_raw {E : RingWithAut.{w}}
-    (F : RingWithAut.Hom C D) (G : RingWithAut.Hom D E)
-    (M : SemilinearModule.{u, max u (max v (max w x))} C)
-    (z : baseChangeAlong G.toRingHom (baseChangeAlong F.toRingHom M.M)) :
-    baseChangeSemilinearMapEquiv (G.toRingHom.comp F.toRingHom) C.σ E.σ
-        (G.intertwines.comp F.intertwines) M.M M.M M.semilinearAut
-        (Novikov.Miscellany.baseChangeAssoc F.toRingHom G.toRingHom M.M z) =
-      Novikov.Miscellany.baseChangeAssoc F.toRingHom G.toRingHom M.M
-        (baseChangeSemilinearMapEquiv G.toRingHom D.σ E.σ G.intertwines
-          (baseChangeAlong F.toRingHom M.M) (baseChangeAlong F.toRingHom M.M)
-          (baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ F.intertwines
-            M.M M.M M.semilinearAut) z) :=
-  baseChangeSemilinearMapEquiv_baseChange_assoc_eq F.toRingHom G.toRingHom
-    rfl C.σ D.σ E.σ F.intertwines G.intertwines
-    (G.intertwines.comp F.intertwines) M.M M.semilinearAut z
-
-private lemma baseChangeCompIso_commute {E : RingWithAut.{w}}
-    (F : RingWithAut.Hom C D) (G : RingWithAut.Hom D E)
-    (M : SemilinearModule.{u, max u (max v (max w x))} C)
-    (z : ((M.baseChange F).baseChange G).M) :
-    (M.baseChange (G.comp F)).semilinearAut
-        (baseChangeCompLinearEquiv F G M z) =
-      baseChangeCompLinearEquiv F G M
-        (((M.baseChange F).baseChange G).semilinearAut z) := by
-  exact baseChangeComp_commute_raw F G M z
-
-private noncomputable def baseChangeCompIsoApp {E : RingWithAut.{w}}
-    (F : RingWithAut.Hom C D) (G : RingWithAut.Hom D E)
-    (M : SemilinearModule.{u, max u (max v (max w x))} C) :
-    (M.baseChange F).baseChange G ≅ M.baseChange (G.comp F) :=
-  isoOfLinearEquiv (baseChangeCompLinearEquiv F G M)
-    (baseChangeCompIso_commute F G M)
+/-- Composition coherence when the target map is only propositionally the composite.
+The identification of the scalar tower is shared by the object and naturality proofs. -/
+noncomputable def baseChangeCompIsoOfEq {E : RingWithAut.{w}}
+    (F : RingWithAut.Hom C D) (G : RingWithAut.Hom D E) (H : RingWithAut.Hom C E)
+    (h : G.toRingHom.comp F.toRingHom = H.toRingHom) :
+    (baseChangeFunctor F :
+        SemilinearModule.{u, max u (max v (max w x))} C ⥤
+          SemilinearModule.{v, max u (max v (max w x))} D) ⋙
+      (baseChangeFunctor G :
+        SemilinearModule.{v, max u (max v (max w x))} D ⥤
+          SemilinearModule.{w, max u (max v (max w x))} E) ≅
+      (baseChangeFunctor H :
+        SemilinearModule.{u, max u (max v (max w x))} C ⥤
+          SemilinearModule.{w, max u (max v (max w x))} E) :=
+  NatIso.ofComponents
+    (fun M => isoOfLinearEquiv (baseChangeAssocOfEq F.toRingHom G.toRingHom h M.M)
+      (baseChangeSemilinearMapEquiv_baseChange_assoc_eq F.toRingHom G.toRingHom
+        h C.σ D.σ E.σ F.intertwines G.intertwines H.intertwines M.M M.semilinearAut))
+    (fun φ => by
+      apply hom_ext
+      exact baseChange_assoc_eq_naturality F.toRingHom G.toRingHom h φ.toLinearMap)
 
 /-- Iterated coefficient base change is naturally isomorphic to base change
 along the composite coefficient map. -/
@@ -296,18 +250,7 @@ noncomputable def baseChangeCompIso {E : RingWithAut.{w}}
       (baseChangeFunctor (G.comp F) :
         SemilinearModule.{u, max u (max v (max w x))} C ⥤
           SemilinearModule.{w, max u (max v (max w x))} E) :=
-  NatIso.ofComponents
-    (fun M => baseChangeCompIsoApp F G M)
-    (fun {M N} φ => by
-      apply hom_ext
-      change (baseChangeCompLinearEquiv F G N).toLinearMap.comp
-          (Novikov.Miscellany.baseChangeMap G.toRingHom
-            (Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap)) =
-        (Novikov.Miscellany.baseChangeMap
-          (G.toRingHom.comp F.toRingHom) φ.toLinearMap).comp
-            (baseChangeCompLinearEquiv F G M).toLinearMap
-      exact Novikov.Miscellany.baseChange_assoc_baseChangeMap_naturality
-        F.toRingHom G.toRingHom φ.toLinearMap)
+  baseChangeCompIsoOfEq F G (G.comp F) rfl
 
 @[simp]
 lemma baseChangeCompIso_hom {E : RingWithAut.{w}}

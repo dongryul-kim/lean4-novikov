@@ -4,6 +4,7 @@ import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
 import Novikov.Descent.Abstract.PullbackBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.BaseChangeCoherence -- shake: keep (direct API dependency)
@@ -409,6 +410,28 @@ example (M : DescentDatum C) : M.toFiniteProjectiveModule.M = M.M := by
 example (f g : M ⟶ N) (h : ∀ x, f x = g x) : f = g :=
   DescentDatum.Hom.ext h
 
+example : baseChangeHomEquiv C.π₁ M.delta = M.φ.toLinearMap := by simp
+
+example {P : Type*} [AddCommGroup P] [Module C.R₂ P] {f g : π₂s C M.M →ₗ[C.R₂] P}
+    (h : ∀ m, f (M.delta m) = g (M.delta m)) : f = g := M.ext_of_delta h
+
+example (f : M ⟶ N) :
+    f.dual = DescentDatum.internalHomPrecompMap N M (structureSheaf C) f := rfl
+
+example (f : M ⟶ N) (m : M.M) :
+    N.delta (f m) = Miscellany.baseChangeMap C.π₂ f.toLinearMap (M.delta m) := by simp
+
+example (u : M.M →ₗ[C.R₁] N.M)
+    (h : ∀ m, N.delta (u m) = Miscellany.baseChangeMap C.π₂ u (M.delta m)) (m : M.M) :
+    (DescentDatum.homOfUnit u h : M ⟶ N) m = u m := by simp
+
+example (f : M ⟶ N) : DescentDatum.homOfUnit f.toLinearMap f.commute_delta = f := by
+  apply DescentDatum.hom_ext
+  simp
+
+example (f : M ⟶ N) (m : M.M) (h : M.delta m = baseChangeUnit C.π₂ m) :
+    N.delta (f m) = baseChangeUnit C.π₂ (f m) := f.map_fixed h
+
 example (f : M ⟶ N) (x : π₁s C M.M) :
     N.φ
         ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
@@ -752,6 +775,10 @@ open Descent Descent.Abstract
 
 variable {Λ : ℝ} [Fact (Λ > 1)] (A : Type*) [CommRing A]
 variable (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
+
+example : recoverTopSemilinearMap A M = M.delta := rfl
+
+example (m : M.M) : recoverTopMap A M m = M.delta m := rfl
 
 example (r : (realC A).R₁) (m : M.M) :
     recoverTopSemilinearMap A M (r • m) = (realC A).π₁ r • recoverTopSemilinearMap A M m :=

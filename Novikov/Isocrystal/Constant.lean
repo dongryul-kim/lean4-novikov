@@ -1,6 +1,10 @@
 module
 
-public import Novikov.Isocrystal.Basic
+public import Novikov.Isocrystal.Basic -- shake: keep (concrete isocrystals)
+public import Novikov.Isocrystal.Abstract.RealFixedRing
+public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (constant objects)
+public import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (Hom comparison)
+public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
 public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
@@ -9,13 +13,14 @@ public import Mathlib.RingTheory.Flat.Basic -- shake: keep (flat tensor factors)
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor -- shake: keep (additive functors)
-import Novikov.Miscellany.ModuleEqualizer
+import Novikov.Miscellany.ModuleEqualizer -- shake: keep (flat equalizers)
 
 /-!
 # Constant Novikov isocrystals and the `ConstIsocrystal` functor
 
 This file constructs the functor `vectToNovIsoc` from finite projective `A`-modules
-to Novikov isocrystals, and proves it is fully faithful.
+to Novikov isocrystals and proves it is fully faithful. We specialize the abstract
+construction with the usual coefficient action so pure-tensor formulas remain definitional.
 
 ## Main definitions
 
@@ -49,6 +54,8 @@ namespace Novikov
 open Miscellany
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
+open Isocrystal.Abstract
+
 section Isocrystal
 
 universe u v
@@ -61,47 +68,12 @@ namespace NovikovIsocrystal
 noncomputable def frobeniusAlgHomInv : RealNovikovSeries A →ₐ[A] RealNovikovSeries A :=
   @Novikov.frobeniusAlgHom (1/Λ) hΛinv A _
 
-/-- A finite projective `A`-module `M₀` gives rise to a Novikov isocrystal
-    `M₀ ⊗_A A((t))` with the Frobenius map `id ⊗ F`. -/
+/-- Extend `M₀` to real Novikov series with Frobenius acting on the first factor. -/
 noncomputable def ConstIsocrystal (M₀ : FiniteProjectiveModule A) :
     NovikovIsocrystal (Λ := Λ) A :=
-  let R := RealNovikovSeries A
-  let σ := frobeniusAlgHom (Λ := Λ) (A := A)
-  let σinv := frobeniusAlgHomInv (Λ := Λ) (A := A)
-  { M := R ⊗[A] M₀.M,
-    frobeniusEquiv := {
-      toFun := TensorProduct.map σ.toLinearMap LinearMap.id,
-      invFun := TensorProduct.map σinv.toLinearMap LinearMap.id,
-      left_inv := by
-        intro x
-        simp only [← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.comp_id]
-        have h_eq : σinv.toLinearMap.comp σ.toLinearMap = LinearMap.id := by
-          refine LinearMap.ext fun r => ?_
-          exact RingHomInvPair.comp_apply_eq (σ := frobeniusRingHom (Λ := Λ) (A := A))
-        rw [h_eq]
-        simp only [TensorProduct.map_id, LinearMap.id_apply]
-      right_inv := by
-        intro x
-        simp only [← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.comp_id]
-        have h_eq : σ.toLinearMap.comp σinv.toLinearMap = LinearMap.id := by
-          refine LinearMap.ext fun r => ?_
-          exact RingHomInvPair.comp_apply_eq₂ (σ := frobeniusRingHom (Λ := Λ) (A := A))
-        rw [h_eq]
-        simp only [TensorProduct.map_id, LinearMap.id_apply]
-      map_add' := map_add _
-      map_smul' := by
-        intro r x
-        induction x using TensorProduct.inductionOn with
-        | tmul s m =>
-          simp only [TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.toLinearMap_apply]
-          rw [TensorProduct.smul_tmul', TensorProduct.map_tmul]
-          simp only [LinearMap.id_apply, AlgHom.toLinearMap_apply]
-          rw [smul_eq_mul, map_mul]
-          rfl
-        | add x y hx hy =>
-          simp only [smul_add, map_add, hx, hy]
-    }
-  }
+  let S := constantSemilinearModuleOfAlgebra (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl M₀
+  -- Expose the tensor carrier so `simp` matches ordinary pure tensors at instance transparency.
+  { S with M := RealNovikovSeries A ⊗[A] M₀.M }
 
 /-- A Novikov isocrystal is constant if it is isomorphic to the constant
 isocrystal of a finite-projective coefficient module. -/
@@ -208,101 +180,12 @@ lemma ConstIsocrystalHomIsoModule_tmul (M₀ N₀ : FiniteProjectiveModule A)
       r • f.baseChange (RealNovikovSeries A) :=
   rfl
 
-private lemma ConstIsocrystalHomIso_commute (M₀ N₀ : FiniteProjectiveModule A)
-    (x : RealNovikovSeries A ⊗[A] (M₀.M →ₗ[A] N₀.M)) :
-    ((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-      (ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀ x) =
-    ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-      ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r f₀ =>
-    rw [ConstIsocrystalHomIsoModule_tmul]
-    change ((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-        (r • LinearMap.baseChange (RealNovikovSeries A) f₀) =
-      ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-        ((frobeniusAlgHom (Λ := Λ) (A := A)) r ⊗ₜ f₀)
-    rw [ConstIsocrystalHomIsoModule_tmul]
-    apply LinearMap.ext
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | tmul s m =>
-      change (TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id)
-          ((r • LinearMap.baseChange (RealNovikovSeries A) f₀)
-            ((TensorProduct.map (frobeniusAlgHomInv (Λ := Λ) (A := A)).toLinearMap LinearMap.id)
-              (s ⊗ₜ[A] m))) =
-        (frobeniusAlgHom (Λ := Λ) (A := A) r) •
-          (LinearMap.baseChange (RealNovikovSeries A) f₀ (s ⊗ₜ[A] m))
-      rw [TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.toLinearMap_apply,
-        LinearMap.smul_apply, LinearMap.baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul,
-        TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.toLinearMap_apply,
-        LinearMap.baseChange_tmul, TensorProduct.smul_tmul', smul_eq_mul]
-      congr 1
-      rw [map_mul]
-      change frobeniusAlgHom (Λ := Λ) (A := A) r *
-        frobeniusRingHom (Λ := Λ) (A := A) (frobeniusAlgHomInv (Λ := Λ) (A := A) s) =
-        frobeniusAlgHom (Λ := Λ) (A := A) r * s
-      rw [show frobeniusRingHom (Λ := Λ) (A := A) (frobeniusAlgHomInv (Λ := Λ) (A := A) s) = s
-        from RingHomInvPair.comp_apply_eq₂ (σ := frobeniusRingHom (Λ := Λ) (A := A))]
-    | add y₁ y₂ h₁ h₂ =>
-      have hL := LinearMap.map_add
-        (((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-          (r • LinearMap.baseChange (RealNovikovSeries A) f₀)) y₁ y₂
-      have hR := LinearMap.map_add
-        ((frobeniusAlgHom (Λ := Λ) (A := A) r) •
-          LinearMap.baseChange (RealNovikovSeries A) f₀) y₁ y₂
-      exact hL.trans (by rw [h₁, h₂]; exact hR.symm)
-  | add x₁ x₂ h₁ h₂ =>
-    have e1 :
-        ((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-          (ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀ (x₁ + x₂)) =
-        ((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-          (ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀ x₁) +
-        ((ConstIsocrystal (Λ := Λ) M₀).internalHom (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv
-          (ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀ x₂) := by
-      rw [(ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀).map_add]
-      exact (((ConstIsocrystal (Λ := Λ) M₀).internalHom
-        (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv).map_add _ _
-    have e2 :
-        ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-          ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv (x₁ + x₂)) =
-        ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-          ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv x₁) +
-        ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-          ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv x₂) := by
-      have h := ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv).map_add x₁ x₂
-      have h2 :
-          ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-              ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv (x₁ + x₂)) =
-            ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-              ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv x₁ +
-                (ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv x₂) :=
-        congr_arg _ h
-      rw [h2]
-      exact (ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀).map_add _ _
-    rw [e1, e2, h₁, h₂]
-    rfl
-
 /-- Internal Hom of induced isocrystals is the induced isocrystal of the internal Hom. -/
 noncomputable def ConstIsocrystalHomIso (M₀ N₀ : FiniteProjectiveModule A) :
     ConstIsocrystal (Λ := Λ) (M₀.homModule N₀) ≅
       internalHom (ConstIsocrystal (Λ := Λ) M₀) (ConstIsocrystal (Λ := Λ) N₀) :=
-  let iso := ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-  { hom := {
-      toLinearMap := iso.toLinearMap
-      commute_frobenius := by exact ConstIsocrystalHomIso_commute M₀ N₀
-    }
-    inv := {
-      toLinearMap := iso.symm.toLinearMap
-      commute_frobenius := by
-        intro x
-        apply iso.injective
-        change iso ((ConstIsocrystal (M₀.homModule N₀)).frobeniusEquiv (iso.symm x)) =
-          iso (iso.symm (((ConstIsocrystal M₀).internalHom (ConstIsocrystal N₀)).frobeniusEquiv x))
-        erw [iso.apply_symm_apply, ← ConstIsocrystalHomIso_commute M₀ N₀, iso.apply_symm_apply]
-    }
-    hom_inv_id := by apply hom_ext; ext; exact iso.left_inv _
-    inv_hom_id := by apply hom_ext; ext; exact iso.right_inv _
-  }
+  constantSemilinearModuleInternalHomIsoOfAlgebra
+    (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl M₀ N₀
 
 @[simp]
 lemma ConstIsocrystalHomIso_hom_toLinearMap
@@ -347,26 +230,8 @@ lemma ConstIsocrystalHomIso_hom_tmul
 /-- The functor from the category of finite projective `A`-modules to the
     category of Novikov isocrystals. -/
 noncomputable def vectToNovIsoc (A : Type*) [CommRing A] :
-    (FiniteProjectiveModule A) ⥤ NovikovIsocrystal (Λ := Λ) A where
-  obj M₀ := ConstIsocrystal M₀
-  map {M₀ N₀} f := {
-    toLinearMap := f.baseChange (RealNovikovSeries A)
-    commute_frobenius := by
-      intro x
-      induction x using TensorProduct.inductionOn with
-      | tmul r m =>
-        erw [LinearMap.baseChange_tmul (R := A) (A := RealNovikovSeries A) f r m]
-        dsimp [ConstIsocrystal]
-        erw [TensorProduct.map_tmul]
-      | add x y hx hy =>
-        erw [map_add, map_add, map_add, map_add, hx, hy]
-  }
-  map_id M₀ := by
-    apply hom_ext
-    exact LinearMap.baseChange_id
-  map_comp {M₀ N₀ P₀} f g := by
-    apply hom_ext
-    exact LinearMap.baseChange_comp f g
+    (FiniteProjectiveModule A) ⥤ NovikovIsocrystal (Λ := Λ) A :=
+  constantSemilinearModuleFunctorOfAlgebra (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl
 
 /-- The constant-isocrystal functor sends a finite-projective module to its
 constant isocrystal. -/
@@ -450,59 +315,9 @@ end FrobeniusFixedPointsTensor
 /-- The constant-isocrystal functor is fully faithful. -/
 @[no_expose]
 noncomputable def vectToNovIsoc.fullyFaithful :
-    (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful := by
-  have hFull : (vectToNovIsoc (Λ := Λ) (A := A)).Full := by
-    refine { map_surjective := ?_ }
-    intro M₀ N₀ g
-    let R := RealNovikovSeries A
-    let iso := ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-    let f : R ⊗[A] (M₀.M →ₗ[A] N₀.M) := iso.symm g.toLinearMap
-    have h_g_fixed : ((ConstIsocrystal (Λ := Λ) M₀).internalHom
-        (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv g.toLinearMap =
-        g.toLinearMap :=
-      ((frobenius_fixed_points (ConstIsocrystal (Λ := Λ) M₀)
-        (ConstIsocrystal (Λ := Λ) N₀) g.toLinearMap).mp
-        g.commute_frobenius)
-    have h_fixed : (ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv f = f := by
-      apply iso.injective
-      rw [← ConstIsocrystalHomIso_commute M₀ N₀ f]
-      dsimp [f]
-      erw [iso.apply_symm_apply]
-      exact h_g_fixed
-    obtain ⟨f₀, hf₀⟩ := ConstIsocrystal.exists_one_tmul_of_frobenius_eq
-      (Λ := Λ) (M₀.homModule N₀) f h_fixed
-    refine ⟨f₀, ?_⟩
-    have h_eq : ((vectToNovIsoc (Λ := Λ) (A := A)).map f₀).toLinearMap = g.toLinearMap := by
-      dsimp [vectToNovIsoc]
-      rw [← one_smul (RealNovikovSeries A) (f₀.baseChange (RealNovikovSeries A)),
-        ← ConstIsocrystalHomIsoModule_tmul M₀ N₀ (1 : RealNovikovSeries A) f₀]
-      exact (congrArg iso hf₀.symm).trans (iso.apply_symm_apply _)
-    apply hom_ext
-    exact h_eq
-  have hFaithful : (vectToNovIsoc (Λ := Λ) (A := A)).Faithful := by
-    constructor
-    intro M₀ N₀ f g h_eq
-    refine LinearMap.ext (fun m => ?_)
-    let r := constantTerm A
-    let ret := TensorProduct.map r (LinearMap.id (M := N₀.M))
-    have h_val : (f.baseChange (RealNovikovSeries A)) (1 ⊗ₜ m) =
-        (g.baseChange (RealNovikovSeries A)) (1 ⊗ₜ m) := by
-      have := congr_arg NovikovIsocrystal.Hom.toLinearMap h_eq
-      change f.baseChange (RealNovikovSeries A) = g.baseChange (RealNovikovSeries A) at this
-      exact LinearMap.congr_fun this (1 ⊗ₜ m)
-    let lid := TensorProduct.lid A N₀.M
-    have h_eval := congr_arg (lid.toLinearMap ∘ₗ ret) h_val
-    dsimp [ret, r, LinearMap.coe_comp, Function.comp_apply] at h_eval
-    have h3 : constantTerm A (1 : RealNovikovSeries A) = 1 := by
-      change constantTerm A (algebraMap A (RealNovikovSeries A) 1) = 1
-      rw [constantTerm_algebraMap]
-    simp only [h3] at h_eval
-    erw [TensorProduct.lid_tmul, TensorProduct.lid_tmul] at h_eval
-    simp only [one_smul] at h_eval
-    exact h_eval
-  letI := hFull
-  letI := hFaithful
-  exact Functor.FullyFaithful.ofFullyFaithful (vectToNovIsoc (Λ := Λ) (A := A))
+    (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
+  constantSemilinearModuleFunctorOfAlgebra.fullyFaithful
+    (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl (realNovikovExtendedRingWithAut_isFixedRing A)
 
 /-- Compatibility name for `vectToNovIsoc.fullyFaithful`. -/
 noncomputable def vectToNovIsocFullyFaithful :

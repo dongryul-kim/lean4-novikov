@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.Constant
+public import Novikov.Descent.Abstract.Descent -- shake: keep (fixed elements)
+public import Novikov.Miscellany.BaseChange -- shake: keep (scalar extension generators)
 public import Novikov.Miscellany.ModuleEqualizer
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
@@ -133,11 +135,7 @@ private lemma equalizer_of_φ_fixed
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
     letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
     ∀ x : E.R₁ ⊗[E.R₀] P,
-      (constantDescentDatum E P).φ
-          (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-           (1 : E.R₂) ⊗ₜ[E.R₁] x) =
-        (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-         (1 : E.R₂) ⊗ₜ[E.R₁] x) →
+      (constantDescentDatum E P).delta x = baseChangeUnit E.π₂ x →
       ∃ p : P, x = (1 : E.R₁) ⊗ₜ[E.R₀] p := by
   let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
@@ -194,55 +192,10 @@ private lemma homBaseChange_symm_fixed_raw
     (F : constantDescentDatum E M ⟶ constantDescentDatum E N) :
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
     let x := (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm F.toLinearMap
-    (constantDescentDatum E (M →ₗ[E.R₀] N)).φ
-        (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-         (1 : E.R₂) ⊗ₜ[E.R₁] x) =
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-       (1 : E.R₂) ⊗ₜ[E.R₁] x) := by
+    (constantDescentDatum E (M →ₗ[E.R₀] N)).delta x = baseChangeUnit E.π₂ x := by
   let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  let H := homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁
-  let x := H.symm F.toLinearMap
-  let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-  let Ndd : DescentDatum E.toCosimplicialRing := constantDescentDatum E N
-  have hFfixed := (DescentDatum.hom_iff_eq_φ (C := E.toCosimplicialRing)
-    (M := Mdd) (N := Ndd) (f := F.toLinearMap)).mp F.commute_φ
-  have hcomm := constantDescentDatum_internalHom_inv_commute_φ (E := E) M N
-  have happ := LinearMap.congr_fun hcomm
-    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-     (1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap)
-  simp only [LinearMap.comp_apply] at happ
-  change ((constantDescentDatum E M).internalHom (constantDescentDatum E N)).φ
-    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-     (1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-     (1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap) at hFfixed
-  change (constantDescentDatum E (M →ₗ[E.R₀] N)).φ
-      (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-       (LinearMap.baseChange E.R₂
-         (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm.toLinearMap)
-          ((1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap)) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-     (LinearMap.baseChange E.R₂
-       (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm.toLinearMap)
-      (((constantDescentDatum E M).internalHom (constantDescentDatum E N)).φ
-        (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-         (1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap))) at happ
-  rw [hFfixed] at happ
-  have hbase (π : E.R₁ →+* E.R₂) :
-      (letI : Algebra E.R₁ E.R₂ := π.toAlgebra
-       (LinearMap.baseChange E.R₂
-          (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm.toLinearMap)
-          ((1 : E.R₂) ⊗ₜ[E.R₁] F.toLinearMap)) =
-        (letI : Algebra E.R₁ E.R₂ := π.toAlgebra
-         (1 : E.R₂) ⊗ₜ[E.R₁]
-          (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm F.toLinearMap) := by
-    let : Algebra E.R₁ E.R₂ := π.toAlgebra
-    erw [LinearMap.baseChange_tmul]
-    rfl
-  rw [hbase E.π₁] at happ
-  let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-  erw [LinearMap.baseChange_tmul] at happ
-  exact happ
+  exact (constantDescentDatumInternalHom E M N).inv.map_fixed (m := F.toLinearMap)
+    ((DescentDatum.hom_iff_eq_φ F.toLinearMap).mp F.commute_φ)
 
 /-- If `R₀` is the equalizer of the two face maps `R₁ → R₂`, then the constant
  descent datum functor is fully faithful. -/
@@ -261,12 +214,7 @@ noncomputable def constantDescentDatumFunctorFullyFaithful
     let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
     let H := homBaseChangeEquiv (R := E.R₀) (M := M.M) (N := N.M) E.R₁
     let x := H.symm F.toLinearMap
-    have hx_fixed : (constantDescentDatum E (M.M →ₗ[E.R₀] N.M)).φ
-        (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-         (1 : E.R₂) ⊗ₜ[E.R₁] x) =
-        (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-         (1 : E.R₂) ⊗ₜ[E.R₁] x) := by
-      exact homBaseChange_symm_fixed_raw E M.M N.M F
+    have hx_fixed := homBaseChange_symm_fixed_raw E M.M N.M F
     let ex := equalizer_of_φ_fixed E hEq (M.M →ₗ[E.R₀] N.M) x hx_fixed
     refine ⟨Classical.choose ex, ?_⟩
     apply DescentDatum.hom_ext

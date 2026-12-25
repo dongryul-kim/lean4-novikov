@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Isocrystal
 public import Novikov.Descent.RecoverDDFromIsoc
+public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Mathlib.RingTheory.IsTensorProduct
@@ -42,27 +43,21 @@ variable (A : Type*) [CommRing A]
 
 /-- `recoverTopMap` is additive. -/
 lemma recoverTopMap_add (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m n : M.M) :
-    recoverTopMap A M (m + n) = recoverTopMap A M m + recoverTopMap A M n := by
-  rw [recoverTopMap_apply, recoverTopMap_apply, recoverTopMap_apply, map_add, map_add]
+    recoverTopMap A M (m + n) = recoverTopMap A M m + recoverTopMap A M n :=
+  map_add M.delta m n
 
 /-- `oneTmulπ₁` carries the `R₁`-action to the `R₂`-action through `π₁`. -/
 lemma oneTmulπ₁_smul (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
     (r : (realC A).R₁) (m : M) :
-    oneTmulπ₁ A M (r • m) = (realC A).π₁ r • oneTmulπ₁ A M m := by
-  let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
-  rw [oneTmulπ₁_apply, oneTmulπ₁_apply]
-  change (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] (r • m) =
-    (realC A).π₁ r • ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)
-  rw [TensorProduct.tmul_smul, ← algebraMap_smul (realC A).R₂ r
-    ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)]
-  rfl
+    oneTmulπ₁ A M (r • m) = (realC A).π₁ r • oneTmulπ₁ A M m :=
+  map_smulₛₗ (baseChangeUnit (realC A).π₁) r m
 
 /-- `recoverTopMap` carries the `R₁`-action on `M` to the `R₂`-action through
 `π₁`. -/
 lemma recoverTopMap_smul_π₁ (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
     (r : (realC A).R₁) (m : M.M) :
-    recoverTopMap A M (r • m) = (realC A).π₁ r • recoverTopMap A M m := by
-  rw [recoverTopMap_apply, recoverTopMap_apply, oneTmulπ₁_smul, map_smul]
+    recoverTopMap A M (r • m) = (realC A).π₁ r • recoverTopMap A M m :=
+  map_smulₛₗ M.delta r m
 
 /-- `recoverTopMap` is injective. -/
 lemma recoverTopMap_injective (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
@@ -78,18 +73,8 @@ lemma linearMap_ext_of_eq_on_recoverTopMap
     {P : Type*} [AddCommGroup P] [Module (realC A).R₂ P]
     {L₁ L₂ : π₂s (realC A) M.M →ₗ[(realC A).R₂] P}
     (h : ∀ m : M.M, L₁ (recoverTopMap A M m) = L₂ (recoverTopMap A M m)) :
-    L₁ = L₂ := by
-  have key : L₁ ∘ₗ M.φ.toLinearMap = L₂ ∘ₗ M.φ.toLinearMap := by
-    let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
-    apply baseChange_linearMap_ext
-    intro m
-    change L₁ (M.φ (oneTmulπ₁ A M.M m)) = L₂ (M.φ (oneTmulπ₁ A M.M m))
-    rw [← recoverTopMap_apply]
-    exact h m
-  apply LinearMap.ext
-  intro y
-  obtain ⟨w, rfl⟩ := M.φ.surjective y
-  exact LinearMap.congr_fun key w
+    L₁ = L₂ :=
+  M.ext_of_delta h
 
 end RecoverMapLemmas
 
@@ -345,23 +330,6 @@ lemma descentToIsocrystal_full_aux
     { toFun := g, map_add' := g_add, map_smul' := fun r m => g_smul r m }
   have hg_specL : ∀ m, recoverTopMap A N (gLin m) =
       baseChangeMap (realC A).π₂ f (recoverTopMap A M m) := hg_spec
-  -- `B₃ f` sends the bottom-row inclusion into the bottom equalizer of `N`.
-  have hB3fix : ∀ x, FM3 (Λ := Λ) A N
-      (baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x)) =
-      baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x) := by
-    intro x
-    rw [← baseChangeMap_ρ₃_FM3_of_commute_frobenius A f hf, RM.bottomMem]
-  -- Define `h` by the bottom-equalizer universal property for `N`.
-  let h : π₂s (realC A) M.M → π₂s (realC A) N.M :=
-    fun x => (RN.bottomEqualizer _ (hB3fix x)).choose
-  have hh_spec : ∀ x, recoverBottomMap A N (h x) =
-      baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x) :=
-    fun x => (RN.bottomEqualizer _ (hB3fix x)).choose_spec.1
-  -- Left face of the cube: `h ∘ recoverTopMap M = recoverTopMap N ∘ g`.
-  have hleft : ∀ m, h (recoverTopMap A M m) = recoverTopMap A N (g m) := by
-    intro m
-    apply recoverBottomMap_injective A N
-    rw [hh_spec, ← RM.leftSquare, baseChangeMap_ρ₃_π₁₃star, ← hg_spec, RN.leftSquare]
   -- Bottom-face commutativity with `π₂^* g` (the non-circular step, via the
   -- `oneTmulπ₂`-generators and `π₁₂`-semilinearity of `recoverBottomMap`).
   have hEQ : ∀ x, recoverBottomMap A N (baseChangeMap (realC A).π₂ gLin x) =
@@ -384,42 +352,20 @@ lemma descentToIsocrystal_full_aux
             map_smul, hgen]
     | add a b ha hb =>
         rw [map_add, recoverBottomMap_add, ha, hb, recoverBottomMap_add, map_add]
-  -- Hence `π₂^* g = h`.
-  have hclaim2 : ∀ x, baseChangeMap (realC A).π₂ gLin x = h x := by
-    intro x
-    apply recoverBottomMap_injective A N
-    rw [hEQ, hh_spec]
-  -- Compare with the left face on the generators `recoverTopMap M m`.
-  have hkey : ∀ m, baseChangeMap (realC A).π₂ gLin (recoverTopMap A M m) =
-      baseChangeMap (realC A).π₂ f (recoverTopMap A M m) := by
+  -- Compare the two maps on generators after the injective bottom inclusion.
+  have hbc : baseChangeMap (realC A).π₂ gLin = baseChangeMap (realC A).π₂ f := by
+    apply linearMap_ext_of_eq_on_recoverTopMap A M
     intro m
-    rw [hclaim2, hleft, hg_spec]
-  -- So `π₂^* g = π₂^* f`, whence `g = f`.
-  have hbc : baseChangeMap (realC A).π₂ gLin = baseChangeMap (realC A).π₂ f :=
-    linearMap_ext_of_eq_on_recoverTopMap A M hkey
+    apply recoverBottomMap_injective A N
+    rw [hEQ, ← RM.leftSquare, baseChangeMap_ρ₃_π₁₃star, ← hg_spec, RN.leftSquare]
   have hgf : ∀ m, gLin m = f m := by
     intro m
     apply oneTmulπ₂_injective A N.M
     rw [← baseChangeMap_π₂_oneTmulπ₂_linear, ← baseChangeMap_π₂_oneTmulπ₂_linear, hbc]
-  -- Unravel the top face into the descent condition.
-  have hfinal : ∀ m, recoverTopMap A N (f m) =
-      baseChangeMap (realC A).π₂ f (recoverTopMap A M m) := by
-    intro m
-    rw [← hgf]
-    exact hg_specL m
-  exact @baseChange_linearMap_ext (realC A).R₁ (realC A).R₂ (π₂s (realC A) N.M) M.M
-    _ _ (realC A).π₁.toAlgebra _ _ _ _
-    (N.φ.toLinearMap ∘ₗ baseChangeMap (realC A).π₁ f)
-    (baseChangeMap (realC A).π₂ f ∘ₗ M.φ.toLinearMap)
-    (by
-      intro m
-      change N.φ (baseChangeMap (realC A).π₁ f (oneTmulπ₁ A M.M m)) =
-        baseChangeMap (realC A).π₂ f (M.φ (oneTmulπ₁ A M.M m))
-      have hL : N.φ (baseChangeMap (realC A).π₁ f (oneTmulπ₁ A M.M m)) =
-          recoverTopMap A N (f m) := by
-        rw [oneTmulπ₁_apply, baseChangeMap_tmul, recoverTopMap_apply, oneTmulπ₁_apply]
-      rw [hL, ← recoverTopMap_apply]
-      exact hfinal m)
+  apply (DescentDatum.commute_φ_iff (M := M) (N := N) f).mpr
+  intro m
+  rw [← hgf]
+  exact hg_specL m
 
 /-- **Proposition 4.2.**  For every commutative ring `A`, the functor
 `descentToIsocrystal A` from Novikov descent data to Novikov isocrystals is fully

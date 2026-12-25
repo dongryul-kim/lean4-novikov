@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import Mathlib.Algebra.Module.LinearMap.Defs
@@ -18,6 +20,8 @@ three-level tetrahedron coherence used by descent constructions.
 ## Main declarations
 
 * `baseChangeMap`: base change of a linear map along a ring homomorphism.
+* `baseChangeHomEquiv`: linearize a semilinear map along the specified ring map.
+* `baseChangeUnit`, `baseChange_ext`: introduce and reason on generators.
 * `baseChangeIdLinearEquivOfEq`: identity scalar-extension comparison.
 * `baseChangeAssoc`: associativity of iterated scalar extension.
 * `baseChangeAlongAlgebraMapEquiv`: compare explicit and ambient algebra actions.
@@ -29,6 +33,7 @@ three-level tetrahedron coherence used by descent constructions.
 @[expose] public section
 
 open LinearMap TensorProduct
+open scoped ChangeOfRings
 
 namespace Novikov.Miscellany
 
@@ -79,10 +84,59 @@ lemma baseChangeMap_eq_baseChange (f : A →+* B) {M N : Type*}
 @[simp]
 theorem baseChangeMap_tmul (f : A →+* B) {M N : Type*} [AddCommGroup M] [Module A M]
     [AddCommGroup N] [Module A N] (φ : M →ₗ[A] N) (b : B) (m : M) :
-    baseChangeMap f (M := M) (N := N) φ (letI : Algebra A B := f.toAlgebra; b ⊗ₜ[A] m) =
-      (letI : Algebra A B := f.toAlgebra; b ⊗ₜ[A] (φ m)) := by
-  let : Algebra A B := f.toAlgebra
-  exact LinearMap.baseChange_tmul φ b m
+    baseChangeMap f φ (b ⊗ₜ[A,f] m) = b ⊗ₜ[A,f] φ m :=
+  rfl
+
+section Generators
+
+variable {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module B N]
+
+/-- Linearizing an `f`-semilinear map, without choosing an ambient `A`-action on `B` or
+`N`. Restrict scalars on `N` only for the application of `LinearMap.liftBaseChangeEquiv`. -/
+noncomputable def baseChangeHomEquiv (f : A →+* B) :
+    (M →ₛₗ[f] N) ≃ₗ[B] (baseChangeAlong f M →ₗ[B] N) := by
+  letI := f.toAlgebra
+  letI := Module.compHom N f
+  letI : IsScalarTower A B N := IsScalarTower.of_compHom A B N
+  let e : (M →ₛₗ[f] N) ≃ₗ[B] (M →ₗ[A] N) :=
+    { toFun u := { toFun := u, map_add' := u.map_add, map_smul' := u.map_smulₛₗ }
+      invFun v := { toFun := v, map_add' := v.map_add, map_smul' := v.map_smul }
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  exact e.trans (LinearMap.liftBaseChangeEquiv B)
+
+@[simp]
+lemma baseChangeHomEquiv_tmul (f : A →+* B) (u : M →ₛₗ[f] N) (b : B) (m : M) :
+    baseChangeHomEquiv f u (b ⊗ₜ[A,f] m) = b • u m := rfl
+
+/-- The canonical semilinear map sending `m` to `1 ⊗ m` along `f`. -/
+noncomputable def baseChangeUnit (f : A →+* B) : M →ₛₗ[f] baseChangeAlong f M :=
+  (baseChangeHomEquiv f).symm LinearMap.id
+
+lemma baseChangeUnit_apply (f : A →+* B) (m : M) :
+    baseChangeUnit f m = (1 : B) ⊗ₜ[A,f] m := rfl
+
+@[simp]
+lemma baseChangeHomEquiv_symm_apply (f : A →+* B) (u : baseChangeAlong f M →ₗ[B] N) (m : M) :
+    (baseChangeHomEquiv f).symm u m = u (baseChangeUnit f m) := rfl
+
+@[simp]
+lemma baseChangeHomEquiv_apply_unit (f : A →+* B) (u : M →ₛₗ[f] N) (m : M) :
+    baseChangeHomEquiv f u (baseChangeUnit f m) = u m := one_smul B _
+
+@[simp]
+lemma baseChangeMap_unit (f : A →+* B) {P : Type*} [AddCommGroup P] [Module A P]
+    (u : M →ₗ[A] P) (m : M) : baseChangeMap f u (baseChangeUnit f m) = baseChangeUnit f (u m) :=
+  rfl
+
+/-- Linear maps out of an explicit scalar extension agree if they agree on generators. -/
+lemma baseChange_ext (f : A →+* B) {u v : baseChangeAlong f M →ₗ[B] N}
+    (h : ∀ m, u (baseChangeUnit f m) = v (baseChangeUnit f m)) : u = v :=
+  (baseChangeHomEquiv f).symm.injective (LinearMap.ext h)
+
+end Generators
 
 /-- The canonical linear equivalence from scalar extension along a ring map
 identified with the identity back to the original module. -/
@@ -328,18 +382,16 @@ lemma baseChange_assoc_eq_symm_tmul
 lemma baseChange_ext₂ (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module C N]
     {u v : baseChangeAlong g (baseChangeAlong f M) →ₗ[C] N}
-    (h : letI := f.toAlgebra
-         letI := g.toAlgebra
-         ∀ m : M, u ((1 : C) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] m)) = v (1 ⊗ₜ[B] (1 ⊗ₜ[A] m))) :
+    (h : ∀ m : M, u ((1 : C) ⊗ₜ[B,g] ((1 : B) ⊗ₜ[A,f] m)) =
+      v ((1 : C) ⊗ₜ[B,g] ((1 : B) ⊗ₜ[A,f] m))) :
     u = v := by
   let := f.toAlgebra
   let := g.toAlgebra
   let := (g.comp f).toAlgebra
   let e := (baseChangeAssoc f g M).symm
   apply (LinearMap.cancel_right (g := e.toLinearMap) e.surjective).mp
-  apply (TensorProduct.isBaseChange A M C).algHom_ext
-  intro m
-  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,
+  refine baseChange_ext (g.comp f) (M := M) fun m => ?_
+  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeUnit_apply,
     baseChange_assoc_symm_tmul] using h m
 
 /-- The three-step version of `baseChange_ext₂` for coherence diagrams. -/

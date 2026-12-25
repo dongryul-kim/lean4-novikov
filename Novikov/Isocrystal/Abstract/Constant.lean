@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.Miscellany.Projective.BaseChange -- shake: keep (projectivity)
 public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 
 /-!
@@ -165,22 +166,48 @@ lemma exists_eq_ι {E : ExtendedRingWithAut.{u, u₀}} (hE : E.IsFixedRing)
 end IsFixedRing
 end ExtendedRingWithAut
 
+section Algebra
+
+variable (E : ExtendedRingWithAut.{u, u₀}) [a : Algebra E.R₀ E.R]
+    (ha : algebraMap E.R₀ E.R = E.ι)
+
+/-- Form a constant object using an existing scalar action on the coefficient ring.
+Keeping that action makes the tensor product compute without transporting its elements. -/
+noncomputable def constantSemilinearModuleOfAlgebra (P : FiniteProjectiveModule.{u₀, v} E.R₀) :
+    SemilinearModule.{u, max u v} E.toRingWithAut where
+  M := E.R ⊗[E.R₀] P.M
+  instFinite := Module.Finite.base_change E.R₀ E.R P.M
+  instProjective := baseChange_projective P.M
+  semilinearAut := baseChangeSemilinearSelfEquivOfAlgebra (R := E.R₀) E.σ
+    (by rw [ha]; exact E.fixes) P.M
+
+/-- Scalar extension to constant objects, retaining the chosen algebra instance. -/
+noncomputable def constantSemilinearModuleFunctorOfAlgebra :
+    FiniteProjectiveModule.{u₀, v} E.R₀ ⥤ SemilinearModule.{u, max u v} E.toRingWithAut where
+  obj := constantSemilinearModuleOfAlgebra E ha
+  map f :=
+    { toLinearMap := LinearMap.baseChange E.R f
+      commute := by
+        have he : a = E.ι.toAlgebra := Algebra.algebra_ext _ _ (DFunLike.congr_fun ha)
+        subst a
+        exact baseChangeSemilinearSelfEquiv_baseChangeMap E.ι E.σ E.fixes f }
+  map_id P := by
+    apply SemilinearModule.hom_ext
+    exact LinearMap.baseChange_id
+  map_comp f g := by
+    apply SemilinearModule.hom_ext
+    exact LinearMap.baseChange_comp (A := E.R) f g
+
+end Algebra
+
 /-- The constant semilinear module associated to a finite-projective module over
 an extended coefficient object's fixed base ring. -/
 noncomputable def constantSemilinearModule
     (E : ExtendedRingWithAut.{u, u₀})
     (P : FiniteProjectiveModule.{u₀, v} E.R₀) :
     SemilinearModule.{u, max u v} E.toRingWithAut :=
-  let Q := P.baseChange E.ι
-  { M := Q.M
-    instAddCommGroup := Q.instAddCommGroup
-    instModule := Q.instModule
-    instFinite := Q.instFinite
-    instProjective := Q.instProjective
-    semilinearAut := by
-      change baseChangeAlong E.ι P.M ≃ₛₗ[E.σ.toRingHom]
-        baseChangeAlong E.ι P.M
-      exact baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes P.M }
+  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  constantSemilinearModuleOfAlgebra E rfl P
 
 /-- The carrier of an extended constant semilinear module is scalar extension. -/
 lemma constantSemilinearModule_M
@@ -223,11 +250,8 @@ noncomputable def constantSemilinearModuleMap
     (E : ExtendedRingWithAut.{u, u₀})
     {P Q : FiniteProjectiveModule.{u₀, v} E.R₀} (f : P ⟶ Q) :
     constantSemilinearModule E P ⟶ constantSemilinearModule E Q :=
-  { toLinearMap := (FiniteProjectiveModule.baseChangeFunctor E.ι).map f
-    commute := by
-      intro x
-      exact baseChangeSemilinearSelfEquiv_baseChangeMap
-        E.ι E.σ E.fixes f x }
+  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  (constantSemilinearModuleFunctorOfAlgebra E rfl).map f
 
 @[simp]
 lemma constantSemilinearModuleMap_toLinearMap
@@ -257,17 +281,9 @@ on the fixed base ring. -/
 noncomputable def constantSemilinearModuleFunctor
     (E : ExtendedRingWithAut.{u, u₀}) :
     FiniteProjectiveModule.{u₀, v} E.R₀ ⥤
-      SemilinearModule.{u, max u v} E.toRingWithAut where
-  obj P := constantSemilinearModule E P
-  map f := constantSemilinearModuleMap E f
-  map_id P := by
-    apply SemilinearModule.hom_ext
-    let : Algebra E.R₀ E.R := E.ι.toAlgebra
-    exact LinearMap.baseChange_id
-  map_comp f g := by
-    apply SemilinearModule.hom_ext
-    let : Algebra E.R₀ E.R := E.ι.toAlgebra
-    exact LinearMap.baseChange_comp (A := E.R) f g
+      SemilinearModule.{u, max u v} E.toRingWithAut :=
+  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  constantSemilinearModuleFunctorOfAlgebra E rfl
 
 lemma constantSemilinearModuleFunctor_obj
     (E : ExtendedRingWithAut.{u, u₀})

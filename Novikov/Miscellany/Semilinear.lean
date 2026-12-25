@@ -188,15 +188,13 @@ lemma trans
 
 end RingEquivIntertwines
 
-/-- Semilinear companion to base change from a bundled ring automorphism: if
-`σ` fixes the image of `f`, then `s ⊗ m ↦ σ s ⊗ m` is a `σ`-semilinear
-automorphism of `S ⊗[R] M`. -/
-noncomputable def baseChangeSemilinearSelfEquiv
-    {R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (σ : S ≃+* S) (hσ : RingEquivFixes σ f)
+/-- Act on the coefficient factor using the supplied algebra structure, which need
+not be definitionally equal to the one induced by its ring homomorphism. -/
+noncomputable def baseChangeSemilinearSelfEquivOfAlgebra
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (σ : S ≃+* S) (hσ : RingEquivFixes σ (algebraMap R S))
     (M : Type*) [AddCommGroup M] [Module R M] :
-    baseChangeAlong f M ≃ₛₗ[σ.toRingHom] baseChangeAlong f M := by
-  letI : Algebra R S := f.toAlgebra
+    (S ⊗[R] M) ≃ₛₗ[σ.toRingHom] (S ⊗[R] M) := by
   let e : S ≃ₐ[R] S := AlgEquiv.ofCommutes σ hσ.apply
   let cR : (S ⊗[R] M) ≃ₗ[R] (S ⊗[R] M) :=
     TensorProduct.congr e.toLinearEquiv (LinearEquiv.refl R M)
@@ -213,6 +211,16 @@ noncomputable def baseChangeSemilinearSelfEquiv
               AlgEquiv.toLinearEquiv_apply, LinearEquiv.refl_apply, map_mul]
             rfl
         | add x y hx hy => simp only [smul_add, map_add, hx, hy] }
+
+/-- If `σ` fixes the image of `f`, then `s ⊗ m ↦ σ s ⊗ m` is a `σ`-semilinear
+ automorphism of scalar extension along `f`. -/
+noncomputable def baseChangeSemilinearSelfEquiv
+    {R S : Type*} [CommRing R] [CommRing S]
+    (f : R →+* S) (σ : S ≃+* S) (hσ : RingEquivFixes σ f)
+    (M : Type*) [AddCommGroup M] [Module R M] :
+    baseChangeAlong f M ≃ₛₗ[σ.toRingHom] baseChangeAlong f M :=
+  letI : Algebra R S := f.toAlgebra
+  baseChangeSemilinearSelfEquivOfAlgebra (R := R) σ hσ M
 
 @[simp]
 lemma baseChangeSemilinearSelfEquiv_tmul

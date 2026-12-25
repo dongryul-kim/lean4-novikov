@@ -89,7 +89,7 @@ noncomputable def descentToIsocrystalObj (M : NovikovDescentDatum (⊤ : AddSubg
     dsimp [RealNovikovSeries, OneVarNovikovSeries, realC]
     exact M.instProjective
   { M := M.M
-    frobeniusEquiv := descentFrobenius (Λ := Λ) A M }
+    semilinearAut := descentFrobenius (Λ := Λ) A M }
 
 /-- Morphism part of the functor.
 
@@ -101,7 +101,7 @@ noncomputable def descentToIsocrystalMap {M N : NovikovDescentDatum (⊤ : AddSu
   { toLinearMap := by
       dsimp [descentToIsocrystalObj, RealNovikovSeries, OneVarNovikovSeries, realC]
       exact f.toLinearMap
-    commute_frobenius := by
+    commute := by
       intro x
       change M.M at x
       change descentFrobeniusToFun (Λ := Λ) A N (f.toLinearMap x) =

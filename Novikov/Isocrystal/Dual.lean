@@ -1,8 +1,8 @@
 module
 
-public import Novikov.Isocrystal.Abstract.Real
+public import Novikov.Isocrystal.Basic
+public import Novikov.Isocrystal.Abstract.Dual -- shake: keep (generic functors)
 public import Novikov.Isocrystal.Abstract.DoubleDual
-public import Novikov.Isocrystal.Equiv
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 This file exposes concrete computations and functorial maps for the existing
 Novikov-isocrystal dual and internal Hom. Implementations specialize the generic
-semilinear-module API through the exact comparison in `Abstract.Real`.
+semilinear-module API to the real Novikov ring with Frobenius.
 
 ## Main declarations
 
@@ -46,7 +46,7 @@ lemma dual_F_apply (M : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : Module.Dual (RealNovikovSeries A) M.M) (x : M.M) :
     (show Module.Dual (RealNovikovSeries A) M.M from M.dual.frobeniusEquiv f) x =
       frobeniusRingHom (Λ := Λ) (f (M.frobeniusEquiv.symm x)) :=
-  SemilinearModule.dual_semilinearAut_apply M.toSemilinearModule f x
+  SemilinearModule.dual_semilinearAut_apply M f x
 
 /-- Inverse Frobenius on the dual acts by forward conjugation and inverse
 coefficient Frobenius. -/
@@ -54,7 +54,7 @@ lemma dual_F_symm_apply (M : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : Module.Dual (RealNovikovSeries A) M.M) (x : M.M) :
     (show Module.Dual (RealNovikovSeries A) M.M from M.dual.frobeniusEquiv.symm f) x =
       frobeniusRingHomInv (Λ := Λ) (f (M.frobeniusEquiv x)) :=
-  SemilinearModule.dual_semilinearAut_symm_apply M.toSemilinearModule f x
+  SemilinearModule.dual_semilinearAut_symm_apply M f x
 
 /-- The carrier of the internal Hom is the module of linear maps. -/
 lemma internalHom_M (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A) :
@@ -67,8 +67,7 @@ lemma internalHom_F_apply (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : M.M →ₗ[RealNovikovSeries A] N.M) (x : M.M) :
     (show M.M →ₗ[RealNovikovSeries A] N.M from (M.internalHom N).frobeniusEquiv f) x =
       N.frobeniusEquiv (f (M.frobeniusEquiv.symm x)) :=
-  SemilinearModule.internalHom_semilinearAut_apply
-    M.toSemilinearModule N.toSemilinearModule f x
+  SemilinearModule.internalHom_semilinearAut_apply M N f x
 
 /-- Inverse Frobenius on internal Hom is conjugation by inverse target and
 forward source Frobenius. -/
@@ -77,8 +76,7 @@ lemma internalHom_F_symm_apply (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (show M.M →ₗ[RealNovikovSeries A] N.M from
       (M.internalHom N).frobeniusEquiv.symm f) x =
       N.frobeniusEquiv.symm (f (M.frobeniusEquiv x)) :=
-  SemilinearModule.internalHom_semilinearAut_symm_apply
-    M.toSemilinearModule N.toSemilinearModule f x
+  SemilinearModule.internalHom_semilinearAut_symm_apply M N f x
 
 namespace Hom
 
@@ -88,8 +86,7 @@ noncomputable def internalHomMap
     {M' M N N' : NovikovIsocrystal.{u, v} (Λ := Λ) A}
     (f : M' ⟶ M) (g : N ⟶ N') :
     M.internalHom N ⟶ M'.internalHom N' :=
-  (SemilinearModule.Hom.internalHomMap
-    f.toSemilinearModule g.toSemilinearModule).toNovikovIsocrystal
+  SemilinearModule.Hom.internalHomMap f g
 
 /-- The underlying map of simultaneous internal-Hom functoriality is ordinary
 precomposition followed by postcomposition. -/
@@ -218,19 +215,19 @@ lemma internalHomPostcomp_comp
 /-- A morphism of isocrystals induces a morphism of duals by precomposition. -/
 noncomputable def dual {M N : NovikovIsocrystal.{u, v} (Λ := Λ) A}
     (f : M ⟶ N) : N.dual ⟶ M.dual :=
-  (SemilinearModule.Hom.dual f.toSemilinearModule).toNovikovIsocrystal
+  SemilinearModule.Hom.dual f
 
 /-- The underlying map of a dual morphism is `LinearMap.dualMap`. -/
 @[simp]
 lemma dual_toLinearMap {M N : NovikovIsocrystal.{u, v} (Λ := Λ) A}
     (f : M ⟶ N) :
-    f.dual.toLinearMap = f.toLinearMap.dualMap :=
+    (dual f).toLinearMap = f.toLinearMap.dualMap :=
   rfl
 
 /-- A dual morphism evaluates by precomposition. -/
 lemma dual_apply {M N : NovikovIsocrystal.{u, v} (Λ := Λ) A}
     (f : M ⟶ N) (g : Module.Dual (RealNovikovSeries A) N.M) (x : M.M) :
-    (show Module.Dual (RealNovikovSeries A) M.M from f.dual g) x = g (f x) :=
+    (show Module.Dual (RealNovikovSeries A) M.M from dual f g) x = g (f x) :=
   rfl
 
 end Hom
@@ -242,21 +239,8 @@ its target. -/
 noncomputable def internalHomFunctor :
     (NovikovIsocrystal.{u, v} (Λ := Λ) A)ᵒᵖ ×
         NovikovIsocrystal.{u, v} (Λ := Λ) A ⥤
-      NovikovIsocrystal.{u, v} (Λ := Λ) A where
-  obj X := (unop X.1).internalHom X.2
-  map f := Hom.internalHomMap f.1.unop f.2
-  map_id X := by
-    apply Hom.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
-  map_comp f g := by
-    apply Hom.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
+      NovikovIsocrystal.{u, v} (Λ := Λ) A :=
+  SemilinearModule.internalHomFunctor (realNovikovRingWithAut (Λ := Λ) A)
 
 /-- Object projection for the internal-Hom functor. -/
 @[simp]
@@ -277,21 +261,8 @@ lemma internalHomFunctor_map
 /-- Linear duality as a contravariant functor on Novikov isocrystals. -/
 noncomputable def dualFunctor :
     (NovikovIsocrystal.{u, v} (Λ := Λ) A)ᵒᵖ ⥤
-      NovikovIsocrystal.{u, max u v} (Λ := Λ) A where
-  obj M := (unop M).dual
-  map f := Hom.dual f.unop
-  map_id M := by
-    apply Hom.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
-  map_comp f g := by
-    apply Hom.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
+      NovikovIsocrystal.{u, max u v} (Λ := Λ) A :=
+  SemilinearModule.dualFunctor (realNovikovRingWithAut (Λ := Λ) A)
 
 /-- Object projection for the dual functor. -/
 @[simp]
@@ -310,25 +281,15 @@ lemma dualFunctor_map
 noncomputable instance dualFunctorAdditive :
     (dualFunctor (Λ := Λ) (A := A) :
       (NovikovIsocrystal.{u, v} (Λ := Λ) A)ᵒᵖ ⥤
-        NovikovIsocrystal.{u, max u v} (Λ := Λ) A).Additive where
-  map_add := by
-    intro M N f g
-    apply Hom.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    let h' : Module.Dual (RealNovikovSeries A) (unop M).M := h
-    change h' ((f + g).unop.toLinearMap x) =
-      h' (f.unop.toLinearMap x) + h' (g.unop.toLinearMap x)
-    rw [CategoryTheory.unop_add]
-    simp only [add_toLinearMap, LinearMap.add_apply, map_add]
+        NovikovIsocrystal.{u, max u v} (Λ := Λ) A).Additive :=
+  SemilinearModule.dualFunctorAdditive (realNovikovRingWithAut (Λ := Λ) A)
 
 /-- The canonical evaluation morphism into the double dual, specialized from
 semilinear modules. -/
 noncomputable def doubleDualHom
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     M ⟶ M.dual.dual :=
-  (SemilinearModule.doubleDualHom M.toSemilinearModule).toNovikovIsocrystal
+  SemilinearModule.doubleDualHom M
 
 /-- Double-dual evaluation acts by ordinary evaluation. -/
 @[simp]
@@ -342,8 +303,7 @@ double dual. -/
 noncomputable def doubleDualIso
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     M ≅ M.dual.dual :=
-  isoOfLinearEquiv (Module.evalEquiv (RealNovikovSeries A) M.M)
-    (doubleDualHom M).commute_frobenius
+  SemilinearModule.doubleDualIso M
 
 /-- The forward double-dual isomorphism is the evaluation map. -/
 @[simp]

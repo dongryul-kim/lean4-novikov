@@ -4,6 +4,7 @@ public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API de
 public import Novikov.Isocrystal.Abstract.Dual -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 
 /-!
 # Internal Homs of constant semilinear modules
@@ -21,7 +22,45 @@ namespace Novikov.Isocrystal.Abstract
 
 open Novikov.Miscellany
 
-universe u u₀ v
+universe u u₀ v w
+
+/-- The internal Hom comparison for any chosen scalar action inducing the augmentation.
+On `r ⊗ f` it is `r • f.baseChange E.R`, even for modules in different universes. -/
+noncomputable def constantSemilinearModuleInternalHomIsoOfAlgebra
+    (E : ExtendedRingWithAut.{u, u₀}) [a : Algebra E.R₀ E.R]
+    (ha : algebraMap E.R₀ E.R = E.ι)
+    (P : FiniteProjectiveModule.{u₀, v} E.R₀) (Q : FiniteProjectiveModule.{u₀, w} E.R₀) :
+    constantSemilinearModuleOfAlgebra E ha (P.homModule Q) ≅
+      SemilinearModule.internalHom (constantSemilinearModuleOfAlgebra E ha P)
+        (constantSemilinearModuleOfAlgebra E ha Q) := by
+  refine SemilinearModule.isoOfLinearEquiv
+    (homBaseChangeEquiv (R := E.R₀) (M := P.M) (N := Q.M) E.R) ?_
+  have he : a = E.ι.toAlgebra := Algebra.algebra_ext _ _ (DFunLike.congr_fun ha)
+  subst a
+  let : Algebra E.R₀ E.R := E.ι.toAlgebra
+  let U := constantSemilinearModule E P
+  let V := constantSemilinearModule E Q
+  let L := (E.R ⊗[E.R₀] P.M) →ₗ[E.R] E.R ⊗[E.R₀] Q.M
+  let T : L ≃ₛₗ[E.σ.toRingHom] L := (SemilinearModule.internalHom U V).semilinearAut
+  let e := homBaseChangeEquiv (R := E.R₀) (M := P.M) (N := Q.M) E.R
+  change ∀ x : E.R ⊗[E.R₀] (P.M →ₗ[E.R₀] Q.M),
+    T (e x) = e (baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes _ x)
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul r f =>
+      have hfixed : T (LinearMap.baseChange E.R f) = LinearMap.baseChange E.R f := by
+        apply LinearMap.ext
+        intro y
+        change V.semilinearAut (baseChangeMap E.ι f (U.semilinearAut.symm y)) =
+          baseChangeMap E.ι f y
+        exact (baseChangeSemilinearSelfEquiv_baseChangeMap E.ι E.σ E.fixes f
+          (U.semilinearAut.symm y)).trans
+            (congrArg (baseChangeMap E.ι f) (U.semilinearAut.apply_symm_apply y))
+      rw [baseChangeSemilinearSelfEquiv_tmul]
+      change T (r • LinearMap.baseChange E.R f) = E.σ r • LinearMap.baseChange E.R f
+      rw [map_smulₛₗ, hfixed]
+      rfl
 
 /-- The carrier equivalence identifying a constant internal Hom with the
 internal Hom of the corresponding constant semilinear modules. -/
@@ -49,85 +88,6 @@ lemma constantSemilinearModuleInternalHomLinearEquiv_tmul
   let : Algebra E.R₀ E.R := E.ι.toAlgebra
   exact homBaseChangeEquiv_tmul E.R r f
 
-private noncomputable def constantSemilinearModuleInternalHomAction
-    (E : ExtendedRingWithAut.{u, u₀})
-    (P Q : FiniteProjectiveModule.{u₀, v} E.R₀) :
-    ((letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-      E.R ⊗[E.R₀] P.M) →ₗ[E.R]
-        (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-         E.R ⊗[E.R₀] Q.M)) ≃ₛₗ[E.σ.toRingHom]
-      ((letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-        E.R ⊗[E.R₀] P.M) →ₗ[E.R]
-        (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-         E.R ⊗[E.R₀] Q.M)) := by
-  change (SemilinearModule.internalHom (constantSemilinearModule E P)
-    (constantSemilinearModule E Q)).M ≃ₛₗ[E.σ.toRingHom]
-      (SemilinearModule.internalHom (constantSemilinearModule E P)
-        (constantSemilinearModule E Q)).M
-  exact (SemilinearModule.internalHom (constantSemilinearModule E P)
-    (constantSemilinearModule E Q)).semilinearAut
-
-private lemma constantSemilinearModuleInternalHomAction_apply
-    (E : ExtendedRingWithAut.{u, u₀})
-    (P Q : FiniteProjectiveModule.{u₀, v} E.R₀)
-    (g : (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-      E.R ⊗[E.R₀] P.M) →ₗ[E.R]
-        (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-         E.R ⊗[E.R₀] Q.M))
-    (x : letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-      E.R ⊗[E.R₀] P.M) :
-    constantSemilinearModuleInternalHomAction E P Q g x =
-      (constantSemilinearModule E Q).semilinearAut
-        (g ((constantSemilinearModule E P).semilinearAut.symm x)) :=
-  SemilinearModule.internalHom_semilinearAut_apply
-    (constantSemilinearModule E P) (constantSemilinearModule E Q) g x
-
-private lemma constantSemilinearModuleInternalHomLinearEquiv_commute_raw
-    (E : ExtendedRingWithAut.{u, u₀})
-    (P Q : FiniteProjectiveModule.{u₀, v} E.R₀)
-    (x : letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-      E.R ⊗[E.R₀] (P.M →ₗ[E.R₀] Q.M)) :
-    constantSemilinearModuleInternalHomAction E P Q
-        (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-         homBaseChangeEquiv E.R x) =
-      (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
-       homBaseChangeEquiv E.R
-        (baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes
-          (P.M →ₗ[E.R₀] Q.M) x)) := by
-  let : Algebra E.R₀ E.R := E.ι.toAlgebra
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r f =>
-      rw [homBaseChangeEquiv_tmul,
-        baseChangeSemilinearSelfEquiv_tmul,
-        homBaseChangeEquiv_tmul]
-      apply LinearMap.ext
-      intro y
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [map_add, hy, hz]
-      | tmul s p =>
-          rw [constantSemilinearModuleInternalHomAction_apply,
-            constantSemilinearModule_semilinearAut_symm_tmul,
-            LinearMap.smul_apply, LinearMap.baseChange_tmul]
-          change baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes Q.M
-              ((r * E.σ.symm s) ⊗ₜ[E.R₀] f p) =
-            (E.σ r • LinearMap.baseChange E.R f) (s ⊗ₜ[E.R₀] p)
-          rw [baseChangeSemilinearSelfEquiv_tmul,
-            LinearMap.smul_apply, LinearMap.baseChange_tmul]
-          simp only [map_mul, E.σ.apply_symm_apply,
-            TensorProduct.smul_tmul', smul_eq_mul]
-
-private lemma constantSemilinearModuleInternalHomLinearEquiv_commute
-    (E : ExtendedRingWithAut.{u, u₀})
-    (P Q : FiniteProjectiveModule.{u₀, v} E.R₀)
-    (x : (constantSemilinearModule E (P.homModule Q)).M) :
-    (SemilinearModule.internalHom (constantSemilinearModule E P)
-        (constantSemilinearModule E Q)).semilinearAut
-      (constantSemilinearModuleInternalHomLinearEquiv E P Q x) =
-    constantSemilinearModuleInternalHomLinearEquiv E P Q
-      ((constantSemilinearModule E (P.homModule Q)).semilinearAut x) := by
-  exact constantSemilinearModuleInternalHomLinearEquiv_commute_raw E P Q x
-
 /-- The canonical isomorphism from the constant semilinear module on a Hom to
 the internal Hom of the corresponding constant semilinear modules. -/
 noncomputable def constantSemilinearModuleInternalHomIso
@@ -136,31 +96,8 @@ noncomputable def constantSemilinearModuleInternalHomIso
     constantSemilinearModule E (P.homModule Q) ≅
       SemilinearModule.internalHom (constantSemilinearModule E P)
         (constantSemilinearModule E Q) :=
-  let e := constantSemilinearModuleInternalHomLinearEquiv E P Q
-  { hom :=
-      { toLinearMap := e.toLinearMap
-        commute := by exact constantSemilinearModuleInternalHomLinearEquiv_commute E P Q }
-    inv :=
-      { toLinearMap := e.symm.toLinearMap
-        commute := by
-          intro x
-          apply e.injective
-          change e ((constantSemilinearModule E (P.homModule Q)).semilinearAut
-              (e.symm x)) =
-            e (e.symm
-              ((SemilinearModule.internalHom (constantSemilinearModule E P)
-                (constantSemilinearModule E Q)).semilinearAut x))
-          rw [e.apply_symm_apply,
-            ← constantSemilinearModuleInternalHomLinearEquiv_commute E P Q,
-            e.apply_symm_apply] }
-    hom_inv_id := by
-      apply SemilinearModule.hom_ext
-      ext x
-      exact e.symm_apply_apply x
-    inv_hom_id := by
-      apply SemilinearModule.hom_ext
-      ext x
-      exact e.apply_symm_apply x }
+  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  constantSemilinearModuleInternalHomIsoOfAlgebra E rfl P Q
 
 @[simp]
 lemma constantSemilinearModuleInternalHomIso_hom_toLinearMap

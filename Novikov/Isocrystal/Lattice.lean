@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Lattice.Contraction
+public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
 public import Novikov.Series.Projective -- shake: keep (direct API dependency)
@@ -515,32 +516,7 @@ theorem lattice_isocrystal
       simpa [c] using
         NovikovIsocrystal.constIsocrystalToRealSeries_frobenius (Λ := Λ) M0 x
     rw [hc]
-  let iso : M ≅ NovikovIsocrystal.ConstIsocrystal M0 :=
-    { hom :=
-        { toLinearMap := e.symm.toLinearMap
-          commute_frobenius := by
-            intro x
-            apply e.injective
-            rw [← he_frobenius]
-            calc
-              M.frobeniusEquiv (e (e.symm x)) = M.frobeniusEquiv x :=
-                congrArg M.frobeniusEquiv (e.apply_symm_apply x)
-              _ = e (e.symm (M.frobeniusEquiv x)) :=
-                (e.apply_symm_apply (M.frobeniusEquiv x)).symm }
-      inv :=
-        { toLinearMap := e.toLinearMap
-          commute_frobenius := he_frobenius }
-      hom_inv_id := by
-        apply NovikovIsocrystal.hom_ext
-        apply LinearMap.ext
-        intro x
-        exact e.apply_symm_apply x
-      inv_hom_id := by
-        apply NovikovIsocrystal.hom_ext
-        apply LinearMap.ext
-        intro x
-        exact e.symm_apply_apply x }
-  exact ⟨M0, ⟨iso⟩⟩
+  exact ⟨M0, ⟨(NovikovIsocrystal.isoOfLinearEquiv e he_frobenius).symm⟩⟩
 
 /-- Constantness-valued wrapper for `lattice_isocrystal`. -/
 theorem lattice_isocrystal_isConstant

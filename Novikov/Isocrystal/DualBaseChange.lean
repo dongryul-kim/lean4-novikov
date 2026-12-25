@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Dual
 public import Novikov.Isocrystal.Abstract.DualBaseChange -- shake: keep (direct API dependency)
 
@@ -43,8 +44,7 @@ noncomputable def baseChangeInternalHomLinearEquiv
       (NovikovIsocrystal.internalHom.{w, max u (max v w), max u (max v w)}
         (baseChange.{u, w, max u (max v w)} q M)
         (baseChange.{u, w, max u (max v w)} q N)).M :=
-  SemilinearModule.baseChangeInternalHomLinearEquiv.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule N.toSemilinearModule
+  SemilinearModule.baseChangeInternalHomLinearEquiv.{u, v, w} (realNovikovRingWithAutHom q) M N
 
 /-- The internal-Hom coefficient-base-change equivalence evaluated on pure
 tensors. -/
@@ -66,8 +66,7 @@ lemma baseChangeInternalHomLinearEquiv_tmul_apply
         realNovikovSeriesAlgebra q
        (s * t) ⊗ₜ[RealNovikovSeries A] f m) :=
   SemilinearModule.baseChangeInternalHomLinearEquiv_tmul_apply.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule N.toSemilinearModule
-      s t f m
+    (realNovikovRingWithAutHom q) M N s t f m
 
 /-- Coefficient base change commutes canonically with internal Hom. -/
 noncomputable def baseChangeInternalHomIso
@@ -77,18 +76,8 @@ noncomputable def baseChangeInternalHomIso
         (NovikovIsocrystal.internalHom.{u, max u (max v w), max u (max v w)} M N) ≅
       NovikovIsocrystal.internalHom.{w, max u (max v w), max u (max v w)}
         (baseChange.{u, w, max u (max v w)} q M)
-        (baseChange.{u, w, max u (max v w)} q N) := by
-  let e := SemilinearModule.baseChangeInternalHomIso.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule N.toSemilinearModule
-  exact
-    { hom := e.hom.toNovikovIsocrystal
-      inv := e.inv.toNovikovIsocrystal
-      hom_inv_id := by
-        apply hom_ext
-        exact congrArg SemilinearModule.Hom.toLinearMap e.hom_inv_id
-      inv_hom_id := by
-        apply hom_ext
-        exact congrArg SemilinearModule.Hom.toLinearMap e.inv_hom_id }
+        (baseChange.{u, w, max u (max v w)} q N) :=
+  SemilinearModule.baseChangeInternalHomIso.{u, v, w} (realNovikovRingWithAutHom q) M N
 
 /-- The forward internal-Hom comparison has the canonical carrier map. -/
 @[simp]
@@ -117,11 +106,9 @@ lemma baseChangeInternalHomIso_naturality
     baseChangeMap q (Hom.internalHomMap f g) ≫
         (baseChangeInternalHomIso.{u, v, w} q M' N').hom =
       (baseChangeInternalHomIso.{u, v, w} q M N).hom ≫
-        Hom.internalHomMap (baseChangeMap q f) (baseChangeMap q g) := by
-  apply hom_ext
-  exact congrArg SemilinearModule.Hom.toLinearMap
-    (SemilinearModule.baseChangeInternalHomIso_naturality.{u, v, w}
-      (realNovikovRingWithAutHom q) f.toSemilinearModule g.toSemilinearModule)
+        Hom.internalHomMap (baseChangeMap q f) (baseChangeMap q g) :=
+  SemilinearModule.baseChangeInternalHomIso_naturality.{u, v, w}
+    (realNovikovRingWithAutHom q) f g
 
 /-- The carrier equivalence comparing coefficient base change of a dual with
 the dual of the base change. -/
@@ -130,8 +117,7 @@ noncomputable def baseChangeDualLinearEquiv
     (M : NovikovIsocrystal.{u, max u (max v w)} (Λ := Λ) A) :
     (baseChange.{u, w, max u (max v w)} q M.dual).M ≃ₗ[RealNovikovSeries B]
       (baseChange.{u, w, max u (max v w)} q M).dual.M :=
-  SemilinearModule.baseChangeDualLinearEquiv.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule
+  SemilinearModule.baseChangeDualLinearEquiv.{u, v, w} (realNovikovRingWithAutHom q) M
 
 /-- Evaluation through the dual coefficient-base-change equivalence reduces to
 the generic Hom/base-change pairing. -/
@@ -151,7 +137,7 @@ lemma baseChangeDualLinearEquiv_apply
           (R := RealNovikovSeries A) (M := M.M)
           (N := RealNovikovSeries A) (RealNovikovSeries B) z) x)) :=
   SemilinearModule.baseChangeDualLinearEquiv_apply.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule z x
+    (realNovikovRingWithAutHom q) M z x
 
 /-- The dual coefficient-base-change equivalence evaluated on pure tensors. -/
 lemma baseChangeDualLinearEquiv_tmul_apply
@@ -170,25 +156,15 @@ lemma baseChangeDualLinearEquiv_tmul_apply
        t ⊗ₜ[RealNovikovSeries A] m) =
       mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q (f m) * (s * t) :=
   SemilinearModule.baseChangeDualLinearEquiv_tmul_apply.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule s t f m
+    (realNovikovRingWithAutHom q) M s t f m
 
 /-- Coefficient base change commutes canonically with duality. -/
 noncomputable def baseChangeDualIso
     {B : Type w} [CommRing B] (q : A →+* B)
     (M : NovikovIsocrystal.{u, max u (max v w)} (Λ := Λ) A) :
     baseChange.{u, w, max u (max v w)} q M.dual ≅
-      (baseChange.{u, w, max u (max v w)} q M).dual := by
-  let e := SemilinearModule.baseChangeDualIso.{u, v, w}
-    (realNovikovRingWithAutHom q) M.toSemilinearModule
-  exact
-    { hom := e.hom.toNovikovIsocrystal
-      inv := e.inv.toNovikovIsocrystal
-      hom_inv_id := by
-        apply hom_ext
-        exact congrArg SemilinearModule.Hom.toLinearMap e.hom_inv_id
-      inv_hom_id := by
-        apply hom_ext
-        exact congrArg SemilinearModule.Hom.toLinearMap e.inv_hom_id }
+      (baseChange.{u, w, max u (max v w)} q M).dual :=
+  SemilinearModule.baseChangeDualIso.{u, v, w} (realNovikovRingWithAutHom q) M
 
 /-- The forward dual comparison has the canonical carrier map. -/
 @[simp]
@@ -216,11 +192,8 @@ lemma baseChangeDualIso_naturality
     (f : M ⟶ N) :
     baseChangeMap q f.dual ≫ (baseChangeDualIso.{u, v, w} q M).hom =
       (baseChangeDualIso.{u, v, w} q N).hom ≫
-        (baseChangeMap q f).dual := by
-  apply hom_ext
-  exact congrArg SemilinearModule.Hom.toLinearMap
-    (SemilinearModule.baseChangeDualIso_naturality.{u, v, w}
-      (realNovikovRingWithAutHom q) f.toSemilinearModule)
+        (baseChangeMap q f).dual :=
+  SemilinearModule.baseChangeDualIso_naturality.{u, v, w} (realNovikovRingWithAutHom q) f
 
 
 end NovikovIsocrystal

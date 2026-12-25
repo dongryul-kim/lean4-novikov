@@ -3,6 +3,7 @@ module
 public import Novikov.Isocrystal.Field.Prep
 public import Novikov.Isocrystal.Field.Contraction
 public import Novikov.Isocrystal.Constant
+public import Novikov.Isocrystal.Equiv
 public import Novikov.Series.Field -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -413,7 +414,7 @@ module is `RealNovikovSeries K` and its Frobenius is
 `x ↦ algebraMap K _ (c : K) * frobenius x`. -/
 noncomputable def rankOneTwist (c : Kˣ) : NovikovIsocrystal (Λ := Λ) K where
   M := RealNovikovSeries K
-  frobeniusEquiv :=
+  semilinearAut :=
     { toFun := fun x =>
         algebraMap K (RealNovikovSeries K) (c : K) * frobeniusRingHom (Λ := Λ) x
       invFun := fun y =>
@@ -421,7 +422,7 @@ noncomputable def rankOneTwist (c : Kˣ) : NovikovIsocrystal (Λ := Λ) K where
       map_add' := fun x y => by rw [map_add, mul_add]
       map_smul' := fun s x => by
         simp only [smul_eq_mul, map_mul]
-        ring
+        exact mul_left_comm _ (frobeniusRingHom (Λ := Λ) (A := K) s) _
       left_inv := fun x => by
         dsimp only
         rw [map_mul,
@@ -459,81 +460,17 @@ noncomputable def rankOneTwistOneIsoConst :
     (ConstIsocrystal (Λ := Λ) ({ M := K } : FiniteProjectiveModule K)).M ≃ₗ[RealNovikovSeries K]
       (rankOneTwist (Λ := Λ) (1 : Kˣ)).M :=
     TensorProduct.AlgebraTensorModule.rid K (RealNovikovSeries K) (RealNovikovSeries K)
-  refine
-    { hom :=
-        { toLinearMap := e.symm.toLinearMap
-          commute_frobenius := ?_ }
-      inv :=
-        { toLinearMap := e.toLinearMap
-          commute_frobenius := ?_ }
-      hom_inv_id := ?_
-      inv_hom_id := ?_ }
-  · intro x
-    change RealNovikovSeries K at x
-    change TensorProduct.map
-        (frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap LinearMap.id (e.symm x) =
-      e.symm ((rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv x)
-    rw [rankOneTwist_one_F_M_apply]
-    have hx : e.symm x = x ⊗ₜ[K] (1 : K) :=
-      TensorProduct.AlgebraTensorModule.rid_symm_apply (R := K)
-        (A := RealNovikovSeries K) (M := RealNovikovSeries K) x
-    have hFx : e.symm (frobeniusRingHom (Λ := Λ) (A := K) x) =
-        frobeniusRingHom (Λ := Λ) (A := K) x ⊗ₜ[K] (1 : K) :=
-      TensorProduct.AlgebraTensorModule.rid_symm_apply (R := K)
-        (A := RealNovikovSeries K) (M := RealNovikovSeries K) _
-    rw [hx, hFx, TensorProduct.map_tmul, LinearMap.id_apply]
-    rfl
-  · intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul r a =>
-        change (rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv (e (r ⊗ₜ[K] a)) =
-          e (TensorProduct.map
-            (frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap LinearMap.id (r ⊗ₜ[K] a))
-        rw [TensorProduct.map_tmul, LinearMap.id_apply]
-        erw [rankOneTwist_one_F_M_apply]
-        have hr : e (r ⊗ₜ[K] (a : K)) = (a : K) • r :=
-          TensorProduct.AlgebraTensorModule.rid_tmul (R := K)
-            (A := RealNovikovSeries K) (M := RealNovikovSeries K) (a : K) r
-        have hFr : e ((frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap r ⊗ₜ[K] (a : K)) =
-            (a : K) • frobeniusRingHom (Λ := Λ) (A := K) r :=
-          TensorProduct.AlgebraTensorModule.rid_tmul (R := K)
-            (A := RealNovikovSeries K) (M := RealNovikovSeries K) (a : K)
-            ((frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap r)
-        rw [hr, hFr]
-        change frobeniusRingHom (Λ := Λ) (A := K) ((a : K) • r) =
-          (a : K) • frobeniusRingHom (Λ := Λ) (A := K) r
-        rw [Algebra.smul_def, Algebra.smul_def, map_mul, frobenius_algebraMap]
-    | add x y hx hy =>
-        change (rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv (e (x + y)) =
-          e (((ConstIsocrystal (Λ := Λ) ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv)
-            (x + y))
-        rw [show e (x + y) = e x + e y from e.map_add x y]
-        rw [map_add]
-        calc
-          (rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv (e x) +
-              (rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv (e y)
-              = e (((ConstIsocrystal (Λ := Λ)
-                ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv) x) +
-                  e (((ConstIsocrystal (Λ := Λ)
-                    ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv) y) := by
-                exact congrArg₂ HAdd.hAdd hx hy
-          _ = e (((ConstIsocrystal (Λ := Λ)
-              ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv) x +
-                  ((ConstIsocrystal (Λ := Λ)
-                    ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv) y) := by
-                rw [e.map_add]
-          _ = e (((ConstIsocrystal (Λ := Λ) ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv)
-              (x + y)) := by
-                exact congrArg e (((ConstIsocrystal (Λ := Λ)
-                  ({ M := K } : FiniteProjectiveModule K)).frobeniusEquiv).map_add x y).symm
-  · apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.apply_symm_apply x
-  · apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.symm_apply_apply x
+  refine isoOfLinearEquiv e.symm fun x => ?_
+  change RealNovikovSeries K at x
+  change TensorProduct.map
+      (frobeniusAlgHom (Λ := Λ) (A := K)).toLinearMap LinearMap.id (e.symm x) =
+    e.symm ((rankOneTwist (Λ := Λ) (1 : Kˣ)).frobeniusEquiv x)
+  rw [rankOneTwist_one_F_M_apply]
+  have hinv (y : RealNovikovSeries K) : e.symm y = y ⊗ₜ[K] (1 : K) :=
+    TensorProduct.AlgebraTensorModule.rid_symm_apply (R := K)
+      (A := RealNovikovSeries K) (M := RealNovikovSeries K) y
+  rw [hinv, hinv, TensorProduct.map_tmul, LinearMap.id_apply]
+  rfl
 
 end NovikovIsocrystal
 

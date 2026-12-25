@@ -152,5 +152,19 @@ noncomputable instance : Preadditive (SemilinearModule.{u, v} C) where
     apply hom_ext
     exact LinearMap.add_comp _ _ _
 
+/-- Bundle a compatible linear equivalence. Compatibility of the inverse follows
+by injectivity, so it need not be proved separately. -/
+noncomputable def isoOfLinearEquiv {M N : SemilinearModule.{u, v} C}
+    (e : M.M ≃ₗ[C.R] N.M) (h : ∀ x, N.semilinearAut (e x) = e (M.semilinearAut x)) :
+    M ≅ N where
+  hom := ⟨e.toLinearMap, h⟩
+  inv := ⟨e.symm.toLinearMap, by
+    intro y
+    apply e.injective
+    change e (M.semilinearAut (e.symm y)) = e (e.symm (N.semilinearAut y))
+    rw [← h, e.apply_symm_apply, e.apply_symm_apply]⟩
+  hom_inv_id := hom_ext _ _ (LinearMap.ext e.symm_apply_apply)
+  inv_hom_id := hom_ext _ _ (LinearMap.ext e.apply_symm_apply)
+
 end SemilinearModule
 end Novikov.Isocrystal.Abstract

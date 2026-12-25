@@ -4,6 +4,7 @@ public import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direc
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Isocrystal
 public import Novikov.Isocrystal.BaseChange
+public import Novikov.Isocrystal.Equiv
 
 /-!
 # Coefficient base change for descended isocrystals
@@ -371,32 +372,7 @@ noncomputable def descentToIsocrystalBaseChangeIso
       (descentToIsocrystal (Λ := Λ) B).obj
         (M.baseChange (realCCoeffHom f)) := by
   let X := Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)
-  let Y := (descentToIsocrystal (Λ := Λ) B).obj
-    (M.baseChange (realCCoeffHom f))
-  let hom : X ⟶ Y :=
-    { toLinearMap := by
-        dsimp only [X, Y]
-        exact LinearMap.id
-      commute_frobenius := by
-        intro x
-        change Y.frobeniusEquiv x = X.frobeniusEquiv x
-        exact descentToIsocrystal_baseChange_frobenius (Λ := Λ) f M x }
-  let inv : Y ⟶ X :=
-    { toLinearMap := by
-        dsimp only [X, Y]
-        exact LinearMap.id
-      commute_frobenius := by
-        intro x
-        change X.frobeniusEquiv x = Y.frobeniusEquiv x
-        exact (descentToIsocrystal_baseChange_frobenius (Λ := Λ) f M x).symm }
-  exact
-    { hom := hom
-      inv := inv
-      hom_inv_id := by
-        apply Novikov.NovikovIsocrystal.hom_ext
-        rfl
-      inv_hom_id := by
-        apply Novikov.NovikovIsocrystal.hom_ext
-        rfl }
+  exact NovikovIsocrystal.isoOfLinearEquiv (LinearEquiv.refl (RealNovikovSeries B) X.M)
+    (descentToIsocrystal_baseChange_frobenius (Λ := Λ) f M)
 
 end Novikov.Descent

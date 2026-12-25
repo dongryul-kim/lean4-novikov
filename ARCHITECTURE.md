@@ -18,7 +18,7 @@ Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
 requires flatness. Likewise, the [recovery equivalences](Novikov/Descent/Recovery.lean) are
 additive: Frobenius-fixed points need not be modules over the whole scalar ring.
 
-The [abstract descent category](Novikov/Descent/Abstract/Descent.lean) uses three levels of
+The [abstract descent category](Novikov/Descent/Abstract/Descent/Category.lean) uses three levels of
 rings and explicit face identities. Mathlib's `CategoryTheory.Sites.Descent` instead starts
 from a family of arrows and a pseudofunctor. Replacing the former with the latter would
 require a comparison theorem, not just a change of notation. In particular, don't assume
@@ -28,15 +28,21 @@ that the exponent-extension map is faithfully flat.
 
 **Fixed tensors.** The coefficients are the [Frobenius-fixed series](Novikov/Series/Frobenius.lean).
 Tensoring that equalizer with a flat module preserves exactness, so a fixed tensor is of the
-form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) and
-[abstract](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) constant functors both use
-[`module_frobenius_equalizer_oneTmul`](Novikov/Miscellany/ModuleEqualizer.lean). Use
+form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) constant functor specializes
+[abstract full faithfulness](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) using the
+[real fixed-ring theorem](Novikov/Isocrystal/Abstract/RealFixedRing.lean).
+[`rTensor_fixed_iff`](Novikov/Miscellany/ModuleEqualizer.lean) handles arbitrary incoming
+linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/RecoverDDFromIsoc/Diagram.lean).
+Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the top row. Use
 `frobenius_fixed_points_tensor_of_flat` for flat modules and
 `ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
 `frobenius_fixed_points_tensor` retains the original finite-projective hypotheses.
 
 **Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
-the same ring map but not definitionally identical scalar actions. The equivalence
+the same ring map but not definitionally identical scalar actions.
+[`constantSemilinearModuleOfAlgebra`](Novikov/Isocrystal/Abstract/Constant.lean) takes the
+chosen action as an instance. In particular, the concrete functor computes on ordinary tensors
+without casts. When comparing objects built using different actions, the equivalence
 [`baseChangeAlongAlgebraMapEquiv`](Novikov/Miscellany/BaseChange.lean) cancels an identity
 extension to go from the explicit action to the ambient action. Both directions preserve
 `r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean),
@@ -62,7 +68,7 @@ These are proposed statements, not claims of acceptance. The comparison uses the
 - **Hom and base change, first priority.** Mathlib's
   [`IsBaseChange.linearMapLeftRight`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/TensorProduct/IsBaseChangeHom.lean)
   assumes a finite free source and does not require a finite free target.
-  [`homBaseChange_bijective`](Novikov/Miscellany/Projective.lean) treats finite projectives
+  [`homBaseChange_bijective`](Novikov/Miscellany/Projective/HomBaseChange.lean) treats finite projectives
   but splits *both* modules. First generalize to a finite projective source and arbitrary
   target by splitting only the source. State the result using `IsBaseChange` or
   `LinearMap.tensorProduct`; retain the pure-tensor formula as the compatibility test.

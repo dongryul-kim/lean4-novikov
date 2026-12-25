@@ -1,6 +1,7 @@
 module
 
 import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+import Novikov.Miscellany.ModuleEqualizer -- shake: keep (flat equalizers)
 import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
@@ -14,6 +15,7 @@ import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependenc
 import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.ConstantFullFaithful -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.Real -- shake: keep (direct API dependency)
+import Novikov.Isocrystal.Abstract.RealFixedRing -- shake: keep (fixed coefficients)
 import Novikov.Isocrystal.Abstract.RealConstant -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.RealConstantFunctor -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
@@ -29,6 +31,7 @@ import Novikov.Isocrystal.Injective -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Lattice -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Order.Northcott
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
@@ -65,6 +68,11 @@ example [CommRing S] [Algebra R S] [Module.Projective R M] :
 example [TopologicalSpace R] [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) :
     canonicalTopology R M = TopologicalSpace.induced e (canonicalTopology R N) :=
   canonicalTopology_linearEquiv e
+
+example [AddCommGroup N] [Module R N] [Module.Flat R M]
+    (i F : N →ₗ[R] N) (h : Function.Exact i (LinearMap.id - F : N →ₗ[R] N))
+    (x : N ⊗[R] M) : F.rTensor M x = x ↔ ∃ y, i.rTensor M y = x :=
+  rTensor_fixed_iff i F h M x
 
 end Modules
 
@@ -158,6 +166,7 @@ end FiniteProjectiveBaseChange
 section StandardBaseChangeBridges
 
 open Miscellany
+open scoped ChangeOfRings
 
 variable {A B C M N : Type*}
 variable [CommRing A] [CommRing B] [CommRing C]
@@ -198,6 +207,22 @@ example [Algebra A B] (b : B) (m : M) :
     (baseChangeAlongAlgebraMapEquiv A B M).symm (b ⊗ₜ[A] m) =
       (letI := (algebraMap A B).toAlgebra; b ⊗ₜ[A] m) := by
   simp
+
+-- Both ring maps can differ from the ambient algebra map. No A-action on P is needed.
+example [Algebra A B] (f g : A →+* B) (u : M →ₗ[A] N) (b : B) (m : M) :
+    (Miscellany.baseChangeMap f u (b ⊗ₜ[A,f] m), baseChangeUnit g (u m)) =
+      (b ⊗ₜ[A,f] u m, (1 : B) ⊗ₜ[A,g] u m) := by
+  simp [baseChangeUnit_apply]
+
+example {P : Type*} [AddCommGroup P] [Module B P] (f : A →+* B) (u : M →ₛₗ[f] P)
+    (b : B) (m : M) : baseChangeHomEquiv f u (b ⊗ₜ[A,f] m) = b • u m := by
+  simp
+
+example {P : Type*} [AddCommGroup P] [Module B P] (f : A →+* B)
+    (u : M →ₛₗ[f] P) (v : baseChangeAlong f M →ₗ[B] P)
+    (h : ∀ m, u m = v (baseChangeUnit f m)) : baseChangeHomEquiv f u = v := by
+  apply baseChange_ext f
+  simpa using h
 
 -- No module structure over A or B is needed on the target.
 example {P : Type*} [AddCommGroup P] [Module C P] (f : A →+* B) (g : B →+* C)
@@ -477,6 +502,14 @@ noncomputable example :
       (SemilinearModule.baseChangeCompLinearEquiv F G P).toLinearMap :=
   SemilinearModule.baseChangeCompIso_hom F G P
 
+noncomputable example (I : RingWithAut.Hom C C) (h : I.toRingHom = RingHom.id C.R)
+    (X : SemilinearModule.{u, max u w} C) : X.baseChange I ≅ X :=
+  (SemilinearModule.baseChangeIdIsoOfEq I h).app X
+
+example (H : RingWithAut.Hom C E) (h : G.toRingHom.comp F.toRingHom = H.toRingHom) :
+    ((SemilinearModule.baseChangeCompIsoOfEq F G H h).hom.app P).toLinearMap =
+      (baseChangeAssocOfEq F.toRingHom G.toRingHom h P.M).toLinearMap := rfl
+
 end AbstractSemilinearBaseChange
 
 section AbstractSemilinearDuality
@@ -659,6 +692,18 @@ noncomputable example (P Q : FiniteProjectiveModule.{u₀, v} E.R₀)
        r • LinearMap.baseChange E.R f) :=
   constantSemilinearModuleInternalHomIso_hom_tmul E P Q r f
 
+variable [Algebra E.R₀ E.R] (ha : algebraMap E.R₀ E.R = E.ι)
+
+example (f : P ⟶ Q) :
+    ((constantSemilinearModuleFunctorOfAlgebra E ha).map f).toLinearMap =
+      LinearMap.baseChange E.R f := rfl
+
+noncomputable example (hE : E.IsFixedRing) :
+    (constantSemilinearModuleFunctorOfAlgebra E ha :
+      FiniteProjectiveModule.{u₀, v} E.R₀ ⥤
+        SemilinearModule.{u, max u v} E.toRingWithAut).FullyFaithful :=
+  constantSemilinearModuleFunctorOfAlgebra.fullyFaithful E ha hE
+
 end AbstractSemilinearConstants
 
 section AbstractSemilinearConstantFullFaithfulness
@@ -732,6 +777,15 @@ example (f : A →+* B) :
   simp
 
 variable (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
+
+-- Objects and morphisms work with the abstract API without any conversion.
+example : NovikovIsocrystal.{u, v} (Λ := Λ) A =
+    SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) := rfl
+example (f : M ⟶ N) : SemilinearModule.Hom M N := f
+example (f : A →+* B) : baseChange f M =
+    SemilinearModule.baseChange (realNovikovRingWithAutHom f) M := rfl
+example : M.dual = SemilinearModule.dual M := rfl
+example : M.internalHom N = SemilinearModule.internalHom M N := rfl
 
 example : M.toSemilinearModule.toNovikovIsocrystal = M := by
   simp
@@ -822,6 +876,9 @@ example (f : M.M →ₗ[RealNovikovSeries A] N.M) (x : M.M) :
       N.frobeniusEquiv (f (M.frobeniusEquiv.symm x)) :=
   NovikovIsocrystal.internalHom_F_apply M N f x
 noncomputable example (f : M ⟶ N) : N.dual ⟶ M.dual := f.dual
+example (f : M ⟶ N) : (NovikovIsocrystal.Hom.dual f).toLinearMap = f.toLinearMap.dualMap := by
+  simp
+  rfl
 noncomputable example (f : M ⟶ N) : True := by
   let _ := NovikovIsocrystal.Hom.internalHomPrecomp f N
   let _ := NovikovIsocrystal.Hom.internalHomPostcomp M f
@@ -856,6 +913,14 @@ noncomputable example (q : A →+* B)
   trivial
 
 variable (P : FiniteProjectiveModule.{u, v} A)
+
+example : NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P =
+    constantSemilinearModuleOfAlgebra (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl P := rfl
+
+example (Q : FiniteProjectiveModule.{u, w} A) :
+    NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q =
+      constantSemilinearModuleInternalHomIsoOfAlgebra
+        (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl P Q := rfl
 
 noncomputable example (r : RealNovikovSeries A) (p : P.M) :
     (constantSemilinearModule
@@ -916,8 +981,14 @@ variable {M N P : NovikovIsocrystal (Λ := Λ) A}
 
 example : M.toFiniteProjectiveModule.M = M.M := by
   simp
+example : NovikovIsocrystal.mk (Λ := Λ) (A := A) (NovikovIsocrystal.M M) M.frobeniusEquiv =
+    M := rfl
+example (f : NovikovIsocrystal.Hom M N) :
+    NovikovIsocrystal.Hom.mk f.toLinearMap f.commute_frobenius = f := rfl
 example (f : NovikovIsocrystal.Hom M N) (x : M.M) :
     N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x) := by
+  simp
+example (f : M ⟶ N) (x : M.M) : N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x) := by
   simp
 example (f g : M ⟶ N) (h : ∀ x, f x = g x) : f = g :=
   NovikovIsocrystal.Hom.ext h

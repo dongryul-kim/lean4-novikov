@@ -126,7 +126,7 @@ theorem triangular_aux :
     obtain ⟨m, hm, c₀, hEig⟩ :
         ∃ (m : V) (_ : m ≠ 0) (c : Kˣ), Φ m = algebraMap K R ((c : K)) • m :=
       exists_frobenius_eigenvector (Λ := Λ)
-        ({ M := V, frobeniusEquiv := Φ } : NovikovIsocrystal (Λ := Λ) K) inferInstance
+        ({ M := V, semilinearAut := Φ } : NovikovIsocrystal (Λ := Λ) K) inferInstance
     -- hEig : Φ m = algebraMap K R (c₀ : K) • m
     set a₀ := algebraMap K R ((c₀ : K)) with ha₀
     have ha₀u : IsUnit a₀ := (Units.isUnit c₀).map (algebraMap K R)

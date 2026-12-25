@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.RecoverDDFromIsoc
 public import Novikov.Isocrystal.Field
+public import Novikov.Isocrystal.Equiv -- shake: keep (bundling linear equivalences)
 public import Novikov.Series.Module -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Ring
@@ -555,23 +556,6 @@ noncomputable def coordinateIsoToConst {n : ℕ} (I : NovikovIsocrystal (Λ := �
     dsimp [L]
     simp only [LinearEquiv.apply_symm_apply]
     exact (hLcoord x).symm
-  refine
-    { hom := { toLinearMap := L.toLinearMap, commute_frobenius := hL }
-      inv := { toLinearMap := L.symm.toLinearMap, commute_frobenius := ?_ }
-      hom_inv_id := ?_
-      inv_hom_id := ?_ }
-  · intro y
-    apply L.injective
-    calc
-      L (I.frobeniusEquiv (L.symm y)) = J.frobeniusEquiv (L (L.symm y)) := (hL (L.symm y)).symm
-      _ = J.frobeniusEquiv y := by rw [LinearEquiv.apply_symm_apply]
-      _ = L (L.symm (J.frobeniusEquiv y)) :=
-          (LinearEquiv.apply_symm_apply L (J.frobeniusEquiv y)).symm
-  · apply NovikovIsocrystal.hom_ext
-    ext x
-    exact L.symm_apply_apply x
-  · apply NovikovIsocrystal.hom_ext
-    ext x
-    exact L.apply_symm_apply x
+  exact NovikovIsocrystal.isoOfLinearEquiv L hL
 
 end Novikov.Descent

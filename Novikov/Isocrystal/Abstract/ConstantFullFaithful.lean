@@ -137,4 +137,16 @@ noncomputable def constantSemilinearModuleFunctor.fullyFaithful
   letI : Ftor.Faithful := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful Ftor
 
+/-- The fixed-ring criterion works with any algebra structure inducing the augmentation.
+Only the proof needs to identify the two scalar actions. -/
+noncomputable def constantSemilinearModuleFunctorOfAlgebra.fullyFaithful
+    (E : ExtendedRingWithAut.{u, u₀}) [a : Algebra E.R₀ E.R]
+    (ha : algebraMap E.R₀ E.R = E.ι) (hE : E.IsFixedRing) :
+    (constantSemilinearModuleFunctorOfAlgebra E ha :
+      FiniteProjectiveModule.{u₀, v} E.R₀ ⥤
+        SemilinearModule.{u, max u v} E.toRingWithAut).FullyFaithful := by
+  have he : a = E.ι.toAlgebra := Algebra.algebra_ext _ _ (DFunLike.congr_fun ha)
+  subst a
+  exact constantSemilinearModuleFunctor.fullyFaithful E hE
+
 end Novikov.Isocrystal.Abstract

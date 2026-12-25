@@ -55,6 +55,22 @@ lemma dual_φ_homBaseChangeEquiv {C : CosimplicialRing} (M : DescentDatum C)
 
 end DescentDatum
 
+namespace DescentDatum.Hom
+
+variable {C : CosimplicialRing} {M N : DescentDatum C}
+
+/-- Dual of a morphism of descent data, obtained by precomposition. -/
+noncomputable def dual (f : M ⟶ N) : N.dual ⟶ M.dual :=
+  DescentDatum.internalHomPrecompMap N M (structureSheaf C) f
+
+@[simp]
+lemma dual_toLinearMap_apply {C : CosimplicialRing} {M N : DescentDatum C}
+    (f : M ⟶ N) (g : N.M →ₗ[C.R₁] C.R₁) :
+    DFunLike.coe (F := (N.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] M.M →ₗ[C.R₁] C.R₁)
+      f.dual.toLinearMap g = g.comp f.toLinearMap := rfl
+
+end DescentDatum.Hom
+
 namespace CosimplicialRingHom
 
 variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
@@ -262,86 +278,6 @@ lemma constantDescentDatum_dual_inv_toLinearMap (E : ExtendedCosimplicialRing)
   rw [constantDescentDatumDual]
   simp [DescentDatum.internalHomCongrRight]
   rfl
-
-namespace DescentDatum.Hom
-
-variable {C : CosimplicialRing} {M N : DescentDatum C}
-
-/-- Dual of a morphism of descent data, obtained by precomposition. -/
-noncomputable def dual (f : M ⟶ N) : N.dual ⟶ M.dual := by
-  let precomp : (N.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] (M.M →ₗ[C.R₁] C.R₁) :=
-    { toFun := fun g => g.comp f.toLinearMap
-      map_add' := by intro g h; ext x; simp
-      map_smul' := by intro r g; ext x; simp }
-  refine { toLinearMap := precomp, commute_φ := ?_ }
-  let O : DescentDatum C := structureSheaf C
-  let H1M := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := O.M) C.R₂
-  let H2M := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := O.M) C.R₂
-  let H1N := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := N.M) (N := O.M) C.R₂
-  let H2N := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := N.M) (N := O.M) C.R₂
-  let bc1f := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    LinearMap.baseChange C.R₂ f.toLinearMap
-  let bc2f := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    LinearMap.baseChange C.R₂ f.toLinearMap
-  apply LinearMap.ext
-  intro x
-  apply H2M.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have hpre1 : H1M ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        LinearMap.baseChange C.R₂ precomp) x) = H1N x ∘ₗ bc1f := by
-    let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_precomp
-      (S := C.R₂) f.toLinearMap x
-  have hpre2 (y : π₂s C (N.M →ₗ[C.R₁] C.R₁)) :
-      H2M ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-          LinearMap.baseChange C.R₂ precomp) y) = H2N y ∘ₗ bc2f := by
-    let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_precomp
-      (S := C.R₂) f.toLinearMap y
-  have hf_symm : bc1f ∘ₗ M.φ.symm.toLinearMap =
-      N.φ.symm.toLinearMap ∘ₗ bc2f := by
-    apply LinearMap.ext
-    intro y
-    have h := LinearMap.congr_fun f.commute_φ (M.φ.symm y)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    rw [← h, LinearEquiv.symm_apply_apply]
-  dsimp [DescentDatum.dual, DescentDatum.internalHom]
-  have hleft := homBaseChangeEquiv_homConj C.π₁ C.π₂ M.M O.M M.φ O.φ
-    ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)
-  change H2M ((homConj C.π₁ C.π₂ M.M O.M M.φ O.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)) =
-    O.φ.toLinearMap ∘ₗ
-      (H1M ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)) ∘ₗ
-      M.φ.symm.toLinearMap at hleft
-  change H2M ((homConj C.π₁ C.π₂ M.M O.M M.φ O.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)) =
-    H2M ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ precomp)
-      ((homConj C.π₁ C.π₂ N.M O.M N.φ O.φ) x))
-  rw [hleft, hpre1]
-  have hright0 := hpre2 ((homConj C.π₁ C.π₂ N.M O.M N.φ O.φ) x)
-  rw [hright0]
-  have hright := homBaseChangeEquiv_homConj C.π₁ C.π₂ N.M O.M N.φ O.φ x
-  change H2N ((homConj C.π₁ C.π₂ N.M O.M N.φ O.φ) x) =
-    O.φ.toLinearMap ∘ₗ H1N x ∘ₗ N.φ.symm.toLinearMap at hright
-  rw [hright]
-  ext y
-  simp only [LinearMap.comp_apply]
-  have h_eval := LinearMap.congr_fun hf_symm y
-  simp only [LinearMap.comp_apply] at h_eval
-  rw [← h_eval]
-
-@[simp]
-lemma dual_toLinearMap_apply {C : CosimplicialRing} {M N : DescentDatum C}
-    (f : M ⟶ N) (g : N.M →ₗ[C.R₁] C.R₁) :
-    DFunLike.coe (F := (N.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] M.M →ₗ[C.R₁] C.R₁)
-      f.dual.toLinearMap g = g.comp f.toLinearMap := rfl
-
-end DescentDatum.Hom
 
 namespace CosimplicialRingHom
 

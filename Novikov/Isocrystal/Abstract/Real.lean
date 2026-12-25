@@ -1,17 +1,17 @@
 module
 
-public import Novikov.Isocrystal.Abstract.BaseChange
-public import Novikov.Isocrystal.Abstract.Constant
-public import Novikov.Isocrystal.Abstract.Dual
+public import Novikov.Isocrystal.Abstract.BaseChange -- shake: keep (abstract functor)
+public import Novikov.Isocrystal.Abstract.RealFixedRing
+public import Novikov.Isocrystal.Abstract.Dual -- shake: keep (abstract dual and internal Hom)
 public import Novikov.Isocrystal.BaseChange
+public import Novikov.Isocrystal.Basic -- shake: keep (concrete specialization)
 
 /-!
 # Real Novikov series as abstract semilinear coefficients
 
-This file specializes rings with automorphism and abstract semilinear modules to
-real Novikov series with Frobenius. It compares the abstract category with the
-existing `NovikovIsocrystal` category without changing the concrete
-representation or its `M` and `frobeniusEquiv` projections.
+The concrete category is the specialization of semilinear modules to real Novikov
+series with Frobenius. The conversion functors below are identities; their names
+remain available for statements comparing the two presentations.
 
 ## Main definitions
 
@@ -35,104 +35,39 @@ open Miscellany
 
 universe u v w
 
-namespace Isocrystal.Abstract
-
-/-- Real Novikov series with Frobenius as a ring with automorphism. The
-specialization is reducible so coefficient and module instances remain
-source-compatible with the existing concrete isocrystal API. -/
-@[reducible]
-noncomputable def realNovikovRingWithAut
-    {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] : RingWithAut.{u} where
-  R := RealNovikovSeries A
-  σ := frobeniusRingEquiv (Λ := Λ) (A := A)
-
-/-- Real Novikov series as an extended ring with automorphism over its
-coefficient ring. -/
-@[reducible]
-noncomputable def realNovikovExtendedRingWithAut
-    {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] :
-    ExtendedRingWithAut.{u, u} where
-  toRingWithAut := realNovikovRingWithAut (Λ := Λ) A
-  R₀ := A
-  ι := algebraMap A (RealNovikovSeries A)
-  fixes := ⟨by
-    apply RingHom.ext
-    intro a
-    exact frobenius_algebraMap (Λ := Λ) a⟩
-
-/-- The coefficient ring is exactly the Frobenius-fixed subring of real Novikov
-series. -/
-theorem realNovikovExtendedRingWithAut_isFixedRing
-    {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] :
-    (realNovikovExtendedRingWithAut (Λ := Λ) A).IsFixedRing := by
-  constructor
-  · intro a b hab
-    apply Novikov.algebraMapNovikov_injective
-      (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
-    exact congrArg Subtype.val hab
-  · rintro ⟨r, hr⟩
-    change frobenius Λ r = r at hr
-    rcases (Novikov.frobenius_fixed_points r).mp hr with ⟨a, ha⟩
-    refine ⟨a, Subtype.ext ?_⟩
-    exact ha.symm
-
-/-- A coefficient map induces a compatible map of real-Novikov rings with
-Frobenius. -/
-@[reducible]
-noncomputable def realNovikovRingWithAutHom
-    {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} {B : Type v}
-    [CommRing A] [CommRing B] (f : A →+* B) :
-    RingWithAut.Hom (realNovikovRingWithAut (Λ := Λ) A)
-      (realNovikovRingWithAut (Λ := Λ) B) where
-  toRingHom := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f
-  intertwines := ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) f⟩
-
-@[simp]
-lemma realNovikovRingWithAutHom_toRingHom
-    {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} {B : Type v}
-    [CommRing A] [CommRing B] (f : A →+* B) :
-    (realNovikovRingWithAutHom (Λ := Λ) f).toRingHom =
-      mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f :=
-  rfl
-
-end Isocrystal.Abstract
-
 open Isocrystal.Abstract
 
 namespace NovikovIsocrystal
 
 /-- Regard a concrete Novikov isocrystal as an abstract semilinear module. -/
-@[reducible]
 def toSemilinearModule
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
     (M : NovikovIsocrystal.{u, v} (Λ := Λ) A) :
-    SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) where
-  M := M.M
-  instAddCommGroup := M.instAddCommGroup
-  instModule := M.instModule
-  instFinite := M.instFinite
-  instProjective := M.instProjective
-  semilinearAut := M.frobeniusEquiv
+    SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) := M
+
+end NovikovIsocrystal
 
 /-- Regard a concrete isocrystal morphism as an abstract semilinear-module
 morphism. -/
-def Hom.toSemilinearModule
+def Isocrystal.Abstract.SemilinearModule.Hom.toSemilinearModule
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
     {M N : NovikovIsocrystal.{u, v} (Λ := Λ) A} (f : M ⟶ N) :
-    M.toSemilinearModule ⟶ N.toSemilinearModule where
-  toLinearMap := f.toLinearMap
-  commute := f.commute_frobenius
+    M.toSemilinearModule ⟶ N.toSemilinearModule := f
+
+namespace NovikovIsocrystal
+
+namespace Hom
+
+export SemilinearModule.Hom (toSemilinearModule)
+
+end Hom
 
 /-- Conversion from concrete Novikov isocrystals to abstract semilinear
 modules. -/
 noncomputable def toSemilinearModuleFunctor
     {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] :
     NovikovIsocrystal.{u, v} (Λ := Λ) A ⥤
-      SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) where
-  obj := toSemilinearModule
-  map := Hom.toSemilinearModule
-  map_id _ := rfl
-  map_comp _ _ := rfl
+      SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) := 𝟭 _
 
 @[simp]
 lemma toSemilinearModuleFunctor_obj
@@ -154,37 +89,24 @@ namespace Isocrystal.Abstract.SemilinearModule
 
 /-- Regard an abstract semilinear module over real Novikov series as a concrete
 Novikov isocrystal. -/
-@[reducible]
 def toNovikovIsocrystal
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
     (M : SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A)) :
-    NovikovIsocrystal.{u, v} (Λ := Λ) A where
-  M := M.M
-  instAddCommGroup := M.instAddCommGroup
-  instModule := M.instModule
-  instFinite := M.instFinite
-  instProjective := M.instProjective
-  frobeniusEquiv := M.semilinearAut
+    NovikovIsocrystal.{u, v} (Λ := Λ) A := M
 
 /-- Regard an abstract semilinear morphism over real Novikov series as a
 concrete isocrystal morphism. -/
 def Hom.toNovikovIsocrystal
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
     {M N : SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A)}
-    (f : M ⟶ N) : M.toNovikovIsocrystal ⟶ N.toNovikovIsocrystal where
-  toLinearMap := f.toLinearMap
-  commute_frobenius := f.commute
+    (f : M ⟶ N) : M.toNovikovIsocrystal ⟶ N.toNovikovIsocrystal := f
 
 /-- Conversion from abstract semilinear modules over real Novikov series to
 concrete Novikov isocrystals. -/
 noncomputable def toNovikovIsocrystalFunctor
     {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] :
     SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) ⥤
-      NovikovIsocrystal.{u, v} (Λ := Λ) A where
-  obj := toNovikovIsocrystal
-  map := Hom.toNovikovIsocrystal
-  map_id _ := rfl
-  map_comp _ _ := rfl
+      NovikovIsocrystal.{u, v} (Λ := Λ) A := 𝟭 _
 
 @[simp]
 lemma toNovikovIsocrystalFunctor_obj
@@ -218,12 +140,7 @@ noncomputable def semilinearModuleEquivalence
     {Λ : ℝ} [Fact (Λ > 1)] (A : Type u) [CommRing A] :
     NovikovIsocrystal.{u, v} (Λ := Λ) A ≌
       SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) :=
-  CategoryTheory.Equivalence.mk
-    (toSemilinearModuleFunctor (Λ := Λ) A)
-    (Isocrystal.Abstract.SemilinearModule.toNovikovIsocrystalFunctor
-      (Λ := Λ) A)
-    (NatIso.ofComponents (fun M => Iso.refl M))
-    (NatIso.ofComponents (fun M => Iso.refl M))
+  CategoryTheory.Equivalence.refl
 
 @[simp]
 lemma toSemilinearModule_toNovikovIsocrystal

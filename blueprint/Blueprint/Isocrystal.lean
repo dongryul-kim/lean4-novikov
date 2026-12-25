@@ -90,8 +90,8 @@ Let $`A` be a commutative ring. A _Novikov isocrystal_ over $`A` consists of
 %%%
 lean := [
   Novikov.NovikovIsocrystal.Hom,
-  Novikov.NovikovIsocrystal.instCategory,
-  Novikov.NovikovIsocrystal.instPreadditive,
+  Novikov.Isocrystal.Abstract.SemilinearModule.instCategory,
+  Novikov.Isocrystal.Abstract.SemilinearModule.instPreadditive,
   Novikov.NovikovIsocrystal.internalHom
 ]
 uses := ["def:novikov_isocrystal"]
@@ -124,12 +124,14 @@ A morphism $`g` of constant isocrystals corresponds to an $`A((t^{\mathbb{R}}))`
 $$`M\otimes_A A((t^{\mathbb{R}})) \longrightarrow N\otimes_A A((t^{\mathbb{R}}))`
 
 commuting with $`\mathrm{id}\otimes F`. Via the internal Hom, this yields an element of
-$`A((t^{\mathbb{R}}))\otimes_A\operatorname{Hom}_A(M,N)` fixed by $`F`. Under the base-change
-identification, write it as an $`\operatorname{Hom}_A(M,N)`-valued Novikov series $`h`.
-Frobenius invariance gives $`h_d=h_{d/\lambda}` for every $`d`. If a coefficient with $`d\ne0`
-were nonzero, the infinite orbit $`d,d/\lambda,d/\lambda^2,\ldots` would contradict Novikov
-finiteness. Thus only the degree-zero coefficient remains, and the fixed elements are exactly
-$`1\otimes f` for $`f\in\operatorname{Hom}_A(M,N)`.
+$`A((t^{\mathbb{R}}))\otimes_A\operatorname{Hom}_A(M,N)` fixed by $`F`.
+
+The fixed subring of $`A((t^{\mathbb{R}}))` is $`A`: invariance of a series $`h` gives
+$`h_d=h_{d/\lambda}` for every $`d`. A nonzero coefficient at $`d\ne 0` would force the
+infinite orbit $`d,d/\lambda,d/\lambda^2,\ldots` into the support, contradicting Novikov
+finiteness. Tensoring this equalizer with the finite projective, hence flat, module
+$`\operatorname{Hom}_A(M,N)` preserves exactness and injectivity. The fixed tensors are
+therefore exactly $`1\otimes f` for a unique $`f\in\operatorname{Hom}_A(M,N)`.
 :::
 
 # Some lemmas

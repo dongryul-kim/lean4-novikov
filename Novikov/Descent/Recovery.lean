@@ -6,6 +6,7 @@ public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API depend
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (additive equivalence)
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
@@ -37,10 +38,8 @@ lemma recoverBottomSemilinearMapGeneric_apply (C : CosimplicialRing) (M : Descen
 variable (A : Type*) [CommRing A] (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
 
 /-- The top inclusion `m ↦ φ (1 ⊗ m)`, semilinear along the first face. -/
-noncomputable def recoverTopSemilinearMap : M.M →ₛₗ[(realC A).π₁] π₂s (realC A) M.M where
-  toFun := recoverTopMap A M
-  map_add' := recoverTopMap_add A M
-  map_smul' := recoverTopMap_smul_π₁ A M
+noncomputable def recoverTopSemilinearMap : M.M →ₛₗ[(realC A).π₁] π₂s (realC A) M.M :=
+  M.delta
 
 lemma recoverTopSemilinearMap_apply (m : M.M) :
     recoverTopSemilinearMap A M m = recoverTopMap A M m := rfl
@@ -59,15 +58,8 @@ lemma recoverTopSemilinearMap_injective : Function.Injective (recoverTopSemiline
 lemma recoverBottomSemilinearMap_injective : Function.Injective (recoverBottomSemilinearMap A M) :=
   recoverBottomMap_injective A M
 
-/-- Identify an additive map's source with a prescribed subgroup of its target using
-existence and uniqueness of preimages, as in each row of the recovery diagram. -/
-noncomputable def addEquivOfUniquePreimage {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-    (f : X →+ Y) (S : AddSubgroup Y) (hS : ∀ x, f x ∈ S) (hu : ∀ y ∈ S, ∃! x, f x = y) :
-    X ≃+ S := by
-  let g := f.codRestrict S hS
-  refine AddEquiv.ofBijective g ((Function.bijective_iff_existsUnique g).mpr fun y => ?_)
-  exact (existsUnique_congr fun x => (Subtype.ext_iff : g x = y ↔ f x = y.val)).mpr
-    (hu y y.property)
+/-- Compatibility name for the additive equivalence used in both recovery rows. -/
+noncomputable alias addEquivOfUniquePreimage := Miscellany.addEquivOfUniquePreimage
 
 variable {Λ : ℝ} [Fact (Λ > 1)]
 

@@ -1,0 +1,431 @@
+module
+
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Descent.Basic
+public import Novikov.Miscellany.Projective.BaseChange
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+
+/-!
+# Constant descent data
+
+An *extended cosimplicial ring* is a cosimplicial ring together with an extra ring
+`R₀` and a map `π₀ : R₀ → R₁` such that `π₁ ∘ π₀ = π₂ ∘ π₀`.
+
+Given an extended cosimplicial ring and a finite projective `R₀`-module `M`,
+tensoring up along `π₀` yields a descent datum (a "constant" descent datum).
+-/
+
+@[expose] public section
+
+open TensorProduct CategoryTheory
+open scoped ChangeOfRings
+
+namespace Novikov.Descent.Abstract
+
+open Novikov.Miscellany
+
+-- The four ring universes appear together in the structure type but separately in its fields.
+/-- An extended face-only cosimplicial ring adds a level-zero ring `R₀` and
+an augmentation `R₀ → R₁` such that the two extensions `R₀ → R₁ → R₂`
+agree. It retains no degeneracy maps. -/
+structure ExtendedCosimplicialRing extends CosimplicialRing where
+  /-- The level-zero ring from which constant descent data are induced. -/
+  R₀ : Type*
+  [instR₀ : CommRing R₀]
+  /-- The augmentation from level zero to level one. -/
+  π₀ : R₀ →+* R₁
+  /-- The two level-two composites of the augmentation agree. -/
+  π₁_π₀_eq_π₂_π₀ : π₁.comp π₀ = π₂.comp π₀
+
+attribute [instance] ExtendedCosimplicialRing.instR₀
+
+variable (E : ExtendedCosimplicialRing)
+
+/-- For an extended cosimplicial ring, the composite `ρ₂ ∘ π₀` agrees with
+`ρ₁ ∘ π₀`: both reduce to `π₁₂ ∘ π₁ ∘ π₀` using `π₁ ∘ π₀ = π₂ ∘ π₀`. -/
+lemma ExtendedCosimplicialRing.ρ₂_comp_π₀_eq :
+    E.toCosimplicialRing.ρ₂.comp E.π₀ = E.toCosimplicialRing.ρ₁.comp E.π₀ := by
+  dsimp [CosimplicialRing.ρ₁, CosimplicialRing.ρ₂]
+  calc
+    (E.toCosimplicialRing.π₂₃.comp E.toCosimplicialRing.π₁).comp E.π₀
+        = (E.toCosimplicialRing.π₁₂.comp E.toCosimplicialRing.π₂).comp E.π₀ := by
+      rw [E.toCosimplicialRing.π₁₂_π₂_eq_π₂₃_π₁.symm]
+    _ = E.toCosimplicialRing.π₁₂.comp (E.toCosimplicialRing.π₂.comp E.π₀) := by
+      rw [RingHom.comp_assoc]
+    _ = E.toCosimplicialRing.π₁₂.comp (E.toCosimplicialRing.π₁.comp E.π₀) := by
+      rw [E.π₁_π₀_eq_π₂_π₀]
+    _ = (E.toCosimplicialRing.π₁₂.comp E.toCosimplicialRing.π₁).comp E.π₀ := by
+      rw [RingHom.comp_assoc]
+
+/-- For an extended cosimplicial ring, the composite `ρ₃ ∘ π₀` agrees with
+`ρ₁ ∘ π₀`: both reduce to `π₁₂ ∘ π₁ ∘ π₀` using `π₁ ∘ π₀ = π₂ ∘ π₀` and the
+cosimplicial identities. -/
+lemma ExtendedCosimplicialRing.ρ₃_comp_π₀_eq :
+    E.toCosimplicialRing.ρ₃.comp E.π₀ = E.toCosimplicialRing.ρ₁.comp E.π₀ := by
+  dsimp [CosimplicialRing.ρ₁, CosimplicialRing.ρ₃]
+  calc
+    (E.toCosimplicialRing.π₂₃.comp E.toCosimplicialRing.π₂).comp E.π₀
+        = (E.toCosimplicialRing.π₁₃.comp E.toCosimplicialRing.π₂).comp E.π₀ := by
+      rw [E.toCosimplicialRing.π₁₃_π₂_eq_π₂₃_π₂.symm]
+    _ = E.toCosimplicialRing.π₁₃.comp (E.toCosimplicialRing.π₂.comp E.π₀) := by
+      rw [RingHom.comp_assoc]
+    _ = E.toCosimplicialRing.π₁₃.comp (E.toCosimplicialRing.π₁.comp E.π₀) := by
+      rw [E.π₁_π₀_eq_π₂_π₀]
+    _ = (E.toCosimplicialRing.π₁₃.comp E.toCosimplicialRing.π₁).comp E.π₀ := by
+      rw [RingHom.comp_assoc]
+    _ = (E.toCosimplicialRing.π₁₂.comp E.toCosimplicialRing.π₁).comp E.π₀ := by
+      rw [E.toCosimplicialRing.π₁₃_π₁_eq_π₁₂_π₁]
+
+/-- Key naturality fact: for `π₁ ∘ π₀ = π₂ ∘ π₀`, conjugating the base change
+of `LinearMap.baseChange R₁ f` by the associativity equivalences yields the
+same result regardless of which face map (`π₁` or `π₂`) is used.
+
+Uses `baseChangeMap` to avoid `letI` binders for `Algebra R₁ R₂` in the
+conclusion. -/
+lemma baseChangeMap_conj_baseChange_assoc
+    {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
+    (π₀ : R₀ →+* R₁) (π₁ π₂ : R₁ →+* R₂)
+    (h : π₁.comp π₀ = π₂.comp π₀)
+    (M N : Type*) [AddCommGroup M] [Module R₀ M]
+    [AddCommGroup N] [Module R₀ N]
+    (f : M →ₗ[R₀] N) :
+    letI : Algebra R₀ R₁ := π₀.toAlgebra
+    letI : Algebra R₀ R₂ := (π₁.comp π₀).toAlgebra
+    let e₁M : baseChangeAlong π₁ (R₁ ⊗[R₀] M) ≃ₗ[R₂] (R₂ ⊗[R₀] M) :=
+      baseChangeAssocOfEq π₀ π₁ (rfl : π₁.comp π₀ = _) M
+    let e₂M : baseChangeAlong π₂ (R₁ ⊗[R₀] M) ≃ₗ[R₂] (R₂ ⊗[R₀] M) :=
+      baseChangeAssocOfEq π₀ π₂ h.symm M
+    let φM : baseChangeAlong π₁ (R₁ ⊗[R₀] M) ≃ₗ[R₂] baseChangeAlong π₂ (R₁ ⊗[R₀] M) :=
+      e₁M.trans e₂M.symm
+    let e₁N : baseChangeAlong π₁ (R₁ ⊗[R₀] N) ≃ₗ[R₂] (R₂ ⊗[R₀] N) :=
+      baseChangeAssocOfEq π₀ π₁ (rfl : π₁.comp π₀ = _) N
+    let e₂N : baseChangeAlong π₂ (R₁ ⊗[R₀] N) ≃ₗ[R₂] (R₂ ⊗[R₀] N) :=
+      baseChangeAssocOfEq π₀ π₂ h.symm N
+    let φN : baseChangeAlong π₁ (R₁ ⊗[R₀] N) ≃ₗ[R₂] baseChangeAlong π₂ (R₁ ⊗[R₀] N) :=
+      e₁N.trans e₂N.symm
+    φN ∘ₗ baseChangeMap π₁ (LinearMap.baseChange R₁ f) ∘ₗ φM.symm =
+      baseChangeMap π₂ (LinearMap.baseChange R₁ f) := by
+  let : Algebra R₀ R₁ := π₀.toAlgebra
+  let : Algebra R₀ R₂ := (π₁.comp π₀).toAlgebra
+  intro e₁M e₂M φM e₁N e₂N φN
+  let L₁ : baseChangeAlong π₁ (R₁ ⊗[R₀] M) →ₗ[R₂] baseChangeAlong π₁ (R₁ ⊗[R₀] N) := by
+    letI : Algebra R₁ R₂ := π₁.toAlgebra
+    exact baseChangeMap π₁ (LinearMap.baseChange R₁ f)
+  let L₂ : baseChangeAlong π₂ (R₁ ⊗[R₀] M) →ₗ[R₂] baseChangeAlong π₂ (R₁ ⊗[R₀] N) := by
+    letI : Algebra R₁ R₂ := π₂.toAlgebra
+    exact baseChangeMap π₂ (LinearMap.baseChange R₁ f)
+  have h₁ : (LinearMap.baseChange R₂ f) ∘ₗ e₁M.toLinearMap = e₁N.toLinearMap ∘ₗ L₁ := by
+    let : Algebra R₁ R₂ := π₁.toAlgebra
+    exact baseChange_assoc_naturality π₀ π₁ f
+  have h₂ : (LinearMap.baseChange R₂ f) ∘ₗ e₂M.toLinearMap = e₂N.toLinearMap ∘ₗ L₂ := by
+    let : Algebra R₁ R₂ := π₂.toAlgebra
+    have aux {ρ : R₀ →+* R₂} (hρ : π₂.comp π₀ = ρ) :
+        letI : Algebra R₀ R₁ := π₀.toAlgebra
+        letI : Algebra R₁ R₂ := π₂.toAlgebra
+        letI : Algebra R₀ R₂ := ρ.toAlgebra
+        (LinearMap.baseChange R₂ f) ∘ₗ (baseChangeAssocOfEq π₀ π₂ hρ M).toLinearMap =
+          (baseChangeAssocOfEq π₀ π₂ hρ N).toLinearMap ∘ₗ
+            (LinearMap.baseChange R₂ (LinearMap.baseChange R₁ f)) := by
+      subst hρ
+      exact baseChange_assoc_naturality π₀ π₂ f
+    exact aux h.symm
+  have hkey : e₁N.toLinearMap ∘ₗ L₁ ∘ₗ e₁M.symm.toLinearMap = LinearMap.baseChange R₂ f := by
+    calc
+      e₁N.toLinearMap ∘ₗ L₁ ∘ₗ e₁M.symm.toLinearMap
+          = (e₁N.toLinearMap ∘ₗ L₁) ∘ₗ e₁M.symm.toLinearMap := by
+            rw [← LinearMap.comp_assoc]
+      _ = ((LinearMap.baseChange R₂ f) ∘ₗ e₁M.toLinearMap) ∘ₗ e₁M.symm.toLinearMap := by
+            rw [← h₁]
+      _ = (LinearMap.baseChange R₂ f) ∘ₗ (e₁M.toLinearMap ∘ₗ e₁M.symm.toLinearMap) := rfl
+      _ = (LinearMap.baseChange R₂ f) ∘ₗ LinearMap.id := by simp
+      _ = LinearMap.baseChange R₂ f := by simp
+  have hφN : (φN : baseChangeAlong π₁ (R₁ ⊗[R₀] N) →ₗ[R₂] baseChangeAlong π₂ (R₁ ⊗[R₀] N)) =
+      (e₂N.symm : R₂ ⊗[R₀] N →ₗ[R₂] baseChangeAlong π₂ (R₁ ⊗[R₀] N)) ∘ₗ
+      (e₁N : baseChangeAlong π₁ (R₁ ⊗[R₀] N) →ₗ[R₂] R₂ ⊗[R₀] N) := by
+    ext x; simp [φN]
+  have hφMsymm :
+      (φM.symm : baseChangeAlong π₂ (R₁ ⊗[R₀] M) →ₗ[R₂] baseChangeAlong π₁ (R₁ ⊗[R₀] M)) =
+      (e₁M.symm : R₂ ⊗[R₀] M →ₗ[R₂] baseChangeAlong π₁ (R₁ ⊗[R₀] M)) ∘ₗ
+      (e₂M : baseChangeAlong π₂ (R₁ ⊗[R₀] M) →ₗ[R₂] R₂ ⊗[R₀] M) := by
+    ext x; simp [φM]
+  have hcalc : e₂N.symm.toLinearMap ∘ₗ e₁N.toLinearMap ∘ₗ L₁ ∘ₗ
+      e₁M.symm.toLinearMap ∘ₗ e₂M.toLinearMap = L₂ := by
+    calc
+      e₂N.symm.toLinearMap ∘ₗ e₁N.toLinearMap ∘ₗ L₁ ∘ₗ e₁M.symm.toLinearMap ∘ₗ e₂M.toLinearMap
+          = e₂N.symm.toLinearMap ∘ₗ (e₁N.toLinearMap ∘ₗ L₁ ∘ₗ e₁M.symm.toLinearMap) ∘ₗ
+            e₂M.toLinearMap := by
+        simp only [LinearMap.comp_assoc]
+      _ = e₂N.symm.toLinearMap ∘ₗ (LinearMap.baseChange R₂ f) ∘ₗ e₂M.toLinearMap := by rw [hkey]
+      _ = e₂N.symm.toLinearMap ∘ₗ (e₂N.toLinearMap ∘ₗ L₂) := by rw [h₂]
+      _ = (e₂N.symm.toLinearMap ∘ₗ e₂N.toLinearMap) ∘ₗ L₂ := by
+        simp only [LinearMap.comp_assoc]
+      _ = LinearMap.id ∘ₗ L₂ := by simp
+      _ = L₂ := by simp
+  change φN.toLinearMap ∘ₗ L₁ ∘ₗ φM.symm.toLinearMap = L₂
+  rw [hφN, hφMsymm]
+  exact hcalc
+
+private lemma constantDescentDatum_pullback_tmul
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    (g : E.R₂ →+* E.R₃)
+    (ρ_left ρ_right : E.R₁ →+* E.R₃)
+    (hh_left : g.comp E.π₁ = ρ_left)
+    (hh_right : g.comp E.π₂ = ρ_right)
+    (σ : E.R₀ →+* E.R₃)
+    (hσ_right : ρ_right.comp E.π₀ = σ)
+    (r : E.R₃) (s : E.R₁) (m : M) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    letI : Algebra E.R₀ E.R₃ := σ.toAlgebra
+    pullbackMap E.π₁ E.π₂ g hh_left hh_right
+      (E.R₁ ⊗[E.R₀] M) (E.R₁ ⊗[E.R₀] M)
+      ((baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+       (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm)
+      (letI : Algebra E.R₁ E.R₃ := ρ_left.toAlgebra; r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m)) =
+    (baseChangeAssocOfEq E.π₀ ρ_right hσ_right M).symm
+      ((g (E.π₁ s) * r) ⊗ₜ[E.R₀] m) := by
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let : Algebra E.R₀ E.R₃ := σ.toAlgebra
+  let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  rw [baseChange_assoc_eq_symm_tmul E.π₀ ρ_right hσ_right M _ _]
+  apply pullbackMap_tmul_eq_tmul
+  rw [pullbackMap, LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+  rw [baseChange_assoc_eq_symm_tmul E.π₁ g rfl _ r (s ⊗ₜ[E.R₀] m)]
+  rw [LinearEquiv.baseChange_tmul]
+  dsimp only [LinearEquiv.trans_apply]
+  rw [baseChange_assoc_eq_tmul E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M (1 : E.R₂) s m]
+  let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  rw [baseChange_assoc_eq_symm_tmul E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M (s • (1 : E.R₂)) m]
+  rw [baseChange_assoc_eq_tmul E.π₂ g rfl _ r (s • (1 : E.R₂)) ((1 : E.R₁) ⊗ₜ[E.R₀] m)]
+  congr 1
+  change g (E.π₁ s * 1) * r = g (E.π₁ s) * r
+  simp only [mul_one]
+
+/-- Pullback of the canonical `φ'` factors through the associativity equivalences.
+
+`φ'` is the composition of `baseChangeAssoc π₀ π₁` and `(baseChangeAssoc π₀ π₂)⁻¹`.
+After base change along `g : R₂ → R₃`, tetrahedron coherence shows this equals the
+composition of `baseChangeAssoc π₀ ρ_a` and `(baseChangeAssoc π₀ ρ_b)⁻¹` where
+`ρ_a = g ∘ π₁`, `ρ_b = g ∘ π₂`. -/
+private lemma constantDescentDatum_pullback_factor
+    (E : ExtendedCosimplicialRing)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    (g : E.R₂ →+* E.R₃)
+    {ρ_a ρ_b : E.R₁ →+* E.R₃}
+    (ha : g.comp E.π₁ = ρ_a) (hb : g.comp E.π₂ = ρ_b)
+    {σ : E.R₀ →+* E.R₃}
+    (hσa : ρ_a.comp E.π₀ = σ) (hσb : ρ_b.comp E.π₀ = σ) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    pullbackMap E.π₁ E.π₂ g ha hb (E.R₁ ⊗[E.R₀] M) (E.R₁ ⊗[E.R₀] M)
+      ((baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+        (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm) =
+    (baseChangeAssocOfEq E.π₀ ρ_a hσa M).trans
+      (baseChangeAssocOfEq E.π₀ ρ_b hσb M).symm := by
+  subst ha
+  subst hb
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let : Algebra E.R₀ E.R₃ := σ.toAlgebra
+  let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  let A13 : Algebra E.R₁ E.R₃ := (g.comp E.π₁).toAlgebra
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul r y =>
+    induction y using TensorProduct.inductionOn with
+    | tmul s m =>
+      have htmul := constantDescentDatum_pullback_tmul E M g _ _ rfl rfl σ hσb r s m
+      simp only [LinearEquiv.trans_apply]
+      rw [htmul]
+      rw [baseChange_assoc_eq_tmul E.π₀ (g.comp E.π₁) hσa M r s m]
+      rfl
+    | add a b ha' hb' =>
+      simp only [TensorProduct.tmul_add, map_add] at ha' hb' ⊢
+      rw [ha', hb']
+  | add a b ha' hb' =>
+    simp only [map_add] at ha' hb' ⊢
+    rw [ha', hb']
+
+/-- The cocycle identity for the canonical constant-descent equivalence. -/
+private lemma constantDescentDatum_cocycle
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M] :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    let φ' :
+        π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
+          π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+      (baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+        (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+    (pullbackMap₂₃ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap ∘
+        (pullbackMap₁₂ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap =
+      (pullbackMap₁₃ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap := by
+  dsimp only
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let φ' :
+      π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
+        π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+    (baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+      (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+  change (pullbackMap₂₃ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap ∘
+      (pullbackMap₁₂ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap =
+    (pullbackMap₁₃ E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) φ').toLinearMap
+  let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  let : Algebra E.R₂ E.R₃ := E.π₁₂.toAlgebra
+  set σ : E.R₀ →+* E.R₃ := E.toCosimplicialRing.ρ₁.comp E.π₀ with hσ
+  have hρ₁_σ : E.toCosimplicialRing.ρ₁.comp E.π₀ = σ := rfl
+  have hρ₂_σ : E.toCosimplicialRing.ρ₂.comp E.π₀ = σ := E.ρ₂_comp_π₀_eq
+  have hρ₃_σ : E.toCosimplicialRing.ρ₃.comp E.π₀ = σ := E.ρ₃_comp_π₀_eq
+  let A03 : Algebra E.R₀ E.R₃ := σ.toAlgebra
+  have h12 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₁₂
+    E.toCosimplicialRing.ρ₁_eq_π₁₂_π₁.symm
+    E.toCosimplicialRing.ρ₂_eq_π₁₂_π₂.symm
+    hρ₁_σ hρ₂_σ
+  have h23 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₂₃ rfl rfl hρ₂_σ hρ₃_σ
+  have h13 := constantDescentDatum_pullback_factor (E := E) (M := M)
+    E.toCosimplicialRing.π₁₃
+    E.toCosimplicialRing.ρ₁_eq_π₁₃_π₁.symm
+    E.toCosimplicialRing.ρ₃_eq_π₁₃_π₂.symm
+    hρ₁_σ hρ₃_σ
+  have hφ : φ' = (baseChangeAssocOfEq E.π₀ E.π₁
+      (rfl : E.π₁.comp E.π₀ = _) M).trans
+        (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm := rfl
+  unfold pullbackMap₁₂ pullbackMap₂₃ pullbackMap₁₃
+  simp only [hφ, h12, h23, h13]
+  ext x
+  change (baseChangeAssocOfEq E.π₀ E.ρ₃ hρ₃_σ M).symm
+      ((baseChangeAssocOfEq E.π₀ E.ρ₂ hρ₂_σ M)
+        ((baseChangeAssocOfEq E.π₀ E.ρ₂ hρ₂_σ M).symm
+          ((baseChangeAssocOfEq E.π₀ E.ρ₁ hρ₁_σ M) x))) =
+    (baseChangeAssocOfEq E.π₀ E.ρ₃ hρ₃_σ M).symm
+      ((baseChangeAssocOfEq E.π₀ E.ρ₁ hρ₁_σ M) x)
+  rw [LinearEquiv.apply_symm_apply]
+
+/-- The constant descent datum associated to a finite projective `R₀`-module `M`.
+
+The underlying `R₁`-module is `R₁ ⊗[R₀] M`, and the cocycle isomorphism `φ` is
+obtained by composing the associativity equivalences with the identification
+`π₁ ∘ π₀ = π₂ ∘ π₀`. -/
+noncomputable def constantDescentDatum (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
+    DescentDatum E.toCosimplicialRing := by
+  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let φ' :
+      π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) ≃ₗ[E.R₂]
+        π₂s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M) :=
+    (baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+      (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+  exact
+    { M := E.R₁ ⊗[E.R₀] M
+      instAddCommGroup := inferInstance
+      instModule := inferInstance
+      instFinite := Module.Finite.base_change E.R₀ E.R₁ M
+      instProjective := Novikov.Miscellany.baseChange_projective M
+      φ := φ'
+      cocycle := by exact constantDescentDatum_cocycle E M }
+
+@[simp]
+lemma constantDescentDatum_φ_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (r : E.R₂) (s : E.R₁) (m : M) :
+    letI := E.π₀.toAlgebra
+    (constantDescentDatum E M).φ (r ⊗ₜ[E.R₁,E.π₁] (s ⊗ₜ[E.R₀] m)) =
+      (E.π₁ s * r) ⊗ₜ[E.R₁,E.π₂] ((1 : E.R₁) ⊗ₜ[E.R₀] m) := by
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  change ((baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) M).trans
+      (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm)
+      (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+       r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m)) = _
+  rw [LinearEquiv.trans_apply]
+  rw [baseChange_assoc_eq_tmul]
+  change (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
+      ((E.π₁ s * r) ⊗ₜ[E.R₀] m) = _
+  rw [baseChange_assoc_eq_symm_tmul]
+
+/-- The generator map of a constant datum moves the coefficient along the first face. -/
+@[simp]
+lemma constantDescentDatum_delta_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] (s : E.R₁) (m : M) :
+    letI := E.π₀.toAlgebra
+    (constantDescentDatum E M).delta (s ⊗ₜ[E.R₀] m) =
+      E.π₁ s ⊗ₜ[E.R₁,E.π₂] ((1 : E.R₁) ⊗ₜ[E.R₀] m) := by
+  let := E.π₀.toAlgebra
+  exact (constantDescentDatum_φ_tmul E M 1 s m).trans (by rw [mul_one])
+
+/-- Associating the target of the constant descent isomorphism recovers the
+association of its source.  This is the arbitrary-source form of the defining
+formula for the constant descent isomorphism. -/
+lemma constantDescentDatum_baseChange_assoc_φ_apply
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (x : letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
+      π₁s E.toCosimplicialRing (E.R₁ ⊗[E.R₀] M)) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M)
+      ((constantDescentDatum E M).φ x) =
+    (baseChangeAssocOfEq E.π₀ E.π₁ rfl M) x := by
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  change (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M)
+      (((baseChangeAssocOfEq E.π₀ E.π₁ rfl M).trans
+        (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm) x) =
+    (baseChangeAssocOfEq E.π₀ E.π₁ rfl M) x
+  rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+
+@[simp]
+lemma constantDescentDatum_φ_symm_tmul (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (r : E.R₂) (s : E.R₁) (m : M) :
+    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+    (constantDescentDatum E M).φ.symm
+      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+       r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m)) =
+    (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+     (E.π₂ s * r) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
+  let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+  apply (constantDescentDatum E M).φ.injective
+  rw [LinearEquiv.apply_symm_apply]
+  change (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
+      r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m)) =
+    (constantDescentDatum E M).φ
+      (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
+       (E.π₂ s * r) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))
+  rw [constantDescentDatum_φ_tmul E M (E.π₂ s * r) (1 : E.R₁) m]
+  rw [map_one, one_mul]
+  let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+  change r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] m) =
+    (E.π₂ s * r) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)
+  rw [show s ⊗ₜ[E.R₀] m = s • ((1 : E.R₁) ⊗ₜ[E.R₀] m) by
+    rw [TensorProduct.smul_tmul']
+    simp]
+  rw [TensorProduct.tmul_smul]
+  rfl
+
+/-- Base change of a linear map intertwines the generator maps of constant data,
+including when the two underlying modules live in different universes. -/
+lemma constantDescentDatum_delta_baseChange
+    (M N : Type*) [AddCommGroup M] [Module E.R₀ M] [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    [AddCommGroup N] [Module E.R₀ N] [Module.Finite E.R₀ N] [Module.Projective E.R₀ N]
+    (f : M →ₗ[E.R₀] N) (x : baseChangeAlong E.π₀ M) :
+    (constantDescentDatum E N).delta (baseChangeMap E.π₀ f x) =
+      baseChangeMap E.π₂ (baseChangeMap E.π₀ f) ((constantDescentDatum E M).delta x) := by
+  let Mdd := constantDescentDatum E M
+  let Ndd := constantDescentDatum E N
+  let g := baseChangeMap E.π₀ f
+  have h : Ndd.φ.toLinearMap ∘ₗ baseChangeMap E.π₁ g ∘ₗ Mdd.φ.symm.toLinearMap =
+      baseChangeMap E.π₂ g :=
+    baseChangeMap_conj_baseChange_assoc E.π₀ E.π₁ E.π₂ E.π₁_π₀_eq_π₂_π₀ M N f
+  have hx : Mdd.φ.symm (Mdd.delta x) = baseChangeUnit E.π₁ x :=
+    Mdd.φ.symm_apply_apply _
+  exact (congrArg (fun y => Ndd.φ (baseChangeMap E.π₁ g y)) hx.symm).trans
+    (LinearMap.congr_fun h (Mdd.delta x))
+
+end Novikov.Descent.Abstract

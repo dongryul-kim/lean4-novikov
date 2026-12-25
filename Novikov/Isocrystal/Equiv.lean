@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Basic
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 
 /-!
 # Isomorphism conversions for Novikov isocrystals
@@ -72,26 +73,8 @@ Novikov isocrystals. Inverse compatibility follows from the forward equation. -/
 noncomputable def isoOfLinearEquiv
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) : M ≅ N where
-  hom :=
-    { toLinearMap := e.toLinearMap
-      commute_frobenius := h }
-  inv :=
-    { toLinearMap := e.symm.toLinearMap
-      commute_frobenius := by
-        intro y
-        apply e.injective
-        calc
-          e (M.frobeniusEquiv (e.symm y)) = N.frobeniusEquiv (e (e.symm y)) :=
-            (h (e.symm y)).symm
-          _ = N.frobeniusEquiv y := congrArg N.frobeniusEquiv (e.apply_symm_apply y)
-          _ = e (e.symm (N.frobeniusEquiv y)) := (e.apply_symm_apply _).symm }
-  hom_inv_id := by
-    apply Hom.ext
-    exact e.symm_apply_apply
-  inv_hom_id := by
-    apply Hom.ext
-    exact e.apply_symm_apply
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) : M ≅ N :=
+  Isocrystal.Abstract.SemilinearModule.isoOfLinearEquiv e h
 
 @[simp]
 lemma isoOfLinearEquiv_hom_toLinearMap

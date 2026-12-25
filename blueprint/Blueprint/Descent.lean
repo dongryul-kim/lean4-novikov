@@ -445,12 +445,14 @@ $`A((t^{\mathbb{R}}))`-linear map $`g\colon M\to N` satisfying
 
 $$`j_Ng=B_2(f)j_M.`
 
-Similarly, the bottom equalizer defines $`h\colon\pi_2^\ast M\to\pi_2^\ast N` from the fixed
-elements $`B_3(f)k_M(x)`.
+The bottom inclusion satisfies $`k_M(1\otimes m)=\pi_{23}^\ast j_M(m)`. Thus the displayed
+identity and naturality of $`\pi_{23}^\ast` give $`k_N B_2(g)=B_3(f)k_M` on the generators
+$`1\otimes m`, and hence everywhere by $`\pi_{12}`-semilinearity. Using the left squares of
+the recovery diagram and naturality of $`\pi_{13}^\ast`, we obtain
 
-Commutativity of the left squares gives $`h j_M=j_Ng`. A calculation on pure tensors, followed
-by tensor-product induction, gives $`h=B_2(g)`. Hence $`B_2(g)` and $`B_2(f)` agree on
-$`j_M(M)`; this image generates $`\pi_2^\ast M` over the two-variable ring, so
+$$`k_N B_2(g)j_M=B_3(f)k_Mj_M=\pi_{13}^\ast B_2(f)j_M=k_Nj_Ng=k_N B_2(f)j_M.`
+
+Since $`k_N` is injective and $`j_M(M)` generates $`\pi_2^\ast M` over the two-variable ring,
 $`B_2(g)=B_2(f)`. The one-tensor map along $`\pi_2^\ast` is split injective, and therefore
 $`g=f`. Substituting this equality into the displayed identity and expanding $`j_M` and $`j_N`
 gives

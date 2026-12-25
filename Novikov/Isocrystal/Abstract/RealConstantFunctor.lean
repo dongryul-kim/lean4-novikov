@@ -1,14 +1,15 @@
 module
 
 public import Novikov.Isocrystal.Abstract.RealConstant
-public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
+public import Novikov.Isocrystal.Abstract.ConstantFullFaithful -- shake: keep (fixed-ring theorem)
+public import Novikov.Isocrystal.Abstract.RealFixedRing -- shake: keep (fixed coefficients)
 
 /-!
 # Constant-functor comparison for real Novikov series
 
-This file upgrades the objectwise concrete/generic constant comparison to a
-natural isomorphism and transfers the generic fixed-ring full-faithfulness
-theorem back to the existing concrete constant-isocrystal functor.
+This file compares the two presentations of scalar extension: the usual coefficient action
+on Novikov series and the action induced by the augmentation. Both constant functors use the
+same fixed-ring full-faithfulness theorem.
 
 ## Main definitions
 
@@ -17,8 +18,7 @@ theorem back to the existing concrete constant-isocrystal functor.
 * `NovikovIsocrystal.vectToNovIsocToSemilinearModuleIso`: the natural constant
   comparison.
 * `NovikovIsocrystal.vectToNovIsoc.fullyFaithfulViaSemilinear`: concrete full
-  faithfulness recovered from the generic theorem, identified with the existing
-  proof-owning structure by
+  faithfulness via the comparison isomorphism, identified with the direct specialization by
   `NovikovIsocrystal.vectToNovIsoc_fullyFaithfulViaSemilinear_eq`.
 -/
 
@@ -85,20 +85,12 @@ lemma vectToNovIsocToSemilinearModuleIso_inv_app
 constant-isocrystal functor through the comparison equivalence. -/
 noncomputable def vectToNovIsoc.fullyFaithfulViaSemilinear
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A] :
-    (vectToNovIsoc.{u, v} (Λ := Λ) (A := A)).FullyFaithful := by
-  let T := toSemilinearModuleFunctor.{u, max u v} (Λ := Λ) A
-  have hcomp :
-      (vectToNovIsoc.{u, v} (Λ := Λ) (A := A) ⋙ T).FullyFaithful :=
-    (Isocrystal.Abstract.realNovikovConstantSemilinearModuleFunctorFullyFaithful.{u, v}
-      (Λ := Λ) A).ofIso
-        (vectToNovIsocToSemilinearModuleIso.{u, v} (Λ := Λ) A).symm
-  letI : T.Faithful :=
-    (semilinearModuleEquivalence.{u, max u v}
-      (Λ := Λ) A).fullyFaithfulFunctor.faithful
-  exact hcomp.ofCompFaithful
+    (vectToNovIsoc.{u, v} (Λ := Λ) (A := A)).FullyFaithful :=
+  (realNovikovConstantSemilinearModuleFunctorFullyFaithful.{u, v} (Λ := Λ) A).ofIso
+    (vectToNovIsocToSemilinearModuleIso.{u, v} (Λ := Λ) A).symm
 
 /-- The full-faithfulness structure recovered from the generic semilinear
-comparison is the existing proof-owning concrete structure. -/
+comparison equals the direct specialization to the usual scalar action. -/
 theorem vectToNovIsoc_fullyFaithfulViaSemilinear_eq
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A] :
     vectToNovIsoc.fullyFaithfulViaSemilinear.{u, v}
