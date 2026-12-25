@@ -15,7 +15,7 @@ argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not d
 
 Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
 `EffectiveSecondFaceEqualizer` separate. The former applies to every module; the latter
-requires flatness. Likewise, the [recovery equivalences](Novikov/Descent/Recovery.lean) are
+requires flatness. Likewise, the [recovery equivalences](Novikov/Descent/Recovery/FixedPoints.lean) are
 additive: Frobenius-fixed points need not be modules over the whole scalar ring.
 
 The [abstract descent category](Novikov/Descent/Abstract/Descent/Category.lean) uses three levels of
@@ -32,7 +32,10 @@ form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) constant functo
 [abstract full faithfulness](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) using the
 [real fixed-ring theorem](Novikov/Isocrystal/Abstract/RealFixedRing.lean).
 [`rTensor_fixed_iff`](Novikov/Miscellany/ModuleEqualizer.lean) handles arbitrary incoming
-linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/RecoverDDFromIsoc/Diagram.lean).
+linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/Recovery/Diagram.lean).
+[Full faithfulness](Novikov/Descent/FullFaithful.lean) uses these equalizers, not conversely.
+The bottom square is checked on `M.delta m`; injectivity then identifies the preimage of
+a single fixed point, without reconstructing a second linear map.
 Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the top row. Use
 `frobenius_fixed_points_tensor_of_flat` for flat modules and
 `ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.

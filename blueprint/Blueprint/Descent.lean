@@ -15,7 +15,7 @@ public import Novikov.Descent.Isocrystal.DescendedFrobenius
 public import Novikov.Descent.Isocrystal.FaceEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
-public import Novikov.Descent.RecoverDDFromIsoc
+public import Novikov.Descent.Recovery.Diagram
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -440,22 +440,19 @@ $`A((t^{\mathbb{R}}))`-linear with $`f \circ F_M = F_N \circ f`. Then $`\pi_2^\a
 Write $`j_M,k_M` and $`j_N,k_N` for the two equalizer inclusions in
 {bpref "lem:recover_dd_from_isoc"}[], and write $`B_2(f)` and $`B_3(f)` for scalar extension of
 $`f` to levels two and three. Frobenius compatibility of $`f` implies that $`B_2(f)j_M(m)` is
-fixed by $`F_{N,2}`. The top equalizer for $`N` therefore defines a unique
-$`A((t^{\mathbb{R}}))`-linear map $`g\colon M\to N` satisfying
+fixed by $`F_{N,2}`. On such fixed points $`k_N` agrees with $`\pi_{13}^\ast`, by the top
+equalizer and the left square. Hence
 
-$$`j_Ng=B_2(f)j_M.`
+$$`k_N B_2(f)j_M=\pi_{13}^\ast B_2(f)j_M=B_3(f)\pi_{13}^\ast j_M=B_3(f)k_Mj_M.`
 
-The bottom inclusion satisfies $`k_M(1\otimes m)=\pi_{23}^\ast j_M(m)`. Thus the displayed
-identity and naturality of $`\pi_{23}^\ast` give $`k_N B_2(g)=B_3(f)k_M` on the generators
-$`1\otimes m`, and hence everywhere by $`\pi_{12}`-semilinearity. Using the left squares of
-the recovery diagram and naturality of $`\pi_{13}^\ast`, we obtain
+Since $`j_M(M)` generates $`\pi_2^\ast M`, the two $`\pi_{12}`-semilinear maps
+$`k_N B_2(f)` and $`B_3(f)k_M` agree everywhere. For each $`m`, let $`n` be the unique
+preimage of $`B_2(f)j_M(m)` under $`j_N`. Applying the equality to $`1\otimes m` gives
 
-$$`k_N B_2(g)j_M=B_3(f)k_Mj_M=\pi_{13}^\ast B_2(f)j_M=k_Nj_Ng=k_N B_2(f)j_M.`
+$$`k_N(1\otimes f(m))=\pi_{23}^\ast B_2(f)j_M(m)=\pi_{23}^\ast j_N(n)=k_N(1\otimes n).`
 
-Since $`k_N` is injective and $`j_M(M)` generates $`\pi_2^\ast M` over the two-variable ring,
-$`B_2(g)=B_2(f)`. The one-tensor map along $`\pi_2^\ast` is split injective, and therefore
-$`g=f`. Substituting this equality into the displayed identity and expanding $`j_M` and $`j_N`
-gives
+Both $`k_N` and the one-tensor map along $`\pi_2^\ast` are injective. Thus $`n=f(m)`.
+Expanding $`j_N(f(m))=B_2(f)j_M(m)` gives
 
 $$`\pi_2^\ast f\circ\varphi_M =\varphi_N\circ\pi_1^\ast f,`
 

@@ -1,11 +1,14 @@
 module
 
 public import Novikov.Descent.Isocrystal
-public import Novikov.Descent.RecoverDDFromIsoc
+public import Novikov.Descent.Recovery
+public import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery squares)
+public import Novikov.Descent.Recovery.Semilinear -- shake: keep (generator formulas)
+public import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed-point equivalences)
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
+public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
+public import Novikov.Miscellany.BaseChange -- shake: keep (base-changed maps)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
-import Mathlib.RingTheory.IsTensorProduct
 
 /-!
 # Full faithfulness of the descent-to-isocrystal functor
@@ -25,207 +28,6 @@ condition (`commute_φ`).
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
 namespace Novikov.Descent
-
-/-- Generic extensionality for `S`-linear maps out of a base change `S ⊗[R] M`:
-two such maps agree as soon as they agree on the generators `1 ⊗ m`. -/
-lemma baseChange_linearMap_ext
-    {R S P M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [AddCommGroup M] [Module R M]
-    [AddCommGroup P] [Module S P]
-    {L₁ L₂ : S ⊗[R] M →ₗ[S] P}
-    (h : ∀ m : M, L₁ ((1 : S) ⊗ₜ[R] m) = L₂ ((1 : S) ⊗ₜ[R] m)) :
-    L₁ = L₂ :=
-  (TensorProduct.isBaseChange R M S).algHom_ext L₁ L₂ h
-
-section RecoverMapLemmas
-
-variable (A : Type*) [CommRing A]
-
-/-- `recoverTopMap` is additive. -/
-lemma recoverTopMap_add (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m n : M.M) :
-    recoverTopMap A M (m + n) = recoverTopMap A M m + recoverTopMap A M n :=
-  map_add M.delta m n
-
-/-- `oneTmulπ₁` carries the `R₁`-action to the `R₂`-action through `π₁`. -/
-lemma oneTmulπ₁_smul (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
-    (r : (realC A).R₁) (m : M) :
-    oneTmulπ₁ A M (r • m) = (realC A).π₁ r • oneTmulπ₁ A M m :=
-  map_smulₛₗ (baseChangeUnit (realC A).π₁) r m
-
-/-- `recoverTopMap` carries the `R₁`-action on `M` to the `R₂`-action through
-`π₁`. -/
-lemma recoverTopMap_smul_π₁ (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (r : (realC A).R₁) (m : M.M) :
-    recoverTopMap A M (r • m) = (realC A).π₁ r • recoverTopMap A M m :=
-  map_smulₛₗ M.delta r m
-
-/-- `recoverTopMap` is injective. -/
-lemma recoverTopMap_injective (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    Function.Injective (recoverTopMap A M) := by
-  intro m n h
-  rw [recoverTopMap_apply, recoverTopMap_apply] at h
-  exact oneTmulπ₁_injective A M.M (M.φ.injective h)
-
-/-- Two `R₂`-linear maps out of `π₂^* M` agree as soon as they agree on the
-generating family `recoverTopMap A M m`. -/
-lemma linearMap_ext_of_eq_on_recoverTopMap
-    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    {P : Type*} [AddCommGroup P] [Module (realC A).R₂ P]
-    {L₁ L₂ : π₂s (realC A) M.M →ₗ[(realC A).R₂] P}
-    (h : ∀ m : M.M, L₁ (recoverTopMap A M m) = L₂ (recoverTopMap A M m)) :
-    L₁ = L₂ :=
-  M.ext_of_delta h
-
-end RecoverMapLemmas
-
-section Naturality
-
-variable (A : Type*) [CommRing A]
-
-/-- Naturality of `π₁₃star` with respect to a base-changed linear map. -/
-lemma baseChangeMap_ρ₃_π₁₃star {M N : Type*} [AddCommGroup M]
-    [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
-    (f : M →ₗ[(realC A).R₁] N) (x : π₂s (realC A) M) :
-    baseChangeMap (realC A).ρ₃ f (π₁₃star A M x) =
-      π₁₃star A N (baseChangeMap (realC A).π₂ f x) :=
-  (baseChangeAlongHom_baseChangeMap (realC A).π₂ (realC A).π₁₃
-    (realC A).ρ₃_eq_π₁₃_π₂.symm f x).symm
-
-/-- `π₁₃star` sends the generator `oneTmulπ₂ m` to the pure tensor `1 ⊗ m` in
-`ρ₃^* M`. -/
-lemma π₁₃star_oneTmulπ₂ {M : Type*} [AddCommGroup M] [Module (realC A).R₁ M] (m : M) :
-    letI : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₃.toAlgebra
-    π₁₃star A M (oneTmulπ₂ (A := A) M m) = (1 : (realC A).R₃) ⊗ₜ[(realC A).R₁] m := by
-  rw [π₁₃star_eq_natExt, oneTmulπ₂_apply, natExt_tmul, map_one]
-
-end Naturality
-
-section RecoverBottomMapGeneric
-
-variable {C : CosimplicialRing}
-
-/-- The natural extension along `π₁₂` carries the `R₂`-action to the `R₃`-action
-through `π₁₂`. -/
-lemma natExt_smul_π₁₂_generic (M : Type*) [AddCommGroup M] [Module C.R₁ M]
-    (r : C.R₂) (x : π₂s C M) :
-    natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M (r • x) =
-      C.π₁₂ r • natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M x := by
-  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  let : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-      have hl : r • (s ⊗ₜ[C.R₁] m) = (r * s) ⊗ₜ[C.R₁] m := by
-        rw [TensorProduct.smul_tmul', smul_eq_mul]
-      have hr : C.π₁₂ r • (C.π₁₂ s ⊗ₜ[C.R₁] m) = (C.π₁₂ r * C.π₁₂ s) ⊗ₜ[C.R₁] m := by
-        rw [TensorProduct.smul_tmul', smul_eq_mul]
-      rw [hl, natExt_tmul, natExt_tmul, hr, map_mul]
-  | add a b ha hb => simp only [smul_add, map_add, ha, hb]
-
-/-- Naturality of the scalar extension `natExt π₂ π₂₃` under base change. -/
-lemma baseChangeMap_ρ₃_natExt_π₂₃_generic
-    {M N : Type*} [AddCommGroup M] [Module C.R₁ M] [AddCommGroup N] [Module C.R₁ N]
-    (f : M →ₗ[C.R₁] N) (y : π₂s C M) :
-    baseChangeMap C.ρ₃ f (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M y) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm N (baseChangeMap C.π₂ f y) :=
-  (baseChangeAlongHom_baseChangeMap C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm f y).symm
-
-/-- `pullbackMap₂₃` intertwines the `π₂₃`-extensions of a `π₁`-generator and the
-corresponding `π₂`-element through `φ`.  Stated over an abstract `C` so that a
-concrete `realC` instantiation is a pure substitution (no kernel reduction of the
-heavy `pullbackMap` body). -/
-lemma recoverBottomMapGeneric_natExt_oneTmul (M : DescentDatum C) (w : π₁s C M.M) :
-    pullbackMap₂₃ C M.M M.φ (natExt C.π₁ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm M.M w) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (M.φ w) :=
-  pullbackMap_natExt C.π₁ C.π₂ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm M.M M.φ w
-
-/-- The two `π₁₂`/`π₂₃`-extensions of `1 ⊗ m` agree (both equal `1 ⊗ m` in
-`ρ₂^* M`). -/
-lemma natExt_π₁₂_oneTmul_eq (M : Type*) [AddCommGroup M] [Module C.R₁ M] (m : M) :
-    natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M
-        (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; TensorProduct.mk C.R₁ C.R₂ M 1 m) =
-      natExt C.π₁ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm M
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; TensorProduct.mk C.R₁ C.R₂ M 1 m) := by
-  simp only [TensorProduct.mk_apply]
-  rw [natExt_tmul, natExt_tmul, map_one, map_one]
-
-/-- Generic bottom-row generator formula: the bottom-row inclusion of `1 ⊗ m` is
-the `π₂₃`-extension of the top-row inclusion `φ (1 ⊗ m)`. -/
-lemma recoverBottomMapGeneric_oneTmul (M : DescentDatum C) (m : M.M) :
-    recoverBottomMapGeneric C M
-        (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; TensorProduct.mk C.R₁ C.R₂ M.M 1 m) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M
-        (M.φ (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; TensorProduct.mk C.R₁ C.R₂ M.M 1 m)) := by
-  unfold recoverBottomMapGeneric
-  rw [natExt_π₁₂_oneTmul_eq, recoverBottomMapGeneric_natExt_oneTmul]
-
-/-- `recoverBottomMapGeneric` sends `0` to `0`. -/
-lemma recoverBottomMapGeneric_zero (M : DescentDatum C) :
-    recoverBottomMapGeneric C M 0 = 0 := by
-  unfold recoverBottomMapGeneric
-  rw [map_zero, map_zero]
-
-/-- `recoverBottomMapGeneric` is additive. -/
-lemma recoverBottomMapGeneric_add (M : DescentDatum C) (x y : π₂s C M.M) :
-    recoverBottomMapGeneric C M (x + y) =
-      recoverBottomMapGeneric C M x + recoverBottomMapGeneric C M y := by
-  unfold recoverBottomMapGeneric
-  rw [map_add, map_add]
-
-/-- `recoverBottomMapGeneric` is injective, given injectivity of the underlying
-natural extension along `π₁₂`. -/
-lemma recoverBottomMapGeneric_injective (M : DescentDatum C)
-    (hinj : Function.Injective (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M)) :
-    Function.Injective (recoverBottomMapGeneric C M) := by
-  intro x y h
-  unfold recoverBottomMapGeneric at h
-  exact hinj ((pullbackMap₂₃ C M.M M.φ).injective h)
-
-/-- `recoverBottomMapGeneric` carries the `R₂`-action through `π₁₂`. -/
-lemma recoverBottomMapGeneric_smul (M : DescentDatum C) (r : C.R₂) (x : π₂s C M.M) :
-    recoverBottomMapGeneric C M (r • x) = C.π₁₂ r • recoverBottomMapGeneric C M x := by
-  unfold recoverBottomMapGeneric
-  rw [natExt_smul_π₁₂_generic, map_smul]
-
-end RecoverBottomMapGeneric
-
-section RecoverBottomMapLemmas
-
-variable (A : Type*) [CommRing A]
-
-/-- `recoverBottomMap` sends `0` to `0`. -/
-lemma recoverBottomMap_zero (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    recoverBottomMap A M 0 = 0 :=
-  recoverBottomMapGeneric_zero M
-
-/-- `recoverBottomMap` is additive. -/
-lemma recoverBottomMap_add (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (x y : π₂s (realC A) M.M) :
-    recoverBottomMap A M (x + y) = recoverBottomMap A M x + recoverBottomMap A M y :=
-  recoverBottomMapGeneric_add M x y
-
-/-- `recoverBottomMap` is injective. -/
-lemma recoverBottomMap_injective (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    Function.Injective (recoverBottomMap A M) := by
-  change DescentDatum (realC A) at M
-  exact recoverBottomMapGeneric_injective (C := realC A) M (natExt_π₁₂_injective A M.M)
-
-/-- `recoverBottomMap` carries the `R₂`-action through `π₁₂`. -/
-lemma recoverBottomMap_smul_π₁₂ (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (r : (realC A).R₂) (x : π₂s (realC A) M.M) :
-    recoverBottomMap A M (r • x) = (realC A).π₁₂ r • recoverBottomMap A M x :=
-  recoverBottomMapGeneric_smul M r x
-
-/-- The bottom-row inclusion of a `1 ⊗ m` generator is the `π₂₃`-extension of the
-top-row inclusion `recoverTopMap A M m`. -/
-lemma recoverBottomMap_oneTmulπ₂ (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) :
-    recoverBottomMap A M (oneTmulπ₂ (A := A) M.M m) =
-      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M.M
-        (recoverTopMap A M m) := by
-  rw [recoverBottomMap_apply, recoverTopMap_apply]
-  exact recoverBottomMapGeneric_oneTmul M m
-
-end RecoverBottomMapLemmas
 
 section FrobeniusCommute
 
@@ -294,6 +96,31 @@ section MainProof
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
+/-- If `π₂^* f` preserves fixed points, then the bottom square commutes.
+Check on `M.delta m` using the left square of the recovery diagram. -/
+private lemma recoverBottomMap_naturality
+    {M N : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
+    (f : M.M →ₗ[(realC A).R₁] N.M)
+    (h : ∀ m, baseChangeMap (realC A).π₂ f (recoverTopMap A M m) ∈
+      FM2FixedPoints (Λ := Λ) A N) (x : π₂s (realC A) M.M) :
+    recoverBottomMap A N (baseChangeMap (realC A).π₂ f x) =
+      baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x) := by
+  let := Module.compHom (ρ₃s (realC A) N.M) (realC A).π₁₂
+  let L : π₂s (realC A) M.M →ₗ[(realC A).R₂] ρ₃s (realC A) N.M :=
+    { toFun x := recoverBottomMap A N (baseChangeMap (realC A).π₂ f x)
+      map_add' x y := by rw [map_add, recoverBottomMap_add]
+      map_smul' r x := by rw [map_smul, recoverBottomMap_smul_π₁₂]; rfl }
+  let R : π₂s (realC A) M.M →ₗ[(realC A).R₂] ρ₃s (realC A) N.M :=
+    { toFun x := baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x)
+      map_add' x y := by rw [recoverBottomMap_add, map_add]
+      map_smul' r x := by rw [recoverBottomMap_smul_π₁₂, map_smul]; rfl }
+  refine LinearMap.congr_fun (linearMap_ext_of_eq_on_recoverTopMap A M (L₁ := L) (L₂ := R) ?_) x
+  intro m
+  change recoverBottomMap A N (baseChangeMap (realC A).π₂ f (recoverTopMap A M m)) =
+    baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M (recoverTopMap A M m))
+  rw [← (recoverDDFromIsoc_equalizerLemma (Λ := Λ) A M).leftSquare, baseChangeMap_ρ₃_π₁₃star]
+  exact congrArg Subtype.val (recoverBottomAddEquiv_apply_fixed A N ⟨_, h m⟩)
+
 /-- **Proposition 4.2, the key step.**  An `R₁`-linear map `f` commuting with the
 descended Frobenii is automatically a descent-datum morphism: its base changes
 along `π₁`/`π₂` commute with the cocycles `φ`. -/
@@ -304,68 +131,24 @@ lemma descentToIsocrystal_full_aux
                 f (descentFrobeniusToFun (Λ := Λ) A M m)) :
     N.φ.toLinearMap ∘ₗ baseChangeMap (realC A).π₁ f =
       baseChangeMap (realC A).π₂ f ∘ₗ M.φ.toLinearMap := by
-  set RM := recoverDDFromIsoc_equalizerLemma (Λ := Λ) A M with hRM
-  set RN := recoverDDFromIsoc_equalizerLemma (Λ := Λ) A N with hRN
-  -- `B₂ f` sends the top-row inclusion into the top equalizer of `N`.
-  have hB2fix : ∀ m, FM2 (Λ := Λ) A N
-      (baseChangeMap (realC A).π₂ f (recoverTopMap A M m)) =
-      baseChangeMap (realC A).π₂ f (recoverTopMap A M m) := by
+  have h : ∀ m, baseChangeMap (realC A).π₂ f (recoverTopMap A M m) ∈
+      FM2FixedPoints (Λ := Λ) A N := by
     intro m
-    rw [← baseChangeMap_π₂_FM2_of_commute_frobenius A f hf, RM.topMem]
-  -- Define `g` by the top-equalizer universal property for `N`.
-  let g : M.M → N.M := fun m => (RN.topEqualizer _ (hB2fix m)).choose
-  have hg_spec : ∀ m, recoverTopMap A N (g m) =
-      baseChangeMap (realC A).π₂ f (recoverTopMap A M m) :=
-    fun m => (RN.topEqualizer _ (hB2fix m)).choose_spec.1
-  -- `g` is `R₁`-linear.
-  have g_add : ∀ m₁ m₂, g (m₁ + m₂) = g m₁ + g m₂ := by
-    intro m₁ m₂
-    apply recoverTopMap_injective A N
-    simp only [hg_spec, recoverTopMap_add, map_add]
-  have g_smul : ∀ (r : (realC A).R₁) m, g (r • m) = r • g m := by
-    intro r m
-    apply recoverTopMap_injective A N
-    simp only [hg_spec, recoverTopMap_smul_π₁, map_smul]
-  let gLin : M.M →ₗ[(realC A).R₁] N.M :=
-    { toFun := g, map_add' := g_add, map_smul' := fun r m => g_smul r m }
-  have hg_specL : ∀ m, recoverTopMap A N (gLin m) =
-      baseChangeMap (realC A).π₂ f (recoverTopMap A M m) := hg_spec
-  -- Bottom-face commutativity with `π₂^* g` (the non-circular step, via the
-  -- `oneTmulπ₂`-generators and `π₁₂`-semilinearity of `recoverBottomMap`).
-  have hEQ : ∀ x, recoverBottomMap A N (baseChangeMap (realC A).π₂ gLin x) =
-      baseChangeMap (realC A).ρ₃ f (recoverBottomMap A M x) := by
-    have hgen : ∀ m, recoverBottomMap A N
-          (baseChangeMap (realC A).π₂ gLin (oneTmulπ₂ (A := A) M.M m)) =
-        baseChangeMap (realC A).ρ₃ f
-          (recoverBottomMap A M (oneTmulπ₂ (A := A) M.M m)) := by
-      intro m
-      rw [baseChangeMap_π₂_oneTmulπ₂_linear, recoverBottomMap_oneTmulπ₂,
-          recoverBottomMap_oneTmulπ₂, baseChangeMap_ρ₃_natExt_π₂₃_generic, ← hg_specL]
-    intro x
-    induction x using TensorProduct.inductionOn with
-    | tmul s m =>
-        let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-        have hsm : (s ⊗ₜ[(realC A).R₁] m : π₂s (realC A) M.M) =
-            s • oneTmulπ₂ (A := A) M.M m := by
-          rw [oneTmulπ₂_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-        rw [hsm, map_smul, recoverBottomMap_smul_π₁₂, recoverBottomMap_smul_π₁₂,
-            map_smul, hgen]
-    | add a b ha hb =>
-        rw [map_add, recoverBottomMap_add, ha, hb, recoverBottomMap_add, map_add]
-  -- Compare the two maps on generators after the injective bottom inclusion.
-  have hbc : baseChangeMap (realC A).π₂ gLin = baseChangeMap (realC A).π₂ f := by
-    apply linearMap_ext_of_eq_on_recoverTopMap A M
-    intro m
-    apply recoverBottomMap_injective A N
-    rw [hEQ, ← RM.leftSquare, baseChangeMap_ρ₃_π₁₃star, ← hg_spec, RN.leftSquare]
-  have hgf : ∀ m, gLin m = f m := by
-    intro m
-    apply oneTmulπ₂_injective A N.M
-    rw [← baseChangeMap_π₂_oneTmulπ₂_linear, ← baseChangeMap_π₂_oneTmulπ₂_linear, hbc]
+    rw [mem_FM2FixedPoints, ← baseChangeMap_π₂_FM2_of_commute_frobenius A f hf,
+      recoverTopMap_mem_equalizer]
   apply (DescentDatum.commute_φ_iff (M := M) (N := N) f).mpr
   intro m
-  rw [← hgf]
-  exact hg_specL m
+  -- Recover a single element, not a second linear map. The bottom inclusion
+  -- identifies its image under `1 ⊗ -` with `1 ⊗ f m`.
+  let y : FM2FixedPoints (Λ := Λ) A N := ⟨_, h m⟩
+  have hy := recoverTopMap_recoverTopAddEquiv_symm A N y
+  suffices f m = (recoverTopAddEquiv (Λ := Λ) A N).symm y by
+    rw [this]
+    exact hy
+  apply oneTmulπ₂_injective A N.M
+  apply recoverBottomMap_injective A N
+  rw [← baseChangeMap_π₂_oneTmulπ₂_linear, recoverBottomMap_naturality A f h,
+    recoverBottomMap_oneTmulπ₂, recoverBottomMap_oneTmulπ₂, baseChangeMap_ρ₃_natExt_π₂₃_generic, hy]
 
 /-- **Proposition 4.2.**  For every commutative ring `A`, the functor
 `descentToIsocrystal A` from Novikov descent data to Novikov isocrystals is fully

@@ -2,7 +2,7 @@ module
 
 public import Novikov
 public import Novikov.Descent.Abstract.ConstantBaseChangeCoherence
-public import Novikov.Descent.Recovery
+public import Novikov.Descent.RecoverDDFromIsoc
 public import Novikov.Isocrystal.Abstract.RealConstantFunctor
 public import Novikov.Isocrystal.BaseChangeCoherence
 public import Novikov.Isocrystal.ConstantBaseChange

@@ -201,7 +201,8 @@ from the right-hand column, for example `Novikov.Descent.Abstract.Descent.Basic`
 | `Novikov.Descent.Abstract.Descent` | `Pullback`, `Basic`, `Category`, `InternalHom` |
 | `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
-| `Novikov.Descent.RecoverDDFromIsoc` | `RingEqualizer`, `ModuleEqualizer`, `Diagram` |
+| `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `Semilinear`, `FixedPoints` |
+| `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
 
 - [`Novikov/Series/`](Novikov/Series/) — Novikov series, multiplication,
   substitution, modules, Frobenius, topology, and exponent extension.

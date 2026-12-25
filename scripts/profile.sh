@@ -65,7 +65,7 @@ done
 if ((${#files[@]} == 0)); then
   files=(
     Novikov/Descent/Isocrystal/PullbackFrobenius.lean
-    Novikov/Descent/RecoverDDFromIsoc.lean
+    Novikov/Descent/Recovery/Diagram.lean
     Novikov/Descent/Product/FiberCoordinateTransitions.lean
     Novikov/Descent/FullFaithful.lean
     Novikov/Descent/Product/ToConstant.lean

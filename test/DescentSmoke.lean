@@ -31,7 +31,9 @@ import Novikov.Descent.Normalization
 import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Product.SupportCombinatorics
 import Novikov.Descent.Recovery
-import Novikov.Descent.RecoverDDFromIsoc -- shake: keep (direct API dependency)
+import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery maps)
+import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed-point equivalences)
+import Novikov.Descent.Recovery.Semilinear -- shake: keep (inclusions)
 import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)

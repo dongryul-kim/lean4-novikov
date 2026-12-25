@@ -1,6 +1,7 @@
 module
 
-public import Novikov.Descent.RecoverDDFromIsoc
+public import Novikov.Descent.Recovery.RingEqualizer
+public import Novikov.Descent.Isocrystal.FaceFrobenius -- shake: keep (F₂)
 public import Novikov.Isocrystal.Field
 public import Novikov.Isocrystal.Equiv -- shake: keep (bundling linear equivalences)
 public import Novikov.Series.Module -- shake: keep (direct API dependency)
