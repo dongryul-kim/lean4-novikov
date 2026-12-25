@@ -2,8 +2,9 @@ module
 
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.Descent.Basic
-public import Novikov.LinearAlgebra.Projective.BaseChange
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Constant descent data
@@ -320,10 +321,6 @@ noncomputable def constantDescentDatum (M : Type*) [AddCommGroup M] [Module E.R�
       (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm M).symm
   exact
     { M := E.R₁ ⊗[E.R₀] M
-      instAddCommGroup := inferInstance
-      instModule := inferInstance
-      instFinite := Module.Finite.base_change E.R₀ E.R₁ M
-      instProjective := Novikov.LinearAlgebra.baseChange_projective M
       φ := φ'
       cocycle := by exact constantDescentDatum_cocycle E M }
 

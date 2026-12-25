@@ -1,7 +1,9 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (projectivity)
+public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (finite projective modules)
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.RingTheory.TensorProduct.Finite
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 
 /-!
@@ -176,8 +178,6 @@ Keeping that action makes the tensor product compute without transporting its el
 noncomputable def constantSemilinearModuleOfAlgebra (P : FiniteProjectiveModule.{u₀, v} E.R₀) :
     SemilinearModule.{u, max u v} E.toRingWithAut where
   M := E.R ⊗[E.R₀] P.M
-  instFinite := Module.Finite.base_change E.R₀ E.R P.M
-  instProjective := baseChange_projective P.M
   semilinearAut := baseChangeSemilinearSelfEquivOfAlgebra (R := E.R₀) E.σ
     (by rw [ha]; exact E.fixes) P.M
 

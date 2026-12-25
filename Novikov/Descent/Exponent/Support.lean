@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Exponent.Ring
 public import Novikov.Descent.Real
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 
 /-!
 # Exponent support of a real trivialization
@@ -527,7 +528,7 @@ lemma secondRealization_injective
   let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
   let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
   let : Module.Projective C.R₂ (π₂s C M.M) :=
-    Novikov.LinearAlgebra.baseChange_projective M.M
+    inferInstanceAs (Module.Projective C.R₂ (C.R₂ ⊗[C.R₁] M.M))
   intro x y h
   dsimp only [secondRealization] at h
   change realConstantPullbackSeriesEquiv₂ P

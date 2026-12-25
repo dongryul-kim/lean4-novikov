@@ -2,6 +2,8 @@ module
 
 public import Novikov.Isocrystal.Abstract.Category
 public import Novikov.LinearAlgebra.SemilinearCoherence
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Base change of abstract semilinear modules
@@ -32,8 +34,6 @@ noncomputable def baseChange (F : RingWithAut.Hom C D)
     SemilinearModule.{v, max v w} D :=
   letI : Algebra C.R D.R := F.toRingHom.toAlgebra
   { M := D.R ⊗[C.R] M.M
-    instFinite := Module.Finite.base_change C.R D.R M.M
-    instProjective := baseChange_projective (R := C.R) (S := D.R) (P := M.M)
     semilinearAut := baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ
       F.intertwines M.M M.M M.semilinearAut }
 

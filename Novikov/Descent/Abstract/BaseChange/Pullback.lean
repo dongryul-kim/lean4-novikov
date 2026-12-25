@@ -4,7 +4,8 @@ public import Novikov.Descent.Abstract.BaseChange.RingHom
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (projectivity)
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Pullback compatibility and the cocycle for base change
@@ -453,12 +454,8 @@ noncomputable def DescentDatum.baseChange
     {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
     (M : DescentDatum C) : DescentDatum D := by
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  haveI : Module.Finite D.R₁ (baseChangeAlong F.f₁ M.M) :=
-    Module.Finite.base_change C.R₁ D.R₁ M.M
-  haveI : Module.Projective D.R₁ (baseChangeAlong F.f₁ M.M) :=
-    Novikov.LinearAlgebra.baseChange_projective M.M
   refine
-    { M := baseChangeAlong F.f₁ M.M
+    { M := D.R₁ ⊗[C.R₁] M.M
       φ := F.baseChangePhi M
       cocycle := by
         let : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra

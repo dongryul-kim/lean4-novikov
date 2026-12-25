@@ -20,18 +20,6 @@ open CategoryTheory LinearMap TensorProduct
 
 universe u v w
 
-section
-
-variable {R : Type*} [CommRing R]
-
-/-- If `P` is a projective `R`-module, then `S ⊗[R] P` is a projective `S`-module. -/
-lemma baseChange_projective {S : Type*} [CommRing S] [Algebra R S]
-    (P : Type*) [AddCommGroup P] [Module R P] [Module.Projective R P] :
-    Module.Projective S (TensorProduct R S P) := by
-  infer_instance
-
-end
-
 section FaithfulBaseChange
 
 /-- If `R → S` is injective and `M` is flat over `R`, then `m ↦ 1 ⊗ m` is
@@ -63,10 +51,7 @@ end FaithfulBaseChange
 noncomputable def FiniteProjectiveModule.baseChange {A B : Type*} [CommRing A] [CommRing B]
     (f : A →+* B) (P : FiniteProjectiveModule A) : FiniteProjectiveModule B :=
   letI : Algebra A B := f.toAlgebra
-  { M := B ⊗[A] P.M
-    instFinite := inferInstance
-    instProjective := baseChange_projective (R := A) (S := B) (P := P.M)
-  }
+  { M := B ⊗[A] P.M }
 
 namespace FiniteProjectiveModule
 
@@ -200,8 +185,6 @@ noncomputable def baseChange {B : Type w} [CommRing B] (f : A →+* B)
     (P : FiniteProjectiveModuleCat.{u, v} A) :
     FiniteProjectiveModuleCat.{w, max w v} B :=
   letI : Algebra A B := f.toAlgebra
-  letI : Module.Projective B (B ⊗[A] P) :=
-    baseChange_projective (R := A) (S := B) (P := P)
   of B (B ⊗[A] P)
 
 end FiniteProjectiveModuleCat

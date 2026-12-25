@@ -38,6 +38,7 @@ import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Order.Northcott
 import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute -- shake: keep (direct API dependency)
@@ -68,7 +69,7 @@ variable {R S M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 example [CommRing S] [Algebra R S] [Module.Projective R M] :
     Module.Projective S (S ⊗[R] M) :=
-  baseChange_projective M
+  inferInstance
 
 example [TopologicalSpace R] [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] N) :
     canonicalTopology R M = TopologicalSpace.induced e (canonicalTopology R N) :=
