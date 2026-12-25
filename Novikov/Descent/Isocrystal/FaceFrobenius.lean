@@ -75,18 +75,6 @@ noncomputable instance F3_invPair_symm :
   change RingHomInvPair e.symm.toRingHom e.toRingHom
   exact RingHomInvPair.of_ringEquiv_symm e
 
-/-- Compatibility alias for the series-level Frobenius/substitution lemma. -/
-alias pushExponents_eq_scaleCoordinate_iff_of_not_mem :=
-  Novikov.pushExponents_eq_scaleCoordinate_iff_of_not_mem
-
-/-- Compatibility alias for coordinate Frobenius outside the image of a substitution. -/
-alias coordinateFrobenius_comp_substitute_of_not_mem :=
-  Novikov.coordinateFrobenius_comp_substitute_of_not_mem
-
-/-- Compatibility alias for coordinate Frobenius along an injective substitution. -/
-alias coordinateFrobenius_comp_substitute_of_injective :=
-  Novikov.coordinateFrobenius_comp_substitute_of_injective
-
 lemma ρ₁_eq_substitute : (realC A).ρ₁ =
     substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Unit => (0 : Fin 3)) :=
   RingHom.ext fun f => novikovCosimplicialRing_ρ₁_eq_substitute (⊤ : AddSubgroup ℝ) f

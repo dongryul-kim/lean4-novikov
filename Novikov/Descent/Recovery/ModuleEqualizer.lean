@@ -15,9 +15,7 @@ open Novikov.Miscellany Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
-section RecoverDDFromIsoc
-
-variable {Λ : ℝ} [Fact (Λ > 1)]
+section FirstFace
 variable (A : Type*) [CommRing A]
 
 /-- The map `m ↦ 1 ⊗ m` into pullback along `π₁`. -/
@@ -36,7 +34,7 @@ lemma oneTmulπ₁_apply (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] 
        (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m) :=
   rfl
 
-end RecoverDDFromIsoc
+end FirstFace
 
 section ModuleFrobeniusEqualizer
 

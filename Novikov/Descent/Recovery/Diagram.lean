@@ -310,38 +310,6 @@ theorem recoveryDiagram
   bottomMem x := recoverBottomMap_mem_equalizer (Λ := Λ) A M x
   bottomEqualizer y hy := recoverBottomMap_equalizer (Λ := Λ) A M y hy
 
--- Compatibility names for the original API.
-@[reducible] alias RecoverDDFromIsocData := RecoveryDiagram
-alias recoverDDFromIsoc_equalizerLemma := recoveryDiagram
-
-namespace RecoverDDFromIsocData
-
-alias mk := RecoveryDiagram.mk
-
--- Dot notation requires the old name in the type of the receiver.
-variable {A} {M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
-variable (h : RecoverDDFromIsocData (Λ := Λ) A M)
-
-/-- Compatibility projection for `RecoveryDiagram.leftSquare`. -/
-abbrev leftSquare := RecoveryDiagram.leftSquare h
-
-/-- Compatibility projection for `RecoveryDiagram.rightSquare`. -/
-abbrev rightSquare := RecoveryDiagram.rightSquare h
-
-/-- Compatibility projection for `RecoveryDiagram.topMem`. -/
-abbrev topMem := RecoveryDiagram.topMem h
-
-/-- Compatibility projection for `RecoveryDiagram.topEqualizer`. -/
-abbrev topEqualizer := RecoveryDiagram.topEqualizer h
-
-/-- Compatibility projection for `RecoveryDiagram.bottomMem`. -/
-abbrev bottomMem := RecoveryDiagram.bottomMem h
-
-/-- Compatibility projection for `RecoveryDiagram.bottomEqualizer`. -/
-abbrev bottomEqualizer := RecoveryDiagram.bottomEqualizer h
-
-end RecoverDDFromIsocData
-
 end RecoverFinal
 
 end Novikov.Descent

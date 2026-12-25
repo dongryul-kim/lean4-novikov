@@ -197,7 +197,7 @@ abstract descent and Novikov-specific arguments, and candidates for reuse in Mat
 
 ## Repository layout
 
-The following imports still re-export all their parts. For narrower imports, append a suffix
+The following imports collect related modules. For narrower imports, append a suffix
 from the right-hand column, for example `Novikov.Descent.Abstract.Descent.Basic`.
 
 | Import | Submodules |
@@ -214,8 +214,7 @@ In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `Dou
 for reflexivity, or `DualBaseChange` for compatibility with scalar extension. Neither
 comparison requires the other.
 
-The generic modules use the following paths. Their **Lean namespace** is still
-`Novikov.Miscellany`; the old `Novikov.Miscellany.*` import paths remain available.
+The generic results are grouped by subject:
 
 - [`Novikov/LinearAlgebra/`](Novikov/LinearAlgebra/) — scalar extension, semilinear maps,
   equalizers, finite projectivity and products of modules.

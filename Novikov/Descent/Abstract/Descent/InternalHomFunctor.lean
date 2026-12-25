@@ -16,10 +16,6 @@ open TensorProduct CategoryTheory Novikov.Miscellany
 
 namespace Novikov.Descent.Abstract
 
--- Preserve the original descent names without duplicating the hypotheses or proofs.
-alias homBaseChangeEquiv_precomp := Novikov.Miscellany.homBaseChangeEquiv_precomp
-alias homBaseChangeEquiv_postcomp := Novikov.Miscellany.homBaseChangeEquiv_postcomp
-
 /-- Applying `homBaseChangeEquiv` after `homConj` is conjugation by the two
 base-change equivalences. -/
 lemma homBaseChangeEquiv_homConj
@@ -293,17 +289,6 @@ noncomputable def internalHomCongrLeft {C : CosimplicialRing}
     have hc := LinearMap.congr_fun hlin x
     rw [hc]
     simp
-
--- Compatibility names for the original API.
-noncomputable alias internalHomCongrRightHom := internalHomPostcompMap
-
--- Keep the old head symbol on the left so `rw` can still match it.
-@[simp]
-lemma internalHomCongrRightHom_toLinearMap {C : CosimplicialRing}
-    (A B D : DescentDatum C) (i : B ⟶ D) :
-    (internalHomCongrRightHom A B D i).toLinearMap =
-      LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap :=
-  internalHomPostcompMap_toLinearMap A B D i
 
 end DescentDatum
 

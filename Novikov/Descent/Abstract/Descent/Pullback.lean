@@ -298,9 +298,6 @@ lemma homBaseChangeEquiv_pullbackMap_homConj (f₁ f₂ : R₁ →+* R₂) (g : 
     simp only [map_add, LinearMap.add_comp, LinearMap.comp_add]
     rw [hx, hy]
 
--- Compatibility names for the original API.
-alias conj_lemma := homBaseChangeEquiv_pullbackMap_homConj
-
 end AbstractPullback
 
 /-! ### Pullback of a linear equivalence

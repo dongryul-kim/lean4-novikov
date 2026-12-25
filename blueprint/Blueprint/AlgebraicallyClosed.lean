@@ -30,7 +30,7 @@ $`T^{(2)}` for the matrix obtained by applying $`\pi_2^\ast` entrywise.
 
 # Triangularization of isocrystals
 
-:::thm "thm:nov_isoc_geom_pt_triangular"
+:::thm "thm:isocrystal_upper_triangular"
 %%%
 lean := [Novikov.NovikovIsocrystal.exists_upperTriangular]
 uses := ["def:novikov_isocrystal", "thm:frobenius_eigenvector", "thm:novikov_field"]
@@ -47,7 +47,7 @@ $$`e(F_I(x))=T F(e(x))`
 for every $`x\in I`.
 :::
 
-:::proof "thm:nov_isoc_geom_pt_triangular"
+:::proof "thm:isocrystal_upper_triangular"
 Induct on $`n=\dim_R I`. If $`n>0`, {bpref "thm:frobenius_eigenvector"}[] gives $`0\ne m\in I`
 and $`c\in K^\times` with $`F_I(m)=cm`. The line $`Rm` is stable under both $`F_I` and
 $`F_I^{-1}`, so the quotient $`I/Rm` inherits a Novikov-isocrystal structure. Apply the
@@ -69,7 +69,7 @@ lean := [
 uses := [
   "def:novikov_series",
   "def:face_frobenius",
-  "lem:recover_dd_from_isoc",
+  "lem:recovery_diagram",
   "thm:novikov_field"
 ]
 %%%
@@ -90,7 +90,7 @@ lying in a fixed Novikov half-space, contradicting the finiteness condition. Thu
 supported in $`u`-degree zero. At any nonzero coefficient the same equation now reads
 $`x_{a,0}=c\,x_{a,0}`, hence $`c=1`.
 
-If $`F_2(x)=x`, the ring-level equalizer used in {bpref "lem:recover_dd_from_isoc"}[] writes
+If $`F_2(x)=x`, the ring-level equalizer used in {bpref "lem:recovery_diagram"}[] writes
 $`x=\pi_1^\ast(y)` for some $`0\ne y\in R`. The ring $`R` is a field, so $`y`, and therefore
 $`x`, is a unit.
 :::
@@ -102,7 +102,7 @@ lean := [
   Novikov.Descent.matrixFixedSpans_of_descent,
   Novikov.Descent.matrixFixedSpans_exists_fixed_coord_ne_zero
 ]
-uses := ["def:face_frobenius", "lem:recover_dd_from_isoc", "thm:descent_to_isocrystal"]
+uses := ["def:face_frobenius", "lem:recovery_diagram", "thm:descent_to_isocrystal"]
 %%%
 *(Fixed solutions supplied by descent)*
 
@@ -118,7 +118,7 @@ $`y_k\ne0`.
 :::
 
 :::proof "lem:descent_fixed_solutions_span"
-By {bpref "lem:recover_dd_from_isoc"}[], the recovered elements $`\varphi(\pi_1^\ast
+By {bpref "lem:recovery_diagram"}[], the recovered elements $`\varphi(\pi_1^\ast
 m)\in\pi_2^\ast M` are fixed by $`F_{M,2}`, and they generate $`\pi_2^\ast M` after extension
 of scalars. In the coordinates defining $`T`, the equation $`F_{M,2}(y)=y` becomes
 $`y=T^{(2)}F_2(y)`. Hence a functional vanishing on all such fixed solutions vanishes on a
@@ -229,7 +229,7 @@ lean := [Novikov.Descent.descentToIsocrystal_obj_is_const_of_algClosed]
 uses := [
   "thm:descent_to_isocrystal",
   "thm:vect_to_isoc_full_faith",
-  "thm:nov_isoc_geom_pt_triangular",
+  "thm:isocrystal_upper_triangular",
   "lem:descent_fixed_solutions_span",
   "lem:triangular_frobenius_trivial"
 ]
@@ -242,7 +242,7 @@ isocrystal on $`P` for some finite projective $`K`-module $`P`.
 :::
 
 :::proof "thm:descent_isoc_const_of_algclosed"
-Apply {bpref "thm:nov_isoc_geom_pt_triangular"}[] to the isocrystal $`I` associated to $`M`,
+Apply {bpref "thm:isocrystal_upper_triangular"}[] to the isocrystal $`I` associated to $`M`,
 obtaining coordinates in which its Frobenius is $`TF`.
 {bpref "lem:descent_fixed_solutions_span"}[] supplies the spanning condition for $`T`, and
 {bpref "lem:triangular_frobenius_trivial"}[] supplies a change of coordinates conjugating $`TF`

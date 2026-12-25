@@ -16,14 +16,11 @@ without imposing a scalar action on fixed points.
 
 @[expose] public section
 
-open Novikov.Descent.Abstract
+open Novikov.Descent.Abstract Novikov.Miscellany
 
 namespace Novikov.Descent
 
 variable (A : Type*) [CommRing A] (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-
-/-- Compatibility name for the additive equivalence used in both recovery rows. -/
-noncomputable alias addEquivOfUniquePreimage := Miscellany.addEquivOfUniquePreimage
 
 variable {Λ : ℝ} [Fact (Λ > 1)]
 

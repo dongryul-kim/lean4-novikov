@@ -15,13 +15,6 @@ open Novikov.Miscellany Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
-/-- Compatibility alias for the generic flat-base-change equalizer theorem. -/
-alias module_frobenius_equalizer_oneTmul :=
-  Novikov.Miscellany.module_frobenius_equalizer_oneTmul
-
-/-- Compatibility alias for the generic fixed-point exactness lemma. -/
-alias algebraMap_exact_id_sub := Novikov.Miscellany.algebraMap_exact_id_sub
-
 section RingFrobeniusEqualizer
 
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]

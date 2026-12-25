@@ -386,7 +386,7 @@ tensors.) Naturality holds on pure tensors.
 
 # Full faithfulness of the descent-to-isocrystal functor
 
-:::lem "lem:recover_dd_from_isoc"
+:::lem "lem:recovery_diagram"
 %%%
 lean := [Novikov.Descent.recoveryDiagram, Novikov.Descent.RecoveryDiagram]
 uses := ["def:novikov_descent_datum", "def:face_frobenius_action", "lem:fm3_cocycle"]
@@ -411,7 +411,7 @@ $`j_M(m)` for a unique $`m\in M`, and every $`F_{M,3}`-fixed element is $`k_M(x)
 $`x\in\pi_2^\ast M`.
 :::
 
-:::proof "lem:recover_dd_from_isoc"
+:::proof "lem:recovery_diagram"
 The left square is the cocycle condition. The square involving the identity maps is immediate,
 and the other right square is the compatibility of $`F_{M,2}` and $`F_{M,3}` from
 {bpref "lem:fm3_cocycle"}[].
@@ -424,10 +424,10 @@ module equalizer. The bottom row follows in the same way from the fixed points o
 base change along $`\pi_{12}^\ast`.
 :::
 
-:::lem "lem:descent_to_isoc_full_aux"
+:::lem "lem:isocrystal_maps_preserve_descent"
 %%%
 lean := [Novikov.Descent.commute_φ_of_commute_frobenius]
-uses := ["lem:recover_dd_from_isoc", "thm:descent_frobenius"]
+uses := ["lem:recovery_diagram", "thm:descent_frobenius"]
 %%%
 *(Isocrystal morphisms preserve descent data)*
 
@@ -436,9 +436,9 @@ $`A((t^{\mathbb{R}}))`-linear with $`f \circ F_M = F_N \circ f`. Then $`\pi_2^\a
 \varphi_M = \varphi_N \circ \pi_1^\ast f`, i.e. $`f` is a descent-datum morphism.
 :::
 
-:::proof "lem:descent_to_isoc_full_aux"
+:::proof "lem:isocrystal_maps_preserve_descent"
 Write $`j_M,k_M` and $`j_N,k_N` for the two equalizer inclusions in
-{bpref "lem:recover_dd_from_isoc"}[], and write $`B_2(f)` and $`B_3(f)` for scalar extension of
+{bpref "lem:recovery_diagram"}[], and write $`B_2(f)` and $`B_3(f)` for scalar extension of
 $`f` to levels two and three. Frobenius compatibility of $`f` implies that $`B_2(f)j_M(m)` is
 fixed by $`F_{N,2}`. On such fixed points $`k_N` agrees with $`\pi_{13}^\ast`, by the top
 equalizer and the left square. Hence
@@ -462,7 +462,7 @@ first on pure tensors and then everywhere by linearity.
 :::prop "prop:descent_to_isoc_fully_faithful"
 %%%
 lean := [Novikov.Descent.descentToIsocrystalFullyFaithful]
-uses := ["thm:descent_to_isocrystal", "lem:descent_to_isoc_full_aux"]
+uses := ["thm:descent_to_isocrystal", "lem:isocrystal_maps_preserve_descent"]
 %%%
 *(Proposition 4.2: full faithfulness of descent to isocrystals)*
 
@@ -475,6 +475,6 @@ Faithfulness is immediate: the functor sends a morphism to its underlying
 $`A((t^{\mathbb{R}}))`-linear map. For fullness, an isocrystal morphism
 $`\operatorname{descentToIsoc}(M) \to \operatorname{descentToIsoc}(N)` is an
 $`A((t^{\mathbb{R}}))`-linear $`f \colon M \to N` commuting with the descended Frobenius maps;
-{bpref "lem:descent_to_isoc_full_aux"}[] upgrades it to a descent-datum morphism, which the
+{bpref "lem:isocrystal_maps_preserve_descent"}[] upgrades it to a descent-datum morphism, which the
 functor sends back to $`f`.
 :::

@@ -22,21 +22,6 @@ open Novikov.Descent.Abstract
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 
-/-- Compatibility alias for the series-level substitution lemma. -/
-alias pushExponents_apply_of_injective := Novikov.pushExponents_apply_of_injective
-
-/-- Compatibility alias for the series-level substitution lemma. -/
-alias pushExponents_eq_zero_of_not_mem := Novikov.pushExponents_eq_zero_of_not_mem
-
-/-- Compatibility alias for the series-level substitution coefficient formula. -/
-alias substitute_apply_of_injective := Novikov.substitute_apply_of_injective
-
-/-- Compatibility alias for the series-level constant-substitution formula. -/
-alias substitute_const_apply := Novikov.substitute_const_apply
-
-/-- Compatibility alias for the series-level singleton-complement formula. -/
-alias substitute_apply_singleton_compl := Novikov.substitute_apply_singleton_compl
-
 /-- The cosimplicial ring of Novikov series.
 
 ```

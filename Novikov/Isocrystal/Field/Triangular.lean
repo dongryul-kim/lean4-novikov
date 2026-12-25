@@ -314,10 +314,6 @@ theorem NovikovIsocrystal.exists_upperTriangular (I : NovikovIsocrystal (Λ := �
   ⟨Module.finrank (RealNovikovSeries K) I.M,
     exists_upperTriangular_of_finrank_eq _ I.M I.frobeniusEquiv rfl⟩
 
--- Compatibility names for the original API.
-alias triangular_aux := exists_upperTriangular_of_finrank_eq
-alias nov_isoc_geom_pt_triangular := NovikovIsocrystal.exists_upperTriangular
-
 end Triangular
 
 end Novikov

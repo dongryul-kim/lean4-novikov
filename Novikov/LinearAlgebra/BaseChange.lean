@@ -736,20 +736,6 @@ lemma baseChangeAssocOfEq_left_id
   simp only [LinearEquiv.coe_toLinearMap, baseChangeAssocOfEq_tmul, baseChangeMap_tmul,
     baseChangeIdLinearEquivOfEq_tmul, one_smul]
 
--- Compatibility names for the original API.
-alias baseChange_assoc_tmul := baseChangeAssoc_tmul
-alias baseChange_assoc_symm_tmul := baseChangeAssoc_symm_tmul
-alias baseChange_assoc_naturality := baseChangeAssoc_naturality
-alias baseChange_assoc_tetrahedron := baseChangeAssoc_tetrahedron
-alias baseChange_assoc_eq_cancelBaseChange := baseChangeAssoc_eq_cancelBaseChange
-alias baseChange_assoc_baseChangeMap_naturality := baseChangeAssoc_baseChangeMap_naturality
-alias baseChange_assoc_eq_tmul := baseChangeAssocOfEq_tmul
-alias baseChange_assoc_eq_symm_tmul := baseChangeAssocOfEq_symm_tmul
-alias baseChange_assoc_eq_apply_eq_congr := baseChangeAssocOfEq_apply_eq_congr
-alias baseChange_assoc_eq_naturality := baseChangeAssocOfEq_naturality
-alias baseChange_assoc_eq_right_id := baseChangeAssocOfEq_right_id
-alias baseChange_assoc_eq_left_id := baseChangeAssocOfEq_left_id
-
 end BaseChange
 
 end Novikov.Miscellany

@@ -111,23 +111,13 @@ result lands upstream, replace the local declaration with its import and rerun t
   an algebra map gives `module_equalizer_oneTmul_of_exact`. Exactness gives existence of
   `m`, not uniqueness.
 
-## Compatibility policy
+## Choosing an API
 
-Import the module that defines each result. The `Miscellany`, `RecoverDDFromIsoc` and
-`Field.Prep` compatibility files forward to their new owners. The `Novikov.Miscellany`
-namespace has not changed. Incidental imports are narrower: for instance, import
-`ConstantBaseChange.Naturality` for the natural comparison, not `CoefficientMap`, and
-`StructureSheaf` for the unit, not `InternalHomBaseChange`.
+Import the module that defines each result. For instance, use `ConstantBaseChange.Naturality`
+for the natural comparison and `StructureSheaf` for the unit. The named face formulas serve
+different purposes: `SquareZeroDeformation` uses conjugation, while `Exponent/Support` uses
+the pure-tensor formulas.
 
-The previous theorem names remain aliases. When referring to the Hom instances in an
-`attribute` command, use `linearMap_finite_of_finite_projective` and
-`linearMap_projective_of_finite_projective`: only the new names are registered as instances.
-
-Keep the named face formulas: `SquareZeroDeformation` uses the conjugation results and
-`Exponent/Support` uses the pure-tensor formulas. Keep `vectToNovIsocFullyFaithful` while the
-[blueprint](blueprint/Blueprint/Isocrystal.lean) cites it. Prefer `homBaseChangeEquiv_lcomp`
-and `homBaseChangeEquiv_llcomp` in new proofs. The `precomp` and `postcomp` versions keep
-explicit linear maps so `rw` still matches older goals. The
-[descent names](Novikov/Descent/Abstract/Descent/InternalHomFunctor.lean) are aliases. Prefer
-named arguments over positional `@` applications when specializing these lemmas: removing
-unneeded instances changes their argument lists.
+For Hom base change, use `homBaseChangeEquiv_lcomp` and `homBaseChangeEquiv_llcomp` with
+Mathlib's bundled composition maps. The `precomp` and `postcomp` versions match goals with
+explicit linear maps. All four are in `Novikov.LinearAlgebra.Projective.HomBaseChange`.

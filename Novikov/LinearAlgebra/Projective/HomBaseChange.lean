@@ -49,10 +49,6 @@ noncomputable def FiniteProjectiveModule.homModule (M₀ N₀ : FiniteProjective
   instFinite := linearMap_finite_of_finite_projective (M := M₀.M) (N := N₀.M)
   instProjective := linearMap_projective_of_finite_projective (M := M₀.M) (N := N₀.M)
 
--- Compatibility names for the original API.
-alias linearMap_finite_projective := linearMap_finite_of_finite_projective
-alias linearMap_projective_projective := linearMap_projective_of_finite_projective
-
 section HomBaseChange
 
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]

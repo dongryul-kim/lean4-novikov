@@ -48,26 +48,13 @@ Compile examples of base change, duality, semilinear actions and Frobenius compa
 
 namespace Novikov
 
-section HomBaseChangeCompatibility
-
-open TensorProduct
-
-variable {R S M N P : Type*} [CommRing R] [CommRing S]
-variable [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-  [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-
-example [Algebra R S] [Module.Finite R N] [Module.Projective R N]
-    (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
-    Descent.Abstract.homBaseChangeEquiv_precomp f x =
-      Miscellany.homBaseChangeEquiv_precomp f x :=
-  Subsingleton.elim _ _
-
-example [Algebra R S] (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
-    Descent.Abstract.homBaseChangeEquiv_postcomp f x =
-      Miscellany.homBaseChangeEquiv_postcomp f x :=
-  Subsingleton.elim _ _
+section HomConjugation
 
 open Miscellany Descent.Abstract
+
+variable {R S M N : Type*} [CommRing R] [CommRing S]
+variable [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+  [AddCommGroup N] [Module R N]
 
 -- Conjugation and its pullback also work with arbitrary `N`.
 example {T : Type*} [CommRing T] (f₁ f₂ : R →+* S) (g : S →+* T)
@@ -80,10 +67,9 @@ example {T : Type*} [CommRing T] (f₁ f₂ : R →+* S) (g : S →+* T)
         ((letI := f₁.toAlgebra
           homBaseChangeEquiv (R := R) (M := M) (N := N) S) x) ∘ₗ φM.symm.toLinearMap := by
   have _ := homBaseChangeEquiv_pullbackMap_homConj f₁ f₂ g rfl rfl M N φM φN y
-  have _ := conj_lemma f₁ f₂ g rfl rfl M N φM φN y
   exact homBaseChangeEquiv_homConj f₁ f₂ M N φM φN x
 
-end HomBaseChangeCompatibility
+end HomConjugation
 
 section SemilinearProofConsolidation
 
@@ -268,10 +254,9 @@ example {E₀ D₀ : ExtendedCosimplicialRing.{u, u, u, u}}
 example (F : CosimplicialRingHom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
     (f : A' ⟶ A) (g : B ⟶ B') (i : A ≅ B) (j : B ≅ B')
     (h : A.M →ₗ[C.R₁] B.M) (x : A'.M) : True := by
-  have _ := DescentDatum.internalHomPostcompMap_toLinearMap A B B' g
-  have : (DescentDatum.internalHomCongrRightHom A B B' g).toLinearMap =
+  have : (DescentDatum.internalHomPostcompMap A B B' g).toLinearMap =
       LinearMap.llcomp C.R₁ A.M B.M B'.M g.toLinearMap := by
-    rw [DescentDatum.internalHomCongrRightHom_toLinearMap]
+    rw [DescentDatum.internalHomPostcompMap_toLinearMap]
   have _ := DescentDatum.internalHomPrecompMap_toLinearMap A A' B f
   have _ := DescentDatum.internalHomMap_toLinearMap f g
   have _ := DescentDatum.internalHomMap_apply f g h x
@@ -816,12 +801,8 @@ open Descent Descent.Abstract
 variable {Λ : ℝ} [Fact (Λ > 1)] (A : Type*) [CommRing A]
 variable (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
 
-example : RecoveryDiagram (Λ := Λ) A M := recoverDDFromIsoc_equalizerLemma A M
-
-example : RecoverDDFromIsocData (Λ := Λ) A M := recoveryDiagram A M
-
-example (h : RecoverDDFromIsocData (Λ := Λ) A M) (m : M.M) :
-    FM2 (Λ := Λ) A M (recoverTopMap A M m) = recoverTopMap A M m := h.topMem m
+example (m : M.M) : FM2 (Λ := Λ) A M (recoverTopMap A M m) = recoverTopMap A M m :=
+  (recoveryDiagram (Λ := Λ) A M).topMem m
 
 example : recoverTopSemilinearMap A M = M.delta := rfl
 

@@ -173,9 +173,6 @@ noncomputable def descentToIsocrystalFullyFaithful :
   letI := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful (descentToIsocrystal (Λ := Λ) A)
 
--- Compatibility names for the original API.
-alias descentToIsocrystal_full_aux := commute_φ_of_commute_frobenius
-
 end MainProof
 
 end Novikov.Descent
