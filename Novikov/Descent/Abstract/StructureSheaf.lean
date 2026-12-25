@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.Constant
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)

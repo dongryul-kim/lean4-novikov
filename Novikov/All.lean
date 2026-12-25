@@ -6,7 +6,6 @@ public import Novikov.Isocrystal.Abstract.RealConstantFunctor
 public import Novikov.Isocrystal.BaseChangeCoherence
 public import Novikov.Isocrystal.ConstantBaseChange
 public import Novikov.Isocrystal.DualBaseChange
-public import Novikov.LinearAlgebra.ProdModule
 
 /-!
 # Complete import root for environment linting

@@ -10,5 +10,5 @@ Import `Novikov` for the main equivalence between finite projective modules and 
 `Novikov.Descent.vectToNovikovDescentEquivalence` returns the bundled equivalence.
 
 For other interfaces, import their owners, for example `Novikov.Series.OneVar.Basic` for direct
-coefficients or `Novikov.Descent.Recovery` for the two additive fixed-point equivalences.
+coefficients or `Novikov.Descent.Recovery.FixedPoints` for the additive fixed-point equivalences.
 -/

@@ -167,7 +167,7 @@ use a supplied algebra instance whose ring map is the augmentation. `ConstIsocry
 maps identified with the identity or a composite by an equality, use
 `SemilinearModule.baseChangeIdIsoOfEq` or `SemilinearModule.baseChangeCompIsoOfEq`.
 
-For the recovery diagram, import `Novikov.Descent.Recovery`. The theorem
+For the recovery diagram, import `Novikov.Descent.Recovery.FixedPoints`. The theorem
 `recoveryDiagram (Λ := Λ) A M` bundles the two equalizers and their compatibility.
 The top inclusion `recoverTopSemilinearMap A M` is `M.delta`;
 `recoverBottomSemilinearMap` acts along `π₁₂`.
@@ -202,17 +202,18 @@ abstract descent and Novikov-specific arguments, and candidates for reuse in Mat
 
 ## Repository layout
 
-The following imports collect related modules. For narrower imports, append a suffix
-from the right-hand column, for example `Novikov.Descent.Abstract.Descent.Basic`.
+Append a module name to its prefix, for example `Novikov.Descent.Abstract.Descent.Basic`.
+The first three prefixes are also imports that collect several branches of their subject.
 
-| Import | Submodules |
+| Prefix | Modules |
 | --- | --- |
 | `Novikov.LinearAlgebra.Projective` | `Basic`, `HomBaseChange`, `Dual`, `BaseChange` |
 | `Novikov.Descent.Abstract.Descent` | `Pullback`, `Basic`, `Category`, `InternalHom` |
 | `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
-| `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `Semilinear`, `FixedPoints` |
 | `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
+| `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `Semilinear`, `FixedPoints` |
+| `Novikov.LinearAlgebra.ProdModule` | `Basic`, `Tensor`, `Coordinates`, `Projector` |
 
 For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.InternalHomFunctor`.
 In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `DoubleDual`

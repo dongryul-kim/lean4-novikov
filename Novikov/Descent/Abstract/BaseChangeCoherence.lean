@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.BaseChange.Functor
 
 /-!
 # Functorial coherence for descent base change

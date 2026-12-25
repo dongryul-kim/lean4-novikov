@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Mathlib.CategoryTheory.Iso
 import Mathlib.Algebra.Module.LinearMap.Defs
 

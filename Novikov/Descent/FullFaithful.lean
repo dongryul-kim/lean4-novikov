@@ -1,10 +1,9 @@
 module
 
 public import Novikov.Descent.Isocrystal
-public import Novikov.Descent.Recovery
 public import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery squares)
 public import Novikov.Descent.Recovery.Semilinear -- shake: keep (generator formulas)
-public import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed-point equivalences)
+public import Novikov.Descent.Recovery.FixedPoints
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (base-changed maps)

@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.BaseChangeCoherence
-public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.ConstantBaseChange.Naturality
 public import Novikov.Descent.Abstract.StructureSheaf
 
 /-!

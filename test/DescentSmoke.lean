@@ -7,10 +7,10 @@ import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
 import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (Hom conjugation)
 import Novikov.Descent.Abstract.PullbackBaseChange -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.BaseChange -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (scalar extension)
 import Novikov.Descent.Abstract.BaseChangeCoherence -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.ConstantBaseChange -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.ConstantBaseChange.Naturality -- shake: keep (comparison)
 import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.ConstantBaseChangeCoherence -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
@@ -32,9 +32,8 @@ import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (direct API 
 import Novikov.Descent.Normalization
 import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Product.SupportCombinatorics
-import Novikov.Descent.Recovery
 import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery maps)
-import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed-point equivalences)
+import Novikov.Descent.Recovery.FixedPoints
 import Novikov.Descent.Recovery.Semilinear -- shake: keep (inclusions)
 import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)

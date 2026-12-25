@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.RightAction
 
 /-! # Right-action/base-change coherence
