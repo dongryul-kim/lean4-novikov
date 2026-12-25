@@ -16,7 +16,7 @@ without imposing a scalar action on fixed points.
 
 @[expose] public section
 
-open Novikov.Descent.Abstract Novikov.Miscellany
+open Novikov.Descent.Abstract Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 

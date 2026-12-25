@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 public import Novikov.Isocrystal.Basic
 public import Novikov.Series.PowerSeries
 public import Novikov.Series.Projective
@@ -17,7 +18,7 @@ Hausdorffness and transports convergence from a complete finite-free source.
 @[expose] public section
 
 open Filter Topology
-open Novikov.Miscellany
+open Novikov.LinearAlgebra Novikov.Topology
 
 namespace Novikov
 

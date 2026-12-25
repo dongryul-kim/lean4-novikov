@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 
 @[expose] public section
 
-open TensorProduct CategoryTheory Novikov.Miscellany
+open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -24,16 +24,16 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
   toLinearMap := (Module.evalEquiv C.R₁ M.M).toLinearMap
   commute_φ := by
     let H1M := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
         (N := (structureSheaf C).M) C.R₂
     let H2M := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
         (N := (structureSheaf C).M) C.R₂
     let H1D := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
         (N := (structureSheaf C).M) C.R₂
     let H2D := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
         (N := (structureSheaf C).M) C.R₂
     apply LinearMap.ext
     intro x
@@ -54,7 +54,7 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
     change (fun f : (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
         C.R₂ ⊗[C.R₁] M.dual.M →ₗ[C.R₂] C.R₂ ⊗[C.R₁] (structureSheaf C).M) => f y)
       (((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
           (N := (structureSheaf C).M) C.R₂)
         ((homConj C.π₁ C.π₂ M.dual.M (structureSheaf C).M M.dual.φ
           (structureSheaf C).φ)
@@ -65,31 +65,31 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
     let q := M.dual.φ.symm y
     have heval1 :
         ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
-          Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
             (N := (structureSheaf C).M) C.R₂)
           ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) x)) q = H1M q x := by
       let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      exact Novikov.Miscellany.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
+      exact Novikov.LinearAlgebra.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
         (S := C.R₂) (M := M.M) x q
     have heval2 :
         ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
-          Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
             (N := (structureSheaf C).M) C.R₂)
           ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) (M.φ x))) y =
         H2M y (M.φ x) := by
       let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-      exact Novikov.Miscellany.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
+      exact Novikov.LinearAlgebra.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
         (S := C.R₂) (M := M.M) (M.φ x) y
     change (structureSheaf C).φ.toLinearMap
         (((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
-          Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
             (N := (structureSheaf C).M) C.R₂)
           ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) x)) q) =
       ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.dual.M)
           (N := (structureSheaf C).M) C.R₂)
         ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
           LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) (M.φ x))) y

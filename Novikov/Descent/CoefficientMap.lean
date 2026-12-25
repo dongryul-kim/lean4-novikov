@@ -17,7 +17,7 @@ open Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u v
 

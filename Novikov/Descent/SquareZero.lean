@@ -23,7 +23,7 @@ extensions.
 
 namespace Novikov.Descent
 
-open Novikov Novikov.Miscellany TensorProduct
+open Novikov Novikov.LinearAlgebra TensorProduct
 
 variable {H K : Type*} [AddCommGroup H] [AddCommGroup K]
 

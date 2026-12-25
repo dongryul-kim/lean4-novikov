@@ -10,7 +10,7 @@ public import Novikov.Isocrystal.Abstract.BaseChange -- shake: keep (coherence)
 
 This file packages identity and composition coherence for concrete coefficient
 base change. The carrier equivalences and their naturality are inherited from
-the generic scalar-extension API in `Novikov.Miscellany`.
+the generic scalar-extension API in `Novikov.LinearAlgebra`.
 
 ## Main declarations
 
@@ -44,7 +44,7 @@ noncomputable def baseChangeIdLinearEquiv
     (A : Type u) [CommRing A]
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     (baseChange (RingHom.id A) M).M ≃ₗ[RealNovikovSeries A] M.M :=
-  Novikov.Miscellany.baseChangeIdLinearEquivOfEq
+  Novikov.LinearAlgebra.baseChangeIdLinearEquivOfEq
     (by exact realNovikovSeriesMap_id A) M.M
 
 /-- The identity-base-change carrier equivalence on a pure tensor. -/
@@ -57,7 +57,7 @@ lemma baseChangeIdLinearEquiv_tmul
       (letI : Algebra (RealNovikovSeries A) (RealNovikovSeries A) :=
         realNovikovSeriesAlgebra (RingHom.id A)
        r ⊗ₜ[RealNovikovSeries A] m) = r • m :=
-  Novikov.Miscellany.baseChangeIdLinearEquivOfEq_tmul
+  Novikov.LinearAlgebra.baseChangeIdLinearEquivOfEq_tmul
     (realNovikovSeriesMap_id A) M.M r m
 
 /-- The inverse identity-base-change equivalence inserts a unit tensor. -/
@@ -71,7 +71,7 @@ lemma baseChangeIdLinearEquiv_symm_apply
        letI : Module (RealNovikovSeries A) (RealNovikovSeries A) :=
         Algebra.toModule
        (1 : RealNovikovSeries A) ⊗ₜ[RealNovikovSeries A] m) :=
-  Novikov.Miscellany.baseChangeIdLinearEquivOfEq_symm_apply
+  Novikov.LinearAlgebra.baseChangeIdLinearEquivOfEq_symm_apply
     (realNovikovSeriesMap_id A) M.M m
 
 /-- Coefficient base change along the identity map is naturally isomorphic to
@@ -118,7 +118,7 @@ noncomputable def baseChangeCompLinearEquiv
     (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A) :
     (baseChange g (baseChange f M)).M ≃ₗ[RealNovikovSeries C]
       (baseChange (g.comp f) M).M :=
-  Novikov.Miscellany.baseChangeAssocOfEq
+  Novikov.LinearAlgebra.baseChangeAssocOfEq
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f)
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) g)
     (by exact realNovikovSeriesMap_comp f g) M.M
@@ -142,7 +142,7 @@ lemma baseChangeCompLinearEquiv_tmul
        letI : Algebra (RealNovikovSeries A) (RealNovikovSeries C) :=
         realNovikovSeriesAlgebra (g.comp f)
        (b • c) ⊗ₜ[RealNovikovSeries A] m) :=
-  Novikov.Miscellany.baseChangeAssocOfEq_tmul _ _
+  Novikov.LinearAlgebra.baseChangeAssocOfEq_tmul _ _
     (realNovikovSeriesMap_comp f g) M.M c b m
 
 /-- The inverse iterated-base-change equivalence inserts a unit tensor at the
@@ -164,7 +164,7 @@ lemma baseChangeCompLinearEquiv_symm_tmul
         realNovikovSeriesAlgebra g
        c ⊗ₜ[RealNovikovSeries B]
         ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m)) :=
-  Novikov.Miscellany.baseChangeAssocOfEq_symm_tmul _ _
+  Novikov.LinearAlgebra.baseChangeAssocOfEq_symm_tmul _ _
     (realNovikovSeriesMap_comp f g) M.M c m
 
 /-- Successive coefficient base change is naturally isomorphic to coefficient

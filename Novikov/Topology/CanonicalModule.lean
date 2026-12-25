@@ -32,9 +32,9 @@ products, linear equivalences, and injective scalar extension.
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.Topology
 
-open scoped Topology
+open scoped _root_.Topology
 open TopologicalSpace
 open TensorProduct
 
@@ -310,4 +310,4 @@ lemma isClosedEmbedding_baseChange {S R : Type*} [CommRing S]
 
 end WithTopologicalRing
 
-end Novikov.Miscellany
+end Novikov.Topology

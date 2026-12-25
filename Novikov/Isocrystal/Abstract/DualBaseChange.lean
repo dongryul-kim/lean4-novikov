@@ -23,7 +23,7 @@ open CategoryTheory
 
 namespace Novikov.Isocrystal.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u v w
 
@@ -247,7 +247,7 @@ lemma baseChangeInternalHomIso_naturality
   apply hom_ext
   apply LinearMap.ext
   intro z
-  exact Novikov.Miscellany.homBaseChangeEquiv_internalHomMap
+  exact Novikov.LinearAlgebra.homBaseChangeEquiv_internalHomMap
     f.toLinearMap g.toLinearMap z
 
 /-- The carrier equivalence comparing scalar extension of a dual with the dual

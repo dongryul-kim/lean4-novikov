@@ -16,7 +16,7 @@ trivialization, proving that the latter is an isomorphism.
 @[expose] public section
 
 open CategoryTheory TensorProduct
-open Novikov.Miscellany Novikov.Descent.Abstract
+open Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 

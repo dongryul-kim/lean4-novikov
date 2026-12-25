@@ -133,7 +133,7 @@ lemma baseChangeDualLinearEquiv_apply
         realNovikovSeriesAlgebra q
        (TensorProduct.AlgebraTensorModule.rid
           (RealNovikovSeries A) (RealNovikovSeries B) (RealNovikovSeries B))
-        ((Novikov.Miscellany.homBaseChangeEquiv
+        ((Novikov.LinearAlgebra.homBaseChangeEquiv
           (R := RealNovikovSeries A) (M := M.M)
           (N := RealNovikovSeries A) (RealNovikovSeries B) z) x)) :=
   SemilinearModule.baseChangeDualLinearEquiv_apply.{u, v, w}

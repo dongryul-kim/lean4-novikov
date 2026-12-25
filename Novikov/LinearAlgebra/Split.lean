@@ -20,7 +20,7 @@ unit map admits a linear retraction.
 
 public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 variable {A : Type*} [CommRing A]
 variable {M : Type*} [AddCommGroup M] [Module A M]
@@ -133,4 +133,4 @@ lemma finite_projective_of_split_baseChange {B : Type*} [CommRing B] [Algebra A 
           ext m; simp [qM, φ_B, j, hσ_one, q]
     exact ⟨qP ∘ₗ ψ_B.restrictScalars A ∘ₗ j, h_final⟩
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

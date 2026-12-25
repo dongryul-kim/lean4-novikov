@@ -19,7 +19,7 @@ descent data.
 namespace Novikov.Descent
 
 open CategoryTheory Novikov TensorProduct
-open Novikov.Descent.Abstract Novikov.Miscellany
+open Novikov.Descent.Abstract Novikov.LinearAlgebra
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 variable (Γ : S)

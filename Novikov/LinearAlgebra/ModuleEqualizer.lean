@@ -27,7 +27,7 @@ lemma Module.Flat.rTensor_exact_mk {R S T : Type*} [CommRing R]
   (LinearEquiv.precomp_exact_iff_exact (e := (TensorProduct.lid R M).symm)).mpr
     (Module.Flat.rTensor_exact M h)
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 /-- An additive map with unique preimages on a subgroup identifies its source with
 that subgroup. This also works for semilinear fixed points without a scalar action. -/
@@ -93,4 +93,4 @@ lemma algebraMap_exact_id_sub (F : S →ₗ[R] S)
   · rintro ⟨y, rfl⟩
     exact (hF y).symm
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

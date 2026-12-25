@@ -18,7 +18,7 @@ open CategoryTheory TensorProduct
 
 namespace Novikov.Isocrystal.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u v w x
 
@@ -62,8 +62,8 @@ private lemma baseChange_commute (F : RingWithAut.Hom C D)
     (x : baseChangeAlong F.toRingHom M.M) :
     baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ F.intertwines
         N.M N.M N.semilinearAut
-        (Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap x) =
-      Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap
+        (Novikov.LinearAlgebra.baseChangeMap F.toRingHom φ.toLinearMap x) =
+      Novikov.LinearAlgebra.baseChangeMap F.toRingHom φ.toLinearMap
         (baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ F.intertwines
           M.M M.M M.semilinearAut x) :=
   baseChangeSemilinearMapEquiv_baseChangeMap F.toRingHom C.σ D.σ
@@ -77,14 +77,14 @@ noncomputable def baseChange (F : RingWithAut.Hom C D)
     {M N : SemilinearModule.{u, w} C} (φ : Hom M N) :
     Hom (M.baseChange F) (N.baseChange F) :=
   letI : Algebra C.R D.R := F.toRingHom.toAlgebra
-  { toLinearMap := Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap
+  { toLinearMap := Novikov.LinearAlgebra.baseChangeMap F.toRingHom φ.toLinearMap
     commute := by exact baseChange_commute F φ }
 
 @[simp]
 lemma baseChange_toLinearMap (F : RingWithAut.Hom C D)
     {M N : SemilinearModule.{u, w} C} (φ : Hom M N) :
     (φ.baseChange F).toLinearMap =
-      Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap :=
+      Novikov.LinearAlgebra.baseChangeMap F.toRingHom φ.toLinearMap :=
   rfl
 
 @[simp]
@@ -96,7 +96,7 @@ lemma baseChange_tmul (F : RingWithAut.Hom C D)
        d ⊗ₜ[C.R] m) =
       (letI : Algebra C.R D.R := F.toRingHom.toAlgebra
        d ⊗ₜ[C.R] φ m) :=
-  Novikov.Miscellany.baseChangeMap_tmul F.toRingHom φ.toLinearMap d m
+  Novikov.LinearAlgebra.baseChangeMap_tmul F.toRingHom φ.toLinearMap d m
 
 end Hom
 
@@ -139,7 +139,7 @@ noncomputable instance baseChangeFunctorAdditive (F : RingWithAut.Hom C D) :
 noncomputable def baseChangeIdLinearEquiv
     (M : SemilinearModule.{u, max u w} C) :
     (M.baseChange (RingWithAut.Hom.id C)).M ≃ₗ[C.R] M.M :=
-  Novikov.Miscellany.baseChangeIdLinearEquivOfEq rfl M.M
+  Novikov.LinearAlgebra.baseChangeIdLinearEquivOfEq rfl M.M
 
 /-- The identity-base-change linear equivalence on a pure tensor. -/
 @[simp]
@@ -148,7 +148,7 @@ lemma baseChangeIdLinearEquiv_tmul
     baseChangeIdLinearEquiv M
         (letI : Algebra C.R C.R := (RingHom.id C.R).toAlgebra
          c ⊗ₜ[C.R] m) = c • m :=
-  Novikov.Miscellany.baseChangeIdLinearEquivOfEq_tmul rfl M.M c m
+  Novikov.LinearAlgebra.baseChangeIdLinearEquivOfEq_tmul rfl M.M c m
 
 /-- Identity coherence for a coefficient map known to be the identity. -/
 noncomputable def baseChangeIdIsoOfEq (F : RingWithAut.Hom C C)
@@ -197,7 +197,7 @@ noncomputable def baseChangeCompLinearEquiv {E : RingWithAut.{w}}
   letI : Algebra C.R D.R := F.toRingHom.toAlgebra
   letI : Algebra D.R E.R := G.toRingHom.toAlgebra
   letI : Algebra C.R E.R := (G.toRingHom.comp F.toRingHom).toAlgebra
-  exact Novikov.Miscellany.baseChangeAssoc F.toRingHom G.toRingHom M.M
+  exact Novikov.LinearAlgebra.baseChangeAssoc F.toRingHom G.toRingHom M.M
 
 /-- The iterated-base-change comparison on a pure tensor. -/
 @[simp]
@@ -212,7 +212,7 @@ lemma baseChangeCompLinearEquiv_tmul {E : RingWithAut.{w}}
       (letI : Algebra D.R E.R := G.toRingHom.toAlgebra
        letI : Algebra C.R E.R := (G.toRingHom.comp F.toRingHom).toAlgebra
        (d • e) ⊗ₜ[C.R] m) :=
-  Novikov.Miscellany.baseChangeAssoc_tmul F.toRingHom G.toRingHom e d m
+  Novikov.LinearAlgebra.baseChangeAssoc_tmul F.toRingHom G.toRingHom e d m
 
 /-- Composition coherence when the target map is only propositionally the composite.
 The identification of the scalar tower is shared by the object and naturality proofs. -/

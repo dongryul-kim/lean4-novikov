@@ -13,7 +13,7 @@ import Mathlib.Tactic.Ring
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany TensorProduct
+open Novikov.LinearAlgebra TensorProduct
 
 /-- Base change preserves invariant elements. -/
 lemma DescentDatum.delta_baseChange_unit {C D : CosimplicialRing}
@@ -106,7 +106,7 @@ lemma DescentDatum.Hom.baseChange_toLinearMap
     {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
     {M N : DescentDatum C} (f : M ⟶ N) :
     (f.baseChange F).toLinearMap =
-      Novikov.Miscellany.baseChangeMap F.f₁ f.toLinearMap :=
+      Novikov.LinearAlgebra.baseChangeMap F.f₁ f.toLinearMap :=
   rfl
 
 /-- Descent base change of a morphism on a pure tensor. -/
@@ -119,7 +119,7 @@ lemma DescentDatum.Hom.baseChange_tmul
          d ⊗ₜ[C.R₁] m) =
       (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
        d ⊗ₜ[C.R₁] f m) :=
-  Novikov.Miscellany.baseChangeMap_tmul F.f₁ f.toLinearMap d m
+  Novikov.LinearAlgebra.baseChangeMap_tmul F.f₁ f.toLinearMap d m
 
 /-- Descent base change preserves the zero morphism. -/
 lemma DescentDatum.Hom.baseChange_zero

@@ -25,7 +25,7 @@ level.
 @[expose] public section
 
 open TensorProduct CategoryTheory
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 

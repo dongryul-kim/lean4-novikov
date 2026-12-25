@@ -15,7 +15,7 @@ first for finite free modules and then for finite projective modules.
 
 open LinearMap TensorProduct
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 section EvalTensorPi
 
@@ -388,4 +388,4 @@ lemma tensorProductPiLeftOfFiniteProjective_tmul (M : Type*) [AddCommGroup M] [M
 
 end TensorProductPiLeft
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

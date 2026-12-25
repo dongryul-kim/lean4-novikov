@@ -1,5 +1,6 @@
 module
 
+public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Reduced
 public import Novikov.Isocrystal.Lattice
@@ -21,7 +22,8 @@ thickening.
 noncomputable section
 
 open CategoryTheory TensorProduct
-open Novikov Novikov.Descent.Abstract Novikov.Miscellany
+open Novikov Novikov.Descent.Abstract Novikov.LinearAlgebra
+open Novikov.RingTheory
 
 namespace Novikov.Descent
 

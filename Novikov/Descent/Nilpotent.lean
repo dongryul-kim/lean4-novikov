@@ -15,7 +15,7 @@ public section
 
 namespace Novikov.Descent
 
-open Abstract CategoryTheory Novikov.Miscellany
+open Abstract CategoryTheory Novikov.LinearAlgebra
 
 universe u
 

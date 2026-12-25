@@ -16,7 +16,7 @@ uniformly bounded product modules and their individual fibers.
 open LinearMap TensorProduct CategoryTheory
 open scoped BigOperators
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 namespace FiniteProjectiveModule
 
@@ -174,4 +174,4 @@ lemma fiberBaseChangeProjectorCoord_apply
 
 end FiniteProjectiveModule
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

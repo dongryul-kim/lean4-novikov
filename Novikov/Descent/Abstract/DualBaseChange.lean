@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.BilinearMap
 
 @[expose] public section
 
-open TensorProduct CategoryTheory Novikov.Miscellany
+open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -31,7 +31,7 @@ the codomain ring. -/
 noncomputable def baseChangeDualLinearEquiv (M : DescentDatum C) :
     (M.dual.baseChange F).M ≃ₗ[D.R₁] (M.baseChange F).dual.M := by
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  exact (Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := C.R₁) D.R₁).trans
+  exact (Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := C.R₁) D.R₁).trans
     (LinearEquiv.congrRight (baseChangeSelfEquiv F.f₁))
 
 lemma baseChangeDualLinearEquiv_apply (M : DescentDatum C)
@@ -40,7 +40,7 @@ lemma baseChangeDualLinearEquiv_apply (M : DescentDatum C)
       h y) =
       (baseChangeSelfEquiv F.f₁)
         (((letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra;
-          Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
             (N := C.R₁) D.R₁) x) y) := rfl
 
 /-- Compatibility of the base-change/dual comparison with double-dual evaluation:
@@ -88,7 +88,7 @@ lemma constantDescentDatum_dual_hom_toLinearMap (E : ExtendedCosimplicialRing)
           (constantDescentDatum E E.R₀).M (structureSheaf E.toCosimplicialRing).M
           (constantDescentDatumUnitIso E).hom.toLinearMap).comp
         ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-          (Novikov.Miscellany.homBaseChangeEquiv (R := E.R₀) (M := M)
+          (Novikov.LinearAlgebra.homBaseChangeEquiv (R := E.R₀) (M := M)
             (N := E.R₀) E.R₁).toLinearMap)) := by
   rw [constantDescentDatumDual]
   simp [DescentDatum.internalHomCongrRight]
@@ -107,7 +107,7 @@ lemma constantDescentDatum_dual_hom_apply (E : ExtendedCosimplicialRing)
     E.π₀ (f m) * (s * t) := by
   let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   change (constantDescentDatumUnitIso E).hom.toLinearMap
-      (((Novikov.Miscellany.homBaseChangeEquiv (R := E.R₀) (M := M) (N := E.R₀) E.R₁)
+      (((Novikov.LinearAlgebra.homBaseChangeEquiv (R := E.R₀) (M := M) (N := E.R₀) E.R₁)
         (s ⊗ₜ[E.R₀] f)) (t ⊗ₜ[E.R₀] m)) = E.π₀ (f m) * (s * t)
   rw [homBaseChangeEquiv_tmul]
   change (constantDescentDatumUnitIso E).hom.toLinearMap
@@ -129,7 +129,7 @@ lemma constantDescentDatum_dual_inv_toLinearMap (E : ExtendedCosimplicialRing)
     [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
     (constantDescentDatumDual E M).inv.toLinearMap =
       ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-        (Novikov.Miscellany.homBaseChangeEquiv (R := E.R₀) (M := M)
+        (Novikov.LinearAlgebra.homBaseChangeEquiv (R := E.R₀) (M := M)
           (N := E.R₀) E.R₁).symm.toLinearMap)).comp
         (LinearMap.llcomp (σ₁₂ := RingHom.id E.R₁) (σ₁₃ := RingHom.id E.R₁)
           E.R₁ (constantDescentDatum E M).M
@@ -176,7 +176,7 @@ noncomputable def baseChangeDualInvHom (M : DescentDatum C) :
     LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
   have h := (F.baseChangeDualHom M).commute_φ
   rw [F.baseChangeDualHom_toLinearMap M] at h
-  exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := G) h
+  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G) h
 
 @[simp]
 lemma baseChangeDualInvHom_toLinearMap (M : DescentDatum C) :
@@ -245,9 +245,9 @@ lemma baseChangeDualLinearEquiv_dual_apply {A B : DescentDatum C} (f : A ⟶ B)
       baseChangeDualLinearEquiv F B x
      α ((DescentDatum.Hom.baseChange F f).toLinearMap y)) := by
   let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  let H_A := Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M)
+  let H_A := Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M)
     (N := (structureSheaf C).M) D.R₁
-  let H_B := Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := B.M)
+  let H_B := Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := B.M)
     (N := (structureSheaf C).M) D.R₁
   let precomp := LinearMap.lcomp C.R₁ (structureSheaf C).M f.toLinearMap
   have hpre : H_A ((LinearMap.baseChange D.R₁ precomp) x) =

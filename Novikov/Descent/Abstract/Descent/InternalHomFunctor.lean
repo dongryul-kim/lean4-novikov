@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.BilinearMap
 
 @[expose] public section
 
-open TensorProduct CategoryTheory Novikov.Miscellany
+open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -28,11 +28,11 @@ lemma homBaseChangeEquiv_homConj
     (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N)
     (x : baseChangeAlong f₁ (M →ₗ[R₁] N)) :
     (letI : Algebra R₁ R₂ := f₂.toAlgebra
-     Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂)
+     Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂)
         (homConj f₁ f₂ M N φM φN x) =
       φN.toLinearMap ∘ₗ
         ((letI : Algebra R₁ R₂ := f₁.toAlgebra
-          Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂) x) ∘ₗ
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂) x) ∘ₗ
         φM.symm.toLinearMap := by
   ext y
   simp [homConj, LinearEquiv.arrowCongr_apply]
@@ -50,13 +50,13 @@ noncomputable def internalHomPostcompMap {C : CosimplicialRing}
     LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap
   refine { toLinearMap := postcomp, commute_φ := ?_ }
   let H1B := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
   let H2B := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
   let H1D := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
   let H2D := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
   let bc1i := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
     LinearMap.baseChange C.R₂ i.toLinearMap
   let bc2i := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
@@ -115,13 +115,13 @@ noncomputable def internalHomPrecompMap {C : CosimplicialRing}
   let precomp := LinearMap.lcomp C.R₁ N.M f.toLinearMap
   refine { toLinearMap := precomp, commute_φ := ?_ }
   let H1M := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
   let H2M := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
   let H1M' := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
   let H2M' := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
   let bc1f := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
     LinearMap.baseChange C.R₂ f.toLinearMap
   let bc2f := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra

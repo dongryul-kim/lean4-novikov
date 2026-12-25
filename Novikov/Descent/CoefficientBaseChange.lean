@@ -15,7 +15,7 @@ data commutes with extension of the coefficient ring.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open Novikov.Descent.Abstract
 
 namespace Novikov.Descent

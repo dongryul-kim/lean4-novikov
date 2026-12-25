@@ -12,7 +12,7 @@ packages the resulting isomorphism.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 open scoped BigOperators
 
 namespace Novikov.Descent
@@ -41,7 +41,7 @@ private lemma fromConstant_fiber_inv_of_dual_apply
         (DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstant K M)).toLinearMap =
           (productConstFiberBaseChangeLinearEquiv K M i).toLinearMap := by
   intro i
-  apply Novikov.Miscellany.linearMap_ext_of_dual_apply_eq
+  apply Novikov.LinearAlgebra.linearMap_ext_of_dual_apply_eq
   intro η x
   exact hpair i η x
 

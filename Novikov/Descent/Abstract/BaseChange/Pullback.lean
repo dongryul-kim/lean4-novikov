@@ -14,7 +14,7 @@ public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (projec
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany TensorProduct
+open Novikov.LinearAlgebra TensorProduct
 
 /-! ### Pure-tensor formulas for the level-3 pullbacks
 
@@ -456,7 +456,7 @@ noncomputable def DescentDatum.baseChange
   haveI : Module.Finite D.R₁ (baseChangeAlong F.f₁ M.M) :=
     Module.Finite.base_change C.R₁ D.R₁ M.M
   haveI : Module.Projective D.R₁ (baseChangeAlong F.f₁ M.M) :=
-    Novikov.Miscellany.baseChange_projective M.M
+    Novikov.LinearAlgebra.baseChange_projective M.M
   refine
     { M := baseChangeAlong F.f₁ M.M
       φ := F.baseChangePhi M

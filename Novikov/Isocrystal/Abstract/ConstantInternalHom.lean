@@ -20,7 +20,7 @@ open CategoryTheory TensorProduct
 
 namespace Novikov.Isocrystal.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u u₀ v w
 

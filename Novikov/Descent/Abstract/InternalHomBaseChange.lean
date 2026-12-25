@@ -16,7 +16,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 @[expose] public section
 
-open TensorProduct CategoryTheory Novikov.Miscellany
+open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -70,7 +70,7 @@ noncomputable def baseChangeInternalHomLinearMap (M N : DescentDatum C) :
       (DescentDatum.internalHom (M.baseChange F) (N.baseChange F)).M := by
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   dsimp [DescentDatum.internalHom, DescentDatum.baseChange]
-  exact (Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁).toLinearMap
+  exact (LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁).toLinearMap
 
 @[simp]
 lemma baseChangeInternalHomLinearMap_apply (M N : DescentDatum C)
@@ -79,7 +79,7 @@ lemma baseChangeInternalHomLinearMap_apply (M N : DescentDatum C)
     (show (M.baseChange F).M →ₗ[D.R₁] (N.baseChange F).M from
       F.baseChangeInternalHomLinearMap M N x) y =
       ((letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁) x) y := by
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁) x) y := by
   rfl
 
 /-- The underlying linear map `baseChangeInternalHomLinearMap` commutes with the
@@ -96,15 +96,15 @@ private lemma baseChangeInternalHomLinearMap_commute_φ (M N : DescentDatum C) :
     let B : DescentDatum D := N.baseChange F
     let MN : DescentDatum C := DescentDatum.internalHom M N
     let H1C := letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁
     let H1D := letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := D.R₁) (M := A.M) (N := B.M) D.R₂
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := D.R₁) (M := A.M) (N := B.M) D.R₂
     let H2D := letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := D.R₁) (M := A.M) (N := B.M) D.R₂
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := D.R₁) (M := A.M) (N := B.M) D.R₂
     let Hπ₁C := letI : Algebra C.R₁ D.R₂ := (D.π₁.comp F.f₁).toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₂
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₂
     let Hπ₂C := letI : Algebra C.R₁ D.R₂ := (D.π₂.comp F.f₁).toAlgebra
-      Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₂
+      Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₂
     let P_M := pullbackMap C.π₁ C.π₂ F.f₂ F.comm_π₁ F.comm_π₂ M.M M.M M.φ
     let P_N := pullbackMap C.π₁ C.π₂ F.f₂ F.comm_π₁ F.comm_π₂ N.M N.M N.φ
     let P_H := pullbackMap C.π₁ C.π₂ F.f₂ F.comm_π₁ F.comm_π₂
@@ -205,7 +205,7 @@ noncomputable def baseChangeInternalHomLinearEquiv (M N : DescentDatum C) :
       (DescentDatum.internalHom (M.baseChange F) (N.baseChange F)).M := by
   letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   dsimp [DescentDatum.internalHom, DescentDatum.baseChange]
-  exact (Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁)
+  exact (Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) D.R₁)
 
 /-- The existing base-change map of an internal Hom is the forward map of the
 linear equivalence. -/
@@ -243,7 +243,7 @@ noncomputable def baseChangeInternalHomInvHom (M N : DescentDatum C) :
     change (X.φ.toLinearMap ∘ₗ baseChangeMap D.π₁ e.symm.toLinearMap =
       baseChangeMap D.π₂ e.symm.toLinearMap ∘ₗ Y.φ.toLinearMap)
     rw [he₁, he₂]
-    apply Novikov.Miscellany.linearMap_comp_symm_of_comp
+    apply Novikov.LinearAlgebra.linearMap_comp_symm_of_comp
     have he₁' : baseChangeMap D.π₁ e.toLinearMap = e₁.toLinearMap := by rfl
     have he₂' : baseChangeMap D.π₂ e.toLinearMap = e₂.toLinearMap := by rfl
     rw [← he₁', ← he₂']
@@ -277,7 +277,7 @@ lemma baseChangeInternalHomLinearEquiv_naturality {C D : CosimplicialRing}
   simp only [CosimplicialRingHom.baseChangeInternalHomLinearEquiv_toLinearMap,
     internalHomMap_toLinearMap, baseChangeFunctor_obj, baseChangeFunctor_map,
     Hom.baseChange_toLinearMap]
-  exact Novikov.Miscellany.homBaseChangeEquiv_internalHomMap
+  exact Novikov.LinearAlgebra.homBaseChangeEquiv_internalHomMap
     (S := D.R₁) f.toLinearMap g.toLinearMap x
 
 end DescentDatum

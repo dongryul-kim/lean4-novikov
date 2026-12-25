@@ -61,7 +61,7 @@ lean := [
   Novikov.Descent.fiberConstModule,
   Novikov.Descent.fiberConstIso,
   Novikov.Descent.fiberConstModule_finrank_le,
-  Novikov.Miscellany.FiniteProjectiveModule.piOfUniformFinrank,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrank,
   Novikov.Descent.productConstModule
 ]
 uses := [

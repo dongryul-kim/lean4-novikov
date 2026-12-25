@@ -33,10 +33,10 @@ finite projective modules and an additive Čech calculation for Novikov series.
 :::lem "lem:square_zero_base_change"
 %%%
 lean := [
-  Novikov.Miscellany.reductionMap,
-  Novikov.Miscellany.reductionMap_surjective,
-  Novikov.Miscellany.reductionMap_ker,
-  Novikov.Miscellany.comp_eq_zero_of_baseChangeMap_eq_zero
+  Novikov.RingTheory.reductionMap,
+  Novikov.RingTheory.reductionMap_surjective,
+  Novikov.RingTheory.reductionMap_ker,
+  Novikov.RingTheory.comp_eq_zero_of_baseChangeMap_eq_zero
 ]
 uses := []
 %%%
@@ -65,10 +65,10 @@ contained in $`KM`. Hence the image of $`u\circ v` is contained in $`K^2N=0`.
 :::lem "lem:vect_square_zero_deform"
 %%%
 lean := [
-  Novikov.Miscellany.exists_linearEquiv_lift_of_surjective_of_ker_sq,
-  Novikov.Miscellany.FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq,
-  Novikov.Miscellany.exists_linearEquiv_lift_of_quotient_sq,
-  Novikov.Miscellany.FiniteProjectiveModule.exists_lift_of_quotient_sq
+  Novikov.RingTheory.exists_linearEquiv_lift_of_surjective_of_ker_sq,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq,
+  Novikov.RingTheory.exists_linearEquiv_lift_of_quotient_sq,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_quotient_sq
 ]
 uses := ["lem:square_zero_base_change"]
 %%%

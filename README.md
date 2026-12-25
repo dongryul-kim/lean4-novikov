@@ -139,8 +139,9 @@ adds the filtration topology and completeness. For example,
 `f.mem_filtration_iff_forall_mem_support D` expresses membership in the filtration as a lower
 bound on every exponent of the support.
 
-For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and use `open scoped ChangeOfRings`
-to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`. This works even when two face maps
+For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and open `Novikov.LinearAlgebra`.
+Use `open scoped ChangeOfRings` to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`.
+This works even when two face maps
 share a source and target. `baseChangeHomEquiv f` linearizes an `f`-semilinear map, and
 `baseChange_ext f` reduces equality of linear maps to their values on `baseChangeUnit f m`.
 Use `baseChange_ext₂` and `baseChange_ext₃` for successive extensions. The associativity
@@ -216,12 +217,13 @@ comparison requires the other.
 
 The generic results are grouped by subject:
 
-- [`Novikov/LinearAlgebra/`](Novikov/LinearAlgebra/) — scalar extension, semilinear maps,
+- [`Novikov.LinearAlgebra`](Novikov/LinearAlgebra/) — scalar extension, semilinear maps,
   equalizers, finite projectivity and products of modules.
-- [`Novikov/RingTheory/SquareZero.lean`](Novikov/RingTheory/SquareZero.lean) — lifting
-  finite projective modules across square-zero ideals.
-- [`Novikov/Topology/CanonicalModule.lean`](Novikov/Topology/CanonicalModule.lean) — the
-  module topology detected by linear functionals.
+- [`Novikov.RingTheory`](Novikov/RingTheory/SquareZero.lean) — reduction modulo square-zero
+  ideals and lifting. The lifting theorems for `FiniteProjectiveModule` live in that type's
+  namespace, `Novikov.LinearAlgebra.FiniteProjectiveModule`.
+- [`Novikov.Topology`](Novikov/Topology/CanonicalModule.lean) — the module topology
+  `canonicalTopology` detected by linear functionals.
 
 The Novikov-specific development is organized as follows:
 

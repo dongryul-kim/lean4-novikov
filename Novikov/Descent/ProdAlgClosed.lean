@@ -12,7 +12,7 @@ fields, then constant real Novikov descent over `A` is an equivalence.
 
 @[expose] public section
 
-open CategoryTheory Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 

@@ -141,7 +141,7 @@ scalar extension of the original isocrystal morphism. -/
 @[simp]
 lemma baseChangeMap_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
     (baseChangeMap f φ).toLinearMap =
-      Novikov.Miscellany.baseChangeMap
+      Novikov.LinearAlgebra.baseChangeMap
         (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap :=
   rfl
 
@@ -153,7 +153,7 @@ lemma baseChangeMap_tmul {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N)
     letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
     baseChangeMap f φ (b ⊗ₜ[RealNovikovSeries A] m) =
       b ⊗ₜ[RealNovikovSeries A] φ m :=
-  Novikov.Miscellany.baseChangeMap_tmul
+  Novikov.LinearAlgebra.baseChangeMap_tmul
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap b m
 
 /-- Coefficient base change preserves the zero isocrystal morphism. -/

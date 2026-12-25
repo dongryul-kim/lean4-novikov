@@ -18,7 +18,7 @@ open CategoryTheory TensorProduct
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u
 

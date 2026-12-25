@@ -31,7 +31,7 @@ open Novikov.Isocrystal.Abstract
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 /-- A right- or last-vertex action on a truncated cosimplicial ring: bundled
 automorphisms `σ₁`, `σ₂`, `σ₃` at levels one, two, three with the five
@@ -90,9 +90,9 @@ lemma CosimplicialRing.secondFaceUnit_eq_faces (C : CosimplicialRing)
 lemma CosimplicialRing.secondFaceUnit_baseChangeMap (C : CosimplicialRing)
     {M N : Type*} [AddCommGroup M] [Module C.R₁ M]
     [AddCommGroup N] [Module C.R₁ N] (f : M →ₗ[C.R₁] N) (m : M) :
-    Novikov.Miscellany.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
+    Novikov.LinearAlgebra.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
       C.secondFaceUnit N (f m) := by
-  rw [C.secondFaceUnit_apply, Novikov.Miscellany.baseChangeMap_tmul,
+  rw [C.secondFaceUnit_apply, Novikov.LinearAlgebra.baseChangeMap_tmul,
     C.secondFaceUnit_apply]
 
 universe u
@@ -129,7 +129,7 @@ lemma oneTmul_eq_faces (_h : CosimplicialRing.EffectiveSecondFace C)
 lemma oneTmul_baseChangeMap (_h : CosimplicialRing.EffectiveSecondFace C)
     {M N : Type*} [AddCommGroup M] [Module C.R₁ M]
     [AddCommGroup N] [Module C.R₁ N] (f : M →ₗ[C.R₁] N) (m : M) :
-    Novikov.Miscellany.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
+    Novikov.LinearAlgebra.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
       C.secondFaceUnit N (f m) :=
   C.secondFaceUnit_baseChangeMap f m
 
@@ -288,12 +288,12 @@ theorem face23_action₂_common (M : DescentDatum C) (x : π₂s C M.M) :
 
 /-- Naturality of the level-two action in the descent datum. -/
 theorem action₂_naturality {M N : DescentDatum C} (f : M ⟶ N) (x : π₂s C M.M) :
-    Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap (a.action₂ M x) =
-      a.action₂ N (Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap x) := by
+    Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap (a.action₂ M x) =
+      a.action₂ N (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap x) := by
   let B₁ : π₁s C M.M →ₗ[C.R₂] π₁s C N.M :=
-    Novikov.Miscellany.baseChangeMap C.π₁ f.toLinearMap
+    Novikov.LinearAlgebra.baseChangeMap C.π₁ f.toLinearMap
   let B₂ : π₂s C M.M →ₗ[C.R₂] π₂s C N.M :=
-    Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+    Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
   let T_M := baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M
   let T_N := baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ N.M
   have hφ_apply (y : π₁s C M.M) : N.φ (B₁ y) = B₂ (M.φ y) := by
@@ -315,12 +315,12 @@ theorem action₂_naturality {M N : DescentDatum C} (f : M ⟶ N) (x : π₂s C 
 /-- Naturality of the `13` level-three action in the descent datum. -/
 theorem action₃₁₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
     (y : ρ₃s C M.M) :
-    Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₁₃ M y) =
-      a.action₃₁₃ N (Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap y) := by
+    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₁₃ M y) =
+      a.action₃₁₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
   let B₁ : ρ₁s C M.M →ₗ[C.R₃] ρ₁s C N.M :=
-    Novikov.Miscellany.baseChangeMap C.ρ₁ f.toLinearMap
+    Novikov.LinearAlgebra.baseChangeMap C.ρ₁ f.toLinearMap
   let B₃ : ρ₃s C M.M →ₗ[C.R₃] ρ₃s C N.M :=
-    Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap
+    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap
   let P_M := pullbackMap₁₃ C M.M M.φ
   let P_N := pullbackMap₁₃ C N.M N.φ
   let T_M := baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
@@ -349,16 +349,16 @@ theorem action₃₁₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
 from the `13` naturality and the equality of the two level-three actions. -/
 theorem action₃₂₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
     (y : ρ₃s C M.M) :
-    Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₂₃ M y) =
-      a.action₃₂₃ N (Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap y) := by
+    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₂₃ M y) =
+      a.action₃₂₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
   rw [← action₃₁₃_eq_action₃₂₃ a M, ← action₃₁₃_eq_action₃₂₃ a N]
   exact action₃₁₃_naturality a f y
 
 /-- Naturality of the common level-three action in the descent datum. -/
 theorem action₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
     (y : ρ₃s C M.M) :
-    Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃ M y) =
-      a.action₃ N (Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap y) := by
+    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃ M y) =
+      a.action₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
   exact a.action₃₁₃_naturality f y
 
 /-- The `13`/`23` equalizer membership of the conjugated action applied to the
@@ -502,18 +502,18 @@ theorem descendedAction_naturality (h : CosimplicialRing.EffectiveSecondFace C)
   apply h.oneTmul_injective N.M
   calc
     h.oneTmul N.M (f.toLinearMap (descendedAction a h hEq M m)) =
-        Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+        Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
           (h.oneTmul M.M (descendedAction a h hEq M m)) :=
           (h.oneTmul_baseChangeMap f.toLinearMap (descendedAction a h hEq M m)).symm
-    _ = Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+    _ = Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
           (a.action₂ M (h.oneTmul M.M m)) := by
-          change Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+          change Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
             (h.oneTmul M.M (descendedActionToFun a h hEq M m)) =
-            Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+            Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
               (a.action₂ M (h.oneTmul M.M m))
-          exact congrArg (Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap)
+          exact congrArg (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap)
             (descendedActionToFun_spec a h hEq M m).symm
-    _ = a.action₂ N (Novikov.Miscellany.baseChangeMap C.π₂ f.toLinearMap
+    _ = a.action₂ N (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
           (h.oneTmul M.M m)) := a.action₂_naturality f (h.oneTmul M.M m)
     _ = a.action₂ N (h.oneTmul N.M (f.toLinearMap m)) := by
           rw [h.oneTmul_baseChangeMap f.toLinearMap m]

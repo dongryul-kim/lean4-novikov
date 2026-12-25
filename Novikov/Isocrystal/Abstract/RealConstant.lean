@@ -33,7 +33,7 @@ open CategoryTheory TensorProduct
 
 namespace Novikov
 
-open Miscellany
+open LinearAlgebra
 
 universe u v
 

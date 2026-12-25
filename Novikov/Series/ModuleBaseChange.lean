@@ -21,7 +21,8 @@ the corresponding comparison maps for finite-projective endomorphism modules.
 
 namespace Novikov
 
-open Novikov.Miscellany TensorProduct
+open Novikov.LinearAlgebra TensorProduct
+open Novikov.RingTheory
 
 /-- The Novikov module base-change equivalence intertwines extension of the
 ring factor with substitution of variables. -/

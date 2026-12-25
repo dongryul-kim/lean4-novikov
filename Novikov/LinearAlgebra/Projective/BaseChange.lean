@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
 
@@ -206,4 +206,4 @@ noncomputable def baseChange {B : Type w} [CommRing B] (f : A →+* B)
 
 end FiniteProjectiveModuleCat
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

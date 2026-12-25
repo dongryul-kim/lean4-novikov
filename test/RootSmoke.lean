@@ -14,7 +14,7 @@ example (A : Type) [CommRing A] :
     (vectToNovikovDescent.{0, 0, 0} (⊤ : AddSubgroup ℝ) A).IsEquivalence :=
   vectToNovikovDescent_isEquivalence _ _
 
-open CategoryTheory Novikov.Miscellany
+open CategoryTheory Novikov.LinearAlgebra
 
 universe u v
 

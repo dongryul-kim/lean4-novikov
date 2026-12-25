@@ -51,7 +51,7 @@ open CategoryTheory
 open TensorProduct
 
 namespace Novikov
-open Miscellany
+open LinearAlgebra
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
 open Isocrystal.Abstract
@@ -172,7 +172,7 @@ lemma constIsocrystalToRealSeries_symm_frobenius
 noncomputable def ConstIsocrystalHomIsoModule (M₀ N₀ : FiniteProjectiveModule A) :
     (RealNovikovSeries A ⊗[A] (M₀.M →ₗ[A] N₀.M)) ≃ₗ[RealNovikovSeries A]
     ((ConstIsocrystal (Λ := Λ) M₀).M →ₗ[RealNovikovSeries A] (ConstIsocrystal (Λ := Λ) N₀).M) :=
-  Novikov.Miscellany.homBaseChangeEquiv (R := A) (M := M₀.M) (N := N₀.M) (RealNovikovSeries A)
+  Novikov.LinearAlgebra.homBaseChangeEquiv (R := A) (M := M₀.M) (N := N₀.M) (RealNovikovSeries A)
 
 lemma ConstIsocrystalHomIsoModule_tmul (M₀ N₀ : FiniteProjectiveModule A)
     (r : RealNovikovSeries A) (f : M₀.M →ₗ[A] N₀.M) :

@@ -31,7 +31,7 @@ open CategoryTheory
 
 namespace Novikov
 
-open Miscellany
+open LinearAlgebra
 
 universe u v w
 

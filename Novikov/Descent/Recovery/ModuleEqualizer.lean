@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Map
 @[expose] public section
 
 open TensorProduct
-open Novikov.Miscellany Novikov.Descent.Abstract
+open Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
@@ -51,7 +51,7 @@ theorem pi1_module_frobenius_equalizer_oneTmul
     (x : π₁s (realC A) M)
     (h : (F2Linear (Λ := Λ) (A := A)).rTensor M x = x) :
     ∃ m : M, x = oneTmulπ₁ A M m :=
-  Novikov.Miscellany.module_frobenius_equalizer_oneTmul
+  Novikov.LinearAlgebra.module_frobenius_equalizer_oneTmul
     (F2Linear (Λ := Λ) A) (π₁Linear_exact_idSubF2Linear (Λ := Λ) A) M x h
 
 /-- The substitution `A((t,u)) → A((t))` merging both variables also retracts

@@ -10,7 +10,7 @@ public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (dir
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
@@ -146,7 +146,7 @@ lemma constantDescentDatum_internalHom_inv_commute_φ
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁)
   let C := letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁)
-  exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := C)
+  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := C)
     (constantDescentDatum_internalHom_hom_commute_φ (E := E) M N)
 
 /-- The constant descent datum of `M →ₗ[E.R₀] N` is canonically isomorphic to the internal Hom

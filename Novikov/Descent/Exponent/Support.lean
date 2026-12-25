@@ -17,7 +17,7 @@ basic algebraic properties.
 namespace Novikov.Descent
 
 open CategoryTheory Novikov TensorProduct
-open Novikov.Descent.Abstract Novikov.Miscellany
+open Novikov.Descent.Abstract Novikov.LinearAlgebra
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 variable {Γ : S} {A : Type*} [CommRing A]
@@ -231,7 +231,7 @@ private noncomputable def firstRealizationCoordinate
   let D := realC A
   letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
   exact realConstantPullbackSeriesEquiv₁ P
-    (Novikov.Miscellany.baseChangeMap D.π₁ e.hom.toLinearMap u)
+    (Novikov.LinearAlgebra.baseChangeMap D.π₁ e.hom.toLinearMap u)
 
 private noncomputable def secondRealizationCoordinate
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
@@ -242,7 +242,7 @@ private noncomputable def secondRealizationCoordinate
   let D := realC A
   letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
   exact realConstantPullbackSeriesEquiv₂ P
-    (Novikov.Miscellany.baseChangeMap D.π₂ e.hom.toLinearMap u)
+    (Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap u)
 
 private lemma realTrivializationIso_commute_φ_apply
     (M N : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
@@ -268,7 +268,7 @@ private lemma realizationCoordinates_commute_φ
   have h := realTrivializationIso_commute_φ_apply X K e u
   unfold secondRealizationCoordinate firstRealizationCoordinate
   dsimp only
-  simp only [Novikov.Miscellany.baseChangeMap]
+  simp only [Novikov.LinearAlgebra.baseChangeMap]
   rw [← h]
   exact realConstantPullbackSeriesEquiv_commute_φ P _
 
@@ -284,7 +284,7 @@ private noncomputable def firstRealizationFun
   letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
   exact realConstantPullbackSeriesEquiv₁ P
-    (Novikov.Miscellany.baseChangeMap D.π₁ e.hom.toLinearMap
+    (Novikov.LinearAlgebra.baseChangeMap D.π₁ e.hom.toLinearMap
       ((F.pullbackBaseChangeπ₁ M.M).symm
         ((1 : D.R₂) ⊗ₜ[C.R₂] z)))
 
@@ -316,7 +316,7 @@ noncomputable def firstRealization
       map_add' := by intro x y; rw [TensorProduct.tmul_add] }
   let pipeline :=
     (realConstantPullbackSeriesEquiv₁ P).toLinearMap.toAddMonoidHom.comp
-      ((Novikov.Miscellany.baseChangeMap D.π₁ e.hom.toLinearMap).toAddMonoidHom.comp
+      ((Novikov.LinearAlgebra.baseChangeMap D.π₁ e.hom.toLinearMap).toAddMonoidHom.comp
         ((F.pullbackBaseChangeπ₁ M.M).symm.toLinearMap.toAddMonoidHom.comp oneTmul))
   exact
     { toFun := firstRealizationFun M P e
@@ -372,7 +372,7 @@ lemma firstRealization_tmul
   dsimp only [id_eq]
   rw [hone]
   erw [F.pullbackBaseChangeπ₁_symm_tmul]
-  erw [Novikov.Miscellany.baseChangeMap_tmul]
+  erw [Novikov.LinearAlgebra.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₁
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let : Module D.R₁
@@ -386,7 +386,7 @@ lemma firstRealization_tmul
   erw [realConstantPullbackπ₁Equiv_tmul_right]
   erw [N.map_smul s]
   change s • N
-    (Novikov.Miscellany.algebraTensorMap
+    (Novikov.LinearAlgebra.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (0 : Fin 2))) P.M
       ((realConstantModuleEquiv P).toFun x)) = _
@@ -405,7 +405,7 @@ private noncomputable def secondRealizationFun
   letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
   exact realConstantPullbackSeriesEquiv₂ P
-    (Novikov.Miscellany.baseChangeMap D.π₂ e.hom.toLinearMap
+    (Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap
       ((F.pullbackBaseChangeπ₂ M.M).symm
         ((1 : D.R₂) ⊗ₜ[C.R₂] z)))
 
@@ -437,7 +437,7 @@ noncomputable def secondRealization
       map_add' := by intro x y; rw [TensorProduct.tmul_add] }
   let pipeline :=
     (realConstantPullbackSeriesEquiv₂ P).toLinearMap.toAddMonoidHom.comp
-      ((Novikov.Miscellany.baseChangeMap D.π₂ e.hom.toLinearMap).toAddMonoidHom.comp
+      ((Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap).toAddMonoidHom.comp
         ((F.pullbackBaseChangeπ₂ M.M).symm.toLinearMap.toAddMonoidHom.comp oneTmul))
   exact
     { toFun := secondRealizationFun M P e
@@ -493,7 +493,7 @@ lemma secondRealization_tmul
   dsimp only [id_eq]
   rw [hone]
   erw [F.pullbackBaseChangeπ₂_symm_tmul]
-  erw [Novikov.Miscellany.baseChangeMap_tmul]
+  erw [Novikov.LinearAlgebra.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₂
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let : Module D.R₁
@@ -507,7 +507,7 @@ lemma secondRealization_tmul
   erw [realConstantPullbackπ₂Equiv_tmul_right]
   erw [N.map_smul s]
   change s • N
-    (Novikov.Miscellany.algebraTensorMap
+    (Novikov.LinearAlgebra.algebraTensorMap
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (1 : Fin 2))) P.M
       ((realConstantModuleEquiv P).toFun x)) = _
@@ -527,15 +527,15 @@ lemma secondRealization_injective
   let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
   let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
   let : Module.Projective C.R₂ (π₂s C M.M) :=
-    Novikov.Miscellany.baseChange_projective M.M
+    Novikov.LinearAlgebra.baseChange_projective M.M
   intro x y h
   dsimp only [secondRealization] at h
   change realConstantPullbackSeriesEquiv₂ P
-      (Novikov.Miscellany.baseChangeMap D.π₂ e.hom.toLinearMap
+      (Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap
         ((F.pullbackBaseChangeπ₂ M.M).symm
           ((1 : D.R₂) ⊗ₜ[C.R₂] x))) =
     realConstantPullbackSeriesEquiv₂ P
-      (Novikov.Miscellany.baseChangeMap D.π₂ e.hom.toLinearMap
+      (Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap
         ((F.pullbackBaseChangeπ₂ M.M).symm
           ((1 : D.R₂) ⊗ₜ[C.R₂] y))) at h
   have h₁ := (realConstantPullbackSeriesEquiv₂ P).injective h

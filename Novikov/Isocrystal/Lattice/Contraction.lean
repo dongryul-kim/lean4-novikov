@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 public import Novikov.Isocrystal.Lattice.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.RingTheory.Nakayama
@@ -18,7 +19,7 @@ finite Frobenius-fixed generating family.
 public section
 
 open Filter Topology
-open Novikov.Miscellany
+open Novikov.LinearAlgebra Novikov.Topology
 
 namespace Novikov
 

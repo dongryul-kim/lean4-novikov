@@ -14,7 +14,7 @@ naturality, and its specializations to the five Čech face maps.
 
 namespace Novikov.Descent
 
-open Novikov Novikov.Miscellany TensorProduct
+open Novikov Novikov.LinearAlgebra TensorProduct
 
 /-- Base change an endomorphism and conjugate by the canonical cancellation
 isomorphism to retain the normalized tensor presentation. -/
@@ -39,7 +39,7 @@ theorem homBaseChangeEquiv_normalizedEndBaseChange
     (f : R →ₐ[A] S) (P : FiniteProjectiveModule A)
     (x : R ⊗[A] Module.End A P.M) :
     homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) S
-        (Novikov.Miscellany.algebraTensorMap f (Module.End A P.M) x) =
+        (Novikov.LinearAlgebra.algebraTensorMap f (Module.End A P.M) x) =
       normalizedEndBaseChange f P
         (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) R x) := by
   let : Algebra R S := f.toRingHom.toAlgebra
@@ -48,7 +48,7 @@ theorem homBaseChangeEquiv_normalizedEndBaseChange
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r u =>
-      simp only [Novikov.Miscellany.algebraTensorMap_tmul, homBaseChangeEquiv_tmul]
+      simp only [Novikov.LinearAlgebra.algebraTensorMap_tmul, homBaseChangeEquiv_tmul]
       rw [normalizedEndBaseChange]
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
       apply LinearMap.ext

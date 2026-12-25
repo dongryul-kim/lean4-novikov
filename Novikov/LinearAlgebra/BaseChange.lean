@@ -54,7 +54,7 @@ lemma cancelBaseChange_trans (A B C D M : Type*)
 
 end TensorProduct.AlgebraTensorModule
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 /-- A commutative square whose horizontal maps are linear equivalences remains
 commutative after replacing those maps by their inverses. -/
@@ -380,7 +380,7 @@ lemma baseChangeAssocOfEq_tmul
     letI : Algebra R₀ R₂ := ρ.toAlgebra
     (baseChangeAssocOfEq π₀ π h M) (c ⊗ₜ[R₁] (b ⊗ₜ[R₀] m)) = (b • c) ⊗ₜ[R₀] m := by
   subst h
-  exact Novikov.Miscellany.baseChangeAssoc_tmul π₀ π c b m
+  exact Novikov.LinearAlgebra.baseChangeAssoc_tmul π₀ π c b m
 
 @[simp]
 lemma baseChangeAssocOfEq_symm_tmul
@@ -394,7 +394,7 @@ lemma baseChangeAssocOfEq_symm_tmul
     letI : Algebra R₀ R₂ := ρ.toAlgebra
     (baseChangeAssocOfEq π₀ π h M).symm (c ⊗ₜ[R₀] m) = c ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R₀] m) := by
   subst h
-  exact Novikov.Miscellany.baseChangeAssoc_symm_tmul π₀ π c m
+  exact Novikov.LinearAlgebra.baseChangeAssoc_symm_tmul π₀ π c m
 
 /-- Maps out of two successive scalar extensions are determined by the images of
 `1 ⊗ (1 ⊗ m)`. Use the composite base change so that no scalar tower is required on `N`. -/
@@ -738,4 +738,4 @@ lemma baseChangeAssocOfEq_left_id
 
 end BaseChange
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

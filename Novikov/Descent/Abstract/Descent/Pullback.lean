@@ -44,7 +44,7 @@ open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 -- The three ring universes appear together in the structure type but separately in its fields.
 /-- A cosimplicial ring truncated to levels 1–3.
@@ -194,11 +194,11 @@ noncomputable def homConj (f₁ f₂ : R₁ →+* R₂)
   let H1 : baseChangeAlong f₁ (M →ₗ[R₁] N) ≃ₗ[R₂]
            (baseChangeAlong f₁ M →ₗ[R₂] baseChangeAlong f₁ N) :=
     letI : Algebra R₁ R₂ := f₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := R₁) R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) R₂
   let H2 : baseChangeAlong f₂ (M →ₗ[R₁] N) ≃ₗ[R₂]
            (baseChangeAlong f₂ M →ₗ[R₂] baseChangeAlong f₂ N) :=
     letI : Algebra R₁ R₂ := f₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := R₁) R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) R₂
   H1.trans ((φM.arrowCongr φN).trans H2.symm)
 
 /-- Naturality helper: `homBaseChangeEquiv` at the composed algebra
@@ -215,11 +215,11 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     letI : Algebra R₁ R₂ := f.toAlgebra
     letI : Algebra R₂ R₃ := g.toAlgebra
     letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-    ((Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
-      ((Novikov.Miscellany.baseChangeAssoc f g (M →ₗ[R₁] N))
+    ((Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
+      ((Novikov.LinearAlgebra.baseChangeAssoc f g (M →ₗ[R₁] N))
         (r ⊗ₜ[R₂] v))) (s ⊗ₜ[R₁] m) =
-    r • ((Novikov.Miscellany.baseChangeAssoc f g N)
-      (s ⊗ₜ[R₂] ((Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂) v
+    r • ((Novikov.LinearAlgebra.baseChangeAssoc f g N)
+      (s ⊗ₜ[R₂] ((Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂) v
         (1 ⊗ₜ[R₁] m)))) := by
   let : Algebra R₁ R₂ := f.toAlgebra
   let : Algebra R₂ R₃ := g.toAlgebra
@@ -228,8 +228,8 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     IsScalarTower.of_algebraMap_eq (R := R₁) (S := R₂) (A := R₃) (fun _ => rfl)
   induction v using TensorProduct.inductionOn with
   | tmul a u =>
-    simp only [Novikov.Miscellany.baseChangeAssoc_tmul,
-               Novikov.Miscellany.homBaseChangeEquiv_tmul,
+    simp only [Novikov.LinearAlgebra.baseChangeAssoc_tmul,
+               Novikov.LinearAlgebra.homBaseChangeEquiv_tmul,
                LinearMap.smul_apply, LinearMap.baseChange_tmul,
                TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     -- Goal: (a • r * s) ⊗ u m = (r * a • s) ⊗ u m
@@ -252,12 +252,12 @@ lemma homBaseChangeEquiv_pullbackMap_homConj (f₁ f₂ : R₁ →+* R₂) (g : 
     (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N)
     (x : baseChangeAlong h₁ (M →ₗ[R₁] N)) :
     (letI : Algebra R₁ R₃ := h₂.toAlgebra
-     Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
+     Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
         (pullbackMap f₁ f₂ g hh₁ hh₂ (M →ₗ[R₁] N) (M →ₗ[R₁] N)
           (homConj f₁ f₂ M N φM φN) x) =
       (pullbackMap f₁ f₂ g hh₁ hh₂ N N φN).toLinearMap ∘ₗ
         ((letI : Algebra R₁ R₃ := h₁.toAlgebra
-          Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃) x) ∘ₗ
+          Novikov.LinearAlgebra.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃) x) ∘ₗ
         (pullbackMap f₁ f₂ g hh₁ hh₂ M M φM).symm.toLinearMap := by
   subst hh₁; subst hh₂
   let : Algebra R₁ R₃ := (g.comp f₁).toAlgebra
@@ -278,7 +278,7 @@ lemma homBaseChangeEquiv_pullbackMap_homConj (f₁ f₂ : R₁ →+* R₂) (g : 
           LinearEquiv.apply_symm_apply]
       -- LHS = r • baseChangeAssoc f₂ g N (s ⊗ L(1 ⊗ m)) where L is the conj
       -- RHS: simplify via baseChangeAssoc_naturality.
-      have hnat := Novikov.Miscellany.baseChangeAssoc_naturality
+      have hnat := Novikov.LinearAlgebra.baseChangeAssoc_naturality
         (M := M) (N := N) f₁ g f
       have hnat_apply := congrFun (congrArg DFunLike.coe hnat)
         ((letI : Algebra R₁ R₂ := f₁.toAlgebra

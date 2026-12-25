@@ -13,7 +13,7 @@ coefficientwise range.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 open scoped BigOperators
 
 namespace Novikov.Descent

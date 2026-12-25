@@ -82,7 +82,7 @@ export SemilinearModule (instCategory instPreadditive hom_ext homFunLike
 
 /-- The underlying finite-projective module of a Novikov isocrystal. -/
 noncomputable def toFiniteProjectiveModule :
-    Miscellany.FiniteProjectiveModule (RealNovikovSeries A) :=
+    LinearAlgebra.FiniteProjectiveModule (RealNovikovSeries A) :=
   SemilinearModule.toFiniteProjectiveModule M
 
 @[simp]

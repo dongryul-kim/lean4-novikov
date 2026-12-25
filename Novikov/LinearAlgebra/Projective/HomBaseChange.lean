@@ -24,7 +24,7 @@ requires neither assumption on `N`.
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 open TensorProduct
 
@@ -257,4 +257,4 @@ lemma homBaseChangeEquiv_baseChange_eval_apply {M : Type*}
       change (s * t) ⊗ₜ[R] f m = (t * s) ⊗ₜ[R] f m
       rw [mul_comm]
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

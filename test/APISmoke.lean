@@ -62,7 +62,7 @@ namespace Novikov
 
 section Modules
 
-open Miscellany TensorProduct
+open LinearAlgebra Novikov.Topology TensorProduct
 
 variable {R S M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
@@ -88,7 +88,7 @@ end Modules
 
 section FiniteProjectiveModules
 
-open CategoryTheory Miscellany
+open CategoryTheory LinearAlgebra
 
 variable {A : Type*} [CommRing A]
 variable (P Q T : FiniteProjectiveModule A)
@@ -119,7 +119,7 @@ end FiniteProjectiveModules
 
 section FiniteProjectiveBaseChange
 
-open CategoryTheory Miscellany TensorProduct
+open CategoryTheory LinearAlgebra TensorProduct
 
 universe u
 
@@ -175,7 +175,7 @@ end FiniteProjectiveBaseChange
 
 section StandardBaseChangeBridges
 
-open Miscellany
+open LinearAlgebra
 open scoped ChangeOfRings
 
 variable {A B C M N : Type*}
@@ -183,7 +183,7 @@ variable [CommRing A] [CommRing B] [CommRing C]
 variable [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
 
 example (f : A →+* B) (φ : M →ₗ[A] N) :
-    Miscellany.baseChangeMap f φ =
+    LinearAlgebra.baseChangeMap f φ =
       (letI : Algebra A B := f.toAlgebra
        LinearMap.baseChange B φ) :=
   baseChangeMap_eq_baseChange f φ
@@ -220,7 +220,7 @@ example [Algebra A B] (b : B) (m : M) :
 
 -- Both ring maps can differ from the ambient algebra map. No A-action on P is needed.
 example [Algebra A B] (f g : A →+* B) (u : M →ₗ[A] N) (b : B) (m : M) :
-    (Miscellany.baseChangeMap f u (b ⊗ₜ[A,f] m), baseChangeUnit g (u m)) =
+    (LinearAlgebra.baseChangeMap f u (b ⊗ₜ[A,f] m), baseChangeUnit g (u m)) =
       (b ⊗ₜ[A,f] u m, (1 : B) ⊗ₜ[A,g] u m) := by
   simp [baseChangeUnit_apply]
 
@@ -248,7 +248,7 @@ example (S : Type*) [CommRing S] [Algebra A S] :
       LinearMap.tensorProduct A S M N :=
   homBaseChangeMap_eq_tensorProduct S
 example (f : A →+* B) (φ : M →ₗ[A] N) (b : B) (m : M) :
-    Miscellany.baseChangeMap f φ
+    LinearAlgebra.baseChangeMap f φ
         (letI : Algebra A B := f.toAlgebra
          b ⊗ₜ[A] m) =
       (letI : Algebra A B := f.toAlgebra
@@ -307,7 +307,7 @@ end SemiringBaseChange
 
 section GenericHomBaseChangeNaturality
 
-open Miscellany TensorProduct
+open LinearAlgebra TensorProduct
 
 variable {R S M N P : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable [AddCommGroup M] [Module R M] [Module.Finite R M]
@@ -363,7 +363,7 @@ end GenericHomBaseChangeNaturality
 
 section SemilinearCompatibility
 
-open Miscellany
+open LinearAlgebra
 
 variable {R S T : Type*} [Semiring R] [Semiring S] [Semiring T]
 variable {σR : R ≃+* R} {σS : S ≃+* S} {σT : T ≃+* T}
@@ -395,7 +395,7 @@ end SemilinearCompatibility
 
 section RingsWithAutomorphism
 
-open Isocrystal.Abstract Miscellany
+open Isocrystal.Abstract LinearAlgebra
 
 universe u v w x u₀ v₀ w₀ x₀
 
@@ -447,7 +447,7 @@ end RingsWithAutomorphism
 
 section AbstractSemilinearModules
 
-open CategoryTheory Isocrystal.Abstract Miscellany
+open CategoryTheory Isocrystal.Abstract LinearAlgebra
 
 universe u v
 
@@ -489,7 +489,7 @@ end AbstractSemilinearModules
 
 section AbstractSemilinearBaseChange
 
-open CategoryTheory TensorProduct Isocrystal.Abstract Miscellany
+open CategoryTheory TensorProduct Isocrystal.Abstract LinearAlgebra
 
 universe u v w x
 
@@ -510,7 +510,7 @@ example (M : SemilinearModule.{u, w} C) (d : D.R) (m : M.M) :
   SemilinearModule.baseChange_semilinearAut_tmul F M d m
 noncomputable example (φ : M ⟶ N) :
     (φ.baseChange F).toLinearMap =
-      Novikov.Miscellany.baseChangeMap F.toRingHom φ.toLinearMap := by
+      Novikov.LinearAlgebra.baseChangeMap F.toRingHom φ.toLinearMap := by
   simp
   rfl
 noncomputable example (φ : M ⟶ N) (d : D.R) (m : M.M) :
@@ -644,7 +644,7 @@ end AbstractSemilinearDuality
 
 section AbstractSemilinearConstants
 
-open CategoryTheory Isocrystal.Abstract Miscellany TensorProduct
+open CategoryTheory Isocrystal.Abstract LinearAlgebra TensorProduct
 
 universe u u₀ v
 
@@ -762,7 +762,7 @@ end AbstractSemilinearConstants
 
 section AbstractSemilinearConstantFullFaithfulness
 
-open CategoryTheory Isocrystal.Abstract Miscellany TensorProduct
+open CategoryTheory Isocrystal.Abstract LinearAlgebra TensorProduct
 
 universe u u₀ v
 
@@ -806,7 +806,7 @@ end AbstractSemilinearConstantFullFaithfulness
 
 section RealNovikovSemilinearSpecialization
 
-open CategoryTheory Isocrystal.Abstract Miscellany TensorProduct
+open CategoryTheory Isocrystal.Abstract LinearAlgebra TensorProduct
 
 universe u v w
 
@@ -859,7 +859,7 @@ example (f : A →+* B) (M₀ : NovikovIsocrystal.{u, w} (Λ := Λ) A) :
         M₀.toSemilinearModule :=
   NovikovIsocrystal.toSemilinearModule_baseChange f M₀
 example (f : A →+* B) (g : M ⟶ N) : (baseChangeMap f g).toLinearMap =
-    Miscellany.baseChangeMap (mapRingHom f) g.toLinearMap :=
+    LinearAlgebra.baseChangeMap (mapRingHom f) g.toLinearMap :=
   NovikovIsocrystal.baseChangeMap_toLinearMap f g
 example (f : A →+* B) (g : M ⟶ N) (b : RealNovikovSeries B) (m : M.M) :
     letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
@@ -1073,7 +1073,7 @@ end IsocrystalCore
 
 section IsocrystalConstantness
 
-open CategoryTheory Miscellany
+open CategoryTheory LinearAlgebra
 
 universe u v
 
@@ -1108,7 +1108,7 @@ end IsocrystalConstantness
 
 section ConstantSeriesEquivalence
 
-open Miscellany TensorProduct
+open LinearAlgebra TensorProduct
 
 universe u v
 
@@ -1160,7 +1160,7 @@ end ConstantSeriesEquivalence
 
 section ConstantFunctorAPI
 
-open CategoryTheory Miscellany TensorProduct
+open CategoryTheory LinearAlgebra TensorProduct
 
 universe u v
 

@@ -12,7 +12,7 @@ constant Novikov descent is an equivalence for every additive submonoid of
 
 @[expose] public section
 
-open CategoryTheory Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 

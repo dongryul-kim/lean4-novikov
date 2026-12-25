@@ -15,7 +15,7 @@ see `DoubleDual`; for the comparison with scalar extension see `DualBaseChange`.
 
 @[expose] public section
 
-open TensorProduct CategoryTheory Novikov.Miscellany
+open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -36,18 +36,18 @@ compatibility proofs. -/
 lemma dual_φ_homBaseChangeEquiv {C : CosimplicialRing} (M : DescentDatum C)
     (x : π₁s C M.dual.M) :
     (let H2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
           (N := (structureSheaf C).M) C.R₂;
       H2 (M.dual.φ x)) =
     (let H1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
           (N := (structureSheaf C).M) C.R₂;
       (M.φ.arrowCongr (structureSheaf C).φ) (H1 x)) := by
   let H1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
       (N := (structureSheaf C).M) C.R₂
   let H2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M)
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M)
       (N := (structureSheaf C).M) C.R₂
   change H2 (M.dual.φ x) = (M.φ.arrowCongr (structureSheaf C).φ) (H1 x)
   dsimp [DescentDatum.dual, DescentDatum.internalHom]

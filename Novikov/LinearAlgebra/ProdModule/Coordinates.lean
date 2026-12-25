@@ -17,7 +17,7 @@ associativity, congruence, and injectivity formulas.
 open LinearMap TensorProduct CategoryTheory
 open scoped BigOperators
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 namespace FiniteProjectiveModule
 
@@ -482,4 +482,4 @@ lemma fiberBaseChangeCoord_injective
 
 end FiniteProjectiveModule
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

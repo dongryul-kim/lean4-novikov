@@ -24,7 +24,7 @@ identification with constant descent of the rank-one free module.
 -/
 
 namespace Novikov.Descent.Abstract
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 section Self
 
@@ -182,7 +182,7 @@ private lemma structureSheafBaseChangeIso_inv_commute :
     LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
   let G := letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
-  exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := G)
+  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G)
     (structureSheafBaseChangeIso_hom_commute F)
 
 /-- Base change carries the structure sheaf to the structure sheaf. -/
@@ -282,7 +282,7 @@ private lemma constantDescentDatumUnitIso_inv_commute (E : ExtendedCosimplicialR
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ e
   let G := letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ e
-  exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := G)
+  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G)
     (constantDescentDatumUnitIso_hom_commute E)
 
 /-- The constant descent datum associated to `R₀` is the structure sheaf. -/

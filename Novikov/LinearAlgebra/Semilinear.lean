@@ -25,9 +25,9 @@ since it depends on `pullbackMap`.
 
 open TensorProduct
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
-/-- Inverse pair for `toRingHom`, activated by opening `Novikov.Miscellany`. -/
+/-- Inverse pair for `toRingHom`, activated by opening `Novikov.LinearAlgebra`. -/
 scoped instance ringEquivRingHomInvPair
     {R S : Type*} [Semiring R] [Semiring S] (σ : R ≃+* S) :
     RingHomInvPair σ.toRingHom σ.symm.toRingHom :=
@@ -789,4 +789,4 @@ lemma baseChangeAlongHom_baseChangeSemilinearSelf
   exact baseChangeAlongHom_baseChangeSemilinearSelfEquiv
     f g eτ eσ hh ⟨hτ⟩ ⟨hσ⟩ ⟨hcompat⟩ M w
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

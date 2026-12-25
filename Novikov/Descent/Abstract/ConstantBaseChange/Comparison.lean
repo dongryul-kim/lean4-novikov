@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Iso
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 

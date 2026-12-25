@@ -17,10 +17,10 @@ product constant module to the dual of its constant descent datum.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 open scoped BigOperators
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 noncomputable section
 
@@ -136,7 +136,7 @@ end FiniteProjectiveModule
 
 end
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 

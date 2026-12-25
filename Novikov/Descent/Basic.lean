@@ -281,7 +281,7 @@ abbrev NovikovDescentDatum (Γ : S) (A : Type*) [CommRing A] :=
 
 /-- The constant-descent functor from finite projective `A`-modules to Novikov descent data. -/
 noncomputable def vectToNovikovDescent (Γ : S) (A : Type*) [CommRing A] :
-    Novikov.Miscellany.FiniteProjectiveModule A ⥤ NovikovDescentDatum Γ A :=
+    Novikov.LinearAlgebra.FiniteProjectiveModule A ⥤ NovikovDescentDatum Γ A :=
   constantDescentDatumFunctor (novikovExtendedCosimplicialRing Γ A)
 
 /-- A Novikov descent datum is constant when the underlying abstract descent
@@ -295,7 +295,7 @@ spelling via `vectToNovikovDescent`. -/
 lemma NovikovDescentDatum.isConstant_iff_exists (Γ : S) (A : Type*) [CommRing A]
     (M : NovikovDescentDatum Γ A) :
     NovikovDescentDatum.IsConstant Γ A M ↔
-      ∃ P : Novikov.Miscellany.FiniteProjectiveModule A,
+      ∃ P : Novikov.LinearAlgebra.FiniteProjectiveModule A,
         Nonempty (M ≅ (vectToNovikovDescent Γ A).obj P) := by
   rfl
 

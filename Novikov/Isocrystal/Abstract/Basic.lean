@@ -15,7 +15,7 @@ for abstract semilinear modules.
 
 namespace Novikov.Isocrystal.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 universe u v w x
 

@@ -314,7 +314,7 @@ shows that $`a^{-1}t^{-d}\sum_{n\ge0}g^n` is an inverse of $`f`.
 
 :::defn "def:canonical_topology"
 %%%
-lean := [Novikov.Miscellany.canonicalTopology]
+lean := [Novikov.Topology.canonicalTopology]
 uses := []
 %%%
 *(Canonical module topology)*
@@ -328,11 +328,11 @@ continuous.
 :::thm "thm:canonical_topology_properties"
 %%%
 lean := [
-  Novikov.Miscellany.canonicalTopology.continuousAdd,
-  Novikov.Miscellany.canonicalTopology.continuousSMul,
-  Novikov.Miscellany.canonicalTopology_self_eq,
-  Novikov.Miscellany.canonicalTopology.continuous_linearMap,
-  Novikov.Miscellany.canonicalTopology_prod_eq
+  Novikov.Topology.canonicalTopology.continuousAdd,
+  Novikov.Topology.canonicalTopology.continuousSMul,
+  Novikov.Topology.canonicalTopology_self_eq,
+  Novikov.Topology.canonicalTopology.continuous_linearMap,
+  Novikov.Topology.canonicalTopology_prod_eq
 ]
 uses := ["def:canonical_topology"]
 %%%
@@ -375,7 +375,7 @@ continuous for the canonical topology, giving the reverse comparison.
 
 :::lem "lem:split_base_change_descent"
 %%%
-lean := [Novikov.Miscellany.finite_projective_of_split_baseChange]
+lean := [Novikov.LinearAlgebra.finite_projective_of_split_baseChange]
 uses := []
 %%%
 *(Split descent of finite projectivity)*

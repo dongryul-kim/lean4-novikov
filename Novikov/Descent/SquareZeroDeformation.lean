@@ -1,5 +1,6 @@
 module
 
+public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
 
@@ -16,7 +17,8 @@ the concrete coefficient comparison is checked once here rather than whenever
 
 namespace Novikov.Descent
 
-open Novikov Novikov.Miscellany TensorProduct
+open Novikov Novikov.LinearAlgebra TensorProduct
+open Novikov.RingTheory
 
 universe u
 

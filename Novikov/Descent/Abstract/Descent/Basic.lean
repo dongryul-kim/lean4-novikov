@@ -10,7 +10,7 @@ public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (direct API 
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract

@@ -30,7 +30,7 @@ the quotient.
 @[expose] public section
 
 open scoped BigOperators
-open TensorProduct Novikov.Miscellany Matrix
+open TensorProduct Novikov.LinearAlgebra Matrix
 
 namespace Novikov
 

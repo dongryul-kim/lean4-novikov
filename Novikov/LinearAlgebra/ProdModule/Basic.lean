@@ -19,7 +19,7 @@ finite projective modules over the product ring.
 
 open LinearMap CategoryTheory
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 section UniformProduct
 
@@ -235,4 +235,4 @@ lemma fiberCoordFromFree_comp_fiberCoordIntoFree (i : I) :
 
 end FiniteProjectiveModule
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

@@ -9,7 +9,7 @@ public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (dir
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
@@ -39,11 +39,11 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
       let φ' := Novikov.Descent.Abstract.homConj C.π₁ C.π₂ M.M N.M M.φ N.φ
       let H₂ :=
         letI : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
           (M := M.M) (N := N.M) C.R₃
       let H₃ :=
         letI : Algebra C.R₁ C.R₃ := C.ρ₃.toAlgebra
-        Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
+        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
           (M := M.M) (N := N.M) C.R₃
       -- The last face has definitional composites; the other two use the face identities.
       have h₂₃ (x : ρ₂s C (M.M →ₗ[C.R₁] N.M)) :
@@ -55,7 +55,7 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
           H₂ (pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ' x) =
           (pullbackMap₁₂ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
-             Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
+             Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
             (pullbackMap₁₂ C M.M M.φ).symm.toLinearMap :=
         homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₂
@@ -64,7 +64,7 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
           H₃ (pullbackMap₁₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
           (pullbackMap₁₃ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
-             Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
+             Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
             (pullbackMap₁₃ C M.M M.φ).symm.toLinearMap :=
         homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₃
@@ -101,10 +101,10 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
   let F2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ f
   let H1 :=
     letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
   let H2 :=
     letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
   let conj :
       (baseChangeAlong C.π₁ M.M →ₗ[C.R₂] baseChangeAlong C.π₁ N.M) ≃ₗ[C.R₂]
       (baseChangeAlong C.π₂ M.M →ₗ[C.R₂] baseChangeAlong C.π₂ N.M) :=
@@ -117,9 +117,9 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
   have h_internal_phi : (DescentDatum.internalHom M N).φ =
       H1.trans (conj.trans H2.symm) := rfl
   have h_H1 : H1 ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) = F1 := by
-    dsimp [H1, F1]; rw [Novikov.Miscellany.homBaseChangeEquiv_tmul]; simp only [one_smul]
+    dsimp [H1, F1]; rw [Novikov.LinearAlgebra.homBaseChangeEquiv_tmul]; simp only [one_smul]
   have h_H2 : H2 ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) = F2 := by
-    dsimp [H2, F2]; rw [Novikov.Miscellany.homBaseChangeEquiv_tmul]; simp only [one_smul]
+    dsimp [H2, F2]; rw [Novikov.LinearAlgebra.homBaseChangeEquiv_tmul]; simp only [one_smul]
   change N.φ.toLinearMap ∘ₗ F1 = F2 ∘ₗ M.φ.toLinearMap ↔
     (DescentDatum.internalHom M N).φ
       ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) =

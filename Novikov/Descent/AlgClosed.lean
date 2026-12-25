@@ -21,7 +21,7 @@ provided by `Novikov.Descent.Constant`; do not reprove it here.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract Matrix
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract Matrix
 open scoped BigOperators
 
 namespace Novikov.Descent

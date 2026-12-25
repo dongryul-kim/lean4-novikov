@@ -18,7 +18,7 @@ inclusion is the `π₂₃`-extension of the top one.
 
 @[expose] public section
 
-open TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 

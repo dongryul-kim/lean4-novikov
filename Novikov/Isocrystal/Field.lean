@@ -37,7 +37,7 @@ open scoped BigOperators
 open Filter Topology
 
 namespace Novikov
-open TensorProduct Novikov.Miscellany
+open TensorProduct Novikov.LinearAlgebra
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
 section Field

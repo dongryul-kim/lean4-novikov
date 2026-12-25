@@ -13,7 +13,7 @@ scalar extension, and the pullback operations used by descent data.
 
 @[expose] public section
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
@@ -172,12 +172,12 @@ open Novikov.Descent.Abstract
 variable {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
 
 /-- Forwarding compatibility declaration for the canonical scalar extension
-`Novikov.Miscellany.baseChangeAlongHom`. -/
+`Novikov.LinearAlgebra.baseChangeAlongHom`. -/
 noncomputable def natExt (f : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h : R₁ →+* R₃} (hh : g.comp f = h)
     (M : Type*) [AddCommGroup M] [Module R₁ M] :
     baseChangeAlong f M →ₗ[R₁] baseChangeAlong h M :=
-  Novikov.Miscellany.baseChangeAlongHom f g hh M
+  Novikov.LinearAlgebra.baseChangeAlongHom f g hh M
 
 @[simp]
 lemma natExt_tmul (f : R₁ →+* R₂) (g : R₂ →+* R₃)
@@ -185,7 +185,7 @@ lemma natExt_tmul (f : R₁ →+* R₂) (g : R₂ →+* R₃)
     (M : Type*) [AddCommGroup M] [Module R₁ M] (s : R₂) (m : M) :
     natExt f g hh M (letI : Algebra R₁ R₂ := f.toAlgebra; s ⊗ₜ[R₁] m) =
       (letI : Algebra R₁ R₃ := h.toAlgebra; g s ⊗ₜ[R₁] m) :=
-  Novikov.Miscellany.baseChangeAlongHom_tmul f g hh M s m
+  Novikov.LinearAlgebra.baseChangeAlongHom_tmul f g hh M s m
 
 /-- The scalar-extension map `natExt f g hh` agrees, as a function, with
 `G.rTensor M` for any `R₁`-linear map `G : R₂ → R₃` equal to `g` pointwise
@@ -201,7 +201,7 @@ lemma natExt_eq_rTensor (f : R₁ →+* R₂) (g : R₂ →+* R₃)
       (letI : Algebra R₁ R₂ := f.toAlgebra
        letI : Algebra R₁ R₃ := h.toAlgebra
        G.rTensor M w) :=
-  Novikov.Miscellany.baseChangeAlongHom_eq_rTensor f g hh M G hG w
+  Novikov.LinearAlgebra.baseChangeAlongHom_eq_rTensor f g hh M G hG w
 
 /-- The `RingEquiv`-bundled form of `natExt_baseChangeSemilinearSelf`,
 forwarding to the canonical `baseChangeAlongHom` naturality. -/
@@ -215,7 +215,7 @@ lemma natExt_baseChangeSemilinearSelfEquiv
     (w : baseChangeAlong f M) :
     natExt f g hh M (baseChangeSemilinearSelfEquiv f τ hτ M w) =
       baseChangeSemilinearSelfEquiv h σ hσ M (natExt f g hh M w) :=
-  Novikov.Miscellany.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
+  Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
     f g τ σ hh hτ hσ hcompat M w
 
 /-- `natExt` intertwines the semilinear self-maps `τ` (at `R₂`) and `σ` (at
@@ -233,7 +233,7 @@ lemma natExt_baseChangeSemilinearSelf
     (w : baseChangeAlong f M) :
     natExt f g hh M (baseChangeSemilinearSelf f τ τinv hτ hτinv M w) =
       baseChangeSemilinearSelf h σ σinv hσ hσinv M (natExt f g hh M w) :=
-  Novikov.Miscellany.baseChangeAlongHom_baseChangeSemilinearSelf
+  Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelf
     f g τ τinv σ σinv hh hτ hτinv hσ hσinv hcompat M w
 
 /-- `natExt` is `baseChangeAssoc` applied to the unit `w ↦ 1 ⊗ w`. -/
@@ -244,7 +244,7 @@ lemma natExt_eq_assoc (f : R₁ →+* R₂) (g : R₂ →+* R₃)
       (letI : Algebra R₁ R₂ := f.toAlgebra
        letI : Algebra R₂ R₃ := g.toAlgebra
        baseChangeAssoc f g M (1 ⊗ₜ[R₂] w)) :=
-  Novikov.Miscellany.baseChangeAlongHom_eq_assoc f g M w
+  Novikov.LinearAlgebra.baseChangeAlongHom_eq_assoc f g M w
 
 /-- Naturality of `pullbackMap` with respect to `natExt`: pulling back `φ` along
 `g` intertwines the scalar extensions `natExt f₁ g` and `natExt f₂ g`. -/

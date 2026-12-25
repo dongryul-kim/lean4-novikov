@@ -16,7 +16,7 @@ face maps out of the second level-two face. It also provides the split
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
@@ -185,7 +185,7 @@ theorem pi2_module_equalizer_oneTmul
       simp [π₁₃Subπ₂₃Linear]
     rw [hmap]
     exact sub_eq_zero.mpr h
-  obtain ⟨m, hm⟩ := Novikov.Miscellany.module_equalizer_oneTmul_of_exact
+  obtain ⟨m, hm⟩ := Novikov.LinearAlgebra.module_equalizer_oneTmul_of_exact
     (π₁₃Subπ₂₃Linear (A := A))
     (π₂Linear_exact_π₁₃Subπ₂₃Linear (A := A)) M x hdelta
   exact ⟨m, hm⟩
@@ -216,9 +216,9 @@ plain linear maps. -/
 lemma baseChangeMap_π₂_oneTmulπ₂_linear {M N : Type*} [AddCommGroup M]
     [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
     (f : M →ₗ[(realC A).R₁] N) (m : M) :
-    Novikov.Miscellany.baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
+    Novikov.LinearAlgebra.baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
       oneTmulπ₂ (A := A) N (f m) := by
-  rw [oneTmulπ₂_apply, Novikov.Miscellany.baseChangeMap_tmul, oneTmulπ₂_apply]
+  rw [oneTmulπ₂_apply, Novikov.LinearAlgebra.baseChangeMap_tmul, oneTmulπ₂_apply]
 
 end FaceEqualizer
 

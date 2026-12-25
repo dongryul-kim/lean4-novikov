@@ -11,7 +11,7 @@ public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direc
 @[expose] public section
 
 open TensorProduct
-open Novikov.Miscellany Novikov.Descent.Abstract
+open Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 

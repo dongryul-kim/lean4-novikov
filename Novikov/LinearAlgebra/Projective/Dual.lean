@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
 
@@ -55,4 +55,4 @@ noncomputable def hom (P Q : FiniteProjectiveModuleCat.{u, v} A) :
 
 end FiniteProjectiveModuleCat
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

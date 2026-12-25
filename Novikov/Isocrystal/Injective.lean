@@ -24,7 +24,7 @@ public section
 
 open CategoryTheory
 open TensorProduct
-open Novikov.Miscellany
+open Novikov.LinearAlgebra Novikov.Topology
 
 namespace Novikov
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
@@ -124,24 +124,24 @@ private lemma isClosedEmbedding_baseChange_const (hf : Function.Injective f)
     exact Topology.IsClosedEmbedding.mk h_emb h_cl
   -- Base change is a closed embedding for the canonical topologies.
   let tM_M : TopologicalSpace M.M :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
+    Novikov.Topology.canonicalTopology (RealNovikovSeries A) M.M
   let tRB_M : TopologicalSpace ((baseChange f M).M) :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
+    Novikov.Topology.canonicalTopology (RealNovikovSeries B) _
   have h_ι_cl_emb : @Topology.IsClosedEmbedding M.M ((baseChange f M).M) tM_M tRB_M
       (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
         (1 : RealNovikovSeries B)) :=
-    Novikov.Miscellany.isClosedEmbedding_baseChange h_alg_closed_emb M.M
+    Novikov.Topology.isClosedEmbedding_baseChange h_alg_closed_emb M.M
   let tCI_M : TopologicalSpace ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).M) :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
+    Novikov.Topology.canonicalTopology (RealNovikovSeries B) _
   -- The isocrystal isomorphism is continuous in both directions.
   have h_iso_hom_cont : @Continuous _ _ tRB_M tCI_M iso.hom.toLinearMap :=
-    Novikov.Miscellany.canonicalTopology.continuous_linearMap
+    Novikov.Topology.canonicalTopology.continuous_linearMap
       (RealNovikovSeries B) _ _ iso.hom.toLinearMap
   have h_iso_inv_cont : @Continuous _ _ tCI_M tRB_M iso.inv.toLinearMap :=
-    Novikov.Miscellany.canonicalTopology.continuous_linearMap
+    Novikov.Topology.canonicalTopology.continuous_linearMap
       (RealNovikovSeries B) _ _ iso.inv.toLinearMap
   -- The canonical topology on series over `N₀.M` is the t-adic topology.
-  have h_canon_eq : Novikov.Miscellany.canonicalTopology
+  have h_canon_eq : Novikov.Topology.canonicalTopology
       (RealNovikovSeries B) (RealNovikovSeries N₀.M) =
       (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
     canonicalTopology_realNovikovSeries_eq (A := B) (M := N₀.M)
@@ -149,13 +149,13 @@ private lemma isClosedEmbedding_baseChange_const (hf : Function.Injective f)
       @Continuous _ _ tCI_M (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M))
         (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap := by
     rw [← h_canon_eq]
-    exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
+    exact Novikov.Topology.canonicalTopology.continuous_linearMap
       (RealNovikovSeries B) _ _ (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
   have h_ε_inv_cont :
       @Continuous _ _ (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) tCI_M
         (constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap := by
     rw [← h_canon_eq]
-    exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
+    exact Novikov.Topology.canonicalTopology.continuous_linearMap
       (RealNovikovSeries B) _ _ (constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap
   -- Build the homeomorphism `R_B ⊗ M.M ≃ₜ R(N₀.M)`.
   let h_homeo :
@@ -373,7 +373,7 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
     ∃ (M₀ : FiniteProjectiveModule A), Nonempty (M ≅ NovikovIsocrystal.ConstIsocrystal M₀) := by
   let : Module A N₀.M := Module.compHom N₀.M f
   let tM_M : TopologicalSpace M.M :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
+    Novikov.Topology.canonicalTopology (RealNovikovSeries A) M.M
   -- (1) Embed `M` into series using the constant trivialization after base change.
   obtain ⟨ψ, hψ_inj, hψ_frob, hψ_closed⟩ := exists_closedEmbedding_baseChange_const f hf N₀ M iso
   -- (2) The image of `ψ` as an `A`-submodule of `RealNovikovSeries N₀.M`.
@@ -468,14 +468,14 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
   --   ψ ∘ φ.symm = liftMap  (since ψ = liftMap ∘ φ, and φ.symm inverts φ).
   --   So canonical R_A R(M_zero) = induced liftMap τ = t-adic on R(M_zero) [by h_liftMap_ind_top].
   have h_canon_RMzero_eq_induced_liftMap :
-      Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
+      Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
       TopologicalSpace.induced (liftMap : RealNovikovSeries M_zero → RealNovikovSeries N₀.M)
         (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by
     calc
-      Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
+      Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
           TopologicalSpace.induced (φ.symm : RealNovikovSeries M_zero → M.M)
-            (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M) :=
-        (Novikov.Miscellany.canonicalTopology_linearEquiv φ.symm)
+            (Novikov.Topology.canonicalTopology (RealNovikovSeries A) M.M) :=
+        (Novikov.Topology.canonicalTopology_linearEquiv φ.symm)
       _ = TopologicalSpace.induced (φ.symm : RealNovikovSeries M_zero → M.M)
           (tM_M) := rfl
       _ = TopologicalSpace.induced (φ.symm : RealNovikovSeries M_zero → M.M)
@@ -494,7 +494,7 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
           _ = liftMap z := by rw [φ.apply_symm_apply z]
   -- Combine (I-a) and (II): canonical R_A = t-adic on R(M_zero).
   have h_canon_eq_tadic :
-      Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
+      Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero) =
       (inferInstance : TopologicalSpace (RealNovikovSeries M_zero)) := by
     rw [h_canon_RMzero_eq_induced_liftMap, h_liftMap_ind_top]
   -- Final step: for any R_A-linear functional g, it is continuous in the canonical topology
@@ -503,14 +503,14 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
       RealNovikovSeries A), Continuous g := by
     intro g
     have h_canon_cont : @Continuous _ _
-        (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero))
-        (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries A))
+        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M_zero))
+        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries A))
         g :=
-      Novikov.Miscellany.canonicalTopology.continuous_linearMap (RealNovikovSeries A)
+      Novikov.Topology.canonicalTopology.continuous_linearMap (RealNovikovSeries A)
         (RealNovikovSeries M_zero) (RealNovikovSeries A) g
-    have h_canon_self : Novikov.Miscellany.canonicalTopology (RealNovikovSeries A)
+    have h_canon_self : Novikov.Topology.canonicalTopology (RealNovikovSeries A)
         (RealNovikovSeries A) = (inferInstance : TopologicalSpace (RealNovikovSeries A)) :=
-      Novikov.Miscellany.canonicalTopology_self_eq (A := RealNovikovSeries A)
+      Novikov.Topology.canonicalTopology_self_eq (A := RealNovikovSeries A)
     rw [h_canon_eq_tadic, h_canon_self] at h_canon_cont
     exact h_canon_cont
   obtain ⟨h_M_zero_fin, h_M_zero_proj⟩ := projective_of_realNovikovSeries h_canonical

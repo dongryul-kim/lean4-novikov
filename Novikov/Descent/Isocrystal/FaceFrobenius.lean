@@ -14,7 +14,7 @@ cosimplicial structure maps.
 
 @[expose] public section
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 

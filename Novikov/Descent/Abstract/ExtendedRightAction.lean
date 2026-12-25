@@ -24,7 +24,7 @@ this comparison intrinsic to the effectiveness interface.
 
 namespace Novikov.Descent.Abstract
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open Novikov.Isocrystal.Abstract
 
 /-- An extended right action: a right action on an extended cosimplicial ring
@@ -136,7 +136,7 @@ noncomputable def Hom.baseChangeSemilinearMapEquiv
     (N : Type uN) [AddCommGroup N] [Module E.R₁ N]
     (φ : M ≃ₛₗ[a.σ₁.toRingHom] N) :
     baseChangeAlong F.f₁ M ≃ₛₗ[b.σ₁.toRingHom] baseChangeAlong F.f₁ N :=
-  Novikov.Miscellany.baseChangeSemilinearMapEquiv F.f₁ a.σ₁ b.σ₁
+  Novikov.LinearAlgebra.baseChangeSemilinearMapEquiv F.f₁ a.σ₁ b.σ₁
     h.σ₁_intertwines_f₁ M N φ
 
 @[simp]
@@ -152,7 +152,7 @@ lemma Hom.baseChangeSemilinearMapEquiv_tmul
       (letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra; s ⊗ₜ[E.R₁] m) =
       (letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra;
        b.σ₁ s ⊗ₜ[E.R₁] φ m) := by
-  exact Novikov.Miscellany.baseChangeSemilinearMapEquiv_tmul
+  exact Novikov.LinearAlgebra.baseChangeSemilinearMapEquiv_tmul
     F.f₁ a.σ₁ b.σ₁ h.σ₁_intertwines_f₁ M N φ s m
 
 /-- An action-preserving extended morphism intertwines descended actions after

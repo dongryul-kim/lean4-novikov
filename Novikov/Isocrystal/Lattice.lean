@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 public import Novikov.Isocrystal.Lattice.Contraction
 public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
@@ -23,7 +24,7 @@ base-change descent makes it finite projective and yields the final isomorphism.
 @[expose] public section
 
 open Filter Topology
-open Novikov.Miscellany
+open Novikov.LinearAlgebra Novikov.Topology
 
 namespace Novikov
 
@@ -495,7 +496,7 @@ theorem lattice_isocrystal
       (TensorProduct A (RealNovikovSeries A) N0) :=
     Module.Projective.of_equiv eTensor.symm
   have hN0 : Module.Finite A N0 ∧ Module.Projective A N0 :=
-    Novikov.Miscellany.finite_projective_of_split_baseChange
+    Novikov.LinearAlgebra.finite_projective_of_split_baseChange
       (M := N0) (B := RealNovikovSeries A)
       realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap
   let : Module.Finite A N0 := hN0.1

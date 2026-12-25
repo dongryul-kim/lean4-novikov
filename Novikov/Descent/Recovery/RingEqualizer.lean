@@ -11,7 +11,7 @@ public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 @[expose] public section
 
 open TensorProduct
-open Novikov.Miscellany Novikov.Descent.Abstract
+open Novikov.LinearAlgebra Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
@@ -91,7 +91,7 @@ lemma idSubF2Linear_apply (x : (realC A).R₂) :
 `π₁` followed by `id - F2` is exact. -/
 lemma π₁Linear_exact_idSubF2Linear :
     Function.Exact (π₁Linear (A := A)) (idSubF2Linear (Λ := Λ) (A := A)) :=
-  Novikov.Miscellany.algebraMap_exact_id_sub (F2Linear (Λ := Λ) (A := A))
+  Novikov.LinearAlgebra.algebraMap_exact_id_sub (F2Linear (Λ := Λ) (A := A))
     (fun y => congr_fun (congr_arg DFunLike.coe (F2_comp_π₁_eq (Λ := Λ) (A := A))) y)
     (fun x hx => novikovCosimplicialRing_frobenius_equalizer_π₁ A x hx)
 
@@ -177,7 +177,7 @@ lemma idSubF3Linear_apply (x : (realC A).R₃) :
 `π₁₂` followed by `id - F3` is exact. -/
 lemma π₁₂Linear_exact_idSubF3Linear :
     Function.Exact (π₁₂Linear (A := A)) (idSubF3Linear (Λ := Λ) (A := A)) :=
-  Novikov.Miscellany.algebraMap_exact_id_sub (F3Linear (Λ := Λ) (A := A))
+  Novikov.LinearAlgebra.algebraMap_exact_id_sub (F3Linear (Λ := Λ) (A := A))
     (fun y => congr_fun (congr_arg DFunLike.coe (F3_comp_π₁₂_eq (Λ := Λ) (A := A))) y)
     (fun x hx => novikovCosimplicialRing_frobenius_equalizer_π₁₂ A x hx)
 

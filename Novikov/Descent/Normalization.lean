@@ -28,7 +28,7 @@ of cancellation with further base change to transport the Čech cocycle.
 
 namespace Novikov.Descent
 
-open Novikov Novikov.Miscellany TensorProduct Abstract
+open Novikov Novikov.LinearAlgebra TensorProduct Abstract
 
 /-- Cancel an intermediate Novikov scalar extension along a map preserving constants. -/
 noncomputable def constantCancelHom {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]

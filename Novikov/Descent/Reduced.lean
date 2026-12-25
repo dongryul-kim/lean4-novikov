@@ -24,7 +24,7 @@ noncomputable section
 
 universe u
 
-open CategoryTheory Novikov Novikov.Descent.Abstract Novikov.Miscellany
+open CategoryTheory Novikov Novikov.Descent.Abstract Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 

@@ -17,7 +17,7 @@ unfold the separate flat-module equalizer witness.
 
 public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 

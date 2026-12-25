@@ -32,7 +32,9 @@ projective modules.
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.RingTheory
+
+open Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
 
@@ -355,7 +357,7 @@ private theorem exists_idempotent_matrix_lift (q : A →+* B)
 
 /-- A finite projective module over the target of a surjective square-zero ring
 map lifts to a finite projective module over the source. -/
-theorem FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
+theorem _root_.Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
     (q : A →+* B) (hq : Function.Surjective q)
     (hq_sq : RingHom.ker q ^ 2 = ⊥)
     (Q : FiniteProjectiveModule.{u, u} B) :
@@ -499,7 +501,7 @@ theorem exists_linearEquiv_lift_of_quotient_sq
 /-- A finite projective module modulo a square-zero ideal lifts to a finite
 projective module before taking the quotient.  This is the second clause of
 `Lem:VectSquareZeroDeform`. -/
-theorem FiniteProjectiveModule.exists_lift_of_quotient_sq
+theorem _root_.Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_quotient_sq
     (I : Ideal A) (hI : I ^ 2 = ⊥)
     (Q : FiniteProjectiveModule.{u, u} (A ⧸ I)) :
     ∃ P : FiniteProjectiveModule.{u, u} A,
@@ -510,4 +512,4 @@ theorem FiniteProjectiveModule.exists_lift_of_quotient_sq
 
 end Reduction
 
-end Novikov.Miscellany
+end Novikov.RingTheory

@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
@@ -67,13 +67,13 @@ isomorphic to the constant descent datum of a finite projective module over the
 level-zero ring. -/
 def DescentDatum.IsConstant (E : ExtendedCosimplicialRing)
     (M : DescentDatum E.toCosimplicialRing) : Prop :=
-  ∃ P : Novikov.Miscellany.FiniteProjectiveModule E.R₀,
+  ∃ P : Novikov.LinearAlgebra.FiniteProjectiveModule E.R₀,
     Nonempty (M ≅ constantDescentDatum E P.M)
 
 /-- Every constant descent datum is constant. -/
 lemma DescentDatum.constantDescentDatum_isConstant
     (E : ExtendedCosimplicialRing)
-    (P : Novikov.Miscellany.FiniteProjectiveModule E.R₀) :
+    (P : Novikov.LinearAlgebra.FiniteProjectiveModule E.R₀) :
     DescentDatum.IsConstant E (constantDescentDatum E P.M) :=
   ⟨P, ⟨Iso.refl _⟩⟩
 
@@ -111,7 +111,7 @@ finite projective module with a nonempty isomorphism to the constant datum. -/
 lemma DescentDatum.isConstant_iff_exists {E : ExtendedCosimplicialRing}
     (M : DescentDatum E.toCosimplicialRing) :
     DescentDatum.IsConstant E M ↔
-      ∃ P : Novikov.Miscellany.FiniteProjectiveModule E.R₀,
+      ∃ P : Novikov.LinearAlgebra.FiniteProjectiveModule E.R₀,
         Nonempty (M ≅ constantDescentDatum E P.M) :=
   Iff.rfl
 

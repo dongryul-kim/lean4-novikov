@@ -22,7 +22,7 @@ open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany
+open Novikov.LinearAlgebra
 
 -- The four ring universes appear together in the structure type but separately in its fields.
 /-- An extended face-only cosimplicial ring adds a level-zero ring `R₀` and
@@ -323,7 +323,7 @@ noncomputable def constantDescentDatum (M : Type*) [AddCommGroup M] [Module E.R�
       instAddCommGroup := inferInstance
       instModule := inferInstance
       instFinite := Module.Finite.base_change E.R₀ E.R₁ M
-      instProjective := Novikov.Miscellany.baseChange_projective M
+      instProjective := Novikov.LinearAlgebra.baseChange_projective M
       φ := φ'
       cocycle := by exact constantDescentDatum_cocycle E M }
 

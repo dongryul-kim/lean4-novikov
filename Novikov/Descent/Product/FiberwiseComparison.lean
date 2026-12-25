@@ -11,10 +11,10 @@ and the fiberwise description of the forward comparison `toConstant`.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
+open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
 open scoped BigOperators
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 /-- In a reflexive module, elements are determined by all linear functionals. -/
 private lemma eq_of_dual_apply_eq {R M : Type*} [CommSemiring R]
@@ -36,7 +36,7 @@ lemma linearMap_ext_of_dual_apply_eq {R X M : Type*} [CommSemiring R]
   intro x
   exact eq_of_dual_apply_eq (fun η => h η x)
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 
@@ -56,7 +56,7 @@ private lemma coeffwise_one_tmul_injective
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m :
         (prodRealC K).R₁ ⊗[(realC (∀ i, K i)).R₁] M.M)) := by
   let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
-  exact Novikov.Miscellany.one_tmul_injective_of_injective
+  exact Novikov.LinearAlgebra.one_tmul_injective_of_injective
     (R := (realC (∀ i, K i)).R₁) (S := (prodRealC K).R₁) (M := M.M)
     (by
       change Function.Injective (coeffwisePiRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K)

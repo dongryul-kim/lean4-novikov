@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Basic
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.Miscellany
+open CategoryTheory TensorProduct Novikov.LinearAlgebra
 open scoped ChangeOfRings
 
 namespace Novikov.Descent.Abstract
@@ -209,7 +209,7 @@ noncomputable def isoOfLinearEquiv {M N : DescentDatum C}
           LinearEquiv.baseChange C.R₁ C.R₂ _ _ e
         have hf := f.commute_φ
         rw [h] at hf
-        exact Novikov.Miscellany.linearMap_comp_symm_of_comp (B := B) (C := D) hf }
+        exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := D) hf }
   hom_inv_id := by
     apply DescentDatum.hom_ext
     change e.symm.toLinearMap ∘ₗ f.toLinearMap = LinearMap.id

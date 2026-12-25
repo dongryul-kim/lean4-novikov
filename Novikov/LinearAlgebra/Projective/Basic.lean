@@ -14,7 +14,7 @@ public import Mathlib.CategoryTheory.Preadditive.Basic
 
 @[expose] public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap
 
@@ -273,4 +273,4 @@ noncomputable def self (A : Type*) [CommRing A] : FiniteProjectiveModule A where
 
 end FiniteProjectiveModule
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

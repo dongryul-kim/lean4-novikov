@@ -473,7 +473,7 @@ theorem projective_of_realNovikovSeries
   have h_proj : Module.Projective (RealNovikovSeries A)
       (TensorProduct A (RealNovikovSeries A) M) := by
     exact Module.Projective.of_equiv iso.symm
-  exact @Novikov.Miscellany.finite_projective_of_split_baseChange A _ M _ _
+  exact @Novikov.LinearAlgebra.finite_projective_of_split_baseChange A _ M _ _
     (RealNovikovSeries A) _ _ realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap ‹_› ‹_›
 
 /-- Canonical topology agreement, as noted just before
@@ -490,7 +490,7 @@ lemma canonicalTopology_realNovikovSeries_eq
     {M : Type*} [AddCommGroup M] [Module A M]
     [Module.Finite A M]
     [Module.Projective A M] :
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M) =
+    Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M) =
       (inferInstance : TopologicalSpace (RealNovikovSeries M)) := by
   classical
   set R := RealNovikovSeries A
@@ -520,11 +520,11 @@ lemma canonicalTopology_realNovikovSeries_eq
       TopologicalSpace.induced (σ_R : M_seq → F') (inferInstance : TopologicalSpace F') := by
     exact ((Topology.isInducing_iff (σ_R : M_seq → F')).mp hσR_emb.isInducing)
   -- canonical F' = t-adic on F' (free module case)
-  have h_canon_F'_eq : Novikov.Miscellany.canonicalTopology R F' =
+  have h_canon_F'_eq : Novikov.Topology.canonicalTopology R F' =
       (inferInstance : TopologicalSpace F') := by
     let φ := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n) (⊤ : AddSubgroup ℝ)
-    have h_canon_pi : Novikov.Miscellany.canonicalTopology R (Fin n → R) =
-        Pi.topologicalSpace := Novikov.Miscellany.canonicalTopology_pi_eq R n
+    have h_canon_pi : Novikov.Topology.canonicalTopology R (Fin n → R) =
+        Pi.topologicalSpace := Novikov.Topology.canonicalTopology_pi_eq R n
     have hτF'_eq : (inferInstance : TopologicalSpace F') =
         TopologicalSpace.induced (φ : F' → (Fin n → R)) Pi.topologicalSpace := by
       apply le_antisymm
@@ -538,22 +538,22 @@ lemma canonicalTopology_realNovikovSeries_eq
             · rintro ⟨x, hx, rfl⟩; simpa [φ.symm_apply_apply] using hx
           rw [← this]; exact novikovPiEquiv_symm_continuous.isOpen_preimage U hU
         refine ⟨φ '' U, hφ_open, Set.preimage_image_eq U φ.injective⟩
-    have h_canon_ind := Novikov.Miscellany.canonicalTopology_linearEquiv φ
+    have h_canon_ind := Novikov.Topology.canonicalTopology_linearEquiv φ
     rw [h_canon_ind, hτF'_eq]
     exact congrArg (TopologicalSpace.induced (φ : F' → (Fin n → R))) h_canon_pi
   -- canonical M_seq = induced σ_R (canonical F') because σ_R has left inverse π_R
   have h_canon_subspace :
-      Novikov.Miscellany.canonicalTopology R M_seq =
+      Novikov.Topology.canonicalTopology R M_seq =
       TopologicalSpace.induced (σ_R : M_seq → F')
-        (Novikov.Miscellany.canonicalTopology R F') := by
+        (Novikov.Topology.canonicalTopology R F') := by
     apply le_antisymm
     · -- induced ≤ canonical: σ_R is R-linear, hence canonical-continuous
-      have h_cont : @Continuous _ _ (Novikov.Miscellany.canonicalTopology R M_seq)
-          (Novikov.Miscellany.canonicalTopology R F') σ_R :=
-        Novikov.Miscellany.canonicalTopology.continuous_linearMap R M_seq F' σ_R
+      have h_cont : @Continuous _ _ (Novikov.Topology.canonicalTopology R M_seq)
+          (Novikov.Topology.canonicalTopology R F') σ_R :=
+        Novikov.Topology.canonicalTopology.continuous_linearMap R M_seq F' σ_R
       rw [continuous_iff_le_induced] at h_cont; exact h_cont
     · -- canonical ≤ induced: each f: M_seq → R factors as (f∘π_R)∘σ_R
-      dsimp [Novikov.Miscellany.canonicalTopology]
+      dsimp [Novikov.Topology.canonicalTopology]
       rw [induced_iInf]
       refine le_iInf ?_
       intro f
@@ -574,9 +574,9 @@ lemma canonicalTopology_realNovikovSeries_eq
           (TopologicalSpace.induced (g' : F' → R) inferInstance))
   -- Assemble the chain of equalities
   calc
-    Novikov.Miscellany.canonicalTopology R M_seq
+    Novikov.Topology.canonicalTopology R M_seq
         = TopologicalSpace.induced (σ_R : M_seq → F')
-            (Novikov.Miscellany.canonicalTopology R F') := h_canon_subspace
+            (Novikov.Topology.canonicalTopology R F') := h_canon_subspace
     _ = TopologicalSpace.induced (σ_R : M_seq → F')
             (inferInstance : TopologicalSpace F') := by rw [h_canon_F'_eq]
     _ = (inferInstance : TopologicalSpace M_seq) := by rw [hτM_subspace]
@@ -594,13 +594,13 @@ lemma realNovikovSeries_functional_continuous
     Continuous g := by
   have h_can :
       @Continuous _ _
-        (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M))
-        (Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries A))
+        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M))
+        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries A))
         g :=
-    Novikov.Miscellany.canonicalTopology.continuous_linearMap (RealNovikovSeries A)
+    Novikov.Topology.canonicalTopology.continuous_linearMap (RealNovikovSeries A)
       (RealNovikovSeries M) (RealNovikovSeries A) g
   have h_eq_src := canonicalTopology_realNovikovSeries_eq (A := A) (M := M)
-  have h_eq_tgt := Novikov.Miscellany.canonicalTopology_self_eq (A := RealNovikovSeries A)
+  have h_eq_tgt := Novikov.Topology.canonicalTopology_self_eq (A := RealNovikovSeries A)
   convert h_can <;> [exact h_eq_src.symm; exact h_eq_tgt.symm]
 
 end Novikov

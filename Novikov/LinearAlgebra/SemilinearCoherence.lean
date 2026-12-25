@@ -11,7 +11,7 @@ extension from the foundational semilinear constructions.
 
 public section
 
-namespace Novikov.Miscellany
+namespace Novikov.LinearAlgebra
 
 open TensorProduct
 
@@ -75,4 +75,4 @@ lemma baseChangeSemilinearMapEquiv_baseChange_assoc_eq
             rw [map_mul, hg.apply]
           rw [hscalar]
 
-end Novikov.Miscellany
+end Novikov.LinearAlgebra

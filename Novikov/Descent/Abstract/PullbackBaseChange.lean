@@ -27,7 +27,7 @@ associativity and commutative-square scalar-extension equivalences from
 
 namespace Novikov.Descent.Abstract
 
-open Novikov.Miscellany TensorProduct
+open Novikov.LinearAlgebra TensorProduct
 
 section PullbackMap
 

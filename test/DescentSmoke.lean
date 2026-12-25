@@ -50,7 +50,7 @@ namespace Novikov
 
 section HomConjugation
 
-open Miscellany Descent.Abstract
+open LinearAlgebra Descent.Abstract
 
 variable {R S M N : Type*} [CommRing R] [CommRing S]
 variable [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
@@ -73,7 +73,7 @@ end HomConjugation
 
 section SemilinearProofConsolidation
 
-open Descent Descent.Abstract Miscellany
+open Descent Descent.Abstract LinearAlgebra
 
 variable {R S T M N : Type*} [CommRing R] [CommRing S] [CommRing T]
 variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -82,14 +82,14 @@ variable {σS : S ≃+* S} {σT : T ≃+* T}
 
 example (hS : RingEquivFixes σS f) (φ : M →ₗ[R] N)
     (x : baseChangeAlong f M) :
-    baseChangeSemilinearSelfEquiv f σS hS N (Miscellany.baseChangeMap f φ x) =
-      Miscellany.baseChangeMap f φ (baseChangeSemilinearSelfEquiv f σS hS M x) :=
+    baseChangeSemilinearSelfEquiv f σS hS N (LinearAlgebra.baseChangeMap f φ x) =
+      LinearAlgebra.baseChangeMap f φ (baseChangeSemilinearSelfEquiv f σS hS M x) :=
   baseChangeSemilinearSelfEquiv_baseChangeMap f σS hS φ x
 example (hS : RingEquivFixes σS f) (φ : M →ₗ[R] N)
     (x : baseChangeAlong f M) :
     baseChangeSemilinearSelf f σS.toRingHom σS.symm.toRingHom
-        hS.comp_eq hS.symm_comp_eq N (Miscellany.baseChangeMap f φ x) =
-      Miscellany.baseChangeMap f φ
+        hS.comp_eq hS.symm_comp_eq N (LinearAlgebra.baseChangeMap f φ x) =
+      LinearAlgebra.baseChangeMap f φ
         (baseChangeSemilinearSelf f σS.toRingHom σS.symm.toRingHom
           hS.comp_eq hS.symm_comp_eq M x) := by
   let : RingHomInvPair σS.toRingHom σS.symm.toRingHom :=
@@ -161,7 +161,7 @@ end SemilinearProofConsolidation
 
 noncomputable section DescentCore
 
-open CategoryTheory Descent.Abstract Miscellany
+open CategoryTheory Descent.Abstract LinearAlgebra
 
 variable {C D E H : CosimplicialRing.{u, u, u}}
 variable {M N P : DescentDatum.{u, u, u, u} C}
@@ -270,14 +270,14 @@ example (F : CosimplicialRingHom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
   have _ := F.baseChangeDualHom_naturality_hom f
   have _ := F.baseChangeInternalHomIso A B
   have _ := DescentDatum.baseChangeInternalHomLinearEquiv_naturality F A A' B B' f g
-  have _ := Novikov.Miscellany.lcomp_id (R := C.R₁) A.M B.M
-  have _ := Novikov.Miscellany.llcomp_id (R := C.R₁) A.M B.M
+  have _ := Novikov.LinearAlgebra.lcomp_id (R := C.R₁) A.M B.M
+  have _ := Novikov.LinearAlgebra.llcomp_id (R := C.R₁) A.M B.M
   trivial
 
 /-- CD1: the descent constancy predicate, its witness, the existential bridge,
 and the Iso/equality invariance. -/
 example (E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u})
-    (P : Novikov.Miscellany.FiniteProjectiveModule.{u, max u u} E.R₀) : True := by
+    (P : Novikov.LinearAlgebra.FiniteProjectiveModule.{u, max u u} E.R₀) : True := by
   let M := Novikov.Descent.Abstract.constantDescentDatum E P.M
   have _ := Novikov.Descent.Abstract.DescentDatum.IsConstant E M
   have _ := Novikov.Descent.Abstract.DescentDatum.constantDescentDatum_isConstant E P
@@ -295,24 +295,24 @@ example {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
     (f : R₁ →+* R₂) (g : R₂ →+* R₃) (M N : Type*)
     [AddCommGroup M] [Module R₁ M] [AddCommGroup N] [Module R₁ N]
     (φ : M →ₗ[R₁] N) (s : R₂) (m : M)
-    (w : Novikov.Miscellany.baseChangeAlong f M) : True := by
+    (w : Novikov.LinearAlgebra.baseChangeAlong f M) : True := by
   let hh : g.comp f = g.comp f := rfl
-  have _ := Novikov.Miscellany.baseChangeAlongHom f g hh M
-  have _ := Novikov.Miscellany.baseChangeAlongHom_tmul f g hh M s m
-  have _ := Novikov.Miscellany.baseChangeAlongHom_baseChangeMap f g hh φ w
-  have _ := Novikov.Miscellany.baseChangeAlongHom_id f M
-  have _ := Novikov.Miscellany.baseChangeAlongHom_comp f g (RingHom.id R₃) (M := M) w
-  have _ := Novikov.Miscellany.baseChangeAlongHom_comp_map f g (RingHom.id R₃) M
-  have _ := Novikov.Miscellany.baseChangeAlongHom_eq_assoc f g M w
-  have _ := Novikov.Miscellany.baseChangeAlongHom_eq_map f g hh M
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom f g hh M
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_tmul f g hh M s m
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeMap f g hh φ w
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_id f M
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_comp f g (RingHom.id R₃) (M := M) w
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_comp_map f g (RingHom.id R₃) M
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_eq_assoc f g M w
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_eq_map f g hh M
     (letI : Algebra R₁ R₂ := f.toAlgebra
      letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
      ({ g with commutes' := fun _ => rfl } : R₂ →ₐ[R₁] R₃))
     (fun _ => rfl)
-  have _ := Novikov.Miscellany.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
     f g (RingEquiv.refl R₂) (RingEquiv.refl R₃) hh
     ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ M w
-  have _ := Novikov.Miscellany.baseChangeAlongHom_baseChangeSemilinearSelf f g
+  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelf f g
     (RingEquiv.refl R₂).toRingHom (RingEquiv.refl R₂).symm.toRingHom
     (RingEquiv.refl R₃).toRingHom (RingEquiv.refl R₃).symm.toRingHom
     (hh := hh)
@@ -394,25 +394,25 @@ example {E₀ : ExtendedCosimplicialRing.{u, u, u, u}}
     (1 : E₀.R₁) (1 : E₀.R₁) (0 : Q.M →ₗ[E₀.R₀] E₀.R₀) (0 : Q.M)
   trivial
 
-/-- AD4.1 Miscellany Hom laws: composition, interchange, and application. -/
+/-- AD4.1 LinearAlgebra Hom laws: composition, interchange, and application. -/
 example {C : CosimplicialRing.{u, u, u}} {A B C₀ : DescentDatum.{u, u, u, u} C}
     (f : A.M →ₗ[C.R₁] B.M) (g : B.M →ₗ[C.R₁] C₀.M) (m : A.M) (r : C.R₂) : True := by
-  have _ := Novikov.Miscellany.lcomp_comp (R := C.R₁) (M := A.M) (M₂ := B.M)
+  have _ := Novikov.LinearAlgebra.lcomp_comp (R := C.R₁) (M := A.M) (M₂ := B.M)
     (M₃ := C₀.M) (N := A.M) f g
-  have _ := Novikov.Miscellany.llcomp_comp (R := C.R₁) (M := A.M) (N := A.M)
+  have _ := Novikov.LinearAlgebra.llcomp_comp (R := C.R₁) (M := A.M) (N := A.M)
     (P := B.M) (Q := C₀.M) f g
-  have _ := Novikov.Miscellany.llcomp_comp_lcomp_comm (R := C.R₁) (M₂ := C₀.M)
+  have _ := Novikov.LinearAlgebra.llcomp_comp_lcomp_comm (R := C.R₁) (M₂ := C₀.M)
     (M₃ := B.M) (N := A.M) (P := B.M) f g
   let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-  have _ := Novikov.Miscellany.homBaseChangeEquiv_apply_tmul (R := C.R₁) (S := C.R₂)
+  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_apply_tmul (R := C.R₁) (S := C.R₂)
     (M := A.M) (N := B.M) r f r m
-  have _ := Novikov.Miscellany.homBaseChangeEquiv_precomp_id (R := C.R₁) (S := C.R₂)
+  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_precomp_id (R := C.R₁) (S := C.R₂)
     (M := A.M) (N := B.M) (r ⊗ₜ[C.R₁] f)
-  have _ := Novikov.Miscellany.homBaseChangeEquiv_postcomp_id (R := C.R₁) (S := C.R₂)
+  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_postcomp_id (R := C.R₁) (S := C.R₂)
     (M := A.M) (N := B.M) (r ⊗ₜ[C.R₁] f)
-  have _ := Novikov.Miscellany.homBaseChangeEquiv_lcomp (R := C.R₁) (S := C.R₂)
+  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_lcomp (R := C.R₁) (S := C.R₂)
     (M := B.M) (M' := A.M) (N := B.M) f (r ⊗ₜ[C.R₁] (LinearMap.id : B.M →ₗ[C.R₁] B.M))
-  have _ := Novikov.Miscellany.homBaseChangeEquiv_llcomp (R := C.R₁) (S := C.R₂)
+  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_llcomp (R := C.R₁) (S := C.R₂)
     (M := A.M) (N := B.M) (N' := C₀.M) g (r ⊗ₜ[C.R₁] f)
   trivial
 
@@ -444,10 +444,10 @@ example (f : M ⟶ N) :
     f.dual = DescentDatum.internalHomPrecompMap N M (structureSheaf C) f := rfl
 
 example (f : M ⟶ N) (m : M.M) :
-    N.delta (f m) = Miscellany.baseChangeMap C.π₂ f.toLinearMap (M.delta m) := by simp
+    N.delta (f m) = LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap (M.delta m) := by simp
 
 example (u : M.M →ₗ[C.R₁] N.M)
-    (h : ∀ m, N.delta (u m) = Miscellany.baseChangeMap C.π₂ u (M.delta m)) (m : M.M) :
+    (h : ∀ m, N.delta (u m) = LinearAlgebra.baseChangeMap C.π₂ u (M.delta m)) (m : M.M) :
     (DescentDatum.homOfUnit u h : M ⟶ N) m = u m := by simp
 
 example (f : M ⟶ N) : DescentDatum.homOfUnit f.toLinearMap f.commute_delta = f := by
@@ -552,7 +552,7 @@ end DescentCore
 
 section Normalization
 
-open Descent Miscellany
+open Descent LinearAlgebra
 
 example {A : Type*} [CommRing A] (P : FiniteProjectiveModule A) :
     let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
@@ -565,7 +565,7 @@ end Normalization
 
 section ConstantComparison
 
-open Descent Miscellany TensorProduct
+open Descent LinearAlgebra TensorProduct
 
 variable {Λ : ℝ} [Fact (Λ > 1)] {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
 
@@ -590,7 +590,7 @@ universe uA
 
 example {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
     {A : Type uA} [CommRing A] (Γ : S)
-    (P Q : Novikov.Miscellany.FiniteProjectiveModule.{uA, uA} A)
+    (P Q : Novikov.LinearAlgebra.FiniteProjectiveModule.{uA, uA} A)
     (f : P ⟶ Q) : True := by
   have _ := Novikov.Descent.exponentConstantBaseChangeNatIso Γ A
   have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_hom_app Γ A P
@@ -685,8 +685,8 @@ example {C D : Novikov.Descent.Abstract.CosimplicialRing.{u, u, u}}
     (a : Novikov.Descent.Abstract.CosimplicialRing.RightAction C)
     (b : Novikov.Descent.Abstract.CosimplicialRing.RightAction D)
     (F : Novikov.Descent.Abstract.CosimplicialRingHom C D)
-    (hσ₁ : Novikov.Miscellany.RingEquivIntertwines a.σ₁ b.σ₁ F.f₁)
-    (hσ₂ : Novikov.Miscellany.RingEquivIntertwines a.σ₂ b.σ₂ F.f₂)
+    (hσ₁ : Novikov.LinearAlgebra.RingEquivIntertwines a.σ₁ b.σ₁ F.f₁)
+    (hσ₂ : Novikov.LinearAlgebra.RingEquivIntertwines a.σ₂ b.σ₂ F.f₂)
     (hC : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} C)
     (hEqC : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer C hC)
     (hD : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} D)
@@ -703,7 +703,7 @@ example {C D : Novikov.Descent.Abstract.CosimplicialRing.{u, u, u}}
   refine (Novikov.Descent.Abstract.CosimplicialRing.RightAction.descendedAction_baseChange
     a b F hσ₁ hσ₂ hC hEqC hD hEqD M x).trans ?_
   simp only [Novikov.Descent.Abstract.DescentDatum.baseChangeCarrierEquiv_apply]
-  exact Novikov.Miscellany.baseChangeSemilinearMapEquiv_tmul F.f₁ a.σ₁ b.σ₁ hσ₁ M.M M.M
+  exact Novikov.LinearAlgebra.baseChangeSemilinearMapEquiv_tmul F.f₁ a.σ₁ b.σ₁ hσ₁ M.M M.M
     (a.descendedAction hC hEqC M) s m
 
 /-- AD7.5: the concrete real Novikov ring satisfies the effectiveness
@@ -727,7 +727,7 @@ example {E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u}}
     (h : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} E.toCosimplicialRing)
     (hEq : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer
       E.toCosimplicialRing h)
-    (P : Novikov.Miscellany.FiniteProjectiveModule.{u, u} E.R₀) : True := by
+    (P : Novikov.LinearAlgebra.FiniteProjectiveModule.{u, u} E.R₀) : True := by
   have _ := a.toExtendedRingWithAut
   have _ := a.toRingWithAut_eq
   have _ := a.descendedAction_constant E h hEq P.M
