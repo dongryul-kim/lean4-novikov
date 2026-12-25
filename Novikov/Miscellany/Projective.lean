@@ -1,8 +1,5 @@
 module
 
-public import Novikov.Miscellany.Projective.Dual
-public import Novikov.Miscellany.Projective.BaseChange
+public import Novikov.LinearAlgebra.Projective
 
-/-!
-# Finite projective modules: category, Hom, duality and scalar extension
--/
+/-! # Compatibility import for `Novikov.LinearAlgebra.Projective` -/

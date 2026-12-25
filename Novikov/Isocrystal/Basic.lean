@@ -5,7 +5,7 @@ public import Novikov.Isocrystal.Abstract.Category -- shake: keep (category and 
 public import Novikov.Isocrystal.Abstract.Dual
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Ring -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 
 /-!
 # Novikov isocrystals

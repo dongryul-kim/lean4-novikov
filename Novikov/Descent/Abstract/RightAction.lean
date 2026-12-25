@@ -4,7 +4,7 @@ public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API depend
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Novikov.Descent.Abstract.Semilinear
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Right semilinear actions

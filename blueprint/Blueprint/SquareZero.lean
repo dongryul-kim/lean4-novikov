@@ -8,7 +8,7 @@ public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
 public import Novikov.Descent.SquareZeroDeformation
-public import Novikov.Miscellany.SquareZero
+public import Novikov.RingTheory.SquareZero
 public import Novikov.Series.Ring
 public import Novikov.Series.SquareZero
 

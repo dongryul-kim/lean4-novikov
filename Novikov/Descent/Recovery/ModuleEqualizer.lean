@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Recovery.RingEqualizer
-public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
 import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!

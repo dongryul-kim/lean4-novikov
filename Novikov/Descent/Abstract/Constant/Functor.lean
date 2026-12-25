@@ -2,8 +2,8 @@ module
 
 public import Novikov.Descent.Abstract.Constant.Basic
 public import Novikov.Descent.Abstract.Descent.Category
-public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective.Basic -- shake: keep (coefficient modules)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (coefficient modules)
 public import Mathlib.CategoryTheory.Iso
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 

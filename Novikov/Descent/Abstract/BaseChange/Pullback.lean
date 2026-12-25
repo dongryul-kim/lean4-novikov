@@ -4,7 +4,7 @@ public import Novikov.Descent.Abstract.BaseChange.RingHom
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Novikov.Miscellany.Projective.BaseChange -- shake: keep (projectivity)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (projectivity)
 
 /-!
 # Pullback compatibility and the cocycle for base change

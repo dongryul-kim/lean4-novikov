@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Exponent.Support
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 
 /-!
 # Restricting a real Novikov trivialization

@@ -4,8 +4,8 @@ public import Novikov.Descent.Abstract.Transport
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization.EndBaseChange
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.SquareZero -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.RingTheory.SquareZero -- shake: keep (direct API dependency)
 public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict
 public import Novikov.Series.SquareZero -- shake: keep (direct API dependency)

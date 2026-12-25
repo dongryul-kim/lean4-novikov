@@ -2,7 +2,7 @@ module
 
 public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Abstract.BaseChange
-public import Novikov.Miscellany.BaseChange -- shake: keep (explicit scalar extension)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit scalar extension)
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!

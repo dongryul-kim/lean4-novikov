@@ -4,8 +4,8 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Miscellany.Split
-public import Novikov.Miscellany.Topology
+public import Novikov.LinearAlgebra.Split
+public import Novikov.Topology.CanonicalModule
 public import Novikov.Series.Basic
 public import Novikov.Series.Exact
 public import Novikov.Series.Field

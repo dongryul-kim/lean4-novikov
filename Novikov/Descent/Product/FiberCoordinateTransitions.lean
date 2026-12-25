@@ -3,7 +3,7 @@ module
 public import Novikov.Descent.Product.FiberCompatibility
 public import Novikov.Descent.Product.GeneratorTransitions
 import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent association)
-import Novikov.Miscellany.ProdModule.Coordinates -- shake: keep (fiber coordinates)
+import Novikov.LinearAlgebra.ProdModule.Coordinates -- shake: keep (fiber coordinates)
 
 /-!
 # Fiber-coordinate transition identities for product-field descent

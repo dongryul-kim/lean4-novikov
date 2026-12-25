@@ -1,8 +1,8 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.Miscellany.Projective.BaseChange -- shake: keep (projectivity)
-public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (projectivity)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Extended abstract isocrystal coefficients

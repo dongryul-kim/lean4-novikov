@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Descent.InternalHom
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (morphisms)
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (composition)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (composition)
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 

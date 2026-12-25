@@ -10,8 +10,8 @@ argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not d
 | --- | --- | --- |
 | Why is the constant descent functor fully faithful? | [`constantDescentDatumFunctorFullyFaithful`](Novikov/Descent/Abstract/FullFaithful.lean) | [The two substitutions have equalizer `A`](Novikov/Descent/Basic.lean). |
 | Why does the action descend? | [`RightAction.descendedAction`](Novikov/Descent/Abstract/RightAction.lean) | [Face identities](Novikov/Descent/Isocrystal/FaceFrobenius.lean) and [the second-face equalizer](Novikov/Descent/Isocrystal/FaceEqualizer.lean). |
-| Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/Miscellany/BaseChange.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
-| Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Miscellany/Topology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Isocrystal/Injective/Submodule.lean). |
+| Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/LinearAlgebra/BaseChange.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
+| Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Topology/CanonicalModule.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Isocrystal/Injective/Submodule.lean). |
 
 Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
 `EffectiveSecondFaceEqualizer` separate. The former applies to every module; the latter
@@ -31,7 +31,7 @@ Tensoring that equalizer with a flat module preserves exactness, so a fixed tens
 form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) constant functor specializes
 [abstract full faithfulness](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) using the
 [real fixed-ring theorem](Novikov/Isocrystal/Abstract/RealFixedRing.lean).
-[`rTensor_fixed_iff`](Novikov/Miscellany/ModuleEqualizer.lean) handles arbitrary incoming
+[`rTensor_fixed_iff`](Novikov/LinearAlgebra/ModuleEqualizer.lean) handles arbitrary incoming
 linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/Recovery/Diagram.lean).
 [Full faithfulness](Novikov/Descent/FullFaithful.lean) uses these equalizers, not conversely.
 The bottom square is checked on `M.delta m`; injectivity then identifies the preimage of
@@ -42,7 +42,7 @@ Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the 
 `frobenius_fixed_points_tensor` retains the original finite-projective hypotheses.
 
 **Hom and duality.** For finite projective `M`, Mathlib's `dualTensorHomEquiv` identifies
-`Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/Miscellany/Projective/HomBaseChange.lean)
+`Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/LinearAlgebra/Projective/HomBaseChange.lean)
 therefore need only finiteness of `N` for finiteness, and only projectivity of `N` for
 projectivity. The base-change equivalence needs neither. Precomposition requires finite
 projectivity of both sources, but not of a module through which the map factors. This
@@ -54,19 +54,25 @@ precomposition and postcomposition independently of the [base-change comparison]
 [Reflexivity](Novikov/Descent/Abstract/DoubleDual.lean) and [base change of duals](Novikov/Descent/Abstract/DualBaseChange.lean)
 are independent consequences. Both use `homBaseChangeEquiv_baseChange_eval_apply`.
 
+**Constant descent and base change.** On `1 ⊗ (1 ⊗ (1 ⊗ p))`, the comparison square
+says that the canonical generator is invariant on both sides. This follows from
+`constantDescentDatum_delta_unit` and `DescentDatum.delta_baseChange_unit`.
+[The comparison](Novikov/Descent/Abstract/ConstantBaseChange/Comparison.lean) applies
+`baseChange_ext₃` to pass from this calculation to equality of linear maps.
+
 **Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
 the same ring map but not definitionally identical scalar actions.
 [`constantSemilinearModuleOfAlgebra`](Novikov/Isocrystal/Abstract/Constant.lean) takes the
 chosen action as an instance. In particular, the concrete functor computes on ordinary tensors
 without casts. When comparing objects built using different actions, the equivalence
-[`baseChangeAlongAlgebraMapEquiv`](Novikov/Miscellany/BaseChange.lean) cancels an identity
+[`baseChangeAlongAlgebraMapEquiv`](Novikov/LinearAlgebra/BaseChange.lean) cancels an identity
 extension to go from the explicit action to the ambient action. Both directions preserve
 `r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean),
 [exponent restriction](Novikov/Descent/Exponent/Restrict.lean) and the
 [descent comparison](Novikov/Descent/Constant.lean) use the forward map. The
 [semilinear comparison](Novikov/Isocrystal/Abstract/RealConstant.lean) uses its inverse.
 Both Frobenius compatibility proofs specialize the same
-[semilinear identity](Novikov/Miscellany/Semilinear.lean): an automorphism fixing the
+[semilinear identity](Novikov/LinearAlgebra/Semilinear.lean): an automorphism fixing the
 coefficient ring acts on the first tensor factor.
 
 **One-variable series.** [`OneVar.Basic`](Novikov/Series/OneVar/Basic.lean) provides the
@@ -83,7 +89,7 @@ Each can be proposed independently. The project wrappers need not move with them
 result lands upstream, replace the local declaration with its import and rerun the
 [API](test/APISmoke.lean) and [descent](test/DescentSmoke.lean) smoke tests.
 
-- **Hom and base change.** [`LinearMap.tensorProduct_bijective_of_finite_projective`](Novikov/Miscellany/TensorHom.lean)
+- **Hom and base change.** [`LinearMap.tensorProduct_bijective_of_finite_projective`](Novikov/LinearAlgebra/TensorHom.lean)
   works over commutative semirings. The pinned
   [`IsBaseChange.linearMapLeftRight`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/TensorProduct/IsBaseChangeHom.lean)
   assumes a finite free source. For the canonical tensor products, restrict an `S`-linear
@@ -91,13 +97,13 @@ result lands upstream, replace the local declaration with its import and rerun t
   [`lTensorHomEquivHomLTensor`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/Contraction.lean),
   as both send `s ⊗ f` to `m ↦ s ⊗ f m`. The project keeps the **original** forward map
   `LinearMap.tensorProduct`, so the pure-tensor formula still holds definitionally.
-- **Coherence of tensor cancellation.** [`TensorProduct.AlgebraTensorModule.cancelBaseChange_trans`](Novikov/Miscellany/BaseChange.lean)
+- **Coherence of tensor cancellation.** [`TensorProduct.AlgebraTensorModule.cancelBaseChange_trans`](Novikov/LinearAlgebra/BaseChange.lean)
   compares the two orders of cancellation in a tower `A → B → C → D`. Even a noncommutative
   final semiring `D` is allowed. Both inverses insert two units on pure tensors. This belongs
   with [`cancelBaseChange`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/TensorProduct/Tower.lean)
   after `LinearEquiv.baseChange`. The choice of a named composite ring homomorphism stays
   in `baseChangeAssocToAlgebra_trans`.
-- **Flat equalizers.** [`Module.Flat.rTensor_exact_mk`](Novikov/Miscellany/ModuleEqualizer.lean)
+- **Flat equalizers.** [`Module.Flat.rTensor_exact_mk`](Novikov/LinearAlgebra/ModuleEqualizer.lean)
   takes an exact pair `R → S → T` of linear maps with first map `f`. For flat `M`, the kernel
   of the tensored second map is the image of `m ↦ f 1 ⊗ m`. Precompose
   [`Module.Flat.rTensor_exact`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/Flat/Basic.lean)
@@ -106,6 +112,16 @@ result lands upstream, replace the local declaration with its import and rerun t
   `m`, not uniqueness.
 
 ## Compatibility policy
+
+Import the module that defines each result. The `Miscellany`, `RecoverDDFromIsoc` and
+`Field.Prep` compatibility files forward to their new owners. The `Novikov.Miscellany`
+namespace has not changed. Incidental imports are narrower: for instance, import
+`ConstantBaseChange.Naturality` for the natural comparison, not `CoefficientMap`, and
+`StructureSheaf` for the unit, not `InternalHomBaseChange`.
+
+The previous theorem names remain aliases. When referring to the Hom instances in an
+`attribute` command, use `linearMap_finite_of_finite_projective` and
+`linearMap_projective_of_finite_projective`: only the new names are registered as instances.
 
 Keep the named face formulas: `SquareZeroDeformation` uses the conjugation results and
 `Exponent/Support` uses the pure-tensor formulas. Keep `vectToNovIsocFullyFaithful` while the

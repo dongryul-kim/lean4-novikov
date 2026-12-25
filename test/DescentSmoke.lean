@@ -1,8 +1,8 @@
 module
 
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
 import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (Hom conjugation)

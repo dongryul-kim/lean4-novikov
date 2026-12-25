@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.Descent.Category
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (direct API dependency)
 
 /-!
 # Internal Hom and the fixed-point criterion for descent morphisms

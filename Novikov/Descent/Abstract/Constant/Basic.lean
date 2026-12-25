@@ -1,8 +1,8 @@
 module
 
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.Descent.Basic
-public import Novikov.Miscellany.Projective.BaseChange
+public import Novikov.LinearAlgebra.Projective.BaseChange
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!

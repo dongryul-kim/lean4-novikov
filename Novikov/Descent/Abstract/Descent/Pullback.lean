@@ -1,7 +1,7 @@
 module
 
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective.HomBaseChange
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 

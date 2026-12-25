@@ -139,10 +139,12 @@ adds the filtration topology and completeness. For example,
 `f.mem_filtration_iff_forall_mem_support D` expresses membership in the filtration as a lower
 bound on every exponent of the support.
 
-For scalar extension, import `Novikov.Miscellany.BaseChange` and use `open scoped ChangeOfRings`
+For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and use `open scoped ChangeOfRings`
 to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`. This works even when two face maps
 share a source and target. `baseChangeHomEquiv f` linearizes an `f`-semilinear map, and
 `baseChange_ext f` reduces equality of linear maps to their values on `baseChangeUnit f m`.
+Use `baseChange_ext₂` and `baseChange_ext₃` for successive extensions. The associativity
+lemmas start with `baseChangeAssoc_` or, for a specified composite, `baseChangeAssocOfEq_`.
 
 In `Novikov.Descent.Abstract.Descent`, `M.delta m` denotes `M.φ (1 ⊗ m)` along the first face.
 Use `DescentDatum.homOfUnit u h` to construct a morphism from the generator equation
@@ -200,7 +202,7 @@ from the right-hand column, for example `Novikov.Descent.Abstract.Descent.Basic`
 
 | Import | Submodules |
 | --- | --- |
-| `Novikov.Miscellany.Projective` | `Basic`, `HomBaseChange`, `Dual`, `BaseChange` |
+| `Novikov.LinearAlgebra.Projective` | `Basic`, `HomBaseChange`, `Dual`, `BaseChange` |
 | `Novikov.Descent.Abstract.Descent` | `Pullback`, `Basic`, `Category`, `InternalHom` |
 | `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
@@ -211,6 +213,18 @@ For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.Interna
 In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `DoubleDual`
 for reflexivity, or `DualBaseChange` for compatibility with scalar extension. Neither
 comparison requires the other.
+
+The generic modules use the following paths. Their **Lean namespace** is still
+`Novikov.Miscellany`; the old `Novikov.Miscellany.*` import paths remain available.
+
+- [`Novikov/LinearAlgebra/`](Novikov/LinearAlgebra/) — scalar extension, semilinear maps,
+  equalizers, finite projectivity and products of modules.
+- [`Novikov/RingTheory/SquareZero.lean`](Novikov/RingTheory/SquareZero.lean) — lifting
+  finite projective modules across square-zero ideals.
+- [`Novikov/Topology/CanonicalModule.lean`](Novikov/Topology/CanonicalModule.lean) — the
+  module topology detected by linear functionals.
+
+The Novikov-specific development is organized as follows:
 
 - [`Novikov/Series/`](Novikov/Series/) — Novikov series, multiplication,
   substitution, modules, Frobenius, topology, and exponent extension.

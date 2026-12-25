@@ -1,8 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.Descent.Pullback
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective.Basic -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (direct API dependency)
 
 /-!
 # Descent data, raw morphisms and generators

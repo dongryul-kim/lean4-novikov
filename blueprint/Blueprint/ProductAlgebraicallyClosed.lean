@@ -19,7 +19,7 @@ public import Novikov.Descent.Product.Ring
 public import Novikov.Descent.Product.SupportCombinatorics
 public import Novikov.Descent.Product.SupportEstimate
 public import Novikov.Descent.Product.ToConstant
-public import Novikov.Miscellany.ProdModule.Basic
+public import Novikov.LinearAlgebra.ProdModule.Basic
 public import Novikov.Series.Product
 
 open Verso.Genre

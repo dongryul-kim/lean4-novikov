@@ -2,8 +2,8 @@ module
 
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Abstract.Semilinear
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict
 
 /-!

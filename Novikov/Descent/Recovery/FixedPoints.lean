@@ -3,7 +3,7 @@ module
 public import Novikov.Descent.Recovery.Semilinear
 public import Novikov.Descent.Recovery.Diagram -- shake: keep (equalizers)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
-public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (additive equivalence)
+public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (additive equivalence)
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 

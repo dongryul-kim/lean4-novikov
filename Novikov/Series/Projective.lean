@@ -1,7 +1,7 @@
 module
 
-public import Novikov.Miscellany.Split
-public import Novikov.Miscellany.Topology
+public import Novikov.LinearAlgebra.Split
+public import Novikov.Topology.CanonicalModule
 public import Novikov.Series.Module
 public import Novikov.Series.OneVar
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)

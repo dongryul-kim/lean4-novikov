@@ -5,7 +5,7 @@ public import Novikov.Descent.Abstract.InternalHomBaseChange
 public import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (structure sheaf comparison)
 public import Novikov.Descent.Abstract.Constant.InternalHom -- shake: keep (constant internal Hom)
 public import Novikov.Descent.Abstract.Descent.InternalHomFunctor -- shake: keep (postcomposition)
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (evaluation pairing)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (evaluation pairing)
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.BilinearMap

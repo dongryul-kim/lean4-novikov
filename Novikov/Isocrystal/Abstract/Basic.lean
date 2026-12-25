@@ -1,7 +1,7 @@
 module
 
-public import Novikov.Miscellany.Projective
-public import Novikov.Miscellany.Semilinear
+public import Novikov.LinearAlgebra.Projective
+public import Novikov.LinearAlgebra.Semilinear
 
 /-!
 # Abstract isocrystal coefficients

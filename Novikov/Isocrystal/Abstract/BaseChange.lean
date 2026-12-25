@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.Miscellany.SemilinearCoherence
+public import Novikov.LinearAlgebra.SemilinearCoherence
 
 /-!
 # Base change of abstract semilinear modules

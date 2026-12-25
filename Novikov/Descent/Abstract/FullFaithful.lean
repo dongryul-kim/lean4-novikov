@@ -2,8 +2,8 @@ module
 
 public import Novikov.Descent.Abstract.Constant
 public import Novikov.Descent.Abstract.Descent -- shake: keep (fixed elements)
-public import Novikov.Miscellany.BaseChange -- shake: keep (scalar extension generators)
-public import Novikov.Miscellany.ModuleEqualizer
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension generators)
+public import Novikov.LinearAlgebra.ModuleEqualizer
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!

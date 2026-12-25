@@ -3,7 +3,7 @@ module
 public import Novikov.Descent.Abstract.Dual
 public import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (evaluation target)
 public import Novikov.Descent.Abstract.Descent.InternalHomFunctor -- shake: keep (conjugation)
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (evaluation pairing)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (evaluation pairing)
 public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!

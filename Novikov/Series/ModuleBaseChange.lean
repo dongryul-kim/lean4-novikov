@@ -1,8 +1,8 @@
 module
 
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.SquareZero
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+public import Novikov.RingTheory.SquareZero
 public import Novikov.Series.Module
 public import Novikov.Series.SquareZero
 public import Novikov.Series.Substitute

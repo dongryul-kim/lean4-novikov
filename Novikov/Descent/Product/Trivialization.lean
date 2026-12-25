@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Product.Fiber
-public import Novikov.Miscellany.ProdModule.Coordinates
+public import Novikov.LinearAlgebra.ProdModule.Coordinates
 
 /-!
 # Product fiber trivializations

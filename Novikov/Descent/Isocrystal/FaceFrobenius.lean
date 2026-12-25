@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Basic
-public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 public import Novikov.Series.FrobeniusSubstitute
 
 /-!

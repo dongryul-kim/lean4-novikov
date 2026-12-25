@@ -7,7 +7,7 @@ public import Novikov.Descent.Recovery.Semilinear -- shake: keep (generator form
 public import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed-point equivalences)
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
-public import Novikov.Miscellany.BaseChange -- shake: keep (base-changed maps)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (base-changed maps)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!

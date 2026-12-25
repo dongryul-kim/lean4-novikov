@@ -6,14 +6,14 @@ public import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (dire
 public import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!

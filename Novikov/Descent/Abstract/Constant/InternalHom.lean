@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Constant.Basic
 public import Novikov.Descent.Abstract.Descent.InternalHom
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (direct API dependency)
 
 /-!
 # Internal Hom of constant descent data

@@ -3,9 +3,9 @@ module
 public import Novikov.Descent.Abstract.ConstantBaseChange.RingHom
 public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.Constant.Basic -- shake: keep (constant objects)
-public import Novikov.Miscellany.Projective.BaseChange -- shake: keep (coefficient base change)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient base change)
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (bundling isomorphisms)
-public import Novikov.Miscellany.BaseChange -- shake: keep (scalar-extension comparison)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar-extension comparison)
 public import Mathlib.CategoryTheory.Iso
 
 /-!

@@ -1,8 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.Descent
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Semilinear
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear
 
 /-!
 # Semilinear descent infrastructure

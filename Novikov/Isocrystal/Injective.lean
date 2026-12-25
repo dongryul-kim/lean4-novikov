@@ -7,8 +7,8 @@ public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Injective.Submodule
 public import Novikov.Series.Module -- shake: keep (direct API dependency)
 public import Novikov.Series.Projective
-public import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Topology.CanonicalModule -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.RingTheory.Flat.Basic
 

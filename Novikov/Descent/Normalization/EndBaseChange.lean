@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Series.ModuleBaseChange
 
 /-!

@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.Descent
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Ring
 
 /-!
@@ -11,7 +11,7 @@ This file gives generic computation and naturality laws for `pullbackMap`, then
 compares pulling back a scalar-extended linear equivalence with scalar-extending
 its pullback.  The comparison is expressed entirely through the standard
 associativity and commutative-square scalar-extension equivalences from
-`Novikov.Miscellany.BaseChange`.
+`Novikov.LinearAlgebra.BaseChange`.
 
 ## Main declarations
 

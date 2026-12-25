@@ -2,8 +2,8 @@ module
 
 public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Dual -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 
 /-!

@@ -5,8 +5,8 @@ public import Novikov.Descent.Recovery.ModuleEqualizer -- shake: keep (injectivi
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (face extensions)
 public import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (second face)
-public import Novikov.Miscellany.BaseChange -- shake: keep (generators)
-import Novikov.Miscellany.Semilinear -- shake: keep (naturality)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (generators)
+import Novikov.LinearAlgebra.Semilinear -- shake: keep (naturality)
 import Mathlib.RingTheory.IsTensorProduct
 
 /-!

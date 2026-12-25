@@ -4,8 +4,8 @@ public import Novikov.Descent.Abstract.Descent.InternalHomFunctor
 public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (pullback comparison)
 public import Novikov.Descent.Abstract.Descent.InternalHom -- shake: keep (internal Hom)
-public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (Hom comparison)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (Hom comparison)
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.TensorProduct.Tower

@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Product.Ring
 public import Novikov.Descent.AlgClosed
-public import Novikov.Miscellany.ProdModule.Basic
+public import Novikov.LinearAlgebra.ProdModule.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
