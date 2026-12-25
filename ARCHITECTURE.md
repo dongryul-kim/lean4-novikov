@@ -38,6 +38,16 @@ Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the 
 `ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
 `frobenius_fixed_points_tensor` retains the original finite-projective hypotheses.
 
+**Hom and duality.** For finite projective `M`, Mathlib's `dualTensorHomEquiv` identifies
+`Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/Miscellany/Projective/HomBaseChange.lean)
+therefore need only finiteness of `N` for finiteness, and only projectivity of `N` for
+projectivity. The base-change equivalence needs neither. Precomposition requires finite
+projectivity of both sources, but not of a module through which the map factors. This
+also applies to [conjugation and pullback](Novikov/Descent/Abstract/Descent/Pullback.lean).
+Both modules still have to be finite projective to form **objects** of the descent category.
+The [double-dual comparison](Novikov/Descent/Abstract/DualBaseChange.lean) writes an element
+as the image of base-changed evaluation and applies `homBaseChangeEquiv_baseChange_eval_apply`.
+
 **Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
 the same ring map but not definitionally identical scalar actions.
 [`constantSemilinearModuleOfAlgebra`](Novikov/Isocrystal/Abstract/Constant.lean) takes the
@@ -62,35 +72,40 @@ re-exports them and adds the filtration topology and completeness. In particular
 
 ## Candidates for Mathlib
 
-These are proposed statements, not claims of acceptance. The comparison uses the project's
-[Mathlib pin](lake-manifest.json); check upstream again before preparing a PR.
+The three declarations below are local proofs using only the [pinned Mathlib](lake-manifest.json).
+Each can be proposed independently. The project wrappers need not move with them. If a
+result lands upstream, replace the local declaration with its import and rerun the
+[API](test/APISmoke.lean) and [descent](test/DescentSmoke.lean) smoke tests.
 
-- **Hom and base change, first priority.** Mathlib's
+- **Hom and base change.** [`LinearMap.tensorProduct_bijective_of_finite_projective`](Novikov/Miscellany/TensorHom.lean)
+  works over commutative semirings. The pinned
   [`IsBaseChange.linearMapLeftRight`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/TensorProduct/IsBaseChangeHom.lean)
-  assumes a finite free source and does not require a finite free target.
-  [`homBaseChange_bijective`](Novikov/Miscellany/Projective/HomBaseChange.lean) treats finite projectives
-  but splits *both* modules. First generalize to a finite projective source and arbitrary
-  target by splitting only the source. State the result using `IsBaseChange` or
-  `LinearMap.tensorProduct`; retain the pure-tensor formula as the compatibility test.
-- **Coherence of tensor cancellation.** Extract the identity in
-  `baseChangeAssocToAlgebra_trans` using Mathlib's
-  [`AlgebraTensorModule.cancelBaseChange`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/TensorProduct/Tower.lean)
-  with scalar towers. Both inverses insert two units, so checking them on `1 ⊗ m` suffices.
-  Keep the choice of a named composite ring homomorphism in this project: it handles the
-  different presentations of the same face, not additional mathematical content.
-- **Flat equalizers, lower priority.** The reusable part of second-face descent is the
-  kernel formula in `module_equalizer_oneTmul_of_exact`: if `R → S → T` is exact and `M`
-  is flat, the kernel of the second map tensored with `M` is the image of `m ↦ 1 ⊗ m`.
-  Mathlib already supplies `Module.Flat.rTensor_exact`. Prefer a small corollary identifying
-  that image via `TensorProduct.lid` over porting the full descent category. This statement
-  gives existence, not uniqueness, of `m`.
+  assumes a finite free source. For the canonical tensor products, restrict an `S`-linear
+  map along `m ↦ 1 ⊗ m` using `LinearMap.liftBaseChangeEquiv.symm`. The resulting map is
+  [`lTensorHomEquivHomLTensor`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/Contraction.lean),
+  as both send `s ⊗ f` to `m ↦ s ⊗ f m`. The project keeps the **original** forward map
+  `LinearMap.tensorProduct`, so the pure-tensor formula still holds definitionally.
+- **Coherence of tensor cancellation.** [`TensorProduct.AlgebraTensorModule.cancelBaseChange_trans`](Novikov/Miscellany/BaseChange.lean)
+  compares the two orders of cancellation in a tower `A → B → C → D`. Even a noncommutative
+  final semiring `D` is allowed. Both inverses insert two units on pure tensors. This belongs
+  with [`cancelBaseChange`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/TensorProduct/Tower.lean)
+  after `LinearEquiv.baseChange`. The choice of a named composite ring homomorphism stays
+  in `baseChangeAssocToAlgebra_trans`.
+- **Flat equalizers.** [`Module.Flat.rTensor_exact_mk`](Novikov/Miscellany/ModuleEqualizer.lean)
+  takes an exact pair `R → S → T` of linear maps with first map `f`. For flat `M`, the kernel
+  of the tensored second map is the image of `m ↦ f 1 ⊗ m`. Precompose
+  [`Module.Flat.rTensor_exact`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/Flat/Basic.lean)
+  with `TensorProduct.lid.symm` using `LinearEquiv.precomp_exact_iff_exact`. Specializing to
+  an algebra map gives `module_equalizer_oneTmul_of_exact`. Exactness gives existence of
+  `m`, not uniqueness.
 
 ## Compatibility policy
 
 Keep the named face formulas: `SquareZeroDeformation` uses the conjugation results and
 `Exponent/Support` uses the pure-tensor formulas. Keep `vectToNovIsocFullyFaithful` while the
-[blueprint](blueprint/Blueprint/Isocrystal.lean) cites it. For forwarding lemmas such as
-`homBaseChangeEquiv_precomp` and `homBaseChangeEquiv_postcomp` in
-[`Abstract/InternalHomBaseChange.lean`](Novikov/Descent/Abstract/InternalHomBaseChange.lean),
-use the `Miscellany` declarations in new proofs. Migrate examples and blueprint references
-before deprecating any public name; avoid maintaining a second proof.
+[blueprint](blueprint/Blueprint/Isocrystal.lean) cites it. Prefer `homBaseChangeEquiv_lcomp`
+and `homBaseChangeEquiv_llcomp` in new proofs. The `precomp` and `postcomp` versions keep
+explicit linear maps so `rw` still matches older goals. The
+[descent names](Novikov/Descent/Abstract/InternalHomBaseChange.lean) are aliases. Prefer
+named arguments over positional `@` applications when specializing these lemmas: removing
+unneeded instances changes their argument lists.

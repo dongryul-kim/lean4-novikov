@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Associator
+import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
@@ -14,6 +16,16 @@ as the incoming arrow, the resulting image consists of the tensors `1 ⊗ n`.
 public section
 
 open TensorProduct
+
+/-- If `R → S → T` is exact and `M` is flat, then `M → S ⊗ M → T ⊗ M` is exact,
+where the first map sends `m` to `f 1 ⊗ m`. No injectivity of `f` is required. -/
+lemma Module.Flat.rTensor_exact_mk {R S T : Type*} [CommRing R]
+    [AddCommGroup S] [Module R S] [AddCommGroup T] [Module R T]
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.Flat R M]
+    {f : R →ₗ[R] S} {g : S →ₗ[R] T} (h : Function.Exact f g) :
+    Function.Exact (TensorProduct.mk R S M (f 1)) (g.rTensor M) :=
+  (LinearEquiv.precomp_exact_iff_exact (e := (TensorProduct.lid R M).symm)).mpr
+    (Module.Flat.rTensor_exact M h)
 
 namespace Novikov.Miscellany
 
@@ -40,14 +52,6 @@ theorem rTensor_fixed_iff {R : Type*} [CommRing R] {U V : Type*} [AddCommGroup U
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
-private lemma exists_one_tmul_of_mem_range
-    {N : Type*} [AddCommGroup N] [Module R N] {x : S ⊗[R] N}
-    (h : ∃ y, (Algebra.linearMap R S).rTensor N y = x) :
-    ∃ n : N, x = (1 : S) ⊗ₜ[R] n := by
-  obtain ⟨y, rfl⟩ := h
-  obtain ⟨n, rfl⟩ := (TensorProduct.lid R N).symm.surjective y
-  exact ⟨n, by rw [lid_symm_apply, LinearMap.rTensor_tmul, Algebra.linearMap_apply, map_one]⟩
-
 /-- If `Algebra.linearMap R S` followed by `δ` is exact and `N` is flat,
 then every element of `S ⊗[R] N` killed by `δ ⊗ id` is a pure tensor
 `1 ⊗ n`. -/
@@ -57,8 +61,9 @@ theorem module_equalizer_oneTmul_of_exact
     (hexact : Function.Exact (Algebra.linearMap R S) δ)
     (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N]
     (x : S ⊗[R] N) (h : δ.rTensor N x = 0) :
-    ∃ n : N, x = (1 : S) ⊗ₜ[R] n :=
-  exists_one_tmul_of_mem_range ((Module.Flat.rTensor_exact N hexact x).mp h)
+    ∃ n : N, x = (1 : S) ⊗ₜ[R] n := by
+  obtain ⟨n, rfl⟩ := (Module.Flat.rTensor_exact_mk N hexact x).mp h
+  exact ⟨n, by rw [TensorProduct.mk_apply, Algebra.linearMap_apply, map_one]⟩
 
 /-- If `Algebra.linearMap R S` followed by `id - F` is exact and `N` is flat,
 then every element of `S ⊗[R] N` fixed by `F ⊗ id` is a pure tensor `1 ⊗ n`. -/
@@ -68,8 +73,10 @@ theorem module_frobenius_equalizer_oneTmul
       (Algebra.linearMap R S) ((LinearMap.id : S →ₗ[R] S) - F))
     (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N]
     (x : S ⊗[R] N) (h : F.rTensor N x = x) :
-    ∃ n : N, x = (1 : S) ⊗ₜ[R] n :=
-  exists_one_tmul_of_mem_range ((rTensor_fixed_iff _ F hexact N x).mp h)
+    ∃ n : N, x = (1 : S) ⊗ₜ[R] n := by
+  apply module_equalizer_oneTmul_of_exact _ hexact N x
+  rw [LinearMap.rTensor_sub, LinearMap.sub_apply, LinearMap.rTensor_id, LinearMap.id_apply,
+    h, sub_self]
 
 /-- If `F` fixes exactly the image of `Algebra.linearMap R S`, then
 `Algebra.linearMap R S` followed by `id - F` is exact. -/

@@ -188,7 +188,6 @@ noncomputable def homConj (f₁ f₂ : R₁ →+* R₂)
     (M N : Type*) [AddCommGroup M] [Module R₁ M]
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
-    [Module.Finite R₁ N] [Module.Projective R₁ N]
     (φM : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
     (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N) :
     baseChangeAlong f₁ (M →ₗ[R₁] N) ≃ₗ[R₂] baseChangeAlong f₂ (M →ₗ[R₁] N) :=
@@ -210,7 +209,6 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     (M N : Type*) [AddCommGroup M] [Module R₁ M]
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
-    [Module.Finite R₁ N] [Module.Projective R₁ N]
     (r s : R₃) (m : M)
     (v : letI : Algebra R₁ R₂ := f.toAlgebra
          R₂ ⊗[R₁] (M →ₗ[R₁] N)) :
@@ -250,7 +248,6 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     (M N : Type*) [AddCommGroup M] [Module R₁ M]
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
-    [Module.Finite R₁ N] [Module.Projective R₁ N]
     (φM : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
     (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N)
     (x : baseChangeAlong h₁ (M →ₗ[R₁] N)) :

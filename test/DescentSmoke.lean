@@ -5,6 +5,7 @@ import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
+import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (Hom conjugation)
 import Novikov.Descent.Abstract.PullbackBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.BaseChangeCoherence -- shake: keep (direct API dependency)
@@ -47,20 +48,35 @@ section HomBaseChangeCompatibility
 
 open TensorProduct
 
-variable {R S M N P : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R S M N P : Type*} [CommRing R] [CommRing S]
 variable [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-  [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
-  [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
+  [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
-example (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
+example [Algebra R S] [Module.Finite R N] [Module.Projective R N]
+    (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
     Descent.Abstract.homBaseChangeEquiv_precomp f x =
       Miscellany.homBaseChangeEquiv_precomp f x :=
   Subsingleton.elim _ _
 
-example (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
+example [Algebra R S] (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
     Descent.Abstract.homBaseChangeEquiv_postcomp f x =
       Miscellany.homBaseChangeEquiv_postcomp f x :=
   Subsingleton.elim _ _
+
+open Miscellany Descent.Abstract
+
+-- Conjugation and its pullback also work with arbitrary `N`.
+example {T : Type*} [CommRing T] (f₁ f₂ : R →+* S) (g : S →+* T)
+    (φM : baseChangeAlong f₁ M ≃ₗ[S] baseChangeAlong f₂ M)
+    (φN : baseChangeAlong f₁ N ≃ₗ[S] baseChangeAlong f₂ N)
+    (x : baseChangeAlong f₁ (M →ₗ[R] N)) (y : baseChangeAlong (g.comp f₁) (M →ₗ[R] N)) :
+    (letI := f₂.toAlgebra
+     homBaseChangeEquiv (R := R) (M := M) (N := N) S) (homConj f₁ f₂ M N φM φN x) =
+      φN.toLinearMap ∘ₗ
+        ((letI := f₁.toAlgebra
+          homBaseChangeEquiv (R := R) (M := M) (N := N) S) x) ∘ₗ φM.symm.toLinearMap := by
+  have _ := conj_lemma f₁ f₂ g rfl rfl M N φM φN y
+  exact homBaseChangeEquiv_homConj f₁ f₂ M N φM φN x
 
 end HomBaseChangeCompatibility
 

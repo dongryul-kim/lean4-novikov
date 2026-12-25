@@ -1,7 +1,10 @@
 module
 
 public import Novikov.Descent.Abstract.InternalHomBaseChange
-import Mathlib.Tactic.Ring
+public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (evaluation pairing)
+public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.BilinearMap
 
 @[expose] public section
 
@@ -106,101 +109,12 @@ lemma baseChangeDualLinearEquiv_doubleDual_symm_apply (M : DescentDatum C)
     (let γ : (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M.dual z
      γ x) := by
   let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  let bcEval : (M.dual.dual.baseChange F).M →ₗ[D.R₁] (M.baseChange F).M :=
-    LinearMap.baseChange D.R₁ (Module.evalEquiv C.R₁ M.M).symm.toLinearMap
-  change (show (M.baseChange F).M →ₗ[D.R₁] D.R₁ from F.baseChangeDualLinearEquiv M x)
-      (bcEval z) =
-    (show (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ from F.baseChangeDualLinearEquiv M.dual z) x
-  induction z using TensorProduct.inductionOn generalizing x with
-  | add z₁ z₂ hz₁ hz₂ =>
-      let L : (M.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M x
-      let γsum : (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ :=
-        F.baseChangeDualLinearEquiv M.dual (z₁ + z₂)
-      let γ₁ : (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M.dual z₁
-      let γ₂ : (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M.dual z₂
-      change L (bcEval (z₁ + z₂)) = γsum x
-      calc
-        L (bcEval (z₁ + z₂)) = L (bcEval z₁ + bcEval z₂) := by
-          exact congrArg L (map_add bcEval z₁ z₂)
-        _ = L (bcEval z₁) + L (bcEval z₂) := map_add L _ _
-        _ = γ₁ x + γ₂ x := by
-          rw [show L (bcEval z₁) = γ₁ x by simpa [L, γ₁, bcEval] using hz₁ x]
-          rw [show L (bcEval z₂) = γ₂ x by simpa [L, γ₂, bcEval] using hz₂ x]
-        _ = (γ₁ + γ₂) x := rfl
-        _ = γsum x := by
-          have hγ : γsum = γ₁ + γ₂ := by
-            have h := map_add (F.baseChangeDualLinearEquiv M.dual) z₁ z₂
-            change γsum = γ₁ + γ₂ at h
-            exact h
-          exact (LinearMap.congr_fun hγ x).symm
-  | tmul a z0 =>
-      induction x using TensorProduct.inductionOn with
-      | add x₁ x₂ hx₁ hx₂ =>
-          let Lsum : (M.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M (x₁ + x₂)
-          let L₁ : (M.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M x₁
-          let L₂ : (M.baseChange F).M →ₗ[D.R₁] D.R₁ := F.baseChangeDualLinearEquiv M x₂
-          let γ : (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ :=
-            F.baseChangeDualLinearEquiv M.dual (a ⊗ₜ[C.R₁] z0)
-          change Lsum (bcEval (a ⊗ₜ[C.R₁] z0)) = γ (x₁ + x₂)
-          calc
-            Lsum (bcEval (a ⊗ₜ[C.R₁] z0)) = (L₁ + L₂) (bcEval (a ⊗ₜ[C.R₁] z0)) := by
-              have hL : Lsum = L₁ + L₂ := by
-                have h := map_add (F.baseChangeDualLinearEquiv M) x₁ x₂
-                change Lsum = L₁ + L₂ at h
-                exact h
-              exact LinearMap.congr_fun hL _
-            _ = L₁ (bcEval (a ⊗ₜ[C.R₁] z0)) + L₂ (bcEval (a ⊗ₜ[C.R₁] z0)) := rfl
-            _ = γ x₁ + γ x₂ := by
-              rw [show L₁ (bcEval (a ⊗ₜ[C.R₁] z0)) = γ x₁ by simpa [L₁, γ, bcEval] using hx₁]
-              rw [show L₂ (bcEval (a ⊗ₜ[C.R₁] z0)) = γ x₂ by simpa [L₂, γ, bcEval] using hx₂]
-            _ = γ (x₁ + x₂) := (map_add γ x₁ x₂).symm
-      | tmul b x0 =>
-          change (show (M.baseChange F).M →ₗ[D.R₁] D.R₁ from
-              F.baseChangeDualLinearEquiv M (b ⊗ₜ[C.R₁] x0))
-              (bcEval (a ⊗ₜ[C.R₁] z0)) =
-            (show (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ from
-              F.baseChangeDualLinearEquiv M.dual (a ⊗ₜ[C.R₁] z0)) (b ⊗ₜ[C.R₁] x0)
-          dsimp [bcEval]
-          have hbc :
-              (LinearMap.baseChange D.R₁ (Module.evalEquiv C.R₁ M.M).symm.toLinearMap)
-                (a ⊗ₜ[C.R₁] z0) =
-              a ⊗ₜ[C.R₁] ((Module.evalEquiv C.R₁ M.M).symm.toLinearMap z0) := by
-            exact LinearMap.baseChange_tmul (Module.evalEquiv C.R₁ M.M).symm.toLinearMap a z0
-          calc
-            (show (M.baseChange F).M →ₗ[D.R₁] D.R₁ from
-                F.baseChangeDualLinearEquiv M (b ⊗ₜ[C.R₁] x0))
-                ((LinearMap.baseChange D.R₁ (Module.evalEquiv C.R₁ M.M).symm.toLinearMap)
-                  (a ⊗ₜ[C.R₁] z0)) =
-              (show (M.baseChange F).M →ₗ[D.R₁] D.R₁ from
-                F.baseChangeDualLinearEquiv M (b ⊗ₜ[C.R₁] x0))
-                (a ⊗ₜ[C.R₁] ((Module.evalEquiv C.R₁ M.M).symm.toLinearMap z0)) := by
-                exact congrArg (fun u =>
-                  (show (M.baseChange F).M →ₗ[D.R₁] D.R₁ from
-                    F.baseChangeDualLinearEquiv M (b ⊗ₜ[C.R₁] x0)) u) hbc
-            _ = (show (M.dual.baseChange F).M →ₗ[D.R₁] D.R₁ from
-                F.baseChangeDualLinearEquiv M.dual (a ⊗ₜ[C.R₁] z0)) (b ⊗ₜ[C.R₁] x0) := by
-              change (baseChangeSelfEquiv F.f₁)
-                  (((homBaseChangeEquiv D.R₁) (b ⊗ₜ[C.R₁] x0))
-                    (a ⊗ₜ[C.R₁] ((Module.evalEquiv C.R₁ M.M).symm z0))) =
-                (baseChangeSelfEquiv F.f₁)
-                  (((homBaseChangeEquiv D.R₁) (a ⊗ₜ[C.R₁] z0)) (b ⊗ₜ[C.R₁] x0))
-              erw [homBaseChangeEquiv_tmul D.R₁ b (show Module.Dual C.R₁ M.M from x0),
-                homBaseChangeEquiv_tmul D.R₁ a
-                  (show Module.Dual C.R₁ (Module.Dual C.R₁ M.M) from z0)]
-              change (baseChangeSelfEquiv F.f₁)
-                  (b • a ⊗ₜ[C.R₁]
-                    ((show Module.Dual C.R₁ M.M from x0)
-                      ((Module.evalEquiv C.R₁ M.M).symm
-                        (show Module.Dual C.R₁ (Module.Dual C.R₁ M.M) from z0)))) =
-                (baseChangeSelfEquiv F.f₁)
-                  (a • b ⊗ₜ[C.R₁]
-                    ((show Module.Dual C.R₁ (Module.Dual C.R₁ M.M) from z0)
-                      (show Module.Dual C.R₁ M.M from x0)))
-              rw [Module.apply_evalEquiv_symm_apply C.R₁ M.M
-                (show Module.Dual C.R₁ M.M from x0)
-                (show Module.Dual C.R₁ (Module.Dual C.R₁ M.M) from z0)]
-              simp [baseChangeSelfEquiv_tmul]
-              ring
+  let e := LinearEquiv.baseChange C.R₁ D.R₁ _ _ (Module.evalEquiv C.R₁ M.M)
+  obtain ⟨y, rfl⟩ := e.surjective z
+  change (baseChangeSelfEquiv F.f₁) (homBaseChangeEquiv D.R₁ x (e.symm (e y))) = _
+  rw [e.symm_apply_apply]
+  exact congrArg (baseChangeSelfEquiv F.f₁)
+    (homBaseChangeEquiv_baseChange_eval_apply (M := M.M) D.R₁ y x).symm
 
 end CosimplicialRingHom
 
@@ -389,16 +303,10 @@ lemma baseChangeDualLinearEquiv_dual_apply {A B : DescentDatum C} (f : A ⟶ B)
     (N := (structureSheaf C).M) D.R₁
   let H_B := Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := B.M)
     (N := (structureSheaf C).M) D.R₁
-  let precomp : (B.M →ₗ[C.R₁] (structureSheaf C).M) →ₗ[C.R₁]
-      (A.M →ₗ[C.R₁] (structureSheaf C).M) :=
-    { toFun := fun g => g.comp f.toLinearMap
-      map_add' := by intro g h; ext m; simp
-      map_smul' := by intro r g; ext m; simp }
+  let precomp := LinearMap.lcomp C.R₁ (structureSheaf C).M f.toLinearMap
   have hpre : H_A ((LinearMap.baseChange D.R₁ precomp) x) =
-      H_B x ∘ₗ LinearMap.baseChange D.R₁ f.toLinearMap := by
-    simpa [H_A, H_B, precomp] using
-      (Novikov.Miscellany.homBaseChangeEquiv_precomp
-        (S := D.R₁) f.toLinearMap x)
+      H_B x ∘ₗ LinearMap.baseChange D.R₁ f.toLinearMap :=
+    homBaseChangeEquiv_lcomp (S := D.R₁) f.toLinearMap x
   rw [baseChangeDualLinearEquiv_apply, baseChangeDualLinearEquiv_apply]
   change (baseChangeSelfEquiv F.f₁)
       (H_A ((LinearMap.baseChange D.R₁ precomp) x) y) =

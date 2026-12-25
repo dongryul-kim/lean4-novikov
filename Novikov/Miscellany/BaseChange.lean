@@ -35,6 +35,25 @@ three-level tetrahedron coherence used by descent constructions.
 open LinearMap TensorProduct
 open scoped ChangeOfRings
 
+namespace TensorProduct.AlgebraTensorModule
+
+/-- In a tower `A → B → C → D`, cancelling two intermediate base changes is independent
+of the order of cancellation. -/
+lemma cancelBaseChange_trans (A B C D M : Type*)
+    [CommSemiring A] [CommSemiring B] [CommSemiring C] [Semiring D]
+    [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B C] [Algebra B D] [Algebra C D]
+    [IsScalarTower A B C] [IsScalarTower A B D] [IsScalarTower A C D] [IsScalarTower B C D]
+    [AddCommMonoid M] [Module A M] :
+    (LinearEquiv.baseChange C D _ _ (cancelBaseChange A B C C M)).trans
+        (cancelBaseChange A C D D M) =
+      (cancelBaseChange B C D D (B ⊗[A] M)).trans (cancelBaseChange A B D D M) := by
+  -- Both inverses insert the same two units on a pure tensor.
+  apply LinearEquiv.symm_bijective.injective
+  apply LinearEquiv.toLinearMap_injective
+  exact AlgebraTensorModule.ext fun _ _ => rfl
+
+end TensorProduct.AlgebraTensorModule
+
 namespace Novikov.Miscellany
 
 /-- A commutative square whose horizontal maps are linear equivalences remains
@@ -609,10 +628,15 @@ lemma baseChangeAssocToAlgebra_trans [Algebra A C] [Algebra A D]
         (TensorProduct.AlgebraTensorModule.cancelBaseChange A C D D M) =
       (baseChangeAssocOfEq g h.toRingHom hcomp (baseChangeAlong f M)).trans
         (baseChangeAssocToAlgebra f k hk M) := by
-  -- Both inverses send `1 ⊗ m` to `1 ⊗ (1 ⊗ (1 ⊗ m))` by definition.
-  apply LinearEquiv.symm_bijective.injective
-  apply LinearEquiv.toLinearMap_injective
-  exact (TensorProduct.isBaseChange A M D).algHom_ext _ _ fun _ => rfl
+  let := f.toAlgebra
+  let := g.toAlgebra
+  let := h.toRingHom.toAlgebra
+  let := k.toAlgebra
+  have : IsScalarTower A B C := IsScalarTower.of_algebraMap_eq (RingHom.congr_fun hg.symm)
+  have : IsScalarTower A B D := IsScalarTower.of_algebraMap_eq (RingHom.congr_fun hk.symm)
+  have : IsScalarTower A C D := IsScalarTower.of_algebraMap_eq (fun a => (h.commutes a).symm)
+  have : IsScalarTower B C D := IsScalarTower.of_algebraMap_eq (RingHom.congr_fun hcomp.symm)
+  exact TensorProduct.AlgebraTensorModule.cancelBaseChange_trans A B C D M
 
 /-- Tetrahedron coherence: three levels of base change assoc compose consistently.
 

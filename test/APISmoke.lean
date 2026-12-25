@@ -3,6 +3,8 @@ module
 import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Miscellany.ModuleEqualizer -- shake: keep (flat equalizers)
 import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+import Novikov.Miscellany.TensorHom -- shake: keep (semiring Hom comparison)
+import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (Hom naturality)
 import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.Basic -- shake: keep (direct API dependency)
@@ -33,6 +35,8 @@ import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Order.Northcott
+import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute -- shake: keep (direct API dependency)
@@ -73,6 +77,11 @@ example [AddCommGroup N] [Module R N] [Module.Flat R M]
     (i F : N →ₗ[R] N) (h : Function.Exact i (LinearMap.id - F : N →ₗ[R] N))
     (x : N ⊗[R] M) : F.rTensor M x = x ↔ ∃ y, i.rTensor M y = x :=
   rTensor_fixed_iff i F h M x
+
+example [AddCommGroup N] [Module R N] [AddCommGroup S] [Module R S] [Module.Flat R M]
+    (f : R →ₗ[R] S) (g : S →ₗ[R] N) (h : Function.Exact f g) (x : S ⊗[R] M) :
+    g.rTensor M x = 0 ↔ ∃ m, f 1 ⊗ₜ[R] m = x :=
+  Module.Flat.rTensor_exact_mk M h x
 
 end Modules
 
@@ -275,6 +284,26 @@ example (S : Type*) [CommRing S] [Algebra A S]
 
 end StandardBaseChangeBridges
 
+section SemiringBaseChange
+
+open TensorProduct TensorProduct.AlgebraTensorModule
+
+example (R S M N : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommMonoid N] [Module R N] : Function.Bijective (LinearMap.tensorProduct R S M N) :=
+  LinearMap.tensorProduct_bijective_of_finite_projective R S M N
+
+example (A B C D M : Type*) [CommSemiring A] [CommSemiring B] [CommSemiring C] [Semiring D]
+    [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B C] [Algebra B D] [Algebra C D]
+    [IsScalarTower A B C] [IsScalarTower A B D] [IsScalarTower A C D] [IsScalarTower B C D]
+    [AddCommMonoid M] [Module A M] :
+    (LinearEquiv.baseChange C D _ _ (cancelBaseChange A B C C M)).trans
+        (cancelBaseChange A C D D M) =
+      (cancelBaseChange B C D D (B ⊗[A] M)).trans (cancelBaseChange A B D D M) :=
+  cancelBaseChange_trans A B C D M
+
+end SemiringBaseChange
+
 section GenericHomBaseChangeNaturality
 
 open Miscellany TensorProduct
@@ -282,9 +311,33 @@ open Miscellany TensorProduct
 variable {R S M N P : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable [AddCommGroup M] [Module R M] [Module.Finite R M]
   [Module.Projective R M]
-  [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
-  [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
-example (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
+  [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+
+example [Module.Finite R N] : Module.Finite R (M →ₗ[R] N) := inferInstance
+example [Module.Projective R N] : Module.Projective R (M →ₗ[R] N) := inferInstance
+
+example : Function.Bijective (homBaseChangeMap (R := R) (M := M) (N := N) S) :=
+  homBaseChange_bijective S
+
+example (s t : S) (f : M →ₗ[R] N) (m : M) :
+    homBaseChangeEquiv S (s ⊗ₜ[R] f) (t ⊗ₜ[R] m) = s • (t ⊗ₜ[R] f m) :=
+  homBaseChangeEquiv_apply_tmul s f t m
+
+-- The intermediate module `N` and the target `P` are arbitrary.
+example (f : M →ₗ[R] N) (g : N →ₗ[R] M) (x : S ⊗[R] (M →ₗ[R] P)) :
+    homBaseChangeEquiv S ((LinearMap.lcomp R P (g.comp f)).baseChange S x) =
+      (homBaseChangeEquiv S x ∘ₗ g.baseChange S) ∘ₗ f.baseChange S :=
+  homBaseChangeEquiv_precomp_comp f g x
+
+example (f : M →ₗ[R] M) (g : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
+    homBaseChangeEquiv S
+        (((LinearMap.llcomp R M N P g).comp (LinearMap.lcomp R N f)).baseChange S x) =
+      (g.baseChange S).comp ((homBaseChangeEquiv S x).comp (f.baseChange S)) :=
+  homBaseChangeEquiv_internalHomMap f g x
+
+-- Older clients can still use the explicit linear maps rather than `lcomp` and `llcomp`.
+example [Module.Finite R N] [Module.Projective R N]
+    (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
     (homBaseChangeEquiv (R := R) (M := M) (N := P) S)
       ((LinearMap.baseChange S
         ({ toFun := fun g : N →ₗ[R] P => g.comp f
@@ -292,8 +345,8 @@ example (f : M →ₗ[R] N) (x : S ⊗[R] (N →ₗ[R] P)) :
            map_smul' := by intro r g; ext m; simp } :
           (N →ₗ[R] P) →ₗ[R] (M →ₗ[R] P))) x) =
     (homBaseChangeEquiv (R := R) (M := N) (N := P) S x) ∘ₗ
-      LinearMap.baseChange S f :=
-  homBaseChangeEquiv_precomp f x
+      LinearMap.baseChange S f := by
+  rw [homBaseChangeEquiv_precomp f x]
 example (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
     (homBaseChangeEquiv (R := R) (M := M) (N := P) S)
       ((LinearMap.baseChange S
@@ -302,8 +355,8 @@ example (f : N →ₗ[R] P) (x : S ⊗[R] (M →ₗ[R] N)) :
            map_smul' := by intro r g; ext m; simp } :
           (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] P))) x) =
     LinearMap.baseChange S f ∘ₗ
-      (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) :=
-  homBaseChangeEquiv_postcomp f x
+      (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) := by
+  rw [homBaseChangeEquiv_postcomp f x]
 
 end GenericHomBaseChangeNaturality
 

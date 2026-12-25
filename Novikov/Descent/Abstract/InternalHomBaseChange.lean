@@ -5,6 +5,7 @@ public import Novikov.Descent.Abstract.BaseChange -- shake: keep (direct API dep
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective.HomBaseChange -- shake: keep (Hom comparison)
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -25,40 +26,9 @@ isomorphisms to internal-Hom isomorphisms.
 namespace Novikov.Descent.Abstract
 open Novikov.Miscellany
 
-
-section HomBaseChangePrecomp
-
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-variable {M N P : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
-  [Module.Projective R M]
-  [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N]
-  [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
-
-/-- Compatibility of `homBaseChangeEquiv` with precomposition. -/
-lemma homBaseChangeEquiv_precomp (f : M →ₗ[R] N)
-    (x : S ⊗[R] (N →ₗ[R] P)) :
-    (Novikov.Miscellany.homBaseChangeEquiv (R := R) (M := M) (N := P) S)
-      ((LinearMap.baseChange S
-        ({ toFun := fun g : N →ₗ[R] P => g.comp f
-           map_add' := by intro g h; ext m; simp
-           map_smul' := by intro r g; ext m; simp } :
-          (N →ₗ[R] P) →ₗ[R] (M →ₗ[R] P))) x) =
-    (Novikov.Miscellany.homBaseChangeEquiv (R := R) (M := N) (N := P) S x) ∘ₗ
-      LinearMap.baseChange S f :=
-  Novikov.Miscellany.homBaseChangeEquiv_precomp f x
-
-/-- Compatibility of `homBaseChangeEquiv` with postcomposition. -/
-lemma homBaseChangeEquiv_postcomp (f : N →ₗ[R] P)
-    (x : S ⊗[R] (M →ₗ[R] N)) :
-    (Novikov.Miscellany.homBaseChangeEquiv (R := R) (M := M) (N := P) S)
-      ((LinearMap.baseChange S
-        ({ toFun := fun g : M →ₗ[R] N => f.comp g
-           map_add' := by intro g h; ext m; simp
-           map_smul' := by intro r g; ext m; simp } :
-          (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] P))) x) =
-    LinearMap.baseChange S f ∘ₗ
-      (Novikov.Miscellany.homBaseChangeEquiv (R := R) (M := M) (N := N) S x) :=
-  Novikov.Miscellany.homBaseChangeEquiv_postcomp f x
+-- Preserve the original descent names without duplicating the hypotheses or proofs.
+alias homBaseChangeEquiv_precomp := Novikov.Miscellany.homBaseChangeEquiv_precomp
+alias homBaseChangeEquiv_postcomp := Novikov.Miscellany.homBaseChangeEquiv_postcomp
 
 /-- Applying `homBaseChangeEquiv` after `homConj` is conjugation by the two
 base-change equivalences. -/
@@ -68,7 +38,6 @@ lemma homBaseChangeEquiv_homConj
     (M N : Type*) [AddCommGroup M] [Module R₁ M]
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
-    [Module.Finite R₁ N] [Module.Projective R₁ N]
     (φM : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
     (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N)
     (x : baseChangeAlong f₁ (M →ₗ[R₁] N)) :
@@ -82,15 +51,13 @@ lemma homBaseChangeEquiv_homConj
   ext y
   simp [homConj, LinearEquiv.arrowCongr_apply]
 
-end HomBaseChangePrecomp
-
 /-- The Hom comparison for two successive base changes agrees with that for the
 composite after identifying the source and target by `baseChangeAssoc`. -/
 private lemma homBaseChangeEquiv_baseChangeAssoc
     {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     (f : R →+* S) (g : S →+* T)
     (M N : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N] :
+    [AddCommGroup N] [Module R N] :
     letI : Algebra R S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra R T := (g.comp f).toAlgebra
@@ -333,9 +300,7 @@ noncomputable def internalHomCongrRightHom {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ⟶ D) :
     DescentDatum.internalHom A B ⟶ DescentDatum.internalHom A D := by
   let postcomp : (A.M →ₗ[C.R₁] B.M) →ₗ[C.R₁] (A.M →ₗ[C.R₁] D.M) :=
-    { toFun := fun g => i.toLinearMap.comp g
-      map_add' := by intro g h; ext x; simp
-      map_smul' := by intro r g; ext x; simp }
+    LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap
   refine { toLinearMap := postcomp, commute_φ := ?_ }
   let H1B := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
     Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
@@ -356,14 +321,12 @@ noncomputable def internalHomCongrRightHom {C : CosimplicialRing}
   have hpost1 : H1D ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
         LinearMap.baseChange C.R₂ postcomp) x) = bc1i ∘ₗ H1B x := by
     let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_postcomp
-      (S := C.R₂) i.toLinearMap x
+    exact homBaseChangeEquiv_llcomp (S := C.R₂) i.toLinearMap x
   have hpost2 (y : π₂s C (A.M →ₗ[C.R₁] B.M)) :
       H2D ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         LinearMap.baseChange C.R₂ postcomp) y) = bc2i ∘ₗ H2B y := by
     let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_postcomp
-      (S := C.R₂) i.toLinearMap y
+    exact homBaseChangeEquiv_llcomp (S := C.R₂) i.toLinearMap y
   dsimp [DescentDatum.internalHom]
   have hleft := homBaseChangeEquiv_homConj C.π₁ C.π₂ A.M D.M A.φ D.φ
     ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ postcomp) x)
@@ -394,8 +357,7 @@ noncomputable def internalHomCongrRightHom {C : CosimplicialRing}
 lemma internalHomCongrRightHom_toLinearMap {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ⟶ D) :
     (internalHomCongrRightHom A B D i).toLinearMap =
-      LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap := by
-  ext g
+      LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap :=
   rfl
 
 /-- Precomposition by a morphism of descent data induces a morphism on
@@ -403,10 +365,7 @@ internal Homs. -/
 noncomputable def internalHomPrecompMap {C : CosimplicialRing}
     (M M' N : DescentDatum C) (f : M' ⟶ M) :
     DescentDatum.internalHom M N ⟶ DescentDatum.internalHom M' N := by
-  let precomp : (M.M →ₗ[C.R₁] N.M) →ₗ[C.R₁] (M'.M →ₗ[C.R₁] N.M) :=
-    { toFun := fun g => g.comp f.toLinearMap
-      map_add' := by intro g h; ext x; simp
-      map_smul' := by intro r g; ext x; simp }
+  let precomp := LinearMap.lcomp C.R₁ N.M f.toLinearMap
   refine { toLinearMap := precomp, commute_φ := ?_ }
   let H1M := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
     Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
@@ -427,14 +386,12 @@ noncomputable def internalHomPrecompMap {C : CosimplicialRing}
   have hpre1 : H1M' ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
         LinearMap.baseChange C.R₂ precomp) x) = H1M x ∘ₗ bc1f := by
     let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_precomp
-      (S := C.R₂) f.toLinearMap x
+    exact homBaseChangeEquiv_lcomp (S := C.R₂) f.toLinearMap x
   have hpre2 (y : π₂s C (M.M →ₗ[C.R₁] N.M)) :
       H2M' ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         LinearMap.baseChange C.R₂ precomp) y) = H2M y ∘ₗ bc2f := by
     let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    exact Novikov.Miscellany.homBaseChangeEquiv_precomp
-      (S := C.R₂) f.toLinearMap y
+    exact homBaseChangeEquiv_lcomp (S := C.R₂) f.toLinearMap y
   dsimp [DescentDatum.internalHom]
   have hleft := homBaseChangeEquiv_homConj C.π₁ C.π₂ M'.M N.M M'.φ N.φ
     ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)
@@ -469,8 +426,7 @@ noncomputable def internalHomPrecompMap {C : CosimplicialRing}
 lemma internalHomPrecompMap_toLinearMap {C : CosimplicialRing}
     (M M' N : DescentDatum C) (f : M' ⟶ M) :
     (internalHomPrecompMap M M' N f).toLinearMap =
-      LinearMap.lcomp C.R₁ N.M f.toLinearMap := by
-  ext g
+      LinearMap.lcomp C.R₁ N.M f.toLinearMap :=
   rfl
 
 /-- The internal Hom acts on arbitrary morphisms, contravariantly in the first

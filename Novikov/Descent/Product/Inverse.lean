@@ -591,8 +591,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
       let ffun : B.M →ₗ[R] R :=
         (productConstDescentDatumDualIso K M.dual).hom.toLinearMap
           ((1 : R) ⊗ₜ[E.R₀] w : R ⊗[E.R₀] (fromConstantModule K M).M)
-      have hhom := @homBaseChangeEquiv_tmul R _ B.M R _ _ _ _ _ _
-        (Module.Finite.self R) (inferInstance) S _ _ (1 : S) ffun
+      have hhom := homBaseChangeEquiv_tmul S 1 ffun
       change (baseChangeSelfEquiv (fiberRealCHom K i).f₁)
           (((homBaseChangeEquiv S) ((1 : S) ⊗ₜ[R] ffun)) pure) =
         (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))
