@@ -167,11 +167,29 @@ For `g : S →+* T` and `hh : g.comp f = h`, `baseChangeAlongHom f g hh M` is th
 `RingEquiv` with a `RingEquivFixes` or `RingEquivIntertwines` proof; the corresponding
 inverse law follows from `.symm`.
 
-In `Novikov.Descent.Abstract.Descent`, `M.delta m` denotes `M.φ (1 ⊗ m)` along the first face.
+Both `DescentDatum C` and `SemilinearModule D` extend `FiniteProjectiveModule`, over `C.R₁`
+and `D.R` respectively. Use `M.toFiniteProjectiveModule` for the bundled module and `M.M` for
+its carrier. Base change and internal Hom use the same underlying `baseChange` and `homModule`
+constructions. The additive, fully faithful functor `FiniteProjectiveModule.toModuleCat A`
+views these modules in Mathlib's `ModuleCat A`.
+
+In `Novikov.Descent.Abstract.Descent`, `M.cocycle` is an equality of linear equivalences;
+`M.cocycle_apply x` and `M.cocycle_symm_apply y` evaluate the two identities on sections.
+Use `DescentDatum.isoToLinearEquiv i` for the underlying linear equivalence of an isomorphism.
+For the internal Hom comparison, use `(F.baseChangeInternalHomIso M N).hom` and `.inv`.
+
+For a morphism `f : M ⟶ N`, `f.commute_φ` expresses the descent square using
+`baseChangeMap C.π₁` and `baseChangeMap C.π₂`. On generators, `M.delta m` denotes `M.φ (1 ⊗ m)`.
 Use `DescentDatum.homOfUnit u h` to construct a morphism from the generator equation
 `N.delta (u m) = baseChangeMap C.π₂ u (M.delta m)`. For a morphism `f`, `f.commute_delta`
 recovers this equation and `f.map_fixed` transports fixed elements. To compare linear or
 semilinear maps out of the second pullback, use `M.ext_of_delta` and check them on `M.delta m`.
+
+`M.fixedSections` is the additive subgroup cut out by `M.delta m = baseChangeUnit C.π₂ m`.
+Use `f.mapFixedSections` for the induced map and `DescentDatum.homAddEquivFixedSections M N`
+to identify morphisms with fixed sections of the internal Hom. For an extended cosimplicial
+ring `E`, `M.fixedSectionsSubmodule E` carries the `E.R₀`-module structure. Under the equalizer
+hypothesis, `constantDescentDatumFixedSectionsEquiv E hEq P` recovers `P` by `p ↦ 1 ⊗ p`.
 
 `NovikovIsocrystal` is an abbreviation for `SemilinearModule` over `realNovikovRingWithAut`.
 Concrete and abstract objects and morphisms are interchangeable. In structure literals use

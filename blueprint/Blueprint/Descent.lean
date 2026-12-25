@@ -67,7 +67,9 @@ lean := [
   Novikov.Descent.Abstract.DescentDatum,
   Novikov.Descent.Abstract.DescentDatum.Hom,
   Novikov.Descent.Abstract.DescentDatum.instCategory,
-  Novikov.Descent.Abstract.DescentDatum.internalHom
+  Novikov.Descent.Abstract.DescentDatum.internalHom,
+  Novikov.Descent.Abstract.DescentDatum.fixedSections,
+  Novikov.Descent.Abstract.DescentDatum.homAddEquivFixedSections
 ]
 uses := ["def:cosimplicial_ring"]
 %%%
@@ -78,6 +80,11 @@ an $`R_2`-linear isomorphism $`\varphi \colon \pi_1^\ast M \xrightarrow{\sim} \p
 satisfying the cocycle condition $`\pi_{23}^\ast\varphi \circ \pi_{12}^\ast\varphi =
 \pi_{13}^\ast\varphi`. Morphisms are $`R_1`-linear maps commuting with $`\varphi` after base
 change; they form a category with an internal Hom.
+
+The _fixed sections_ of $`M` are the elements $`m` satisfying
+$`\varphi(1\otimes m)=1\otimes m`. They form an additive subgroup of $`M`.
+A linear map $`M\to N` is a morphism of descent data exactly when it is a fixed section of
+$`\underline{\operatorname{Hom}}(M,N)`.
 :::
 
 :::defn "def:extended_cosimplicial_ring"
@@ -122,7 +129,12 @@ It preserves internal Hom: $`\underline{\operatorname{Hom}}(\operatorname{Const}
 
 :::thm "thm:constant_descent_fully_faithful"
 %%%
-lean := [Novikov.Descent.Abstract.constantDescentDatumFunctorFullyFaithful]
+lean := [
+  Novikov.Descent.Abstract.DescentDatum.fixedSectionsSubmodule,
+  Novikov.Descent.Abstract.constantDescentDatumFixedSectionsEquiv,
+  Novikov.Descent.Abstract.constantDescentDatumHomEquiv,
+  Novikov.Descent.Abstract.constantDescentDatumFunctorFullyFaithful
+]
 uses := ["def:constant_descent_functor"]
 %%%
 *(Abstract constant descent is fully faithful)*
@@ -132,20 +144,18 @@ $`\operatorname{Const}` is fully faithful.
 :::
 
 :::proof "thm:constant_descent_fully_faithful"
-*Faithfulness.* Bijectivity of $`R_0 \to \operatorname{eq}(\pi_1^\ast,\pi_2^\ast)` implies
-$`\pi_0^\ast \colon R_0 \to R_1` is injective, hence $`p \mapsto 1 \otimes p` is injective for
-any finite projective $`P`. Taking $`P = \operatorname{Hom}(M, N)`, two maps $`f,g` equal after
-base change to $`R_1` satisfy $`1 \otimes (f-g) = 0`, forcing $`f=g`.
-
-*Fullness.* A morphism $`F \colon \operatorname{Const}(M) \to \operatorname{Const}(N)` yields
-via the internal Hom isomorphism an element $`f \in R_1 \otimes_{R_0} \operatorname{Hom}(M,N)`
-fixed by $`\varphi`. The equalizer hypothesis says that
+The two face maps agree on $`R_0`, so fixed sections form an $`R_0`-module.
+The equalizer hypothesis says that
 
 $$`0\longrightarrow R_0\longrightarrow R_1 \xrightarrow{\,\pi_1^\ast-\pi_2^\ast\,}R_2`
 
-is exact at $`R_0` and $`R_1`. Tensoring with the finite projective, hence flat, module
-$`\operatorname{Hom}_{R_0}(M,N)` preserves this exactness. Therefore $`f=1\otimes f_0` for some
-$`R_0`-linear map $`f_0`, which recovers $`F`.
+is exact at $`R_0` and $`R_1`. Tensoring with any finite projective, hence flat, module $`P`
+preserves this exactness. The kernel at $`R_1\otimes_{R_0}P` is precisely the module of fixed
+sections of $`\operatorname{Const}(P)`, so $`p\mapsto 1\otimes p` identifies $`P` with it.
+
+Apply this to $`P=\operatorname{Hom}_{R_0}(M,N)`. Since the constant functor preserves internal
+Hom, these fixed sections are the morphisms from $`\operatorname{Const}(M)` to
+$`\operatorname{Const}(N)`. The resulting bijection sends a linear map to its base change.
 :::
 
 # Novikov descent data

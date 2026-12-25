@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.BaseChange.Pullback
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (bundled base change)
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.Tactic.Ring
@@ -27,57 +29,17 @@ lemma DescentDatum.delta_baseChange_unit {C D : CosimplicialRing}
   exact (congrArg (fun x => (F.pullbackBaseChangeπ₂ M.M).symm (baseChangeUnit F.f₂ x)) h).trans
     (F.pullbackBaseChangeπ₂_symm_tmul M.M 1 m)
 
-/-- The carrier equivalence from the stored base-change datum to the canonical
-scalar-extension tensor product.  This only transports the module-instance
-presentation; its underlying function is the identity. -/
-noncomputable def DescentDatum.baseChangeCarrierEquiv
-    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
-    (M : DescentDatum C) :
-    (M.baseChange F).M ≃ₗ[D.R₁] baseChangeAlong F.f₁ M.M := by
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  let rawAdd : AddCommGroup (baseChangeAlong F.f₁ M.M) := inferInstance
-  let rawMod : Module D.R₁ (baseChangeAlong F.f₁ M.M) := inferInstance
-  let N := M.baseChange F
-  letI : AddCommGroup N.M := N.instAddCommGroup
-  letI : Module D.R₁ N.M := N.instModule
-  have hadd : N.instAddCommGroup = rawAdd := by
-    apply AddCommGroup.ext
-    rfl
-  have hmod : N.instModule = rawMod := by
-    apply Module.ext
-    rfl
-  exact
-    { toFun := fun x => x
-      invFun := fun x => x
-      left_inv := by intro x; rfl
-      right_inv := by intro x; rfl
-      map_add' := by intro x y; cases hadd.symm; cases hmod.symm; rfl
-      map_smul' := by intro r x; cases hadd.symm; cases hmod.symm; rfl }
-
-/-- The base-change carrier equivalence is the identity on elements. -/
-@[simp]
-lemma DescentDatum.baseChangeCarrierEquiv_apply
-    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
-    (M : DescentDatum C) (x : (M.baseChange F).M) :
-    M.baseChangeCarrierEquiv F x = x :=
-  rfl
-
-/-- The inverse base-change carrier equivalence is the identity on elements. -/
-@[simp]
-lemma DescentDatum.baseChangeCarrierEquiv_symm_apply
-    {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
-    (M : DescentDatum C) (x : baseChangeAlong F.f₁ M.M) :
-    (M.baseChangeCarrierEquiv F).symm x = x :=
-  rfl
+/-- The underlying finite projective module is the usual scalar extension.
+This is not a simp lemma: rewriting the bundle would also rewrite implicit carrier types. -/
+lemma DescentDatum.baseChange_toFiniteProjectiveModule
+    {C D : CosimplicialRing} (F : CosimplicialRingHom C D) (M : DescentDatum C) :
+    (M.baseChange F).toFiniteProjectiveModule = M.toFiniteProjectiveModule.baseChange F.f₁ := rfl
 
 /-- The carrier of descent base change is the standard tensor product. -/
 lemma DescentDatum.baseChange_M
     {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
     (M : DescentDatum C) :
-    (M.baseChange F).M =
-      (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-       D.R₁ ⊗[C.R₁] M.M) :=
-  rfl
+    (M.baseChange F).M = baseChangeAlong F.f₁ M.M := rfl
 
 /-- The descent isomorphism of a base-changed datum is the canonical
 pullback/base-change comparison. -/
@@ -88,16 +50,13 @@ lemma DescentDatum.baseChange_φ
     (M.baseChange F).φ = F.baseChangePhi M :=
   rfl
 
-/-- Base change of a morphism of descent data along a homomorphism of cosimplicial
-rings.  The underlying linear map is `LinearMap.baseChange D.R₁ f.toLinearMap`; the
-`commute_φ` condition is `baseChangePhi_naturality`. -/
+/-- Base change of a morphism of descent data along a homomorphism of cosimplicial rings. -/
 noncomputable def DescentDatum.Hom.baseChange
     {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
     {M N : DescentDatum C} (f : M ⟶ N) :
-    M.baseChange F ⟶ N.baseChange F := by
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  refine { toLinearMap := LinearMap.baseChange D.R₁ f.toLinearMap, commute_φ := ?_ }
-  exact F.baseChangePhi_naturality f
+    M.baseChange F ⟶ N.baseChange F where
+  toLinearMap := baseChangeMap F.f₁ f.toLinearMap
+  commute_φ := F.baseChangePhi_naturality f
 
 /-- The underlying linear map of descent base change is standard scalar
 extension of the original descent morphism. -/
@@ -148,15 +107,10 @@ noncomputable def baseChangeFunctor {C D : CosimplicialRing} (F : CosimplicialRi
   map f := DescentDatum.Hom.baseChange F f
   map_id M := by
     apply DescentDatum.hom_ext
-    let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-    change LinearMap.baseChange D.R₁ (LinearMap.id) = LinearMap.id
-    exact LinearMap.baseChange_id
+    exact baseChangeMap_id F.f₁ (M := M.M)
   map_comp f g := by
     apply DescentDatum.hom_ext
-    let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-    change LinearMap.baseChange D.R₁ (g.toLinearMap ∘ₗ f.toLinearMap) =
-      LinearMap.baseChange D.R₁ g.toLinearMap ∘ₗ LinearMap.baseChange D.R₁ f.toLinearMap
-    exact LinearMap.baseChange_comp _ _
+    exact baseChangeMap_comp F.f₁ f.toLinearMap g.toLinearMap
 
 @[simp]
 lemma baseChangeFunctor_obj {C D : CosimplicialRing}

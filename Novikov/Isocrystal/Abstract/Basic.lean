@@ -1,6 +1,6 @@
 module
 
-public import Novikov.LinearAlgebra.Projective
+public import Novikov.LinearAlgebra.Projective.Basic
 public import Novikov.LinearAlgebra.Semilinear
 
 /-!
@@ -95,18 +95,9 @@ end Hom
 end RingWithAut
 
 /-- A finite-projective module equipped with a semilinear automorphism. -/
-structure SemilinearModule (C : RingWithAut.{u}) where
-  /-- The underlying module. -/
-  M : Type v
-  [instAddCommGroup : AddCommGroup M]
-  [instModule : Module C.R M]
-  [instFinite : Module.Finite C.R M]
-  [instProjective : Module.Projective C.R M]
+structure SemilinearModule (C : RingWithAut.{u}) extends FiniteProjectiveModule.{u, v} C.R where
   /-- The distinguished semilinear automorphism. -/
   semilinearAut : M ≃ₛₗ[C.σ.toRingHom] M
-
-attribute [instance] SemilinearModule.instAddCommGroup SemilinearModule.instModule
-  SemilinearModule.instFinite SemilinearModule.instProjective
 
 /-- A morphism of semilinear modules is a linear map commuting with the
 semilinear automorphisms. -/
@@ -121,16 +112,6 @@ structure SemilinearModule.Hom {C : RingWithAut.{u}}
 namespace SemilinearModule
 
 variable {C : RingWithAut.{u}}
-
-/-- The finite-projective module underlying a semilinear module. -/
-def toFiniteProjectiveModule (M : SemilinearModule.{u, v} C) :
-    FiniteProjectiveModule.{u, v} C.R where
-  M := M.M
-
-@[simp]
-lemma toFiniteProjectiveModule_M (M : SemilinearModule.{u, v} C) :
-    M.toFiniteProjectiveModule.M = M.M :=
-  rfl
 
 /-- Semilinear-module morphisms are equal when their underlying linear maps are equal. -/
 @[ext]

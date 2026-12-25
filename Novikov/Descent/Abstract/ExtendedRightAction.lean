@@ -173,12 +173,8 @@ theorem Hom.descendedAction_baseChange
       D.toCosimplicialRing hD)
     (M : DescentDatum.{uM, uE₁, uE₂, uE₃} E.toCosimplicialRing)
     (x : (M.baseChange F.toCosimplicialRingHom).M) :
-    DescentDatum.baseChangeCarrierEquiv F.toCosimplicialRingHom M
-        (b.toRightAction.descendedAction hD hEqD
-          (M.baseChange F.toCosimplicialRingHom) x) =
-      h.baseChangeSemilinearMapEquiv M.M M.M
-        (a.toRightAction.descendedAction hE hEqE M)
-        (DescentDatum.baseChangeCarrierEquiv F.toCosimplicialRingHom M x) := by
+    b.toRightAction.descendedAction hD hEqD (M.baseChange F.toCosimplicialRingHom) x =
+      h.baseChangeSemilinearMapEquiv M.M M.M (a.toRightAction.descendedAction hE hEqE M) x := by
   exact CosimplicialRing.RightAction.descendedAction_baseChange
     a.toRightAction b.toRightAction F.toCosimplicialRingHom
     h.σ₁_intertwines_f₁ h.σ₂_intertwines_f₂ hE hEqE hD hEqD M x

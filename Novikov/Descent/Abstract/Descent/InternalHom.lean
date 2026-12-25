@@ -1,7 +1,10 @@
 module
 
 public import Novikov.Descent.Abstract.Descent.Category
+public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (conjugation)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (direct API dependency)
+import Mathlib.Algebra.Module.Equiv.Defs
 
 /-!
 # Internal Hom and the fixed-point criterion for descent morphisms
@@ -9,147 +12,57 @@ public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (dir
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.LinearAlgebra
-open scoped ChangeOfRings
+open CategoryTheory Novikov.LinearAlgebra
 
-namespace Novikov.Descent.Abstract
+namespace Novikov.Descent.Abstract.DescentDatum
 
 variable {C : CosimplicialRing}
 
-namespace DescentDatum
+/-- The internal Hom of two descent data. Its descent isomorphism is conjugation by
+`M.φ` and `N.φ` under the identification of base change of Hom with Hom of base changes. -/
+noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C where
+  toFiniteProjectiveModule := M.toFiniteProjectiveModule.homModule N.toFiniteProjectiveModule
+  φ := homConj C.π₁ C.π₂ M.M N.M M.φ N.φ
+  cocycle := by
+    dsimp +instances only [FiniteProjectiveModule.homModule]
+    let H₃ := letI := C.ρ₃.toAlgebra
+      homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₃
+    refine LinearEquiv.ext fun x => H₃.injective ?_
+    simp only [H₃, LinearEquiv.trans_apply, pullbackMap₂₃, pullbackMap₁₂, pullbackMap₁₃,
+      homBaseChangeEquiv_pullbackMap_homConj]
+    refine LinearMap.ext fun y => ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← pullbackMap₁₂.eq_def,
+      ← pullbackMap₂₃.eq_def, ← pullbackMap₁₃.eq_def, M.cocycle_symm_apply, N.cocycle_apply]
 
-/-- The internal Hom of two descent data.
-As an underlying module it is the `R₁`-linear maps, and `φ` is conjugation
-by `M.φ` and `N.φ` after identifying base change of Hom with Hom of base changes. -/
-noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
-  letI : AddCommGroup M.M := M.instAddCommGroup
-  letI : Module C.R₁ M.M := M.instModule
-  letI : Module.Finite C.R₁ M.M := M.instFinite
-  letI : Module.Projective C.R₁ M.M := M.instProjective
-  letI : AddCommGroup N.M := N.instAddCommGroup
-  letI : Module C.R₁ N.M := N.instModule
-  letI : Module.Finite C.R₁ N.M := N.instFinite
-  letI : Module.Projective C.R₁ N.M := N.instProjective
-  { M := M.M →ₗ[C.R₁] N.M
-    instFinite := inferInstance
-    instProjective := inferInstance
-    φ := Novikov.Descent.Abstract.homConj C.π₁ C.π₂ M.M N.M M.φ N.φ
-    cocycle := by
-      -- Setup: φ' for the internal Hom, and H₂/H₃ using ρ₂/ρ₃ algebras
-      let φ' := Novikov.Descent.Abstract.homConj C.π₁ C.π₂ M.M N.M M.φ N.φ
-      let H₂ :=
-        letI : Algebra C.R₁ C.R₃ := C.ρ₂.toAlgebra
-        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
-          (M := M.M) (N := N.M) C.R₃
-      let H₃ :=
-        letI : Algebra C.R₁ C.R₃ := C.ρ₃.toAlgebra
-        Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
-          (M := M.M) (N := N.M) C.R₃
-      -- The last face has definitional composites; the other two use the face identities.
-      have h₂₃ (x : ρ₂s C (M.M →ₗ[C.R₁] N.M)) :
-          H₃ (pullbackMap₂₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap₂₃ C N.M N.φ).toLinearMap ∘ₗ H₂ x ∘ₗ
-            (pullbackMap₂₃ C M.M M.φ).symm.toLinearMap :=
-        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₂₃ rfl rfl M.M N.M M.φ N.φ x
-      have h₁₂ (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
-          H₂ (pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap₁₂ C N.M N.φ).toLinearMap ∘ₗ
-            (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
-             Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
-               (M := M.M) (N := N.M) C.R₃) x ∘ₗ
-            (pullbackMap₁₂ C M.M M.φ).symm.toLinearMap :=
-        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₂
-          C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm M.M N.M M.φ N.φ x
-      have h₁₃ (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
-          H₃ (pullbackMap₁₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap₁₃ C N.M N.φ).toLinearMap ∘ₗ
-            (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
-             Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁)
-               (M := M.M) (N := N.M) C.R₃) x ∘ₗ
-            (pullbackMap₁₃ C M.M M.φ).symm.toLinearMap :=
-        homBaseChangeEquiv_pullbackMap_homConj C.π₁ C.π₂ C.π₁₃
-          C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm M.M N.M M.φ N.φ x
-      -- N's cocycle (M's is folded into `cocycle_symm`).
-      have hN := N.cocycle
-      -- The chase: cancel H₃ (injective), apply the three conjugation identities and the
-      -- M/N cocycles.
-      funext x
-      apply H₃.injective
-      simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [h₂₃ ((pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ') x), h₁₂ x,
-          h₁₃ x]
-      apply LinearMap.ext
-      intro y
-      simp only [LinearMap.comp_apply]
-      have hN_y := congrFun hN
-      simp only [Function.comp_apply] at hN_y
-      rw [hN_y]
-      simp only [LinearEquiv.coe_toLinearMap]
-      rw [cocycle_symm M y]
-  }
+/-- A linear map is compatible with descent precisely when it is fixed in the internal Hom. -/
+lemma commute_φ_iff_internalHom_delta_eq {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
+    N.φ.toLinearMap ∘ₗ baseChangeMap C.π₁ f = baseChangeMap C.π₂ f ∘ₗ M.φ.toLinearMap ↔
+      (internalHom M N).delta f = baseChangeUnit C.π₂ f := by
+  let H₁ := letI := C.π₁.toAlgebra
+    homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+  let H₂ := letI := C.π₂.toAlgebra
+    homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
+  change _ ↔ H₂.symm ((N.φ.toLinearMap ∘ₗ H₁ (baseChangeUnit C.π₁ f)) ∘ₗ
+    M.φ.symm.toLinearMap) = baseChangeUnit C.π₂ f
+  rw [LinearEquiv.symm_apply_eq, LinearEquiv.comp_toLinearMap_symm_eq]
+  simp only [H₁, H₂, baseChangeUnit_apply, homBaseChangeEquiv_tmul, one_smul, baseChangeMap]
 
-lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
-    N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ f) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ f) ∘ₗ M.φ.toLinearMap ↔
-    (DescentDatum.internalHom M N).φ
-      (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) := by
-  let F1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ f
-  let F2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ f
-  let H1 :=
-    letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
-  let H2 :=
-    letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
-  let conj :
-      (baseChangeAlong C.π₁ M.M →ₗ[C.R₂] baseChangeAlong C.π₁ N.M) ≃ₗ[C.R₂]
-      (baseChangeAlong C.π₂ M.M →ₗ[C.R₂] baseChangeAlong C.π₂ N.M) :=
-    { toFun := fun u => N.φ.toLinearMap ∘ₗ u ∘ₗ M.φ.symm.toLinearMap
-      invFun := fun u => N.φ.symm.toLinearMap ∘ₗ u ∘ₗ M.φ.toLinearMap
-      left_inv := by intro u; ext x; simp
-      right_inv := by intro u; ext x; simp
-      map_add' := by intro u v; ext x; simp [LinearMap.add_comp, LinearMap.comp_add]
-      map_smul' := by intro r u; ext x; simp [LinearMap.smul_apply, LinearMap.comp_apply] }
-  have h_internal_phi : (DescentDatum.internalHom M N).φ =
-      H1.trans (conj.trans H2.symm) := rfl
-  have h_H1 : H1 ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) = F1 := by
-    dsimp [H1, F1]; rw [Novikov.LinearAlgebra.homBaseChangeEquiv_tmul]; simp only [one_smul]
-  have h_H2 : H2 ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) = F2 := by
-    dsimp [H2, F2]; rw [Novikov.LinearAlgebra.homBaseChangeEquiv_tmul]; simp only [one_smul]
-  change N.φ.toLinearMap ∘ₗ F1 = F2 ∘ₗ M.φ.toLinearMap ↔
-    (DescentDatum.internalHom M N).φ
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) =
-      ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))
-  constructor
-  · intro h
-    rw [h_internal_phi]
-    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)
-    rw [h_H1, LinearEquiv.symm_apply_eq, h_H2]
-    apply LinearMap.ext
-    intro x
-    have h_eval := LinearMap.congr_fun h (M.φ.symm x)
-    change N.φ.toLinearMap (F1 (M.φ.symm x)) = F2 (M.φ.toLinearMap (M.φ.symm x)) at h_eval
-    have h_M : M.φ.toLinearMap (M.φ.symm x) = x := M.φ.apply_symm_apply x
-    rw [h_M] at h_eval
-    exact h_eval
-  · intro h
-    rw [h_internal_phi] at h
-    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) at h
-    rw [h_H1, LinearEquiv.symm_apply_eq, h_H2] at h
-    apply LinearMap.ext
-    intro x
-    have h_eval := LinearMap.congr_fun h (M.φ x)
-    change N.φ.toLinearMap (F1 (M.φ.symm.toLinearMap (M.φ x))) = F2 (M.φ.toLinearMap x) at h_eval
-    have h_M : M.φ.symm.toLinearMap (M.φ x) = x := M.φ.symm_apply_apply x
-    rw [h_M] at h_eval
-    exact h_eval
+/-- Morphisms of descent data are the fixed sections of their internal Hom. -/
+noncomputable def homAddEquivFixedSections (M N : DescentDatum C) :
+    (M ⟶ N) ≃+ (internalHom M N).fixedSections where
+  toFun f := ⟨f.toLinearMap, (commute_φ_iff_internalHom_delta_eq _).mp f.commute_φ⟩
+  invFun g := ⟨g.val, (commute_φ_iff_internalHom_delta_eq _).mpr g.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
 
-end DescentDatum
+@[simp]
+lemma coe_homAddEquivFixedSections_apply {M N : DescentDatum C} (f : M ⟶ N) :
+    (homAddEquivFixedSections M N f).val = f.toLinearMap := rfl
 
-end Novikov.Descent.Abstract
+@[simp]
+lemma homAddEquivFixedSections_symm_apply_toLinearMap {M N : DescentDatum C}
+    (f : (internalHom M N).fixedSections) :
+    ((homAddEquivFixedSections M N).symm f).toLinearMap = f.val := rfl
+
+end Novikov.Descent.Abstract.DescentDatum

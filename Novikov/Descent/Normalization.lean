@@ -275,22 +275,22 @@ private theorem conjugated_cocycle
     [AddCommGroup X₃] [Module R X₃] [AddCommGroup V] [Module R V]
     (b₁ : X₁ ≃ₗ[R] V) (b₂ : X₂ ≃ₗ[R] V) (b₃ : X₃ ≃ₗ[R] V)
     (f₁₂ : X₁ ≃ₗ[R] X₂) (f₂₃ : X₂ ≃ₗ[R] X₃) (f₁₃ : X₁ ≃ₗ[R] X₃)
-    (h : f₂₃.toLinearMap ∘ f₁₂.toLinearMap = f₁₃.toLinearMap) :
+    (h : f₁₂.trans f₂₃ = f₁₃) :
     (b₃.toLinearMap ∘ₗ f₂₃.toLinearMap ∘ₗ b₂.symm.toLinearMap) ∘ₗ
         (b₂.toLinearMap ∘ₗ f₁₂.toLinearMap ∘ₗ b₁.symm.toLinearMap) =
       b₃.toLinearMap ∘ₗ f₁₃.toLinearMap ∘ₗ b₁.symm.toLinearMap := by
   apply LinearMap.ext
   intro x
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  exact congrArg b₃ (congrFun h (b₁.symm x))
+  exact congrArg b₃ (LinearEquiv.congr_fun h (b₁.symm x))
 
 /-- The normalized endomorphism attached to a descent isomorphism satisfies
 the multiplicative Čech cocycle identity. -/
 theorem normalizedPhi_cocycle (P : FiniteProjectiveModule A)
     (φ : π₁s (realC A) ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M ≃ₗ[(realC A).R₂]
       π₂s (realC A) ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M)
-    (hφ : (pullbackMap₂₃ (realC A) _ φ).toLinearMap ∘ (pullbackMap₁₂ (realC A) _ φ).toLinearMap =
-      (pullbackMap₁₃ (realC A) _ φ).toLinearMap) :
+    (hφ : (pullbackMap₁₂ (realC A) _ φ).trans (pullbackMap₂₃ (realC A) _ φ) =
+      pullbackMap₁₃ (realC A) _ φ) :
     π₂₃End P (normalizedPhi P φ) ∘ₗ π₁₂End P (normalizedPhi P φ) =
       π₁₃End P (normalizedPhi P φ) := by
   let C := realC A

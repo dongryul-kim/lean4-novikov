@@ -147,7 +147,7 @@ variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
 base-changed descent datum. -/
 noncomputable def baseChangeDualHom (M : DescentDatum C) :
     DescentDatum.Hom (M.dual.baseChange F) ((M.baseChange F).dual) :=
-  F.baseChangeInternalHomHom M (structureSheaf C) ≫
+  (F.baseChangeInternalHomIso M (structureSheaf C)).hom ≫
     DescentDatum.internalHomPostcompMap (M.baseChange F)
       ((structureSheaf C).baseChange F) (structureSheaf D)
       (F.structureSheafBaseChangeIso.hom)

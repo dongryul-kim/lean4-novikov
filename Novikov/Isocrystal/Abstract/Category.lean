@@ -42,13 +42,8 @@ noncomputable instance : Category (SemilinearModule.{u, v} C) where
 /-- Categorical semilinear-module morphisms act on their underlying modules
 without requiring reduction of the category instance during typeclass search. -/
 noncomputable instance homFunLike (M N : SemilinearModule.{u, v} C) :
-    FunLike (M ⟶ N) M.M N.M where
-  coe f := f.toLinearMap
-  coe_injective f g h := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact congrFun h x
+    FunLike (M ⟶ N) M.M N.M :=
+  Hom.funLike M N
 
 @[simp]
 lemma id_toLinearMap (M : SemilinearModule.{u, v} C) :

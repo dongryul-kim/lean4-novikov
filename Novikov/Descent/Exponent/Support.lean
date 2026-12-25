@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Exponent.Ring
 public import Novikov.Descent.Real
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (descent square)
+import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
 import Novikov.Series.Multiplication -- shake: keep (convolution)
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 
@@ -146,7 +148,7 @@ lemma realTrivializedSeries_injective
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   intro m n h
   apply one_tmul_injective_of_injective (exponentInclusionCHom_f₁_injective Γ A)
-  apply (DescentDatum.isoLinearEquiv e).injective
+  apply (DescentDatum.isoToLinearEquiv e).injective
   apply b.injective
   apply N.injective
   exact h
@@ -247,17 +249,6 @@ private noncomputable def secondRealizationCoordinate
   exact realConstantPullbackSeriesEquiv₂ P
     (Novikov.LinearAlgebra.baseChangeMap D.π₂ e.hom.toLinearMap u)
 
-private lemma realTrivializationIso_commute_φ_apply
-    (M N : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (e : M ≅ N) (u : π₁s (realC A) M.M) :
-    N.φ
-        ((letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
-          LinearMap.baseChange (realC A).R₂ e.hom.toLinearMap) u) =
-      (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-       LinearMap.baseChange (realC A).R₂ e.hom.toLinearMap) (M.φ u) := by
-  have h := LinearMap.congr_fun e.hom.commute_φ u
-  convert h using 1
-
 private lemma realizationCoordinates_commute_φ
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
@@ -265,15 +256,9 @@ private lemma realizationCoordinates_commute_φ
     (u : π₁s (realC A) (M.baseChange (exponentInclusionCHom Γ A)).M) :
     secondRealizationCoordinate M P e
         ((M.baseChange (exponentInclusionCHom Γ A)).φ u) =
-      firstRealizationCoordinate M P e u := by
-  let X := M.baseChange (exponentInclusionCHom Γ A)
-  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  have h := realTrivializationIso_commute_φ_apply X K e u
-  unfold secondRealizationCoordinate firstRealizationCoordinate
-  dsimp only
-  simp only [Novikov.LinearAlgebra.baseChangeMap]
-  rw [← h]
-  exact realConstantPullbackSeriesEquiv_commute_φ P _
+      firstRealizationCoordinate M P e u :=
+  (congrArg (realConstantPullbackSeriesEquiv₂ P) (e.hom.commute_φ_apply u).symm).trans
+    (realConstantPullbackSeriesEquiv_commute_φ P _)
 
 private noncomputable def firstRealizationFun
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
@@ -557,7 +542,7 @@ lemma secondRealization_injective
   let : Module D.R₂ X₂ := x₂Mod
   let : Module D.R₂ K₂ := k₂Mod
   let e₂ := LinearEquiv.baseChange D.R₁ D.R₂ X.M K.M
-    (DescentDatum.isoLinearEquiv e)
+    (DescentDatum.isoToLinearEquiv e)
   change e₂ ((F.pullbackBaseChangeπ₂ M.M).symm
       ((1 : D.R₂) ⊗ₜ[C.R₂] x)) =
     e₂ ((F.pullbackBaseChangeπ₂ M.M).symm

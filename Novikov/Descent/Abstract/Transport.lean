@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.BaseChange.Functor
+public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (descent isomorphisms)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 public import Mathlib.CategoryTheory.Iso
 import Mathlib.Algebra.Module.LinearMap.Defs
 
@@ -25,7 +27,6 @@ namespace DescentDatum
 variable {C : CosimplicialRing}
 variable (M : DescentDatum C)
 variable {N : Type*} [AddCommGroup N] [Module C.R₁ N]
-  [Module.Finite C.R₁ N] [Module.Projective C.R₁ N]
 
 /-- Pullback along `π₁` of an equivalence used to transport a descent datum. -/
 noncomputable def transportπ₁Equiv (e : M.M ≃ₗ[C.R₁] N) :
@@ -76,6 +77,15 @@ noncomputable def transportPhi (e : M.M ≃ₗ[C.R₁] N) :
     π₁s C N ≃ₗ[C.R₂] π₂s C N :=
   (transportπ₁Equiv M e).symm.trans (M.φ.trans (transportπ₂Equiv M e))
 
+lemma transportPhi_comp (e : M.M ≃ₗ[C.R₁] N) :
+    (M.transportPhi e).toLinearMap ∘ₗ baseChangeMap C.π₁ e.toLinearMap =
+      baseChangeMap C.π₂ e.toLinearMap ∘ₗ M.φ.toLinearMap := by
+  refine LinearMap.ext fun x => ?_
+  exact congrArg (fun y => transportπ₂Equiv M e (M.φ y))
+    ((transportπ₁Equiv M e).symm_apply_apply x)
+
+variable [Module.Finite C.R₁ N] [Module.Projective C.R₁ N]
+
 /-- Transport a descent datum across an equivalence of its underlying module. -/
 noncomputable def transport (e : M.M ≃ₗ[C.R₁] N) : DescentDatum C := by
   let φN := transportPhi M e
@@ -83,14 +93,7 @@ noncomputable def transport (e : M.M ≃ₗ[C.R₁] N) : DescentDatum C := by
     { M := N
       φ := φN
       cocycle := ?_ }
-  have hφ : φN.toLinearMap ∘ₗ baseChangeMap C.π₁ e.toLinearMap =
-      baseChangeMap C.π₂ e.toLinearMap ∘ₗ M.φ.toLinearMap := by
-    apply LinearMap.ext
-    intro x
-    change (transportπ₂Equiv M e)
-        (M.φ ((transportπ₁Equiv M e).symm ((transportπ₁Equiv M e) x))) =
-      (transportπ₂Equiv M e) (M.φ x)
-    simp
+  have hφ := M.transportPhi_comp e
   have h12 :
       (pullbackMap₁₂ C N φN).toLinearMap ∘ₗ
           baseChangeMap C.ρ₁ e.toLinearMap =
@@ -114,25 +117,13 @@ noncomputable def transport (e : M.M ≃ₗ[C.R₁] N) : DescentDatum C := by
     pullbackMap_naturality C.π₁ C.π₂ C.π₁₃
       C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
       M.M M.M N N M.φ φN e.toLinearMap e.toLinearMap hφ
-  let eρ₁ : ρ₁s C M.M ≃ₗ[C.R₃] ρ₁s C N := by
-    letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
-    exact LinearEquiv.baseChange C.R₁ C.R₃ M.M N e
-  funext x
-  obtain ⟨y, rfl⟩ := eρ₁.surjective x
-  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
-  have h12y := LinearMap.congr_fun h12 y
-  have h23y := LinearMap.congr_fun h23 ((pullbackMap₁₂ C M.M M.φ) y)
-  have h13y := LinearMap.congr_fun h13 y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h12y h23y h13y
-  have heρ₁ (z : ρ₁s C M.M) :
-      baseChangeMap C.ρ₁ e.toLinearMap z = eρ₁ z := rfl
-  rw [heρ₁] at h12y h13y
-  rw [h12y, h23y]
-  rw [show (pullbackMap₂₃ C M.M M.φ)
-      ((pullbackMap₁₂ C M.M M.φ) y) =
-      (pullbackMap₁₃ C M.M M.φ) y by
-        exact congrFun M.cocycle y]
-  exact h13y.symm
+  have hsurj : Function.Surjective (baseChangeMap C.ρ₁ e.toLinearMap) := by
+    let := C.ρ₁.toAlgebra
+    exact (LinearEquiv.baseChange C.R₁ C.R₃ M.M N e).surjective
+  apply LinearEquiv.toLinearMap_injective
+  apply (LinearMap.cancel_right hsurj).mp
+  rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, h12, ← LinearMap.comp_assoc, h23,
+    LinearMap.comp_assoc, ← LinearEquiv.coe_trans, M.cocycle, h13]
 
 @[simp]
 lemma transport_M (e : M.M ≃ₗ[C.R₁] N) : (M.transport e).M = N := rfl
@@ -147,36 +138,8 @@ lemma transport_φ_apply (e : M.M ≃ₗ[C.R₁] N) (x : π₁s C N) :
 
 /-- The canonical isomorphism from a descent datum to its transport. -/
 noncomputable def transportIso (e : M.M ≃ₗ[C.R₁] N) :
-    M ≅ M.transport e where
-  hom :=
-    { toLinearMap := e.toLinearMap
-      commute_φ := by
-        apply LinearMap.ext
-        intro x
-        change (transportπ₂Equiv M e)
-            (M.φ ((transportπ₁Equiv M e).symm ((transportπ₁Equiv M e) x))) =
-          (transportπ₂Equiv M e) (M.φ x)
-        simp }
-  inv :=
-    { toLinearMap := e.symm.toLinearMap
-      commute_φ := by
-        apply LinearMap.ext
-        intro x
-        change M.φ ((transportπ₁Equiv M e).symm x) =
-          (transportπ₂Equiv M e).symm
-            ((transportπ₂Equiv M e)
-              (M.φ ((transportπ₁Equiv M e).symm x)))
-        simp }
-  hom_inv_id := by
-    apply hom_ext
-    change e.symm.toLinearMap.comp e.toLinearMap = LinearMap.id
-    ext x
-    exact e.symm_apply_apply x
-  inv_hom_id := by
-    apply hom_ext
-    change e.toLinearMap.comp e.symm.toLinearMap = LinearMap.id
-    ext x
-    exact e.apply_symm_apply x
+    M ≅ M.transport e :=
+  isoOfLinearEquivWithCommute e (M.transportPhi_comp e)
 
 @[simp]
 lemma transportIso_hom_toLinearMap (e : M.M ≃ₗ[C.R₁] N) :
@@ -186,18 +149,12 @@ lemma transportIso_hom_toLinearMap (e : M.M ≃ₗ[C.R₁] N) :
 lemma transportIso_inv_toLinearMap (e : M.M ≃ₗ[C.R₁] N) :
     (M.transportIso e).inv.toLinearMap = e.symm.toLinearMap := rfl
 
-/-- Compatibility spelling for the core `isoToLinearEquiv` conversion. -/
-noncomputable def isoLinearEquiv
-    {C : CosimplicialRing} {M N : DescentDatum C} (e : M ≅ N) :
-    M.M ≃ₗ[C.R₁] N.M :=
-  isoToLinearEquiv e
-
 private theorem baseChangeMap_iso_hom_surjective
     {C : CosimplicialRing} {M N : DescentDatum C}
     (i : M ≅ N) {S : Type*} [CommRing S] (q : C.R₁ →+* S) :
     Function.Surjective (baseChangeMap q i.hom.toLinearMap) := by
   let : Algebra C.R₁ S := q.toAlgebra
-  let e := isoLinearEquiv i
+  let e := isoToLinearEquiv i
   change Function.Surjective (LinearMap.baseChange S e.toLinearMap)
   exact (LinearEquiv.baseChange C.R₁ S M.M N.M e).surjective
 
@@ -224,7 +181,7 @@ theorem baseChange_transport_φ
     (hi :
       (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
        LinearEquiv.baseChange C.R₁ D.R₁ M.M K.M e) =
-        isoLinearEquiv i) :
+        isoToLinearEquiv i) :
     ((M.transport e).baseChange F).φ = (K.baseChange F).φ := by
   have himap : baseChangeMap F.f₁ e.toLinearMap = i.hom.toLinearMap := by
     exact congrArg LinearEquiv.toLinearMap hi
@@ -257,7 +214,7 @@ theorem baseChangeMap_transport_φ_eq
     (hi :
       (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
        LinearEquiv.baseChange C.R₁ D.R₁ M.M K.M e) =
-        isoLinearEquiv i) :
+        isoToLinearEquiv i) :
     baseChangeMap F.f₂ (M.transport e).φ.toLinearMap =
       baseChangeMap F.f₂ K.φ.toLinearMap := by
   have hbar := congrArg LinearEquiv.toLinearMap

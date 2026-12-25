@@ -52,7 +52,7 @@ lemma pullbackMap₁₃_conj_eq_pullbackMap₂₃_conj (σ : C.R₃ ≃+* C.R₃
         (baseChangeSemilinearSelfEquiv C.ρ₁ σ h₁ M.M ((pullbackMap₁₃ C M.M M.φ).symm y)) =
       pullbackMap₂₃ C M.M M.φ
         (baseChangeSemilinearSelfEquiv C.ρ₂ σ h₂ M.M ((pullbackMap₂₃ C M.M M.φ).symm y)) := by
-  rw [← M.cocycle_symm y, ← M.cocycle_apply]
+  rw [← M.cocycle_symm_apply y, ← M.cocycle_apply]
   unfold pullbackMap₁₂
   rw [pullbackMap_baseChangeSemilinearSelfEquiv _ _ _ _ _ σ hπ h₁ h₂,
     LinearEquiv.apply_symm_apply]

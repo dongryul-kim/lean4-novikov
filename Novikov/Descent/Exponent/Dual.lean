@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Exponent.Restrict
+import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.DoubleDual -- shake: keep (evaluation)
 public import Novikov.Descent.Abstract.DualBaseChange -- shake: keep (dual comparison)
@@ -123,12 +124,7 @@ private lemma restrictRealDualTrivialization_comp_dual
   let gdR := LinearMap.baseChange D.R₁ g.dual.toLinearMap
   let hR := LinearMap.baseChange D.R₁ h.toLinearMap
   let cInvR := LinearMap.baseChange D.R₁ c.inv.toLinearMap
-  let kDe : (B.baseChange F).M ≃ₗ[D.R₁]
-      ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj
-        (FiniteProjectiveModule.dual A P)).M :=
-    LinearEquiv.ofLinearMap kD.hom.toLinearMap kD.inv.toLinearMap
-      (congrArg DescentDatum.Hom.toLinearMap kD.inv_hom_id)
-      (congrArg DescentDatum.Hom.toLinearMap kD.hom_inv_id)
+  let kDe := DescentDatum.isoToLinearEquiv kD
   apply kDe.injective
   have hh := LinearMap.congr_fun
     (restrictRealTrivialization_baseChange M.dual
@@ -148,14 +144,9 @@ private lemma restrictRealDualTrivialization_comp_dual
         kD.hom.toLinearMap (cInvR x)
       change kDe (b.inv.toLinearMap z) = kDe (cInvR x)
       apply congrArg kDe
-      let bE : (B.baseChange F).M ≃ₗ[D.R₁] (K.baseChange F).dual.M :=
-        LinearEquiv.ofLinearMap b.hom.toLinearMap b.inv.toLinearMap
-          (congrArg DescentDatum.Hom.toLinearMap b.inv_hom_id)
-          (congrArg DescentDatum.Hom.toLinearMap b.hom_inv_id)
+      let bE := DescentDatum.isoToLinearEquiv b
       apply bE.injective
-      have hleft : b.hom.toLinearMap (b.inv.toLinearMap z) = z := by
-        exact LinearMap.congr_fun
-          (congrArg DescentDatum.Hom.toLinearMap b.inv_hom_id) z
+      have hleft : b.hom.toLinearMap (b.inv.toLinearMap z) = z := bE.apply_symm_apply z
       change b.hom.toLinearMap (b.inv.toLinearMap z) =
         b.hom.toLinearMap (cInvR x)
       rw [hleft]
@@ -172,7 +163,7 @@ private lemma restrictRealDualTrivialization_comp_dual
         rw [hc, LinearMap.baseChange_id]
         rfl
       rw [hright]
-      dsimp [z]
+      dsimp only [z]
       apply LinearMap.ext
       intro q
       let qM := e.inv.toLinearMap (kP.hom.toLinearMap q)
@@ -184,19 +175,11 @@ private lemma restrictRealDualTrivialization_comp_dual
       have hgMap := restrictRealTrivialization_baseChange M P e
       have hg := LinearMap.congr_fun hgMap qM
       change kP.hom.toLinearMap (gR qM) = e.hom.toLinearMap qM at hg
-      let kPe : (K.baseChange F).M ≃ₗ[D.R₁]
-          ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M :=
-        LinearEquiv.ofLinearMap kP.hom.toLinearMap kP.inv.toLinearMap
-          (congrArg DescentDatum.Hom.toLinearMap kP.inv_hom_id)
-          (congrArg DescentDatum.Hom.toLinearMap kP.hom_inv_id)
       have hgq : gR qM = q := by
-        apply kPe.injective
+        apply (DescentDatum.isoToLinearEquiv kP).injective
         change kP.hom.toLinearMap (gR qM) = kP.hom.toLinearMap q
         rw [hg]
-        dsimp [qM]
-        exact LinearMap.congr_fun
-          (congrArg DescentDatum.Hom.toLinearMap e.inv_hom_id)
-          (kP.hom.toLinearMap q)
+        exact (DescentDatum.isoToLinearEquiv e).apply_symm_apply (kP.hom q)
       change φM qM = φK q
       rw [hnat, hgq]
 

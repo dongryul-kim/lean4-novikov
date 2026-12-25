@@ -45,29 +45,30 @@ abbrev NovikovIsocrystal (A : Type u) [CommRing A] :=
 namespace NovikovIsocrystal
 
 /-- The module underlying a Novikov isocrystal. -/
-abbrev M (P : NovikovIsocrystal (Λ := Λ) A) : Type _ := SemilinearModule.M P
+abbrev M (P : NovikovIsocrystal (Λ := Λ) A) : Type _ := P.toFiniteProjectiveModule.M
 
 /-- Bundle a finite projective module with a Frobenius-semilinear automorphism. -/
 abbrev mk (M : Type v) [AddCommGroup M] [Module (RealNovikovSeries A) M]
     [Module.Finite (RealNovikovSeries A) M] [Module.Projective (RealNovikovSeries A) M]
     (frobeniusEquiv : M ≃ₛₗ[frobeniusRingHom (Λ := Λ) (A := A)] M) :
-    NovikovIsocrystal (Λ := Λ) A := ⟨M, frobeniusEquiv⟩
+    NovikovIsocrystal (Λ := Λ) A where
+  M := M
+  semilinearAut := frobeniusEquiv
 
 variable (M N : NovikovIsocrystal (Λ := Λ) A)
 
 /-- The additive group supplied by the underlying semilinear module. -/
-abbrev instAddCommGroup : AddCommGroup M.M := SemilinearModule.instAddCommGroup M
+abbrev instAddCommGroup : AddCommGroup M.M := M.toFiniteProjectiveModule.instAddCommGroup
 
--- The generic instances are indexed by `C.R`. Expose the same instances at the
--- concrete ring head so that typeclass search need not recover `C` from its projection.
+-- Expose the inherited instances at the concrete coefficient ring.
 instance instModule : Module (RealNovikovSeries A) M.M :=
-  SemilinearModule.instModule M
+  M.toFiniteProjectiveModule.instModule
 
 instance instFinite : Module.Finite (RealNovikovSeries A) M.M :=
-  SemilinearModule.instFinite M
+  M.toFiniteProjectiveModule.instFinite
 
 instance instProjective : Module.Projective (RealNovikovSeries A) M.M :=
-  SemilinearModule.instProjective M
+  M.toFiniteProjectiveModule.instProjective
 
 /-- The distinguished semilinear automorphism, written over the concrete Frobenius map. -/
 abbrev frobeniusEquiv : M.M ≃ₛₗ[frobeniusRingHom (Λ := Λ) (A := A)] M.M :=

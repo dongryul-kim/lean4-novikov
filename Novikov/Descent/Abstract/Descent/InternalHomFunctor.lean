@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Descent.InternalHom
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (morphisms)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (composition)
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
@@ -45,59 +46,16 @@ universe u v
 internal Homs. -/
 noncomputable def internalHomPostcompMap {C : CosimplicialRing}
     (A B D : DescentDatum C) (i : B ⟶ D) :
-    DescentDatum.internalHom A B ⟶ DescentDatum.internalHom A D := by
-  let postcomp : (A.M →ₗ[C.R₁] B.M) →ₗ[C.R₁] (A.M →ₗ[C.R₁] D.M) :=
-    LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap
-  refine { toLinearMap := postcomp, commute_φ := ?_ }
-  let H1B := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
-  let H2B := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := B.M) C.R₂
-  let H1D := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
-  let H2D := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
-  let bc1i := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    LinearMap.baseChange C.R₂ i.toLinearMap
-  let bc2i := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    LinearMap.baseChange C.R₂ i.toLinearMap
-  apply LinearMap.ext
-  intro x
-  apply H2D.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have hpost1 : H1D ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        LinearMap.baseChange C.R₂ postcomp) x) = bc1i ∘ₗ H1B x := by
-    let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    exact homBaseChangeEquiv_llcomp (S := C.R₂) i.toLinearMap x
-  have hpost2 (y : π₂s C (A.M →ₗ[C.R₁] B.M)) :
-      H2D ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        LinearMap.baseChange C.R₂ postcomp) y) = bc2i ∘ₗ H2B y := by
-    let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    exact homBaseChangeEquiv_llcomp (S := C.R₂) i.toLinearMap y
-  dsimp [DescentDatum.internalHom]
-  have hleft := homBaseChangeEquiv_homConj C.π₁ C.π₂ A.M D.M A.φ D.φ
-    ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ postcomp) x)
-  change H2D ((homConj C.π₁ C.π₂ A.M D.M A.φ D.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ postcomp) x)) =
-    D.φ.toLinearMap ∘ₗ
-      H1D ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ postcomp) x) ∘ₗ
-      A.φ.symm.toLinearMap at hleft
-  change H2D ((homConj C.π₁ C.π₂ A.M D.M A.φ D.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ postcomp) x)) =
-    H2D ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ postcomp)
-      ((homConj C.π₁ C.π₂ A.M B.M A.φ B.φ) x))
-  rw [hleft, hpost1]
-  have hright0 := hpost2 ((homConj C.π₁ C.π₂ A.M B.M A.φ B.φ) x)
-  rw [hright0]
-  have hright := homBaseChangeEquiv_homConj C.π₁ C.π₂ A.M B.M A.φ B.φ x
-  change H2B ((homConj C.π₁ C.π₂ A.M B.M A.φ B.φ) x) =
-    B.φ.toLinearMap ∘ₗ H1B x ∘ₗ A.φ.symm.toLinearMap at hright
-  rw [hright]
-  ext y
-  simp only [LinearMap.comp_apply]
-  have hcomm := LinearMap.congr_fun i.commute_φ ((H1B x) (A.φ.symm y))
-  simp only [LinearMap.comp_apply] at hcomm
-  exact hcomm
+    internalHom A B ⟶ internalHom A D where
+  toLinearMap := LinearMap.llcomp C.R₁ A.M B.M D.M i.toLinearMap
+  commute_φ := by
+    dsimp +instances only [internalHom, FiniteProjectiveModule.homModule]
+    let H := letI := C.π₂.toAlgebra
+      homBaseChangeEquiv (R := C.R₁) (M := A.M) (N := D.M) C.R₂
+    refine LinearMap.ext fun x => H.injective ?_
+    simp only [H, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap,
+      homBaseChangeEquiv_homConj, homBaseChangeEquiv_llcomp]
+    exact LinearMap.ext fun _ => i.commute_φ_apply _
 
 /-- The underlying map of postcomposition on internal Homs is `LinearMap.llcomp`. -/
 @[simp]
@@ -111,62 +69,18 @@ lemma internalHomPostcompMap_toLinearMap {C : CosimplicialRing}
 internal Homs. -/
 noncomputable def internalHomPrecompMap {C : CosimplicialRing}
     (M M' N : DescentDatum C) (f : M' ⟶ M) :
-    DescentDatum.internalHom M N ⟶ DescentDatum.internalHom M' N := by
-  let precomp := LinearMap.lcomp C.R₁ N.M f.toLinearMap
-  refine { toLinearMap := precomp, commute_φ := ?_ }
-  let H1M := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
-  let H2M := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
-  let H1M' := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
-  let H2M' := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    Novikov.LinearAlgebra.homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
-  let bc1f := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    LinearMap.baseChange C.R₂ f.toLinearMap
-  let bc2f := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    LinearMap.baseChange C.R₂ f.toLinearMap
-  apply LinearMap.ext
-  intro x
-  apply H2M'.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have hpre1 : H1M' ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        LinearMap.baseChange C.R₂ precomp) x) = H1M x ∘ₗ bc1f := by
-    let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-    exact homBaseChangeEquiv_lcomp (S := C.R₂) f.toLinearMap x
-  have hpre2 (y : π₂s C (M.M →ₗ[C.R₁] N.M)) :
-      H2M' ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        LinearMap.baseChange C.R₂ precomp) y) = H2M y ∘ₗ bc2f := by
-    let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-    exact homBaseChangeEquiv_lcomp (S := C.R₂) f.toLinearMap y
-  dsimp [DescentDatum.internalHom]
-  have hleft := homBaseChangeEquiv_homConj C.π₁ C.π₂ M'.M N.M M'.φ N.φ
-    ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)
-  change H2M' ((homConj C.π₁ C.π₂ M'.M N.M M'.φ N.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)) =
-    N.φ.toLinearMap ∘ₗ
-      H1M' ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x) ∘ₗ
-      M'.φ.symm.toLinearMap at hleft
-  change H2M' ((homConj C.π₁ C.π₂ M'.M N.M M'.φ N.φ)
-      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ precomp) x)) =
-    H2M' ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ precomp)
-      ((homConj C.π₁ C.π₂ M.M N.M M.φ N.φ) x))
-  rw [hleft, hpre1]
-  have hright0 := hpre2 ((homConj C.π₁ C.π₂ M.M N.M M.φ N.φ) x)
-  rw [hright0]
-  have hright := homBaseChangeEquiv_homConj C.π₁ C.π₂ M.M N.M M.φ N.φ x
-  change H2M ((homConj C.π₁ C.π₂ M.M N.M M.φ N.φ) x) =
-    N.φ.toLinearMap ∘ₗ H1M x ∘ₗ M.φ.symm.toLinearMap at hright
-  rw [hright]
-  ext y
-  simp only [LinearMap.comp_apply]
-  have hc : M.φ (bc1f (M'.φ.symm y)) = bc2f y := by
-    have hc' := LinearMap.congr_fun f.commute_φ (M'.φ.symm y)
-    change M.φ (bc1f (M'.φ.symm y)) = bc2f (M'.φ (M'.φ.symm y)) at hc'
-    simpa [LinearEquiv.apply_symm_apply] using hc'
-  have hs : bc1f (M'.φ.symm y) = M.φ.symm (bc2f y) := by
-    simpa [LinearEquiv.apply_symm_apply] using congrArg (fun z => M.φ.symm z) hc
-  exact congrArg (fun z => N.φ (H1M x z)) hs
+    internalHom M N ⟶ internalHom M' N where
+  toLinearMap := LinearMap.lcomp C.R₁ N.M f.toLinearMap
+  commute_φ := by
+    dsimp +instances only [internalHom, FiniteProjectiveModule.homModule]
+    let H := letI := C.π₂.toAlgebra
+      homBaseChangeEquiv (R := C.R₁) (M := M'.M) (N := N.M) C.R₂
+    refine LinearMap.ext fun x => H.injective ?_
+    simp only [H, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap,
+      homBaseChangeEquiv_homConj, homBaseChangeEquiv_lcomp]
+    have h := linearMap_comp_symm_of_comp (B := M'.φ) (C := M.φ) f.commute_φ.symm
+    simp only [baseChangeMap] at h
+    simp only [LinearMap.comp_assoc, h]
 
 /-- The underlying map of precomposition on internal Homs is `LinearMap.lcomp`. -/
 @[simp]

@@ -3,6 +3,7 @@ module
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (flat equalizers)
 import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (forgetful functor)
 import Novikov.LinearAlgebra.TensorHom -- shake: keep (semiring Hom comparison)
 import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (Hom naturality)
 import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
@@ -112,6 +113,13 @@ example (i : P ≅ Q) :
   simp
 example : Preadditive (FiniteProjectiveModule A) :=
   inferInstance
+example : (FiniteProjectiveModule.toModuleCat A).Full := inferInstance
+example : (FiniteProjectiveModule.toModuleCat A).Faithful := inferInstance
+example : (FiniteProjectiveModule.toModuleCat A).Additive := inferInstance
+example (f : P ⟶ Q) : ((FiniteProjectiveModule.toModuleCat A).map f).hom = f := rfl
+example (f : ModuleCat.of A P.M ⟶ ModuleCat.of A Q.M) :
+    (FiniteProjectiveModule.fullyFaithfulToModuleCat A).preimage (X := P) (Y := Q) f = f.hom :=
+  rfl
 example (f g : P ⟶ Q) (h : Q ⟶ T) :
     (f + g) ≫ h = f ≫ h + g ≫ h := by
   simp
@@ -458,9 +466,10 @@ universe u v
 variable {C : RingWithAut.{u}}
   {M N P : SemilinearModule.{u, v} C}
 example (M : SemilinearModule.{u, v} C) : AddCommGroup M.M := inferInstance
-example (M : SemilinearModule.{u, v} C) :
-    M.toFiniteProjectiveModule.M = M.M := by
-  simp
+example : SemilinearModule.mk M.toFiniteProjectiveModule M.semilinearAut = M := rfl
+example : (M.internalHom N).toFiniteProjectiveModule =
+    M.toFiniteProjectiveModule.homModule N.toFiniteProjectiveModule := rfl
+example : (M.internalHom N).semilinearAut = M.semilinearAut.arrowCongr N.semilinearAut := rfl
 example (f : SemilinearModule.Hom M N) (x : M.M) :
     f x = f.toLinearMap x := rfl
 example (f : SemilinearModule.Hom M N) (x : M.M) :
@@ -505,6 +514,8 @@ example (M : SemilinearModule.{u, w} C) :
       (letI : Algebra C.R D.R := F.toRingHom.toAlgebra
        D.R ⊗[C.R] M.M) :=
   SemilinearModule.baseChange_M F M
+example : (M.baseChange F).toFiniteProjectiveModule =
+    M.toFiniteProjectiveModule.baseChange F.toRingHom := rfl
 example (M : SemilinearModule.{u, w} C) (d : D.R) (m : M.M) :
     (M.baseChange F).semilinearAut
         (letI : Algebra C.R D.R := F.toRingHom.toAlgebra

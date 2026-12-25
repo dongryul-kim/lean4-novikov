@@ -18,8 +18,6 @@ namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
 
-universe u v w
-
 section FaithfulBaseChange
 
 /-- If `R → S` is injective and `M` is flat over `R`, then `m ↦ 1 ⊗ m` is
@@ -175,18 +173,5 @@ lemma baseChangeCompIso_inv (f : A →+* B) (g : B →+* C)
   rfl
 
 end FiniteProjectiveModule
-
-namespace FiniteProjectiveModuleCat
-
-variable (A : Type u) [CommRing A]
-
-/-- Scalar extension of a finite projective module object along a ring homomorphism. -/
-noncomputable def baseChange {B : Type w} [CommRing B] (f : A →+* B)
-    (P : FiniteProjectiveModuleCat.{u, v} A) :
-    FiniteProjectiveModuleCat.{w, max w v} B :=
-  letI : Algebra A B := f.toAlgebra
-  of B (B ⊗[A] P)
-
-end FiniteProjectiveModuleCat
 
 end Novikov.LinearAlgebra

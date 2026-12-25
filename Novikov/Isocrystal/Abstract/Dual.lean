@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.LinearAlgebra.Projective.HomBaseChange
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -29,59 +31,14 @@ variable {C : RingWithAut.{u}}
 /-- The semilinear automorphism on linear maps, given by conjugation. -/
 noncomputable def internalHomSemilinearAut
     (M : SemilinearModule.{u, v} C) (N : SemilinearModule.{u, w} C) :
-    (M.M →ₗ[C.R] N.M) ≃ₛₗ[C.σ.toRingHom] (M.M →ₗ[C.R] N.M) where
-  toFun f :=
-    { toFun := fun x => N.semilinearAut (f (M.semilinearAut.symm x))
-      map_add' := by intro x y; simp only [map_add]
-      map_smul' := by
-        intro r x
-        rw [M.semilinearAut.symm.map_smulₛₗ, f.map_smul,
-          N.semilinearAut.map_smulₛₗ]
-        change C.σ (C.σ.symm r) • _ = r • _
-        rw [C.σ.apply_symm_apply] }
-  invFun g :=
-    { toFun := fun x => N.semilinearAut.symm (g (M.semilinearAut x))
-      map_add' := by intro x y; simp only [map_add]
-      map_smul' := by
-        intro r x
-        rw [M.semilinearAut.map_smulₛₗ, g.map_smul,
-          N.semilinearAut.symm.map_smulₛₗ]
-        change C.σ.symm (C.σ r) • _ = r • _
-        rw [C.σ.symm_apply_apply] }
-  left_inv := by
-    intro f
-    ext x
-    change N.semilinearAut.symm
-        (N.semilinearAut (f (M.semilinearAut.symm (M.semilinearAut x)))) = f x
-    rw [M.semilinearAut.symm_apply_apply, N.semilinearAut.symm_apply_apply]
-  right_inv := by
-    intro g
-    ext x
-    change N.semilinearAut
-        (N.semilinearAut.symm (g (M.semilinearAut (M.semilinearAut.symm x)))) = g x
-    rw [M.semilinearAut.apply_symm_apply, N.semilinearAut.apply_symm_apply]
-  map_add' := by
-    intro f g
-    ext x
-    change N.semilinearAut ((f + g) (M.semilinearAut.symm x)) =
-      N.semilinearAut (f (M.semilinearAut.symm x)) +
-        N.semilinearAut (g (M.semilinearAut.symm x))
-    rw [LinearMap.add_apply, map_add]
-  map_smul' := by
-    intro r f
-    ext x
-    change N.semilinearAut ((r • f) (M.semilinearAut.symm x)) =
-      C.σ r • N.semilinearAut (f (M.semilinearAut.symm x))
-    rw [LinearMap.smul_apply, N.semilinearAut.map_smulₛₗ]
-    rfl
+    (M.M →ₗ[C.R] N.M) ≃ₛₗ[C.σ.toRingHom] (M.M →ₗ[C.R] N.M) :=
+  M.semilinearAut.arrowCongr N.semilinearAut
 
 /-- The internal Hom of two semilinear modules. -/
 noncomputable def internalHom (M : SemilinearModule.{u, v} C)
-    (N : SemilinearModule.{u, w} C) : SemilinearModule.{u, max v w} C :=
-  { M := M.M →ₗ[C.R] N.M
-    instFinite := linearMap_finite_of_finite_projective
-    instProjective := linearMap_projective_of_finite_projective
-    semilinearAut := internalHomSemilinearAut M N }
+    (N : SemilinearModule.{u, w} C) : SemilinearModule.{u, max v w} C where
+  toFiniteProjectiveModule := M.toFiniteProjectiveModule.homModule N.toFiniteProjectiveModule
+  semilinearAut := internalHomSemilinearAut M N
 
 lemma internalHom_M (M : SemilinearModule.{u, v} C)
     (N : SemilinearModule.{u, w} C) :
@@ -107,7 +64,7 @@ namespace Hom
 /-- Precomposition in the source and postcomposition in the target induce a
 morphism between internal Homs. -/
 noncomputable def internalHomMap
-    {M' M N N' : SemilinearModule.{u, v} C}
+    {M' M : SemilinearModule.{u, v} C} {N N' : SemilinearModule.{u, w} C}
     (f : M' ⟶ M) (g : N ⟶ N') : internalHom M N ⟶ internalHom M' N' :=
   let precomp := LinearMap.lcomp C.R N.M f.toLinearMap
   let postcomp := LinearMap.llcomp C.R M'.M N.M N'.M g.toLinearMap
@@ -131,7 +88,7 @@ noncomputable def internalHomMap
 
 @[simp]
 lemma internalHomMap_toLinearMap
-    {M' M N N' : SemilinearModule.{u, v} C}
+    {M' M : SemilinearModule.{u, v} C} {N N' : SemilinearModule.{u, w} C}
     (f : M' ⟶ M) (g : N ⟶ N') :
     (internalHomMap f g).toLinearMap =
       (LinearMap.llcomp C.R M'.M N.M N'.M g.toLinearMap).comp
@@ -139,7 +96,7 @@ lemma internalHomMap_toLinearMap
   rfl
 
 lemma internalHomMap_apply
-    {M' M N N' : SemilinearModule.{u, v} C}
+    {M' M : SemilinearModule.{u, v} C} {N N' : SemilinearModule.{u, w} C}
     (f : M' ⟶ M) (g : N ⟶ N') (h : M.M →ₗ[C.R] N.M) (x : M'.M) :
     (show M'.M →ₗ[C.R] N'.M from internalHomMap f g h) x = g (h (f x)) :=
   rfl
@@ -147,13 +104,13 @@ lemma internalHomMap_apply
 /-- Precomposition induces a morphism of internal Homs. -/
 noncomputable def internalHomPrecomp
     {M' M : SemilinearModule.{u, v} C} (f : M' ⟶ M)
-    (N : SemilinearModule.{u, v} C) : internalHom M N ⟶ internalHom M' N :=
+    (N : SemilinearModule.{u, w} C) : internalHom M N ⟶ internalHom M' N :=
   internalHomMap f (𝟙 N)
 
 @[simp]
 lemma internalHomPrecomp_toLinearMap
     {M' M : SemilinearModule.{u, v} C} (f : M' ⟶ M)
-    (N : SemilinearModule.{u, v} C) :
+    (N : SemilinearModule.{u, w} C) :
     (internalHomPrecomp f N).toLinearMap =
       LinearMap.lcomp C.R N.M f.toLinearMap := by
   apply LinearMap.ext
@@ -164,19 +121,19 @@ lemma internalHomPrecomp_toLinearMap
 
 lemma internalHomPrecomp_apply
     {M' M : SemilinearModule.{u, v} C} (f : M' ⟶ M)
-    (N : SemilinearModule.{u, v} C) (h : M.M →ₗ[C.R] N.M) (x : M'.M) :
+    (N : SemilinearModule.{u, w} C) (h : M.M →ₗ[C.R] N.M) (x : M'.M) :
     (show M'.M →ₗ[C.R] N.M from internalHomPrecomp f N h) x = h (f x) :=
   rfl
 
 /-- Postcomposition induces a morphism of internal Homs. -/
 noncomputable def internalHomPostcomp
-    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, v} C}
+    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, w} C}
     (g : N ⟶ N') : internalHom M N ⟶ internalHom M N' :=
   internalHomMap (𝟙 M) g
 
 @[simp]
 lemma internalHomPostcomp_toLinearMap
-    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, v} C}
+    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, w} C}
     (g : N ⟶ N') :
     (internalHomPostcomp M g).toLinearMap =
       LinearMap.llcomp C.R M.M N.M N'.M g.toLinearMap := by
@@ -187,7 +144,7 @@ lemma internalHomPostcomp_toLinearMap
   rfl
 
 lemma internalHomPostcomp_apply
-    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, v} C}
+    (M : SemilinearModule.{u, v} C) {N N' : SemilinearModule.{u, w} C}
     (g : N ⟶ N') (h : M.M →ₗ[C.R] N.M) (x : M.M) :
     (show M.M →ₗ[C.R] N'.M from internalHomPostcomp M g h) x = g (h x) :=
   rfl
@@ -233,11 +190,9 @@ lemma internalHomFunctor_map (C : RingWithAut.{u})
 
 /-- The coefficient ring with its given automorphism as a semilinear module. -/
 noncomputable def scalar (C : RingWithAut.{u}) :
-    SemilinearModule.{u, u} C :=
-  { M := C.R
-    instFinite := inferInstance
-    instProjective := inferInstance
-    semilinearAut := C.σ.toSemilinearEquiv }
+    SemilinearModule.{u, u} C where
+  toFiniteProjectiveModule := FiniteProjectiveModule.self C.R
+  semilinearAut := C.σ.toSemilinearEquiv
 
 /-- The linear dual of a semilinear module. -/
 noncomputable def dual (M : SemilinearModule.{u, v} C) :
@@ -266,22 +221,7 @@ namespace Hom
 precomposition. -/
 noncomputable def dual {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :
     N.dual ⟶ M.dual :=
-  { toLinearMap := f.toLinearMap.dualMap
-    commute := by
-      intro h
-      apply LinearMap.ext
-      intro x
-      let h' : Module.Dual C.R N.M := h
-      have hf_symm :
-          N.semilinearAut.symm (f x) = f (M.semilinearAut.symm x) := by
-        apply N.semilinearAut.injective
-        rw [N.semilinearAut.apply_symm_apply]
-        simpa only [M.semilinearAut.apply_symm_apply] using
-          (SemilinearModule.Hom.commute_apply f
-            (M.semilinearAut.symm x)).symm
-      change C.σ (h' (f (M.semilinearAut.symm x))) =
-        C.σ (h' (N.semilinearAut.symm (f x)))
-      rw [hf_symm] }
+  internalHomPrecomp f (scalar C)
 
 @[simp]
 lemma dual_toLinearMap {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :

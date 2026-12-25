@@ -1,6 +1,7 @@
 module
 
 public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
+public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
 
@@ -221,7 +222,7 @@ private theorem exists_underlying_linearEquiv_lift
       (⊤ : AddSubgroup ℝ) A).obj P
     let F := realCCoeffHom q
     ∃ θ : M.M ≃ₗ[(realC A).R₁] C.M,
-      baseChangeLinearEquiv F.f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed ∧
+      baseChangeLinearEquiv F.f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed ∧
         Nonempty (M ≅ M.transport θ) := by
   let C := (vectToNovikovDescent.{0, u, u}
     (⊤ : AddSubgroup ℝ) A).obj P
@@ -233,7 +234,7 @@ private theorem exists_underlying_linearEquiv_lift
     rw [show F.f₁ = mapRingHom q from realCCoeffHom_f₁ q]
     exact mapRingHom_ker_sq q hq_sq
   obtain ⟨θ, hθ⟩ := exists_linearEquiv_lift_of_surjective_of_ker_sq
-    F.f₁ hF_surj hF_sq (Abstract.DescentDatum.isoLinearEquiv eRed)
+    F.f₁ hF_surj hF_sq (Abstract.DescentDatum.isoToLinearEquiv eRed)
   exact ⟨θ, hθ, ⟨M.transportIso θ⟩⟩
 
 /-- Coefficient base change of a normalized descent isomorphism depends only
@@ -294,7 +295,7 @@ private theorem normalizedPhi_coefficient_eq_constant
         (realCCoeffHom q))
     (hθ : baseChangeLinearEquiv
         (A := (realC A).R₁) (B := (realC B).R₁)
-        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed) :
+        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed) :
     q₂End q P (normalizedPhi P (M.transport θ).φ) =
       q₂End q P (normalizedPhi P
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ) := by
@@ -315,7 +316,7 @@ private theorem normalizedPhi_coefficient_eq_id
         (realCCoeffHom q))
     (hθ : baseChangeLinearEquiv
         (A := (realC A).R₁) (B := (realC B).R₁)
-        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed) :
+        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed) :
     q₂End q P (normalizedPhi P (M.transport θ).φ) = LinearMap.id := by
   rw [normalizedPhi_coefficient_eq_constant q P M θ eRed hθ]
   rw [normalizedPhi_constant]
@@ -332,7 +333,7 @@ private theorem normalizedPhi_sub_id_coefficient_eq_zero
         (realCCoeffHom q))
     (hθ : baseChangeLinearEquiv
         (A := (realC A).R₁) (B := (realC B).R₁)
-        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed) :
+        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed) :
     q₂End q P (normalizedPhi P (M.transport θ).φ - LinearMap.id) = 0 := by
   rw [map_sub, normalizedPhi_coefficient_eq_id q P M θ eRed hθ]
   rw [show q₂End q P LinearMap.id = LinearMap.id from map_one (q₂End q P)]
@@ -407,7 +408,7 @@ private theorem normalizedPhi_sub_id_is_add_cocycle
         (realCCoeffHom q))
     (hθ : baseChangeLinearEquiv
         (A := (realC A).R₁) (B := (realC B).R₁)
-        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed) :
+        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed) :
     let ψ := normalizedPhi P (M.transport θ).φ
     let δ := ψ - LinearMap.id
     π₁₃End P δ = π₂₃End P δ + π₁₂End P δ := by
@@ -431,7 +432,7 @@ private theorem exists_normalizedPhi_correcting_end
         (realCCoeffHom q))
     (hθ : baseChangeLinearEquiv
         (A := (realC A).R₁) (B := (realC B).R₁)
-        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoLinearEquiv eRed) :
+        (realCCoeffHom q).f₁ θ = Abstract.DescentDatum.isoToLinearEquiv eRed) :
     ∃ η : Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M),
       normalizedPhi P (M.transport θ).φ - LinearMap.id =

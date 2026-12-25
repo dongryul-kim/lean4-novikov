@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Product.FiberwiseComparison
+import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (base change of morphisms)
+import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 
 /-!
 # Reverse fiber comparison and inverse identities for product descent
@@ -673,26 +675,14 @@ private lemma fromConstant_toConstant_of_fiber_inv
         (productConstModule K M)) := by
   apply hom_ext_of_fiber_baseChange_toLinearMap_eq K
   intro i
-  let R := (realC (∀ i, K i)).R₁
-  let S := (realC (K i)).R₁
-  let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  let E := productConstFiberBaseChangeLinearEquiv K M i
   have hto := productConstFiberBaseChangeLinearEquiv_toConstant_toLinearMap K M i
-  have hf := hfrom i
-  have hcomp : (fromConstant K M ≫ toConstant K M).toLinearMap =
-      (toConstant K M).toLinearMap.comp (fromConstant K M).toLinearMap := rfl
-  let C := (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
-    (productConstModule K M)
-  have hid : ((𝟙 C : C ⟶ C).toLinearMap) = LinearMap.id := rfl
-  simp only [DescentDatum.Hom.baseChange]
-  rw [hcomp, hid, LinearMap.baseChange_comp, LinearMap.baseChange_id]
-  change E.toLinearMap.comp (LinearMap.baseChange S (toConstant K M).toLinearMap) =
-    (fiberConstIso K M i).inv.toLinearMap at hto
-  change (fiberConstIso K M i).inv.toLinearMap.comp
-      (LinearMap.baseChange S (fromConstant K M).toLinearMap) = E.toLinearMap at hf
-  apply (LinearMap.cancel_left E.injective).mp
-  rw [← LinearMap.comp_assoc, hto]
-  convert hf using 1
+  simp only [DescentDatum.Hom.baseChange_toLinearMap, DescentDatum.comp_toLinearMap,
+    DescentDatum.id_toLinearMap, baseChangeMap_comp, baseChangeMap_id]
+  apply LinearMap.ext
+  intro x
+  apply (productConstFiberBaseChangeLinearEquiv K M i).injective
+  exact (LinearMap.congr_fun hto
+    ((fromConstant K M).baseChange (fiberRealCHom K i) x)).trans (LinearMap.congr_fun (hfrom i) x)
 
 /-- Once the constant-object composite is the identity, injectivity of
 `toConstant` gives the other composite. -/

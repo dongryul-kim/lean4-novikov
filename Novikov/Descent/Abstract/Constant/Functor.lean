@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Constant.Basic
 public import Novikov.Descent.Abstract.Descent.Category
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (coefficient modules)
 public import Mathlib.CategoryTheory.Iso
@@ -29,9 +30,7 @@ noncomputable def constantDescentDatumMap (M N : FiniteProjectiveModule E.R₀)
 
 @[simp]
 lemma constantDescentDatumMap_toLinearMap (M N : FiniteProjectiveModule E.R₀) (f : M ⟶ N) :
-    (constantDescentDatumMap E M N f).toLinearMap =
-      (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; LinearMap.baseChange E.R₁ f) :=
-  rfl
+    (constantDescentDatumMap E M N f).toLinearMap = baseChangeMap E.π₀ f := rfl
 
 /-- The constant descent datum construction as a functor from finite projective
 `R₀`-modules to descent data. -/
@@ -41,15 +40,10 @@ noncomputable def constantDescentDatumFunctor :
   map {M N} f := constantDescentDatumMap E M N f
   map_id M := by
     apply DescentDatum.hom_ext
-    let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    change LinearMap.baseChange E.R₁ (LinearMap.id : M.M →ₗ[E.R₀] M.M) = LinearMap.id
-    exact LinearMap.baseChange_id (A := E.R₁) (M := M.M)
-  map_comp {X Y Z} f g := by
+    exact baseChangeMap_id E.π₀ (M := M.M)
+  map_comp f g := by
     apply DescentDatum.hom_ext
-    let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    change LinearMap.baseChange E.R₁ (g.comp f) =
-      (LinearMap.baseChange E.R₁ g).comp (LinearMap.baseChange E.R₁ f)
-    exact LinearMap.baseChange_comp (A := E.R₁) f g
+    exact baseChangeMap_comp E.π₀ f g
 
 /-- Formation of constant descent data is additive on morphisms. -/
 noncomputable instance constantDescentDatumFunctorAdditive :

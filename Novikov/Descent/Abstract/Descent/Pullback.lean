@@ -385,11 +385,11 @@ noncomputable def pullbackMap₁₃ (M : Type*) [AddCommGroup M] [Module C.R₁ 
 
 /-- Pullback of `φ` along `π₂₃`, giving `ρ₂^* M ≃ ρ₃^* M`.
 
-Instance of `pullbackMap`; the witnesses are both `rfl` since
-`ρ₂ = π₂₃.comp π₁` and `ρ₃ = π₂₃.comp π₂` are definitional. -/
+Both face identities hold definitionally. We give the witnesses explicitly to keep
+`ρ₂` and `ρ₃` visible when unfolding the pullback. -/
 noncomputable def pullbackMap₂₃ (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M) :
     ρ₂s C M ≃ₗ[C.R₃] ρ₃s C M :=
-  Novikov.Descent.Abstract.pullbackMap C.π₁ C.π₂ C.π₂₃ rfl rfl M M φ
+  pullbackMap C.π₁ C.π₂ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm M M φ
 
 end Novikov.Descent.Abstract

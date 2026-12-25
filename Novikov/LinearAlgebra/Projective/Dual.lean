@@ -1,5 +1,6 @@
 module
 
+public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.Projective.HomBaseChange
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
@@ -12,8 +13,6 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
-
-universe u v
 
 namespace FiniteProjectiveModule
 
@@ -34,25 +33,5 @@ noncomputable def dualIso (A : Type*) [CommRing A]
   isoOfLinearEquiv A (isoToLinearEquiv A e).dualMap
 
 end FiniteProjectiveModule
-
-namespace FiniteProjectiveModuleCat
-
-variable (A : Type u) [CommRing A]
-
-/-- The ground ring as a finite projective module object over itself. -/
-noncomputable def self : FiniteProjectiveModuleCat.{u, u} A :=
-  of A A
-
-/-- The ordinary linear dual as a finite projective module object. -/
-noncomputable def dual (P : FiniteProjectiveModuleCat.{u, v} A) :
-    FiniteProjectiveModuleCat.{u, max u v} A :=
-  of A (Module.Dual A P)
-
-/-- The internal linear Hom as a finite projective module object. -/
-noncomputable def hom (P Q : FiniteProjectiveModuleCat.{u, v} A) :
-    FiniteProjectiveModuleCat.{u, v} A :=
-  of A (P →ₗ[A] Q)
-
-end FiniteProjectiveModuleCat
 
 end Novikov.LinearAlgebra

@@ -109,6 +109,19 @@ theorem baseChangeMap_tmul (f : A →+* B) {M N : Type*} [AddCommGroup M] [Modul
     baseChangeMap f φ (b ⊗ₜ[A,f] m) = b ⊗ₜ[A,f] φ m :=
   rfl
 
+@[simp]
+lemma baseChangeMap_id (f : A →+* B) {M : Type*} [AddCommGroup M] [Module A M] :
+    baseChangeMap f (LinearMap.id : M →ₗ[A] M) = LinearMap.id := by
+  let := f.toAlgebra
+  exact LinearMap.baseChange_id
+
+lemma baseChangeMap_comp (f : A →+* B) {M N P : Type*} [AddCommGroup M] [Module A M]
+    [AddCommGroup N] [Module A N] [AddCommGroup P] [Module A P]
+    (u : M →ₗ[A] N) (v : N →ₗ[A] P) :
+    baseChangeMap f (v ∘ₗ u) = baseChangeMap f v ∘ₗ baseChangeMap f u := by
+  let := f.toAlgebra
+  exact LinearMap.baseChange_comp u v
+
 section Generators
 
 variable {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module B N]

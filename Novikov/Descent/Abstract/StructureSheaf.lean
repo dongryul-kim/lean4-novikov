@@ -4,6 +4,7 @@ public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.Constant
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (rank-one module)
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.CategoryTheory.Iso
@@ -114,26 +115,19 @@ end Self
 /-- The unit/structure-sheaf descent datum over a cosimplicial ring. -/
 noncomputable def structureSheaf (C : CosimplicialRing) : DescentDatum C := by
   refine
-    { M := C.R₁
-      instAddCommGroup := inferInstance
-      instModule := inferInstance
-      instFinite := inferInstance
-      instProjective := inferInstance
+    { toFiniteProjectiveModule := FiniteProjectiveModule.self C.R₁
       φ := (baseChangeSelfEquiv C.π₁).trans (baseChangeSelfEquiv C.π₂).symm
       cocycle := ?_ }
   have h12 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₁₂
     C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
-  have h23 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₂₃ rfl rfl
+  have h23 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₂₃
+    C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
   have h13 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₁₃
     C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-  unfold pullbackMap₁₂ pullbackMap₂₃ pullbackMap₁₃
-  simp only [h12, h23, h13]
-  ext x
-  change (baseChangeSelfEquiv C.ρ₃).symm
-      ((baseChangeSelfEquiv C.ρ₂)
-        ((baseChangeSelfEquiv C.ρ₂).symm ((baseChangeSelfEquiv C.ρ₁) x))) =
-    (baseChangeSelfEquiv C.ρ₃).symm ((baseChangeSelfEquiv C.ρ₁) x)
-  rw [LinearEquiv.apply_symm_apply]
+  dsimp +instances only [FiniteProjectiveModule.self]
+  refine LinearEquiv.ext fun x => ?_
+  simp only [pullbackMap₁₂, pullbackMap₂₃, pullbackMap₁₃, h12, h23, h13,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
 
 @[simp]
 private lemma structureSheaf_φ_tmul (C : CosimplicialRing) (r : C.R₂) (a : C.R₁) :
@@ -151,10 +145,8 @@ variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
 /-- The structure-sheaf base-change comparison is a morphism of descent data. -/
 private lemma structureSheafBaseChangeIso_hom_commute :
     (structureSheaf D).φ.toLinearMap ∘ₗ
-        (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-         LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap) =
-      (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-       LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap) ∘ₗ
+        baseChangeMap D.π₁ (baseChangeSelfEquiv F.f₁).toLinearMap =
+      baseChangeMap D.π₂ (baseChangeSelfEquiv F.f₁).toLinearMap ∘ₗ
         (F.baseChangePhi (structureSheaf C)).toLinearMap := by
   let := F.f₁.toAlgebra
   let := F.f₂.toAlgebra
@@ -163,47 +155,17 @@ private lemma structureSheafBaseChangeIso_hom_commute :
   let := D.π₁.toAlgebra
   have hφ := F.baseChangePhi_tmul (structureSheaf C) 1 1 a
   rw [structureSheaf_φ_tmul] at hφ
-  dsimp +instances only [structureSheaf] at hφ ⊢
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+  dsimp +instances only [structureSheaf, FiniteProjectiveModule.self] at hφ ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap_tmul,
     LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
     hφ, pullbackBaseChangeπ₂_symm_tmul', Algebra.smul_def, RingHom.algebraMap_toAlgebra,
     map_π₁_apply, map_one, mul_one]
 
-/-- The inverse structure-sheaf base-change comparison is a morphism of descent data. -/
-private lemma structureSheafBaseChangeIso_inv_commute :
-    (F.baseChangePhi (structureSheaf C)).toLinearMap ∘ₗ
-        (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-         LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).symm.toLinearMap) =
-      (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-       LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).symm.toLinearMap) ∘ₗ
-        (structureSheaf D).φ.toLinearMap := by
-  let e := baseChangeSelfEquiv F.f₁
-  let B := letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-    LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
-  let G := letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-    LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
-  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G)
-    (structureSheafBaseChangeIso_hom_commute F)
-
 /-- Base change carries the structure sheaf to the structure sheaf. -/
 noncomputable def structureSheafBaseChangeIso :
-    (structureSheaf C).baseChange F ≅ structureSheaf D := by
-  let e := baseChangeSelfEquiv F.f₁
-  refine
-    { hom := { toLinearMap := e.toLinearMap
-               commute_φ := by exact structureSheafBaseChangeIso_hom_commute F }
-      inv := { toLinearMap := e.symm.toLinearMap
-               commute_φ := by exact structureSheafBaseChangeIso_inv_commute F }
-      hom_inv_id := ?_
-      inv_hom_id := ?_ }
-  · apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.left_inv x
-  · apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.right_inv x
+    (structureSheaf C).baseChange F ≅ structureSheaf D :=
+  DescentDatum.isoOfLinearEquivWithCommute (baseChangeSelfEquiv F.f₁)
+    (by exact structureSheafBaseChangeIso_hom_commute F)
 
 /-- The forward carrier map of the structure-sheaf base-change comparison is
 the canonical self-base-change equivalence. -/
@@ -243,19 +205,15 @@ the forward comparison commutes with descent isomorphisms. -/
 private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialRing) :
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
     (structureSheaf E.toCosimplicialRing).φ.toLinearMap ∘ₗ
-        (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-         LinearMap.baseChange E.R₂
-          (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap) =
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       LinearMap.baseChange E.R₂
-        (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap) ∘ₗ
+        baseChangeMap E.π₁ (AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap =
+      baseChangeMap E.π₂ (AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap ∘ₗ
         (constantDescentDatum E E.R₀).φ.toLinearMap := by
   let := E.π₀.toAlgebra
   let := E.π₂.toAlgebra
   refine baseChange_ext₂ E.π₀ E.π₁ (M := E.R₀) (N := baseChangeAlong E.π₂ E.R₁) fun a => ?_
   let := E.π₁.toAlgebra
-  dsimp +instances only [structureSheaf, constantDescentDatum]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+  dsimp +instances only [structureSheaf, FiniteProjectiveModule.self, constantDescentDatum]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeMap_tmul,
     LinearEquiv.trans_apply, baseChangeSelfEquiv_tmul, baseChangeSelfEquiv_symm_apply,
     baseChangeAssocOfEq_tmul, baseChangeAssocOfEq_symm_tmul, AlgebraTensorModule.rid_tmul,
     Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_one, mul_one]
@@ -264,47 +222,12 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
   simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_one, RingHom.id_apply] using
     (TensorProduct.smul_tmul (R := E.R₁) (E.π₀ a) (1 : E.R₂) (1 : E.R₁))
 
-/-- The constant descent datum attached to the rank-one free module is the structure sheaf:
-the inverse comparison commutes with descent isomorphisms. -/
-private lemma constantDescentDatumUnitIso_inv_commute (E : ExtendedCosimplicialRing) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    (constantDescentDatum E E.R₀).φ.toLinearMap ∘ₗ
-        (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-         LinearMap.baseChange E.R₂
-          (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).symm.toLinearMap) =
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       LinearMap.baseChange E.R₂
-        (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).symm.toLinearMap) ∘ₗ
-        (structureSheaf E.toCosimplicialRing).φ.toLinearMap := by
-  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
-  let B := letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-    LinearEquiv.baseChange E.R₁ E.R₂ _ _ e
-  let G := letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-    LinearEquiv.baseChange E.R₁ E.R₂ _ _ e
-  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G)
-    (constantDescentDatumUnitIso_hom_commute E)
-
 /-- The constant descent datum associated to `R₀` is the structure sheaf. -/
 noncomputable def constantDescentDatumUnitIso (E : ExtendedCosimplicialRing) :
     constantDescentDatum E E.R₀ ≅ structureSheaf E.toCosimplicialRing := by
   letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
-  refine
-    { hom := { toLinearMap := e.toLinearMap
-               commute_φ := by exact constantDescentDatumUnitIso_hom_commute E }
-      inv := { toLinearMap := e.symm.toLinearMap
-               commute_φ := by exact constantDescentDatumUnitIso_inv_commute E }
-      hom_inv_id := ?_
-      inv_hom_id := ?_ }
-  · apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.left_inv x
-  · apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro x
-    exact e.right_inv x
+  exact DescentDatum.isoOfLinearEquivWithCommute (AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁)
+    (by exact constantDescentDatumUnitIso_hom_commute E)
 
 /-- The forward carrier map of the constant-unit comparison is the canonical
 right tensor-unit equivalence. -/

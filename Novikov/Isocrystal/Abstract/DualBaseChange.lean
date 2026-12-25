@@ -1,7 +1,9 @@
 module
 
 public import Novikov.Isocrystal.Abstract.BaseChange
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 public import Novikov.Isocrystal.Abstract.Dual
+public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (Hom comparison)
 
 /-!
 # Duality and internal Hom under semilinear scalar extension
@@ -187,33 +189,8 @@ noncomputable def baseChangeInternalHomIso
       internalHom.{w, max u (max v w), max u (max v w)}
         (baseChange.{u, w, max u (max v w)} F M)
         (baseChange.{u, w, max u (max v w)} F N) :=
-  let e := baseChangeInternalHomLinearEquiv.{u, v, w} F M N
-  { hom :=
-      { toLinearMap := e.toLinearMap
-        commute := by exact baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N }
-    inv :=
-      { toLinearMap := e.symm.toLinearMap
-        commute := by
-          intro y
-          apply e.injective
-          calc
-            e ((baseChange F (internalHom M N)).semilinearAut (e.symm y)) =
-                (internalHom (baseChange F M) (baseChange F N)).semilinearAut
-                  (e (e.symm y)) :=
-              (baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N (e.symm y)).symm
-            _ = (internalHom (baseChange F M) (baseChange F N)).semilinearAut y :=
-              congrArg _ (e.apply_symm_apply y)
-            _ = e (e.symm
-                ((internalHom (baseChange F M) (baseChange F N)).semilinearAut y)) :=
-              (e.apply_symm_apply _).symm }
-    hom_inv_id := by
-      apply hom_ext
-      apply LinearMap.ext
-      exact e.symm_apply_apply
-    inv_hom_id := by
-      apply hom_ext
-      apply LinearMap.ext
-      exact e.apply_symm_apply }
+  isoOfLinearEquiv (baseChangeInternalHomLinearEquiv.{u, v, w} F M N)
+    (by exact baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N)
 
 /-- The forward internal-Hom comparison has the canonical carrier map. -/
 @[simp]
@@ -407,31 +384,8 @@ noncomputable def baseChangeDualIso
     (M : SemilinearModule.{u, max u (max v w)} C) :
     baseChange.{u, w, max u (max v w)} F M.dual ≅
       (baseChange.{u, w, max u (max v w)} F M).dual :=
-  let e := baseChangeDualLinearEquiv.{u, v, w} F M
-  { hom :=
-      { toLinearMap := e.toLinearMap
-        commute := by exact baseChangeDualLinearEquiv_commute.{u, v, w} F M }
-    inv :=
-      { toLinearMap := e.symm.toLinearMap
-        commute := by
-          intro y
-          apply e.injective
-          calc
-            e ((baseChange F M.dual).semilinearAut (e.symm y)) =
-                (baseChange F M).dual.semilinearAut (e (e.symm y)) :=
-              (baseChangeDualLinearEquiv_commute.{u, v, w} F M (e.symm y)).symm
-            _ = (baseChange F M).dual.semilinearAut y :=
-              congrArg _ (e.apply_symm_apply y)
-            _ = e (e.symm ((baseChange F M).dual.semilinearAut y)) :=
-              (e.apply_symm_apply _).symm }
-    hom_inv_id := by
-      apply hom_ext
-      apply LinearMap.ext
-      exact e.symm_apply_apply
-    inv_hom_id := by
-      apply hom_ext
-      apply LinearMap.ext
-      exact e.apply_symm_apply }
+  isoOfLinearEquiv (baseChangeDualLinearEquiv.{u, v, w} F M)
+    (by exact baseChangeDualLinearEquiv_commute.{u, v, w} F M)
 
 /-- The forward dual comparison has the canonical carrier map. -/
 @[simp]

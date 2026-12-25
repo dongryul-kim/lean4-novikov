@@ -385,10 +385,8 @@ private noncomputable def restrictRealTrivializationPullback₁
     π₁s (novikovCosimplicialRing Γ A) M.M →ₗ[
       (novikovCosimplicialRing Γ A).R₂]
       π₁s (novikovCosimplicialRing Γ A)
-        ((vectToNovikovDescent Γ A).obj P).M := by
-  let C := novikovCosimplicialRing Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-  exact LinearMap.baseChange C.R₂
+        ((vectToNovikovDescent Γ A).obj P).M :=
+  LinearAlgebra.baseChangeMap (novikovCosimplicialRing Γ A).π₁
     (restrictRealTrivializationLinearMap M P e)
 
 private noncomputable def restrictRealTrivializationPullback₂
@@ -398,33 +396,9 @@ private noncomputable def restrictRealTrivializationPullback₂
     π₂s (novikovCosimplicialRing Γ A) M.M →ₗ[
       (novikovCosimplicialRing Γ A).R₂]
       π₂s (novikovCosimplicialRing Γ A)
-        ((vectToNovikovDescent Γ A).obj P).M := by
-  let C := novikovCosimplicialRing Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  exact LinearMap.baseChange C.R₂
+        ((vectToNovikovDescent Γ A).obj P).M :=
+  LinearAlgebra.baseChangeMap (novikovCosimplicialRing Γ A).π₂
     (restrictRealTrivializationLinearMap M P e)
-
-private lemma restrictRealTrivializationPullback₁_eq
-    (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
-    (e : M.baseChange (exponentInclusionCHom Γ A) ≅
-      (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P) :
-    restrictRealTrivializationPullback₁ M P e =
-      (letI : Algebra (novikovCosimplicialRing Γ A).R₁
-          (novikovCosimplicialRing Γ A).R₂ :=
-        (novikovCosimplicialRing Γ A).π₁.toAlgebra
-       LinearMap.baseChange (novikovCosimplicialRing Γ A).R₂
-        (restrictRealTrivializationLinearMap M P e)) := rfl
-
-private lemma restrictRealTrivializationPullback₂_eq
-    (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
-    (e : M.baseChange (exponentInclusionCHom Γ A) ≅
-      (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P) :
-    restrictRealTrivializationPullback₂ M P e =
-      (letI : Algebra (novikovCosimplicialRing Γ A).R₁
-          (novikovCosimplicialRing Γ A).R₂ :=
-        (novikovCosimplicialRing Γ A).π₂.toAlgebra
-       LinearMap.baseChange (novikovCosimplicialRing Γ A).R₂
-        (restrictRealTrivializationLinearMap M P e)) := rfl
 
 private lemma restrictRealTrivialization_realTrivializedSeries
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
@@ -458,7 +432,7 @@ private lemma firstRealization_restrictRealTrivialization
   | add z₁ z₂ h₁ h₂ =>
       rw [map_add, map_add, map_add, h₁, h₂]
   | tmul a m =>
-      rw [restrictRealTrivializationPullback₁, LinearMap.baseChange_tmul]
+      rw [restrictRealTrivializationPullback₁, LinearAlgebra.baseChangeMap_tmul]
       have hK := firstRealization_tmul K P k a
         (restrictRealTrivializationLinearMap M P e m)
       have hM := firstRealization_tmul M P e a m
@@ -482,7 +456,7 @@ private lemma secondRealization_restrictRealTrivialization
   | add z₁ z₂ h₁ h₂ =>
       rw [map_add, map_add, map_add, h₁, h₂]
   | tmul a m =>
-      rw [restrictRealTrivializationPullback₂, LinearMap.baseChange_tmul]
+      rw [restrictRealTrivializationPullback₂, LinearAlgebra.baseChangeMap_tmul]
       have hK := secondRealization_tmul K P k a
         (restrictRealTrivializationLinearMap M P e m)
       have hM := secondRealization_tmul M P e a m
@@ -550,11 +524,7 @@ noncomputable def restrictRealTrivialization
     M ⟶ (vectToNovikovDescent Γ A₀).obj P where
   toLinearMap := restrictRealTrivializationLinearMap M P e
   commute_φ := by
-    rw [← restrictRealTrivializationPullback₁_eq,
-      ← restrictRealTrivializationPullback₂_eq]
-    apply LinearMap.coe_injective
-    funext z
-    exact restrictRealTrivialization_commute_apply M P e z
+    exact LinearMap.ext (restrictRealTrivialization_commute_apply M P e)
 
 @[simp]
 lemma restrictRealTrivialization_toLinearMap

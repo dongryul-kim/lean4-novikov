@@ -1,9 +1,8 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.LinearAlgebra.Projective.BaseChange
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (scalar extension)
-public import Mathlib.LinearAlgebra.TensorProduct.Projective
-public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Base change of abstract semilinear modules
@@ -31,11 +30,10 @@ variable {C : RingWithAut.{u}} {D : RingWithAut.{v}}
 /-- Scalar extension of a semilinear module along a compatible coefficient map. -/
 noncomputable def baseChange (F : RingWithAut.Hom C D)
     (M : SemilinearModule.{u, w} C) :
-    SemilinearModule.{v, max v w} D :=
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
-  { M := D.R ⊗[C.R] M.M
-    semilinearAut := baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ
-      F.intertwines M.M M.M M.semilinearAut }
+    SemilinearModule.{v, max v w} D where
+  toFiniteProjectiveModule := M.toFiniteProjectiveModule.baseChange F.toRingHom
+  semilinearAut := baseChangeSemilinearMapEquiv F.toRingHom C.σ D.σ
+    F.intertwines M.M M.M M.semilinearAut
 
 /-- The carrier of semilinear coefficient base change is the standard tensor product. -/
 lemma baseChange_M (F : RingWithAut.Hom C D)

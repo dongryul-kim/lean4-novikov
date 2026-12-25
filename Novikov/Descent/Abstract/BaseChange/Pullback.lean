@@ -3,9 +3,8 @@ module
 public import Novikov.Descent.Abstract.BaseChange.RingHom
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (bundled base change)
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.LinearAlgebra.TensorProduct.Projective
-public import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Pullback compatibility and the cocycle for base change
@@ -403,14 +402,15 @@ private lemma pullbackMap_23_baseChangePhi (M : DescentDatum C) :
      LinearEquiv.baseChange C.R₃ D.R₃ (ρ₂s C M.M) (ρ₃s C M.M)
        (pullbackMap₂₃ C M.M M.φ)).toLinearMap ∘ₗ
       (F.pullbackBaseChangeρ₂ M.M).toLinearMap := by
-  have h := pullbackMap_baseChangeEquivOfCommSquare
-    F.f₁ F.f₂ F.f₃ C.π₁ C.π₂ D.π₁ D.π₂ C.π₂₃ D.π₂₃
-    F.comm_π₁ F.comm_π₂ F.comm_π₂₃
-    (h₁ := C.ρ₂) (h₂ := C.ρ₃) (h₁' := D.ρ₂) (h₂' := D.ρ₃)
-    rfl rfl rfl rfl F.comm_ρ₂ F.comm_ρ₃ M.M M.M M.φ
-  simp only [pullbackMap₂₃, pullbackBaseChangeρ₂, pullbackBaseChangeρ₃,
-    baseChangePhi, baseChangeEquivOfCommSquare, ρ₂s, ρ₃s] at h ⊢
-  convert h using 1 <;> apply LinearMap.ext <;> intro x <;> rfl
+  simpa only [pullbackMap₂₃, pullbackBaseChangeπ₁, pullbackBaseChangeπ₂,
+      pullbackBaseChangeρ₂, pullbackBaseChangeρ₃, baseChangePhi,
+      baseChangeEquivOfCommSquare] using
+    pullbackMap_baseChangeEquivOfCommSquare
+      F.f₁ F.f₂ F.f₃ C.π₁ C.π₂ D.π₁ D.π₂ C.π₂₃ D.π₂₃
+      F.comm_π₁ F.comm_π₂ F.comm_π₂₃
+      C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
+      D.ρ₂_eq_π₂₃_π₁.symm D.ρ₃_eq_π₂₃_π₂.symm
+      F.comm_ρ₂ F.comm_ρ₃ M.M M.M M.φ
 
 /-- Coherence between the level-3 pullback `pullbackMap₁₃` of the base-changed
 descent isomorphism and the base change of `pullbackMap₁₃` of the original one. -/
@@ -452,25 +452,20 @@ The underlying module is `D.R₁ ⊗[C.R₁] M.M` and the descent isomorphism is
 `pullbackMap_*_baseChangePhi` coherences and `LinearEquiv.baseChange_trans`. -/
 noncomputable def DescentDatum.baseChange
     {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
-    (M : DescentDatum C) : DescentDatum D := by
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  refine
-    { M := D.R₁ ⊗[C.R₁] M.M
-      φ := F.baseChangePhi M
-      cocycle := by
-        let : Algebra C.R₃ D.R₃ := F.f₃.toAlgebra
-        funext z
-        simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
-        apply (F.pullbackBaseChangeρ₃ M.M).injective
-        have e23 := LinearMap.congr_fun (F.pullbackMap_23_baseChangePhi M)
-          (pullbackMap₁₂ D (baseChangeAlong F.f₁ M.M) (F.baseChangePhi M) z)
-        have e12 := LinearMap.congr_fun (F.pullbackMap_12_baseChangePhi M) z
-        have e13 := LinearMap.congr_fun (F.pullbackMap_13_baseChangePhi M) z
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e23 e12 e13 ⊢
-        rw [e23, e12, e13]
-        have hc : (pullbackMap₁₂ C M.M M.φ).trans (pullbackMap₂₃ C M.M M.φ) =
-            pullbackMap₁₃ C M.M M.φ :=
-          LinearEquiv.ext fun v => congrFun M.cocycle v
-        rw [← LinearEquiv.trans_apply, ← LinearEquiv.baseChange_trans, hc] }
+    (M : DescentDatum C) : DescentDatum D where
+  toFiniteProjectiveModule := M.toFiniteProjectiveModule.baseChange F.f₁
+  φ := F.baseChangePhi M
+  cocycle := by
+    dsimp +instances only [FiniteProjectiveModule.baseChange]
+    let := F.f₃.toAlgebra
+    refine LinearEquiv.ext fun z => ?_
+    rw [LinearEquiv.trans_apply]
+    apply (F.pullbackBaseChangeρ₃ M.M).injective
+    have e23 := LinearMap.congr_fun (F.pullbackMap_23_baseChangePhi M)
+      (pullbackMap₁₂ D (baseChangeAlong F.f₁ M.M) (F.baseChangePhi M) z)
+    have e12 := LinearMap.congr_fun (F.pullbackMap_12_baseChangePhi M) z
+    have e13 := LinearMap.congr_fun (F.pullbackMap_13_baseChangePhi M) z
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e23 e12 e13
+    rw [e23, e12, e13, ← LinearEquiv.trans_apply, ← LinearEquiv.baseChange_trans, M.cocycle]
 
 end Novikov.Descent.Abstract

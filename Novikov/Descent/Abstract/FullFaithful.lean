@@ -1,9 +1,14 @@
 module
 
 public import Novikov.Descent.Abstract.Constant
+public import Novikov.Descent.Abstract.Constant.Basic -- shake: keep (fixed sections over R₀)
 public import Novikov.Descent.Abstract.Descent -- shake: keep (fixed elements)
+public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (fixed sections of isos)
+public import Novikov.Descent.Abstract.Descent.InternalHom -- shake: keep (fixed sections of Hom)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension generators)
 public import Novikov.LinearAlgebra.ModuleEqualizer
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (injectivity of the unit)
+public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
@@ -18,6 +23,8 @@ level.
 
 * `equalizerMap`: the canonical map from the coefficient ring to the face-map
   equalizer.
+* `constantDescentDatumFixedSectionsEquiv`: a module is recovered as the fixed sections of
+  its constant descent datum.
 * `constantDescentDatumFunctorFullyFaithful`: full faithfulness of constant
   descent under the equalizer hypothesis.
 -/
@@ -73,25 +80,15 @@ lemma equalizerRingEquiv_apply (E : ExtendedCosimplicialRing)
     (equalizerRingEquiv E hEq a : E.R₁) = E.π₀ a :=
   rfl
 
-/-- A face map `π : R₁ → R₂` as an `R₀`-linear map, where `R₂` carries the
-`R₀`-action through the canonical middle composite `π₁ ∘ π₀`.  This requires
-`π ∘ π₀ = π₁ ∘ π₀`, which holds for both `π₁` (by `rfl`) and `π₂` (by
-`π₁_π₀_eq_π₂_π₀`). -/
+/-- A face map as a linear map over the augmentation ring. -/
 private noncomputable def faceLinear (π : E.R₁ →+* E.R₂)
     (hπ : π.comp E.π₀ = E.π₁.comp E.π₀) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-    E.R₁ →ₗ[E.R₀] E.R₂ := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  exact
-  { toFun := π
-    map_add' := π.map_add
-    map_smul' := by
-      intro a r
-      change π (E.π₀ a * r) = (E.π₁.comp E.π₀) a * π r
-      rw [map_mul, ← congr_fun (congr_arg DFunLike.coe hπ) a]
-      rfl }
+    letI := E.π₀.toAlgebra
+    letI := (E.π₁.comp E.π₀).toAlgebra
+    E.R₁ →ₗ[E.R₀] E.R₂ :=
+  letI := E.π₀.toAlgebra
+  letI := (E.π₁.comp E.π₀).toAlgebra
+  ({ π with commutes' := RingHom.congr_fun hπ } : E.R₁ →ₐ[E.R₀] E.R₂).toLinearMap
 
 /-- The difference of the two face maps as an `E.R₀`-linear map. -/
 private noncomputable def faceSub (E : ExtendedCosimplicialRing) :
@@ -128,119 +125,84 @@ private lemma faceSub_exact (E : ExtendedCosimplicialRing)
   · rintro ⟨a, rfl⟩
     exact congr_fun (congr_arg DFunLike.coe E.π₁_π₀_eq_π₂_π₀) a
 
-private lemma equalizer_of_φ_fixed
-    (hEq : Function.Bijective (equalizerMap E))
+/-- Reassociation identifies fixed sections of a constant datum with the kernel of
+`(π₁ - π₂) ⊗ id`. -/
+private lemma mem_fixedSections_iff_rTensor_eq_zero
+    (P : Type*) [AddCommGroup P] [Module E.R₀ P] [Module.Finite E.R₀ P]
+    [Module.Projective E.R₀ P] (x : baseChangeAlong E.π₀ P) :
+    letI := E.π₀.toAlgebra
+    letI := (E.π₁.comp E.π₀).toAlgebra
+    x ∈ (constantDescentDatum E P).fixedSections ↔ (faceSub E).rTensor P x = 0 := by
+  let := E.π₀.toAlgebra
+  let := (E.π₁.comp E.π₀).toAlgebra
+  have h (π : E.R₁ →+* E.R₂) (hπ : π.comp E.π₀ = E.π₁.comp E.π₀) :
+      (faceLinear E π hπ).rTensor P x = baseChangeAssocOfEq E.π₀ π hπ P (baseChangeUnit π x) := by
+    let := π.toAlgebra
+    induction x using TensorProduct.inductionOn with
+    | tmul r p =>
+      rw [LinearMap.rTensor_tmul, baseChangeUnit_apply, baseChangeAssocOfEq_tmul,
+        Algebra.smul_def, mul_one]
+      rfl
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [faceSub, LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero, h, h,
+    ← constantDescentDatum_baseChange_assoc_φ_apply E P]
+  exact (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm P).injective.eq_iff.symm
+
+variable (hEq : Function.Bijective (equalizerMap E))
+
+/-- Under the equalizer hypothesis, `p ↦ 1 ⊗ p` identifies a finite projective module with
+all fixed sections of its constant descent datum. -/
+noncomputable def constantDescentDatumFixedSectionsEquiv
     (P : Type*) [AddCommGroup P] [Module E.R₀ P]
     [Module.Finite E.R₀ P] [Module.Projective E.R₀ P] :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    letI : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-    ∀ x : E.R₁ ⊗[E.R₀] P,
-      (constantDescentDatum E P).delta x = baseChangeUnit E.π₂ x →
-      ∃ p : P, x = (1 : E.R₁) ⊗ₜ[E.R₀] p := by
-  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  let : Algebra E.R₀ E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  intro x hφ
-  -- Deduce face₁ ⊗ id = face₂ ⊗ id from hφ
-  let e₁ : (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-      E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P)) ≃ₗ[E.R₂] E.R₂ ⊗[E.R₀] P :=
-    baseChangeAssocOfEq E.π₀ E.π₁ (rfl : E.π₁.comp E.π₀ = _) P
-  let e₂ : (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-      E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P)) ≃ₗ[E.R₂] E.R₂ ⊗[E.R₀] P :=
-    baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm P
-  let σ₁ := faceLinear E E.π₁ rfl
-  let σ₂ := faceLinear E E.π₂ E.π₁_π₀_eq_π₂_π₀.symm
-  have h₁ (w : E.R₁ ⊗[E.R₀] P) :
-      e₁ (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-        (1 : E.R₂) ⊗ₜ[E.R₁] w) = TensorProduct.map σ₁ LinearMap.id w := by
-    induction w using TensorProduct.inductionOn with
-    | tmul r p => rw [TensorProduct.map_tmul]; simp [e₁, σ₁, faceLinear, Algebra.smul_def]; rfl
-    | add x y hx hy =>
-      let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-      rw [TensorProduct.tmul_add, map_add, hx, hy, map_add]
-  have h₂ (w : E.R₁ ⊗[E.R₀] P) :
-      e₂ (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-        (1 : E.R₂) ⊗ₜ[E.R₁] w) = TensorProduct.map σ₂ LinearMap.id w := by
-    induction w using TensorProduct.inductionOn with
-    | tmul r p => rw [TensorProduct.map_tmul]; simp [e₂, σ₂, faceLinear, Algebra.smul_def]; rfl
-    | add x y hx hy =>
-      let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-      rw [TensorProduct.tmul_add, map_add, hx, hy, map_add]
-  have hh := congr_arg e₂.toLinearMap hφ
-  change e₂ ((e₁.trans e₂.symm) (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-      (1 : E.R₂) ⊗ₜ[E.R₁] x)) =
-    e₂ (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-      (1 : E.R₂) ⊗ₜ[E.R₁] x) at hh
-  rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply] at hh
-  have h_eq : TensorProduct.map σ₁ LinearMap.id x = TensorProduct.map σ₂ LinearMap.id x :=
-    calc
-      TensorProduct.map σ₁ LinearMap.id x = e₁ (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
-        (1 : E.R₂) ⊗ₜ[E.R₁] x) := (h₁ x).symm
-      _ = e₂ (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra;
-        (1 : E.R₂) ⊗ₜ[E.R₁] x) := hh
-      _ = TensorProduct.map σ₂ LinearMap.id x := h₂ x
-  -- Now h_eq : σ₁ ⊗ id = σ₂ ⊗ id, so `x` is killed by the face difference and
-  -- the generic flat-equalizer theorem applies.
-  have hzero : (faceSub E).rTensor P x = 0 := by
-    rw [faceSub, LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero]
-    exact h_eq
-  exact module_equalizer_oneTmul_of_exact (faceSub E) (faceSub_exact E hEq) P x hzero
+    P ≃ₗ[E.R₀] (constantDescentDatum E P).fixedSectionsSubmodule E :=
+  let f : P →ₗ[E.R₀] (constantDescentDatum E P).fixedSectionsSubmodule E :=
+    { toFun p := ⟨baseChangeUnit E.π₀ p, constantDescentDatum_delta_unit E P p⟩
+      map_add' p q := Subtype.ext (map_add (baseChangeUnit E.π₀) p q)
+      map_smul' r p := Subtype.ext (map_smulₛₗ (baseChangeUnit E.π₀) r p) }
+  LinearEquiv.ofBijective f (by
+    let := E.π₀.toAlgebra
+    constructor
+    · have hπ₀ : Function.Injective E.π₀ := fun _ _ h => hEq.1 (Subtype.ext h)
+      intro x y h
+      exact one_tmul_injective_of_injective (R := E.R₀) (S := E.R₁) hπ₀ (congrArg Subtype.val h)
+    · intro x
+      let := (E.π₁.comp E.π₀).toAlgebra
+      have hx := (mem_fixedSections_iff_rTensor_eq_zero E P x.val).mp x.property
+      obtain ⟨p, hp⟩ :=
+        module_equalizer_oneTmul_of_exact (faceSub E) (faceSub_exact E hEq) P x.val hx
+      exact ⟨p, Subtype.ext hp.symm⟩)
 
-private lemma homBaseChange_symm_fixed_raw
-    (M N : Type u) [AddCommGroup M] [Module E.R₀ M] [Module.Finite E.R₀ M]
-    [Module.Projective E.R₀ M] [AddCommGroup N] [Module E.R₀ N] [Module.Finite E.R₀ N]
-    [Module.Projective E.R₀ N]
-    (F : constantDescentDatum E M ⟶ constantDescentDatum E N) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let x := (homBaseChangeEquiv (R := E.R₀) (M := M) (N := N) E.R₁).symm F.toLinearMap
-    (constantDescentDatum E (M →ₗ[E.R₀] N)).delta x = baseChangeUnit E.π₂ x := by
-  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  exact (constantDescentDatumInternalHom E M N).inv.map_fixed (m := F.toLinearMap)
-    ((DescentDatum.hom_iff_eq_φ F.toLinearMap).mp F.commute_φ)
+@[simp]
+lemma coe_constantDescentDatumFixedSectionsEquiv_apply
+    (P : Type*) [AddCommGroup P] [Module E.R₀ P]
+    [Module.Finite E.R₀ P] [Module.Projective E.R₀ P] (p : P) :
+    (constantDescentDatumFixedSectionsEquiv E hEq P p).val = baseChangeUnit E.π₀ p := rfl
+
+/-- Applying the fixed-section description to the module of linear maps gives the
+correspondence between linear maps and morphisms of constant descent data. -/
+noncomputable def constantDescentDatumHomEquiv (P Q : FiniteProjectiveModule E.R₀) :
+    (P ⟶ Q) ≃+ (constantDescentDatum E P.M ⟶ constantDescentDatum E Q.M) :=
+  (constantDescentDatumFixedSectionsEquiv E hEq (P.M →ₗ[E.R₀] Q.M)).toAddEquiv.trans
+    ((DescentDatum.fixedSectionsCongr (constantDescentDatumInternalHom E P.M Q.M)).trans
+      (DescentDatum.homAddEquivFixedSections _ _).symm)
+
+@[simp]
+lemma constantDescentDatumHomEquiv_apply {P Q : FiniteProjectiveModule E.R₀} (f : P ⟶ Q) :
+    constantDescentDatumHomEquiv E hEq P Q f = (constantDescentDatumFunctor E).map f := by
+  apply DescentDatum.hom_ext
+  exact (constantDescentDatumInternalHom_hom_tmul E P.M Q.M 1 f).trans (one_smul _ _)
 
 /-- If `R₀` is the equalizer of the two face maps `R₁ → R₂`, then the constant
- descent datum functor is fully faithful. -/
-@[no_expose]
-noncomputable def constantDescentDatumFunctorFullyFaithful
-    (hEq : Function.Bijective (equalizerMap E)) :
-    (constantDescentDatumFunctor E).FullyFaithful := by
-  let Ftor := constantDescentDatumFunctor E
-  have hπ₀ : Function.Injective E.π₀ := by
-    intro a b h
-    apply hEq.1
-    exact Subtype.ext h
-  have hFull : Ftor.Full := by
-    constructor
-    intro M N F
-    let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let H := homBaseChangeEquiv (R := E.R₀) (M := M.M) (N := N.M) E.R₁
-    let x := H.symm F.toLinearMap
-    have hx_fixed := homBaseChange_symm_fixed_raw E M.M N.M F
-    let ex := equalizer_of_φ_fixed E hEq (M.M →ₗ[E.R₀] N.M) x hx_fixed
-    refine ⟨Classical.choose ex, ?_⟩
-    apply DescentDatum.hom_ext
-    change LinearMap.baseChange E.R₁ (Classical.choose ex) = F.toLinearMap
-    have hchoose := Classical.choose_spec ex
-    have hH := congr_arg H hchoose
-    dsimp [x] at hH
-    erw [H.apply_symm_apply] at hH
-    simp [H, homBaseChangeEquiv_tmul] at hH
-    exact hH.symm
-  have hFaithful : Ftor.Faithful := by
-    constructor
-    intro M N f g hfg
-    let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let f₀ : M.M →ₗ[E.R₀] N.M := f
-    let g₀ : M.M →ₗ[E.R₀] N.M := g
-    have hlin : LinearMap.baseChange E.R₁ f₀ = LinearMap.baseChange E.R₁ g₀ := by
-      have hmaps := congr_arg DescentDatum.Hom.toLinearMap hfg
-      change LinearMap.baseChange E.R₁ f₀ = LinearMap.baseChange E.R₁ g₀ at hmaps
-      exact hmaps
-    have : FaithfulSMul E.R₀ E.R₁ :=
-      (faithfulSMul_iff_algebraMap_injective E.R₀ E.R₁).mpr hπ₀
-    have : Module.Flat E.R₀ N.M := Module.Flat.of_projective
-    exact LinearMap.baseChangeHom_injective E.R₀ E.R₁ (M := M.M) (N := N.M) hlin
-  letI : Ftor.Full := hFull
-  letI : Ftor.Faithful := hFaithful
-  exact Functor.FullyFaithful.ofFullyFaithful Ftor
+descent functor is fully faithful. -/
+noncomputable def constantDescentDatumFunctorFullyFaithful :
+    (constantDescentDatumFunctor E).FullyFaithful where
+  preimage {P Q} := (constantDescentDatumHomEquiv E hEq P Q).symm
+  map_preimage {P Q} f := by
+    rw [← constantDescentDatumHomEquiv_apply E hEq]
+    exact (constantDescentDatumHomEquiv E hEq P Q).apply_symm_apply f
+  preimage_map {P Q} f := by
+    rw [← constantDescentDatumHomEquiv_apply E hEq]
+    exact (constantDescentDatumHomEquiv E hEq P Q).symm_apply_apply f
 
 end Novikov.Descent.Abstract

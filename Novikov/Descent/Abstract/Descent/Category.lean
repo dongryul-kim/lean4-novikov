@@ -1,8 +1,11 @@
 module
 
 public import Novikov.Descent.Abstract.Descent.Basic
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.CategoryTheory.Iso
 public import Mathlib.CategoryTheory.Preadditive.Basic
+import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
 # The preadditive category of descent data and its isomorphisms
@@ -22,22 +25,12 @@ namespace DescentDatum
 /-- The category of descent data. -/
 noncomputable instance : Category (DescentDatum C) where
   Hom := Hom
-  id M := {
-    toLinearMap := LinearMap.id
-    commute_φ := by
-      let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-      simp [LinearMap.baseChange_id]
-  }
-  comp f g := {
-    toLinearMap := g.toLinearMap ∘ₗ f.toLinearMap
-    commute_φ := by
-      let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-      simp only [LinearMap.baseChange_comp]
-      rw [← LinearMap.comp_assoc, g.commute_φ, LinearMap.comp_assoc,
-          f.commute_φ, ← LinearMap.comp_assoc]
-  }
+  id _ := ⟨LinearMap.id, by simp⟩
+  comp f g :=
+    { toLinearMap := g.toLinearMap ∘ₗ f.toLinearMap
+      commute_φ := by
+        rw [baseChangeMap_comp, baseChangeMap_comp, ← LinearMap.comp_assoc, g.commute_φ,
+          LinearMap.comp_assoc, f.commute_φ, ← LinearMap.comp_assoc] }
   id_comp f := by ext; rfl
   comp_id f := by ext; rfl
   assoc f g h := by ext; rfl
@@ -45,13 +38,8 @@ noncomputable instance : Category (DescentDatum C) where
 /-- Categorical descent morphisms act on their underlying modules without
 requiring reduction of the category instance during typeclass search. -/
 noncomputable instance homFunLike (M N : DescentDatum C) :
-    FunLike (M ⟶ N) M.M N.M where
-  coe f := f.toLinearMap
-  coe_injective f g h := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact congrFun h x
+    FunLike (M ⟶ N) M.M N.M :=
+  Hom.funLike M N
 
 /-- The categorical form of `Hom.commute_delta`, so `simp` also matches the coercion
 from `M ⟶ N` without unfolding the category instance. -/
@@ -86,41 +74,28 @@ lemma comp_toLinearMap {M N P : DescentDatum C} (f : M ⟶ N) (g : N ⟶ P) :
     (f ≫ g).toLinearMap = g.toLinearMap.comp f.toLinearMap :=
   rfl
 
+/-- Compatible maps form the equalizer of the two additive paths around the descent square. -/
+private noncomputable def compatibleMaps (M N : DescentDatum C) :
+    AddSubgroup (M.M →ₗ[C.R₁] N.M) :=
+  AddMonoidHom.eqLocus
+    (AddMonoidHom.mk' (fun u => N.φ.toLinearMap ∘ₗ baseChangeMap C.π₁ u)
+      (by intros; simp [baseChangeMap, LinearMap.comp_add]))
+    (AddMonoidHom.mk' (fun u => baseChangeMap C.π₂ u ∘ₗ M.φ.toLinearMap)
+      (by intros; simp [baseChangeMap, LinearMap.add_comp]))
+
 noncomputable instance (M N : DescentDatum C) : Zero (M ⟶ N) where
-  zero :=
-    { toLinearMap := 0
-      commute_φ := by
-        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        simp only [LinearMap.baseChange_zero, LinearMap.comp_zero,
-          LinearMap.zero_comp] }
+  zero := ⟨0, by exact (compatibleMaps M N).zero_mem⟩
 
 noncomputable instance (M N : DescentDatum C) : Add (M ⟶ N) where
-  add f g :=
-    { toLinearMap := f.toLinearMap + g.toLinearMap
-      commute_φ := by
-        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        simp only [LinearMap.baseChange_add, LinearMap.comp_add,
-          LinearMap.add_comp, f.commute_φ, g.commute_φ] }
+  add f g := ⟨f.toLinearMap + g.toLinearMap,
+    by exact (compatibleMaps M N).add_mem f.commute_φ g.commute_φ⟩
 
 noncomputable instance (M N : DescentDatum C) : Neg (M ⟶ N) where
-  neg f :=
-    { toLinearMap := -f.toLinearMap
-      commute_φ := by
-        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        simp only [LinearMap.baseChange_neg, LinearMap.comp_neg,
-          LinearMap.neg_comp, f.commute_φ] }
+  neg f := ⟨-f.toLinearMap, by exact (compatibleMaps M N).neg_mem f.commute_φ⟩
 
 noncomputable instance (M N : DescentDatum C) : Sub (M ⟶ N) where
-  sub f g :=
-    { toLinearMap := f.toLinearMap - g.toLinearMap
-      commute_φ := by
-        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        simp only [LinearMap.baseChange_sub, LinearMap.comp_sub,
-          LinearMap.sub_comp, f.commute_φ, g.commute_φ] }
+  sub f g := ⟨f.toLinearMap - g.toLinearMap,
+    by exact (compatibleMaps M N).sub_mem f.commute_φ g.commute_φ⟩
 
 @[simp]
 lemma zero_toLinearMap (M N : DescentDatum C) :
@@ -143,18 +118,7 @@ lemma sub_toLinearMap {M N : DescentDatum C} (f g : M ⟶ N) :
   rfl
 
 noncomputable instance (M N : DescentDatum C) : SMul ℕ (M ⟶ N) where
-  smul n f :=
-    { toLinearMap := n • f.toLinearMap
-      commute_φ := by
-        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-        induction n with
-        | zero =>
-            simp only [zero_nsmul, LinearMap.baseChange_zero,
-              LinearMap.comp_zero, LinearMap.zero_comp]
-        | succ n ih =>
-            simp only [succ_nsmul, LinearMap.baseChange_add,
-              LinearMap.comp_add, LinearMap.add_comp, ih, f.commute_φ] }
+  smul n f := ⟨n • f.toLinearMap, by exact (compatibleMaps M N).nsmul_mem f.commute_φ n⟩
 
 @[simp]
 lemma nsmul_toLinearMap {M N : DescentDatum C} (n : ℕ) (f : M ⟶ N) :
@@ -162,16 +126,7 @@ lemma nsmul_toLinearMap {M N : DescentDatum C} (n : ℕ) (f : M ⟶ N) :
   rfl
 
 noncomputable instance (M N : DescentDatum C) : SMul ℤ (M ⟶ N) where
-  smul n f :=
-    { toLinearMap := n • f.toLinearMap
-      commute_φ := by
-        cases n with
-        | ofNat n =>
-            rw [Int.ofNat_eq_natCast, natCast_zsmul]
-            simpa only [nsmul_toLinearMap] using (n • f).commute_φ
-        | negSucc n =>
-            simpa only [negSucc_zsmul, neg_toLinearMap, nsmul_toLinearMap] using
-              (-((n + 1) • f)).commute_φ }
+  smul n f := ⟨n • f.toLinearMap, by exact (compatibleMaps M N).zsmul_mem f.commute_φ n⟩
 
 @[simp]
 lemma zsmul_toLinearMap {M N : DescentDatum C} (n : ℤ) (f : M ⟶ N) :
@@ -277,77 +232,64 @@ lemma isoToLinearEquiv_symm_apply {M N : DescentDatum C}
     (isoToLinearEquiv e).symm x = e.inv x :=
   rfl
 
+/-- A descent isomorphism identifies the additive groups of fixed sections. -/
+noncomputable def fixedSectionsCongr {M N : DescentDatum C} (e : M ≅ N) :
+    M.fixedSections ≃+ N.fixedSections where
+  toFun := e.hom.mapFixedSections
+  invFun := e.inv.mapFixedSections
+  left_inv x := Subtype.ext ((isoToLinearEquiv e).symm_apply_apply x)
+  right_inv y := Subtype.ext ((isoToLinearEquiv e).apply_symm_apply y)
+  map_add' := map_add e.hom.mapFixedSections
+
+@[simp]
+lemma coe_fixedSectionsCongr_apply {M N : DescentDatum C} (e : M ≅ N) (x : M.fixedSections) :
+    (fixedSectionsCongr e x : N.M) = e.hom x := rfl
+
 /-- The carrier equivalence of a descent isomorphism satisfies the forward
 descent square. -/
 lemma isoToLinearEquiv_commute_φ {M N : DescentDatum C} (e : M ≅ N) :
-    N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ (isoToLinearEquiv e).toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ (isoToLinearEquiv e).toLinearMap) ∘ₗ
-        M.φ.toLinearMap :=
+    N.φ.toLinearMap ∘ₗ baseChangeMap C.π₁ (isoToLinearEquiv e).toLinearMap =
+      baseChangeMap C.π₂ (isoToLinearEquiv e).toLinearMap ∘ₗ M.φ.toLinearMap :=
   e.hom.commute_φ
+
+section
+
+variable {M N : DescentDatum C} (e : M.M ≃ₗ[C.R₁] N.M)
+  (h : N.φ.toLinearMap ∘ₗ baseChangeMap C.π₁ e.toLinearMap =
+    baseChangeMap C.π₂ e.toLinearMap ∘ₗ M.φ.toLinearMap)
 
 /-- Bundle a carrier linear equivalence satisfying the forward descent square
 as an isomorphism of descent data. Inverse compatibility is automatic. -/
-noncomputable def isoOfLinearEquivWithCommute {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap) :
-    M ≅ N :=
-  isoOfLinearEquiv
-    { toLinearMap := e.toLinearMap
-      commute_φ := h }
-    e rfl
+noncomputable def isoOfLinearEquivWithCommute : M ≅ N :=
+  isoOfLinearEquiv ⟨e.toLinearMap, h⟩ e rfl
 
 @[simp]
-lemma isoOfLinearEquivWithCommute_hom_toLinearMap {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap) :
+lemma isoOfLinearEquivWithCommute_hom_toLinearMap :
     (isoOfLinearEquivWithCommute e h).hom.toLinearMap = e.toLinearMap :=
   rfl
 
 @[simp]
-lemma isoOfLinearEquivWithCommute_inv_toLinearMap {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap) :
+lemma isoOfLinearEquivWithCommute_inv_toLinearMap :
     (isoOfLinearEquivWithCommute e h).inv.toLinearMap = e.symm.toLinearMap :=
   rfl
 
 @[simp]
-lemma isoOfLinearEquivWithCommute_hom_apply {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap)
-    (x : M.M) :
+lemma isoOfLinearEquivWithCommute_hom_apply (x : M.M) :
     (isoOfLinearEquivWithCommute e h).hom x = e x :=
   rfl
 
 @[simp]
-lemma isoOfLinearEquivWithCommute_inv_apply {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap)
-    (x : N.M) :
+lemma isoOfLinearEquivWithCommute_inv_apply (x : N.M) :
     (isoOfLinearEquivWithCommute e h).inv x = e.symm x :=
   rfl
+
+@[simp]
+lemma isoToLinearEquiv_isoOfLinearEquivWithCommute :
+    isoToLinearEquiv (isoOfLinearEquivWithCommute e h) = e := by
+  ext x
+  rfl
+
+end
 
 @[simp]
 lemma isoToLinearEquiv_isoOfLinearEquiv {M N : DescentDatum C}
@@ -362,18 +304,6 @@ lemma isoOfLinearEquiv_isoToLinearEquiv {M N : DescentDatum C} (e : M ≅ N) :
     isoOfLinearEquiv e.hom (isoToLinearEquiv e) rfl = e := by
   apply CategoryTheory.Iso.ext
   apply hom_ext
-  rfl
-
-@[simp]
-lemma isoToLinearEquiv_isoOfLinearEquivWithCommute {M N : DescentDatum C}
-    (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : N.φ.toLinearMap ∘ₗ
-        (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-         LinearMap.baseChange C.R₂ e.toLinearMap) =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       LinearMap.baseChange C.R₂ e.toLinearMap) ∘ₗ M.φ.toLinearMap) :
-    isoToLinearEquiv (isoOfLinearEquivWithCommute e h) = e := by
-  ext x
   rfl
 
 @[simp]
