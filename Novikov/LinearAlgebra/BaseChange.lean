@@ -1,9 +1,11 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import Mathlib.Algebra.Module.LinearMap.Defs
@@ -22,6 +24,7 @@ three-level tetrahedron coherence used by descent constructions.
 * `baseChangeMap`: base change of a linear map along a ring homomorphism.
 * `baseChangeHomEquiv`: linearize a semilinear map along the specified ring map.
 * `baseChangeUnit`, `baseChange_ext`: introduce and reason on generators.
+* `baseChangeAlongHom`: extend scalars on the coefficient factor of a tensor product.
 * `baseChangeIdLinearEquivOfEq`: identity scalar-extension comparison.
 * `baseChangeAssoc`: associativity of iterated scalar extension.
 * `baseChangeAlongAlgebraMapEquiv`: compare explicit and ambient algebra actions.
@@ -150,10 +153,27 @@ lemma baseChangeMap_unit (f : A →+* B) {P : Type*} [AddCommGroup P] [Module A 
     (u : M →ₗ[A] P) (m : M) : baseChangeMap f u (baseChangeUnit f m) = baseChangeUnit f (u m) :=
   rfl
 
-/-- Linear maps out of an explicit scalar extension agree if they agree on generators. -/
-lemma baseChange_ext (f : A →+* B) {u v : baseChangeAlong f M →ₗ[B] N}
-    (h : ∀ m, u (baseChangeUnit f m) = v (baseChangeUnit f m)) : u = v :=
-  (baseChangeHomEquiv f).symm.injective (LinearMap.ext h)
+lemma range_baseChangeHomEquiv (f : A →+* B) (u : M →ₛₗ[f] N) :
+    LinearMap.range (baseChangeHomEquiv f u) = Submodule.span B (Set.range u) := by
+  let := f.toAlgebra
+  let := Module.compHom N f
+  let : IsScalarTower A B N := IsScalarTower.of_compHom A B N
+  exact LinearMap.range_liftBaseChange B
+    ({ toFun := u, map_add' := u.map_add, map_smul' := u.map_smulₛₗ } : M →ₗ[A] N)
+
+@[simp]
+lemma span_range_baseChangeUnit (f : A →+* B) :
+    Submodule.span B (Set.range (baseChangeUnit (M := M) f)) = ⊤ := by
+  rw [← range_baseChangeHomEquiv, baseChangeUnit, LinearEquiv.apply_symm_apply,
+    LinearMap.range_id]
+
+/-- Semilinear maps out of a scalar extension agree if they agree on generators. -/
+lemma baseChange_ext (f : A →+* B) {S P : Type*} [Semiring S] [AddCommMonoid P] [Module S P]
+    {σ : B →+* S} {u v : baseChangeAlong f M →ₛₗ[σ] P}
+    (h : ∀ m, u (baseChangeUnit f m) = v (baseChangeUnit f m)) : u = v := by
+  refine LinearMap.ext_on (span_range_baseChangeUnit f) ?_
+  rintro _ ⟨m, rfl⟩
+  exact h m
 
 end Generators
 
@@ -735,6 +755,115 @@ lemma baseChangeAssocOfEq_left_id
   refine baseChange_ext₂ (RingHom.id A) f (M := M) fun m => ?_
   simp only [LinearEquiv.coe_toLinearMap, baseChangeAssocOfEq_tmul, baseChangeMap_tmul,
     baseChangeIdLinearEquivOfEq_tmul, one_smul]
+
+/-! ### Scalar extension on the coefficient factor -/
+
+section AlongHom
+
+variable (f : A →+* B) (g : B →+* C) {h : A →+* C} (hh : g.comp f = h)
+variable (M : Type*) [AddCommGroup M] [Module A M]
+
+/-- The `g`-semilinear map `b ⊗ m ↦ g b ⊗ m`. Using `hh` only to construct the
+algebra homomorphism avoids transporting the tensor product along an equality. -/
+noncomputable def baseChangeAlongHom (hh : g.comp f = h) (M : Type*) [AddCommGroup M]
+    [Module A M] : baseChangeAlong f M →ₛₗ[g] baseChangeAlong h M := by
+  letI := f.toAlgebra
+  letI := h.toAlgebra
+  let G : B →ₐ[A] C := { g with commutes' := RingHom.congr_fun hh }
+  refine { toFun := G.toLinearMap.rTensor M, map_add' := map_add _, map_smul' := ?_ }
+  intro b x
+  induction x using TensorProduct.inductionOn with
+  | tmul s m =>
+    simp only [smul_tmul', smul_eq_mul, rTensor_tmul, AlgHom.toLinearMap_apply, map_mul]
+    rfl
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+@[simp]
+lemma baseChangeAlongHom_tmul (b : B) (m : M) :
+    baseChangeAlongHom f g hh M (b ⊗ₜ[A,f] m) = g b ⊗ₜ[A,h] m := rfl
+
+@[simp]
+lemma baseChangeAlongHom_unit (m : M) :
+    baseChangeAlongHom f g hh M (baseChangeUnit f m) = baseChangeUnit h m := by
+  rw [baseChangeUnit_apply, baseChangeAlongHom_tmul, map_one, baseChangeUnit_apply]
+
+variable {M} {N : Type*} [AddCommGroup N] [Module A N]
+
+lemma baseChangeAlongHom_baseChangeMap (φ : M →ₗ[A] N) (x : baseChangeAlong f M) :
+    baseChangeAlongHom f g hh N (baseChangeMap f φ x) =
+      baseChangeMap h φ (baseChangeAlongHom f g hh M x) := by
+  let := f.toAlgebra
+  let := h.toAlgebra
+  exact LinearMap.rTensor_baseChange ({ g with commutes' := RingHom.congr_fun hh } : B →ₐ[A] C) x φ
+
+variable (M)
+
+lemma baseChangeAlongHom_eq_rTensor
+    (G : letI := f.toAlgebra; letI := h.toAlgebra; B →ₗ[A] C)
+    (hG : ∀ b, G b = g b) (x : baseChangeAlong f M) :
+    baseChangeAlongHom f g hh M x =
+      (letI := f.toAlgebra; letI := h.toAlgebra; G.rTensor M x) := by
+  let := f.toAlgebra
+  let := h.toAlgebra
+  let G' : B →ₐ[A] C := { g with commutes' := RingHom.congr_fun hh }
+  have he : G = G'.toLinearMap := LinearMap.ext hG
+  rw [he]
+  rfl
+
+@[simp]
+lemma baseChangeAlongHom_id : baseChangeAlongHom f (RingHom.id B) rfl M = LinearMap.id := by
+  apply baseChange_ext f
+  intro m
+  rw [baseChangeAlongHom_unit, LinearMap.id_apply]
+  rfl
+
+variable {M}
+
+lemma baseChangeAlongHom_comp (k : C →+* D) (x : baseChangeAlong f M) :
+    baseChangeAlongHom (g.comp f) k rfl M (baseChangeAlongHom f g rfl M x) =
+      baseChangeAlongHom f (k.comp g) rfl M x := by
+  let := f.toAlgebra
+  let := (g.comp f).toAlgebra
+  let := (k.comp (g.comp f)).toAlgebra
+  let G : B →ₐ[A] C := { g with commutes' := fun _ => rfl }
+  let K : C →ₐ[A] D := { k with commutes' := fun _ => rfl }
+  exact LinearMap.congr_fun (LinearMap.rTensor_comp M K.toLinearMap G.toLinearMap).symm x
+
+/-- Extending the coefficient factor amounts to inserting a unit and reassociating. -/
+lemma baseChangeAlongHom_eq_assoc (x : baseChangeAlong f M) :
+    baseChangeAlongHom f g rfl M x = baseChangeAssoc f g M (baseChangeUnit g x) := by
+  suffices baseChangeAlongHom f g rfl M =
+      (baseChangeAssoc f g M).toLinearMap.comp (baseChangeUnit g) from
+    LinearMap.congr_fun this x
+  apply baseChange_ext f
+  intro m
+  let := g.toAlgebra
+  rw [baseChangeAlongHom_unit, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    baseChangeUnit_apply, baseChangeUnit_apply, baseChangeUnit_apply, baseChangeAssoc_tmul,
+    one_smul]
+
+end AlongHom
+
+/-- A ring retraction makes the unit of scalar extension injective on every module. -/
+lemma baseChangeUnit_injective_of_comp_eq_id {f : A →+* B} {r : B →+* A}
+    (hr : r.comp f = RingHom.id A) (M : Type*) [AddCommGroup M] [Module A M] :
+    Function.Injective (baseChangeUnit (M := M) f) := by
+  refine Function.LeftInverse.injective
+    (g := baseChangeIdLinearEquivOfEq rfl M ∘ baseChangeAlongHom f r hr M) ?_
+  intro m
+  rw [Function.comp_apply, baseChangeAlongHom_unit, baseChangeUnit_apply,
+    baseChangeIdLinearEquivOfEq_tmul, one_smul]
+
+/-- Scalar extension along a split injection is injective, without flatness. -/
+lemma baseChangeAlongHom_injective_of_comp_eq_id (f : A →+* B) {g : B →+* C} {h : A →+* C}
+    (hh : g.comp f = h) {r : C →+* B} (hr : r.comp g = RingHom.id B)
+    (M : Type*) [AddCommGroup M] [Module A M] :
+    Function.Injective (baseChangeAlongHom f g hh M) := by
+  subst h
+  intro x y hxy
+  rw [baseChangeAlongHom_eq_assoc, baseChangeAlongHom_eq_assoc] at hxy
+  exact baseChangeUnit_injective_of_comp_eq_id hr (baseChangeAlong f M)
+    ((baseChangeAssoc f g M).injective hxy)
 
 end BaseChange
 

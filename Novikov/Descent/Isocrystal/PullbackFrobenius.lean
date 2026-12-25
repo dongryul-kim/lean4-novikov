@@ -2,9 +2,10 @@ module
 
 public import Novikov.Descent.Abstract.ExtendedRightAction
 public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
-public import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
-public import Novikov.Descent.Isocrystal.FaceEqualizer
+public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Basic -- shake: keep (real cosimplicial ring)
 public import Novikov.Descent.Isocrystal.FaceFrobenius
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (action on coefficients)
 
 /-!
 # Frobenius on pullbacks of real Novikov descent data
@@ -141,79 +142,18 @@ lemma action₃_eq_FM3 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
     (realFrobeniusRightAction (Λ := Λ) A).action₃ M = FM3 (Λ := Λ) A M :=
   rfl
 
+/-- Extension along `π₁₃` intertwines the level-two and level-three Frobenii. -/
+lemma π₁₃Star_FM2 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (x : π₂s (realC A) M.M) :
+    (realC A).π₁₃Star M.M (FM2 (Λ := Λ) A M x) =
+      FM3 (Λ := Λ) A M ((realC A).π₁₃Star M.M x) :=
+  (realFrobeniusRightAction (Λ := Λ) A).π₁₃Star_action₂ M x
+
+/-- Extension along `π₂₃` intertwines the level-two and level-three Frobenii. -/
+lemma π₂₃Star_FM2 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (x : π₂s (realC A) M.M) :
+    (realC A).π₂₃Star M.M (FM2 (Λ := Λ) A M x) =
+      FM3 (Λ := Λ) A M ((realC A).π₂₃Star M.M x) :=
+  (realFrobeniusRightAction (Λ := Λ) A).π₂₃Star_action₂ M x
+
 end FrobeniusRightAction
-
-section DescentFrobenius
-
-variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
-variable (A : Type*) [CommRing A]
-
-attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraR₁RealCR₃
-
-/-- `π₁₃^*` as a linear map `π₂s M → ρ₃s M`, using the algebra structures
-from `π₂` and `ρ₃`. -/
-noncomputable def π₁₃star (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    π₂s (realC A) M →ₗ[(realC A).R₁] ρ₃s (realC A) M :=
-  (π₁₃Linear (A := A)).rTensor M
-
-/-- `π₂₃^*` as a linear map `π₂s M → ρ₃s M`. -/
-noncomputable def π₂₃star (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    π₂s (realC A) M →ₗ[(realC A).R₁] ρ₃s (realC A) M :=
-  (π₂₃Linear (A := A)).rTensor M
-
-/-- `π₁₃^*` is the scalar extension `natExt` along `π₁₃`. -/
-lemma π₁₃star_eq_natExt (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    π₁₃star A M = natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M := rfl
-
-/-- `π₂₃^*` is the scalar extension `natExt` along `π₂₃`. -/
-lemma π₂₃star_eq_natExt (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    π₂₃star A M = natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M := rfl
-
-/-- The element `1 ⊗ m` in `π₂^* M` has equal `π₁₃`- and `π₂₃`-pullbacks. -/
-lemma oneTmulπ₂_faces (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] (m : M) :
-    (π₁₃star A M) (oneTmulπ₂ (A := A) M m) =
-      (π₂₃star A M) (oneTmulπ₂ (A := A) M m) :=
-  (realC A).secondFaceUnit_eq_faces M m
-
-/-- The unit map lands in the `13`/`23` equalizer, in natural-extension form,
-matching the generic `EffectiveSecondFace` interface. -/
-lemma oneTmulπ₂_eq_faces_natExt (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
-    (m : M) :
-    natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M
-        (oneTmulπ₂ (A := A) M m) =
-      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M
-        (oneTmulπ₂ (A := A) M m) :=
-  (realC A).secondFaceUnit_eq_faces M m
-
-/-- Base change along `π₁₃` intertwines the level-two and level-three Frobenii. -/
-lemma face13_FM2 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (x : π₂s (realC A) M.M) :
-    (π₁₃star A M.M) (FM2 (Λ := Λ) A M x) =
-      FM3 (Λ := Λ) A M ((π₁₃star A M.M) x) :=
-  (realFrobeniusRightAction (Λ := Λ) A).face13_action₂_common M x
-
-/-- Base change along `π₂₃` intertwines the level-two and level-three Frobenii. -/
-lemma face23_FM2 (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (x : π₂s (realC A) M.M) :
-    (π₂₃star A M.M) (FM2 (Λ := Λ) A M x) =
-      FM3 (Λ := Λ) A M ((π₂₃star A M.M) x) :=
-  (realFrobeniusRightAction (Λ := Λ) A).face23_action₂_common M x
-
-lemma FM2_oneTmulπ₂_mem_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) :
-    (π₁₃star A M.M) (FM2 (Λ := Λ) A M (oneTmulπ₂ (A := A) M.M m)) =
-      (π₂₃star A M.M) (FM2 (Λ := Λ) A M (oneTmulπ₂ (A := A) M.M m)) := by
-  rw [face13_FM2, face23_FM2, oneTmulπ₂_faces]
-
-lemma FM2_symm_oneTmulπ₂_mem_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) :
-    (π₁₃star A M.M) ((FM2 (Λ := Λ) A M).symm (oneTmulπ₂ (A := A) M.M m)) =
-      (π₂₃star A M.M) ((FM2 (Λ := Λ) A M).symm (oneTmulπ₂ (A := A) M.M m)) := by
-  apply (FM3 (Λ := Λ) A M).injective
-  rw [← face13_FM2, ← face23_FM2]
-  simp only [LinearEquiv.apply_symm_apply]
-  exact oneTmulπ₂_faces A M.M m
-
-end DescentFrobenius
 
 end Novikov.Descent

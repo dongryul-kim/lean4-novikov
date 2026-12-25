@@ -1,10 +1,11 @@
 module
 
 public import Novikov.Descent.Basic
-public import Novikov.Descent.Abstract.Semilinear
+public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict
+import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # The second-face equalizer for the real Novikov cosimplicial ring
@@ -142,32 +143,9 @@ lemma π₂Retract_comp_π₂ :
     rfl
   rw [hcomp, substitute_id]
 
-/-- The above retraction as an `R₁`-linear map, where `R₂` is an `R₁`-module via `π₂`. -/
-noncomputable def π₂RetractLinear : (realC A).R₂ →ₗ[(realC A).R₁] (realC A).R₁ :=
-  letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-  -- `π₂Retract` is an `R₁`-algebra hom via `π₂Retract ∘ π₂ = id`.
-  AlgHom.toLinearMap
-    ({ π₂Retract (A := A) with
-        commutes' := fun r =>
-          congr_fun (congr_arg DFunLike.coe (π₂Retract_comp_π₂ (A := A))) r } :
-      (realC A).R₂ →ₐ[(realC A).R₁] (realC A).R₁)
-
-@[simp]
-lemma π₂RetractLinear_apply (x : (realC A).R₂) :
-    π₂RetractLinear (A := A) x = π₂Retract (A := A) x := rfl
-
-lemma π₂RetractLinear_rTensor_oneTmulπ₂ (M : Type*) [AddCommGroup M]
-    [Module (realC A).R₁ M] (m : M) :
-    (TensorProduct.lid (realC A).R₁ M)
-      (((π₂RetractLinear (A := A)).rTensor M) ((oneTmulπ₂ (A := A) M) m)) = m := by
-  simp
-
 lemma oneTmulπ₂_injective (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    Function.Injective (oneTmulπ₂ (A := A) M) := by
-  intro m n h
-  have h' := congrArg
-    (fun z => (TensorProduct.lid (realC A).R₁ M) (((π₂RetractLinear (A := A)).rTensor M) z)) h
-  simpa using h'
+    Function.Injective (oneTmulπ₂ (A := A) M) :=
+  baseChangeUnit_injective_of_comp_eq_id (π₂Retract_comp_π₂ A) M
 
 /-- Module-level equalizer for `π₂` against `π₁₃` and `π₂₃`, after tensoring
 with a flat (in particular projective) module: the equalizer is exactly the range
@@ -175,41 +153,12 @@ of `oneTmulπ₂`. This is the API used by the Frobenius descent construction. -
 theorem pi2_module_equalizer_oneTmul
     (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
     [Module.Flat (realC A).R₁ M]
-    (x : (realC A).R₂ ⊗[(realC A).R₁] M)
-    (h : ((π₁₃Linear (A := A)).rTensor M) x = ((π₂₃Linear (A := A)).rTensor M) x) :
+    (x : π₂s (realC A) M) (h : (realC A).π₁₃Star M x = (realC A).π₂₃Star M x) :
     ∃ m : M, x = oneTmulπ₂ (A := A) M m := by
-  have hdelta : ((π₁₃Subπ₂₃Linear (A := A)).rTensor M) x = 0 := by
-    have hmap : (π₁₃Subπ₂₃Linear (A := A)).rTensor M =
-        (π₁₃Linear (A := A)).rTensor M - (π₂₃Linear (A := A)).rTensor M := by
-      ext r m
-      simp [π₁₃Subπ₂₃Linear]
-    rw [hmap]
-    exact sub_eq_zero.mpr h
-  obtain ⟨m, hm⟩ := Novikov.LinearAlgebra.module_equalizer_oneTmul_of_exact
-    (π₁₃Subπ₂₃Linear (A := A))
-    (π₂Linear_exact_π₁₃Subπ₂₃Linear (A := A)) M x hdelta
-  exact ⟨m, hm⟩
-
-/-- Exact-normal-form corollary of `pi2_module_equalizer_oneTmul` with the
-face extensions in natural-extension form, matching the generic
-`EffectiveSecondFace` interface. -/
-theorem pi2_module_equalizer_oneTmul_natExt
-    (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
-    [Module.Flat (realC A).R₁ M]
-    (x : π₂s (realC A) M)
-    (h : natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M x =
-      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M x) :
-    ∃ m : M, x = oneTmulπ₂ (A := A) M m := by
-  refine pi2_module_equalizer_oneTmul (A := A) M x ?_
-  have h1 : ((π₁₃Linear (A := A)).rTensor M) x =
-      natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M x := by
-    exact (natExt_eq_rTensor (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm
-      M (π₁₃Linear (A := A)) (fun _ => rfl) x).symm
-  have h2 : ((π₂₃Linear (A := A)).rTensor M) x =
-      natExt (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm M x := by
-    exact (natExt_eq_rTensor (realC A).π₂ (realC A).π₂₃ (realC A).ρ₃_eq_π₂₃_π₂.symm
-      M (π₂₃Linear (A := A)) (fun _ => rfl) x).symm
-  rw [h1, h2, h]
+  refine module_equalizer_oneTmul_of_exact (π₁₃Subπ₂₃Linear A)
+    (π₂Linear_exact_π₁₃Subπ₂₃Linear A) M x ?_
+  rw [π₁₃Subπ₂₃Linear, LinearMap.rTensor_sub, LinearMap.sub_apply]
+  exact sub_eq_zero.mpr h
 
 /-- The unit map `m ↦ 1 ⊗ m` is natural under base change along `π₂`, for
 plain linear maps. -/

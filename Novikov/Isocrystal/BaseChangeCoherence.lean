@@ -2,7 +2,7 @@ module
 
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.SemilinearCoherence -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (scalar extension)
 public import Novikov.Isocrystal.Abstract.BaseChange -- shake: keep (coherence)
 
 /-!

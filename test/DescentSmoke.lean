@@ -34,7 +34,6 @@ import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API de
 import Novikov.Descent.Product.SupportCombinatorics
 import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery maps)
 import Novikov.Descent.Recovery.FixedPoints
-import Novikov.Descent.Recovery.Semilinear -- shake: keep (inclusions)
 import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
@@ -70,9 +69,9 @@ example {T : Type*} [CommRing T] (f₁ f₂ : R →+* S) (g : S →+* T)
 
 end HomConjugation
 
-section SemilinearProofConsolidation
+section SemilinearBaseChange
 
-open Descent Descent.Abstract LinearAlgebra
+open Descent.Abstract LinearAlgebra
 
 variable {R S T M N : Type*} [CommRing R] [CommRing S] [CommRing T]
 variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -84,48 +83,13 @@ example (hS : RingEquivFixes σS f) (φ : M →ₗ[R] N)
     baseChangeSemilinearSelfEquiv f σS hS N (LinearAlgebra.baseChangeMap f φ x) =
       LinearAlgebra.baseChangeMap f φ (baseChangeSemilinearSelfEquiv f σS hS M x) :=
   baseChangeSemilinearSelfEquiv_baseChangeMap f σS hS φ x
-example (hS : RingEquivFixes σS f) (φ : M →ₗ[R] N)
-    (x : baseChangeAlong f M) :
-    baseChangeSemilinearSelf f σS.toRingHom σS.symm.toRingHom
-        hS.comp_eq hS.symm_comp_eq N (LinearAlgebra.baseChangeMap f φ x) =
-      LinearAlgebra.baseChangeMap f φ
-        (baseChangeSemilinearSelf f σS.toRingHom σS.symm.toRingHom
-          hS.comp_eq hS.symm_comp_eq M x) := by
-  let : RingHomInvPair σS.toRingHom σS.symm.toRingHom :=
-    RingHomInvPair.of_ringEquiv σS
-  let : RingHomInvPair σS.symm.toRingHom σS.toRingHom :=
-    RingHomInvPair.of_ringEquiv_symm σS
-  exact baseChangeSemilinearSelf_baseChangeMap f σS.toRingHom σS.symm.toRingHom
-    hS.comp_eq hS.symm_comp_eq φ x
-example (hS : RingEquivFixes σS f)
-    (hT : RingEquivFixes σT (g.comp f))
-    (hST : RingEquivIntertwines σS σT g)
-    (x : baseChangeAlong f M) :
-    natExt f g rfl M (baseChangeSemilinearSelfEquiv f σS hS M x) =
-      baseChangeSemilinearSelfEquiv (g.comp f) σT hT M
-        (natExt f g rfl M x) :=
-  natExt_baseChangeSemilinearSelfEquiv
-    f g σS σT rfl hS hT hST M x
-example (hS : RingEquivFixes σS f)
-    (hT : RingEquivFixes σT (g.comp f))
-    (hST : RingEquivIntertwines σS σT g)
-    (x : baseChangeAlong f M) :
-    natExt f g rfl M
-        (baseChangeSemilinearSelf f σS.toRingHom σS.symm.toRingHom
-          hS.comp_eq hS.symm_comp_eq M x) =
-      baseChangeSemilinearSelf (g.comp f) σT.toRingHom σT.symm.toRingHom
-        hT.comp_eq hT.symm_comp_eq M (natExt f g rfl M x) := by
-  let : RingHomInvPair σS.toRingHom σS.symm.toRingHom :=
-    RingHomInvPair.of_ringEquiv σS
-  let : RingHomInvPair σS.symm.toRingHom σS.toRingHom :=
-    RingHomInvPair.of_ringEquiv_symm σS
-  let : RingHomInvPair σT.toRingHom σT.symm.toRingHom :=
-    RingHomInvPair.of_ringEquiv σT
-  let : RingHomInvPair σT.symm.toRingHom σT.toRingHom :=
-    RingHomInvPair.of_ringEquiv_symm σT
-  exact natExt_baseChangeSemilinearSelf f g
-    σS.toRingHom σS.symm.toRingHom σT.toRingHom σT.symm.toRingHom rfl
-    hS.comp_eq hS.symm_comp_eq hT.comp_eq hT.symm_comp_eq hST.comp_eq M x
+
+example (hS : RingEquivFixes σS f) (hT : RingEquivFixes σT (g.comp f))
+    (hST : RingEquivIntertwines σS σT g) (x : baseChangeAlong f M) :
+    baseChangeAlongHom f g rfl M (baseChangeSemilinearSelfEquiv f σS hS M x) =
+      baseChangeSemilinearSelfEquiv (g.comp f) σT hT M (baseChangeAlongHom f g rfl M x) :=
+  baseChangeAlongHom_baseChangeSemilinearSelfEquiv f g σS σT rfl hS hT hST M x
+
 example (hG : RingEquivFixes σT g)
     (y : baseChangeAlong g (baseChangeAlong f M)) :
     baseChangeSemilinearSelfEquiv (g.comp f) σT (hG.comp f) M
@@ -133,20 +97,7 @@ example (hG : RingEquivFixes σT g)
       baseChangeAssoc f g M
         (baseChangeSemilinearSelfEquiv g σT hG (baseChangeAlong f M) y) :=
   baseChangeSemilinearSelfEquiv_baseChange_assoc f g σT hG M y
-example (hG : RingEquivFixes σT g)
-    (y : baseChangeAlong g (baseChangeAlong f M)) :
-    baseChangeSemilinearSelf (g.comp f) σT.toRingHom σT.symm.toRingHom
-        (hG.comp f).comp_eq (hG.comp f).symm_comp_eq M (baseChangeAssoc f g M y) =
-      baseChangeAssoc f g M
-        (baseChangeSemilinearSelf g σT.toRingHom σT.symm.toRingHom
-          hG.comp_eq hG.symm_comp_eq (baseChangeAlong f M) y) := by
-  let : RingHomInvPair σT.toRingHom σT.symm.toRingHom :=
-    RingHomInvPair.of_ringEquiv σT
-  let : RingHomInvPair σT.symm.toRingHom σT.toRingHom :=
-    RingHomInvPair.of_ringEquiv_symm σT
-  exact baseChangeSemilinearSelf_baseChange_assoc f g
-    σT.toRingHom σT.symm.toRingHom hG.comp_eq hG.symm_comp_eq
-    (hG.comp f).comp_eq (hG.comp f).symm_comp_eq M y
+
 example {f₁ f₂ : R →+* S} (hG : RingEquivFixes σT g)
     (φ : baseChangeAlong f₁ M ≃ₗ[S] baseChangeAlong f₂ N)
     (x : baseChangeAlong (g.comp f₁) M) :
@@ -155,8 +106,30 @@ example {f₁ f₂ : R →+* S} (hG : RingEquivFixes σT g)
       baseChangeSemilinearSelfEquiv (g.comp f₂) σT (hG.comp f₂) N
         (pullbackMap f₁ f₂ g rfl rfl M N φ x) :=
   pullbackMap_baseChangeSemilinearSelfEquiv f₁ f₂ g rfl rfl σT
-    hG (hG.comp f₁) (hG.comp f₂) M N φ x
-end SemilinearProofConsolidation
+    hG (hG.comp f₁) (hG.comp f₂) φ x
+
+example (s : S) (x : baseChangeAlong f M) :
+    baseChangeAlongHom f g rfl M (s • x) = g s • baseChangeAlongHom f g rfl M x :=
+  map_smulₛₗ _ _ _
+
+example {h : R →+* T} (hh : g.comp f = h) (m : M) :
+    baseChangeAlongHom f g hh M (baseChangeUnit f m) = baseChangeUnit h m := by
+  simp
+
+example {r : T →+* S} (hr : r.comp g = RingHom.id S) :
+    Function.Injective (baseChangeAlongHom f g rfl M) :=
+  baseChangeAlongHom_injective_of_comp_eq_id f rfl hr M
+
+example {P : Type*} [AddCommGroup P] [Module T P] {u v : baseChangeAlong f M →ₛₗ[g] P}
+    (h : ∀ m, u (baseChangeUnit f m) = v (baseChangeUnit f m)) : u = v :=
+  baseChange_ext f h
+
+example (k : T →+* R) (x : baseChangeAlong f M) :
+    baseChangeAlongHom (g.comp f) k rfl M (baseChangeAlongHom f g rfl M x) =
+      baseChangeAlongHom f (k.comp g) rfl M x :=
+  baseChangeAlongHom_comp f g k x
+
+end SemilinearBaseChange
 
 noncomputable section DescentCore
 
@@ -286,56 +259,6 @@ example (E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u})
     (Iso.refl (Novikov.Descent.Abstract.constantDescentDatum E P.M))
   have _ := (Novikov.Descent.Abstract.DescentDatum.constantDescentDatum_isConstant E P).of_eq
     (rfl : Novikov.Descent.Abstract.constantDescentDatum E P.M = M)
-  trivial
-
-/-- AD7.1: canonical scalar extension (`baseChangeAlongHom`) and the
-forwarding `natExt` compatibility API. -/
-example {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
-    (f : R₁ →+* R₂) (g : R₂ →+* R₃) (M N : Type*)
-    [AddCommGroup M] [Module R₁ M] [AddCommGroup N] [Module R₁ N]
-    (φ : M →ₗ[R₁] N) (s : R₂) (m : M)
-    (w : Novikov.LinearAlgebra.baseChangeAlong f M) : True := by
-  let hh : g.comp f = g.comp f := rfl
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom f g hh M
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_tmul f g hh M s m
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeMap f g hh φ w
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_id f M
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_comp f g (RingHom.id R₃) (M := M) w
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_comp_map f g (RingHom.id R₃) M
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_eq_assoc f g M w
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_eq_map f g hh M
-    (letI : Algebra R₁ R₂ := f.toAlgebra
-     letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-     ({ g with commutes' := fun _ => rfl } : R₂ →ₐ[R₁] R₃))
-    (fun _ => rfl)
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
-    f g (RingEquiv.refl R₂) (RingEquiv.refl R₃) hh
-    ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ M w
-  have _ := Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelf f g
-    (RingEquiv.refl R₂).toRingHom (RingEquiv.refl R₂).symm.toRingHom
-    (RingEquiv.refl R₃).toRingHom (RingEquiv.refl R₃).symm.toRingHom
-    (hh := hh)
-    (hτ := by ext x; rfl) (hτinv := by ext x; rfl)
-    (hσ := by ext x; rfl) (hσinv := by ext x; rfl)
-    (hcompat := by ext x; rfl) M w
-  have _ := Novikov.Descent.natExt f g hh M
-  have _ := Novikov.Descent.natExt_tmul f g hh M s m
-  have _ := Novikov.Descent.natExt_eq_rTensor f g hh M
-    (letI : Algebra R₁ R₂ := f.toAlgebra
-     letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-     ({ g with commutes' := fun _ => rfl } : R₂ →ₐ[R₁] R₃).toLinearMap)
-    (fun _ => rfl) w
-  have _ := Novikov.Descent.natExt_eq_assoc f g M w
-  have _ := Novikov.Descent.natExt_baseChangeSemilinearSelfEquiv
-    f g (RingEquiv.refl R₂) (RingEquiv.refl R₃) hh
-    ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ ⟨by ext x; rfl⟩ M w
-  have _ := Novikov.Descent.natExt_baseChangeSemilinearSelf f g
-    (RingEquiv.refl R₂).toRingHom (RingEquiv.refl R₂).symm.toRingHom
-    (RingEquiv.refl R₃).toRingHom (RingEquiv.refl R₃).symm.toRingHom
-    (hh := hh)
-    (hτ := by ext x; rfl) (hτinv := by ext x; rfl)
-    (hσ := by ext x; rfl) (hσinv := by ext x; rfl)
-    (hcompat := by ext x; rfl) M w
   trivial
 
 /-- AD6: transport API normalization: composition/inverse transport laws and
@@ -627,10 +550,8 @@ example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : Tr
   have _ := Novikov.Descent.action₃_eq_FM3 (Λ := Λ) A M
   have _ := Novikov.Descent.realFrobeniusRightAction_σ₁_fixes_π₀ (Λ := Λ) A
   have _ := Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) A
-  have _ := a.face13_action₂ M
-  have _ := a.face23_action₂ M
-  have _ := a.face13_action₂_common M
-  have _ := a.face23_action₂_common M
+  have _ := a.π₁₃Star_action₂ M
+  have _ := a.π₂₃Star_action₂ M
   trivial
 
 /-- AD7.4: morphism naturality of the actions. -/
@@ -655,7 +576,6 @@ example {C : Novikov.Descent.Abstract.CosimplicialRing}
   have _ := C.secondFaceUnit_apply M.M
   have _ := C.secondFaceUnit_eq_faces M.M
   have _ := h.oneTmul M.M
-  have _ := h.oneTmul_eq_faces M.M
   have _ := a.action₂_mem_equalizer h M
   have _ := a.action₂_symm_mem_equalizer h M
   have _ := a.descendedActionToFun_spec h hEq M
@@ -800,35 +720,34 @@ open Descent Descent.Abstract
 variable {Λ : ℝ} [Fact (Λ > 1)] (A : Type*) [CommRing A]
 variable (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
 
-example (m : M.M) : FM2 (Λ := Λ) A M (recoverTopMap A M m) = recoverTopMap A M m :=
+example (m : M.M) : FM2 (Λ := Λ) A M (M.delta m) = M.delta m :=
   (recoveryDiagram (Λ := Λ) A M).topMem m
 
-example : recoverTopSemilinearMap A M = M.delta := rfl
-
-example (m : M.M) : recoverTopMap A M m = M.delta m := rfl
-
-example (r : (realC A).R₁) (m : M.M) :
-    recoverTopSemilinearMap A M (r • m) = (realC A).π₁ r • recoverTopSemilinearMap A M m :=
-  map_smulₛₗ (recoverTopSemilinearMap A M) r m
+example (r : (realC A).R₁) (m : M.M) : M.delta (r • m) = (realC A).π₁ r • M.delta m :=
+  map_smulₛₗ M.delta r m
 
 example (C : CosimplicialRing) (N : DescentDatum C) (r : C.R₂) (x : π₂s C N.M) :
-    recoverBottomSemilinearMapGeneric C N (r • x) =
-      C.π₁₂ r • recoverBottomSemilinearMapGeneric C N x :=
-  map_smulₛₗ (recoverBottomSemilinearMapGeneric C N) r x
+    N.recoverBottomMap (r • x) = C.π₁₂ r • N.recoverBottomMap x :=
+  map_smulₛₗ N.recoverBottomMap r x
 
-example : Function.Injective (recoverBottomSemilinearMap A M) :=
-  recoverBottomSemilinearMap_injective A M
+example (C : CosimplicialRing) (N : DescentDatum C) (m : N.M) :
+    C.π₁₃Star N.M (N.delta m) = N.recoverBottomMap (N.delta m) :=
+  N.π₁₃Star_delta m
 
-example (m : M.M) : (recoverTopAddEquiv (Λ := Λ) A M m).val = recoverTopMap A M m :=
-  coe_recoverTopAddEquiv_apply A M m
+example (C : CosimplicialRing) (N : DescentDatum C)
+    {f g : π₂s C N.M →ₛₗ[C.π₁₂] ρ₃s C N.M} (h : ∀ m, f (N.delta m) = g (N.delta m)) :
+    f = g := N.ext_of_delta h
+
+example : Function.Injective M.recoverBottomMap := recoverBottomMap_injective A M
+
+example (m : M.M) : (recoverTopAddEquiv (Λ := Λ) A M m).val = M.delta m := by simp
 
 example (x : FM3FixedPoints (Λ := Λ) A M) :
-    recoverBottomMap A M ((recoverBottomAddEquiv (Λ := Λ) A M).symm x) = x.val :=
-  recoverBottomMap_recoverBottomAddEquiv_symm A M x
+    M.recoverBottomMap ((recoverBottomAddEquiv (Λ := Λ) A M).symm x) = x.val := by simp
 
 example (x : FM2FixedPoints (Λ := Λ) A M) :
-    π₁₃star A M.M x.val ∈ FM3FixedPoints (Λ := Λ) A M :=
-  π₁₃star_mem_FM3FixedPoints A M x
+    (realC A).π₁₃Star M.M x.val ∈ FM3FixedPoints (Λ := Λ) A M :=
+  π₁₃Star_mem_FM3FixedPoints A M x
 
 end Recovery
 

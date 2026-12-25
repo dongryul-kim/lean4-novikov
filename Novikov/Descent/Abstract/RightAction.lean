@@ -1,6 +1,7 @@
 module
 
-public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (morphisms)
+public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face maps)
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Novikov.Descent.Abstract.Semilinear
 public import Novikov.Isocrystal.Abstract.Category
@@ -81,9 +82,8 @@ lemma CosimplicialRing.secondFaceUnit_apply (C : CosimplicialRing)
 `23` face extensions. -/
 lemma CosimplicialRing.secondFaceUnit_eq_faces (C : CosimplicialRing)
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] (m : M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M (C.secondFaceUnit M m) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M (C.secondFaceUnit M m) := by
-  rw [C.secondFaceUnit_apply, natExt_tmul, natExt_tmul, map_one, map_one]
+    C.π₁₃Star M (C.secondFaceUnit M m) = C.π₂₃Star M (C.secondFaceUnit M m) :=
+  (C.π₁₃Star_unit M m).trans (C.π₂₃Star_unit M m).symm
 
 /-- The canonical second-face unit map is natural under base change along
 `π₂`. -/
@@ -117,13 +117,6 @@ noncomputable abbrev oneTmul (_h : CosimplicialRing.EffectiveSecondFace C)
     (M : Type*) [AddCommGroup M] [Module C.R₁ M] : M →ₗ[C.R₁] π₂s C M :=
   C.secondFaceUnit M
 
-/-- Compatibility spelling for `CosimplicialRing.secondFaceUnit_eq_faces`. -/
-lemma oneTmul_eq_faces (_h : CosimplicialRing.EffectiveSecondFace C)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M] (m : M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M (C.secondFaceUnit M m) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M (C.secondFaceUnit M m) :=
-  C.secondFaceUnit_eq_faces M m
-
 /-- Compatibility spelling for
 `CosimplicialRing.secondFaceUnit_baseChangeMap`. -/
 lemma oneTmul_baseChangeMap (_h : CosimplicialRing.EffectiveSecondFace C)
@@ -145,8 +138,7 @@ structure CosimplicialRing.EffectiveSecondFaceEqualizer (C : CosimplicialRing)
   the range of the canonical unit map. -/
   equalizer : ∀ (M : Type u) [AddCommGroup M] [Module C.R₁ M] [Module.Flat C.R₁ M]
       (x : π₂s C M),
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M x =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M x →
+    C.π₁₃Star M x = C.π₂₃Star M x →
       ∃ m : M, x = h.oneTmul M m
 
 namespace CosimplicialRing.RightAction
@@ -230,61 +222,26 @@ theorem action₃₁₃_eq_action₃₂₃ (M : DescentDatum C) :
   apply LinearEquiv.ext
   intro y
   rw [a.action₃₁₃_apply, a.action₃₂₃_apply]
-  exact FM3_13_eq_FM3_23_genericEquiv a.σ₃ a.σ₃_fixes_π₁₂ a.σ₃_fixes_ρ₁ a.σ₃_fixes_ρ₂ M y
+  exact M.pullbackMap₁₃_conj_eq_pullbackMap₂₃_conj a.σ₃ a.σ₃_fixes_π₁₂
+    a.σ₃_fixes_ρ₁ a.σ₃_fixes_ρ₂ y
 
 /-- The common level-three action; by convention the `13` construction. -/
 noncomputable def action₃ (M : DescentDatum C) :
     ρ₃s C M.M ≃ₛₗ[a.σ₃.toRingHom] ρ₃s C M.M :=
   action₃₁₃ a M
 
-/-- Face compatibility for the `13` face:
+/-- Extension along `π₁₃` intertwines the actions on the two overlaps. -/
+theorem π₁₃Star_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
+    C.π₁₃Star M.M (a.action₂ M x) = a.action₃ M (C.π₁₃Star M.M x) :=
+  M.baseChangeAlongHom_conj C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
+    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₁ a.σ₃_intertwines_π₁₃ x
 
-```text
-π₁₃^* ∘ action₂ = action₃₁₃ ∘ π₁₃^*.
-``` -/
-theorem face13_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M (a.action₂ M x) =
-      a.action₃₁₃ M (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M x) := by
-  change natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M
-      (((M.φ.symm.trans
-          (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ) x) =
-    pullbackMap₁₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
-        ((pullbackMap₁₃ C M.M M.φ).symm
-          (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M x)))
-  exact natExt_FM13Equiv M a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₁ a.σ₃_intertwines_π₁₃ x
-
-/-- Face compatibility for the `23` face:
-
-```text
-π₂₃^* ∘ action₂ = action₃₂₃ ∘ π₂₃^*.
-``` -/
-theorem face23_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
-    natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (a.action₂ M x) =
-      a.action₃₂₃ M (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M x) := by
-  change natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M
-      (((M.φ.symm.trans
-          (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ) x) =
-    pullbackMap₂₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M
-        ((pullbackMap₂₃ C M.M M.φ).symm
-          (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M x)))
-  exact natExt_FM23Equiv M a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₂ a.σ₃_intertwines_π₂₃ x
-
-/-- The `13` face compatibility written with the common level-three action. -/
-theorem face13_action₂_common (M : DescentDatum C) (x : π₂s C M.M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M (a.action₂ M x) =
-      a.action₃ M (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M x) := by
-  exact a.face13_action₂ M x
-
-/-- The `23` face compatibility written with the common level-three action. -/
-theorem face23_action₂_common (M : DescentDatum C) (x : π₂s C M.M) :
-    natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (a.action₂ M x) =
-      a.action₃ M (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M x) := by
-  change natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (a.action₂ M x) =
-    a.action₃₁₃ M (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M x)
-  rw [a.action₃₁₃_eq_action₃₂₃ M]
-  exact a.face23_action₂ M x
+/-- Extension along `π₂₃` intertwines the actions on the two overlaps. -/
+theorem π₂₃Star_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
+    C.π₂₃Star M.M (a.action₂ M x) = a.action₃ M (C.π₂₃Star M.M x) := by
+  rw [action₃, a.action₃₁₃_eq_action₃₂₃ M]
+  exact M.baseChangeAlongHom_conj C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
+    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₂ a.σ₃_intertwines_π₂₃ x
 
 /-- Naturality of the level-two action in the descent datum. -/
 theorem action₂_naturality {M N : DescentDatum C} (f : M ⟶ N) (x : π₂s C M.M) :
@@ -365,25 +322,20 @@ theorem action₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
 unit map: `π₁₃^* (action₂ (1 ⊗ m)) = π₂₃^* (action₂ (1 ⊗ m))`. -/
 theorem action₂_mem_equalizer (h : CosimplicialRing.EffectiveSecondFace C)
     (M : DescentDatum C) (m : M.M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M (a.action₂ M (h.oneTmul M.M m)) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (a.action₂ M (h.oneTmul M.M m)) := by
-  rw [a.face13_action₂ M]
-  rw [h.oneTmul_eq_faces M.M m]
-  rw [a.action₃₁₃_eq_action₃₂₃ M]
-  rw [a.face23_action₂ M]
+    C.π₁₃Star M.M (a.action₂ M (h.oneTmul M.M m)) =
+      C.π₂₃Star M.M (a.action₂ M (h.oneTmul M.M m)) := by
+  rw [a.π₁₃Star_action₂, a.π₂₃Star_action₂]
+  exact congrArg (a.action₃ M) (C.secondFaceUnit_eq_faces M.M m)
 
 /-- The `13`/`23` equalizer membership of the inverse conjugated action applied
 to the unit map. -/
 theorem action₂_symm_mem_equalizer (h : CosimplicialRing.EffectiveSecondFace C)
     (M : DescentDatum C) (m : M.M) :
-    natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M ((a.action₂ M).symm (h.oneTmul M.M m)) =
-      natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M ((a.action₂ M).symm (h.oneTmul M.M m)) := by
-  apply (a.action₃₁₃ M).injective
-  rw [← a.face13_action₂ M]
-  rw [a.action₃₁₃_eq_action₃₂₃ M]
-  rw [← a.face23_action₂ M]
-  simp only [LinearEquiv.apply_symm_apply]
-  exact h.oneTmul_eq_faces M.M m
+    C.π₁₃Star M.M ((a.action₂ M).symm (h.oneTmul M.M m)) =
+      C.π₂₃Star M.M ((a.action₂ M).symm (h.oneTmul M.M m)) := by
+  apply (a.action₃ M).injective
+  rw [← a.π₁₃Star_action₂, ← a.π₂₃Star_action₂, LinearEquiv.apply_symm_apply]
+  exact C.secondFaceUnit_eq_faces M.M m
 
 /-- The descended level-two action on the carrier, as a function. -/
 noncomputable def descendedActionToFun (h : CosimplicialRing.EffectiveSecondFace C)

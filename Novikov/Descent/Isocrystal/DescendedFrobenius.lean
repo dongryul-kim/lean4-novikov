@@ -3,7 +3,7 @@ module
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
 public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
-public import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (direct API dependency)
+public import Novikov.Descent.Isocrystal.FaceEqualizer
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 
@@ -32,7 +32,7 @@ theorem realEffectiveSecondFace (A : Type*) [CommRing A] :
 /-- On flat modules the second-face unit identifies the module with the face equalizer. -/
 theorem realEffectiveSecondFaceEqualizer (A : Type*) [CommRing A] :
     CosimplicialRing.EffectiveSecondFaceEqualizer (realC A) (realEffectiveSecondFace A) :=
-  ⟨fun M _ _ _ x h => pi2_module_equalizer_oneTmul_natExt (A := A) M x h⟩
+  ⟨fun M _ _ _ x h => pi2_module_equalizer_oneTmul (A := A) M x h⟩
 
 /-- Frobenius on the underlying module, descended through the second-face equalizer. -/
 noncomputable def descentFrobenius (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :

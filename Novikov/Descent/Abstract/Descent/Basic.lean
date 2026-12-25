@@ -3,6 +3,7 @@ module
 public import Novikov.Descent.Abstract.Descent.Pullback
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (direct API dependency)
+public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Descent data, raw morphisms and generators
@@ -57,6 +58,19 @@ structure DescentDatum.Hom (M N : DescentDatum C) where
 
 namespace DescentDatum
 
+/-- The cocycle identity evaluated on a section over the triple overlap. -/
+lemma cocycle_apply (M : DescentDatum C) (x : ρ₁s C M.M) :
+    pullbackMap₂₃ C M.M M.φ (pullbackMap₁₂ C M.M M.φ x) = pullbackMap₁₃ C M.M M.φ x :=
+  congrFun M.cocycle x
+
+/-- The inverse pullbacks satisfy the cocycle identity in the opposite order. -/
+lemma cocycle_symm (M : DescentDatum C) (y : ρ₃s C M.M) :
+    (pullbackMap₁₂ C M.M M.φ).symm ((pullbackMap₂₃ C M.M M.φ).symm y) =
+      (pullbackMap₁₃ C M.M M.φ).symm y := by
+  apply (pullbackMap₁₃ C M.M M.φ).injective
+  rw [← M.cocycle_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- The descent isomorphism on generators. The source uses `π₁` for semilinearity,
 while the target is the extension along `π₂`. -/
 noncomputable def delta (M : DescentDatum C) : M.M →ₛₗ[C.π₁] π₂s C M.M :=
@@ -71,10 +85,18 @@ lemma baseChangeHomEquiv_delta (M : DescentDatum C) :
   (baseChangeHomEquiv C.π₁).apply_symm_apply _
 
 /-- The image of `delta` generates the second pullback over the double overlap. -/
-lemma ext_of_delta (M : DescentDatum C) {P : Type*} [AddCommGroup P] [Module C.R₂ P]
-    {f g : π₂s C M.M →ₗ[C.R₂] P} (h : ∀ m, f (M.delta m) = g (M.delta m)) : f = g := by
-  apply (LinearMap.cancel_right (g := M.φ.toLinearMap) M.φ.surjective).mp
-  exact baseChange_ext C.π₁ h
+@[simp]
+lemma span_range_delta (M : DescentDatum C) :
+    Submodule.span C.R₂ (Set.range M.delta) = ⊤ := by
+  rw [← range_baseChangeHomEquiv, baseChangeHomEquiv_delta, LinearEquiv.range]
+
+/-- Semilinear maps out of the second pullback are determined by their values on `delta`. -/
+lemma ext_of_delta (M : DescentDatum C) {S P : Type*} [Semiring S] [AddCommMonoid P] [Module S P]
+    {σ : C.R₂ →+* S} {f g : π₂s C M.M →ₛₗ[σ] P}
+    (h : ∀ m, f (M.delta m) = g (M.delta m)) : f = g := by
+  refine LinearMap.ext_on M.span_range_delta ?_
+  rintro _ ⟨m, rfl⟩
+  exact h m
 
 /-- The descent square for a linear map can be checked on `1 ⊗ m`. -/
 lemma commute_φ_iff {M N : DescentDatum C} (u : M.M →ₗ[C.R₁] N.M) :

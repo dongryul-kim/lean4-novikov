@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.AlgClosed.LinearAlgebra
 public import Novikov.Descent.Constant
 public import Novikov.Descent.FullFaithful
+public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
+public import Novikov.Descent.Recovery.Diagram -- shake: keep (Frobenius on generators)
 public import Novikov.Isocrystal.Field.Triangular
 import Mathlib.Tactic.Ring
 
@@ -187,10 +189,10 @@ lemma recoverTop_coordinate_fixed_equation {n : ℕ}
     (hF : ∀ m, e (descentFrobeniusToFun (Λ := Λ) K M m) =
       T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e m j)))
     (m : M.M) :
-    let y := pi2TriangularCoords (K := K) M e (recoverTopMap K M m)
+    let y := pi2TriangularCoords (K := K) M e (M.delta m)
     y = (T.map (realC K).π₂) *ᵥ (fun j => F2 (Λ := Λ) K (y j)) := by
   intro y
-  have hfix := recoverTopMap_mem_equalizer (Λ := Λ) K M m
+  have hfix := FM2_delta (Λ := Λ) K M m
   have hcoord := congrArg (pi2TriangularCoords (K := K) M e) hfix
   rw [pi2TriangularCoords_FM2 (Λ := Λ) M e T hF] at hcoord
   exact hcoord.symm
@@ -214,20 +216,11 @@ lemma matrixFixedSpans_of_descent {n : ℕ}
       T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e m j))) :
     matrixFixedSpans (Λ := Λ) (K := K) T := by
   intro l hl
-  let : Algebra (realC K).R₁ (realC K).R₂ := (realC K).π₁.toAlgebra
-  let L : π₁s (realC K) M.M ≃ₗ[(realC K).R₂] (Fin n → (realC K).R₂) :=
-    M.φ.trans (pi2TriangularLinearEquiv (K := K) M e)
-  have hcomp : l.comp L.toLinearMap =
-      (0 : π₁s (realC K) M.M →ₗ[(realC K).R₂] (realC K).R₂) := by
-    apply baseChange_linearMap_ext
-    intro m
-    change l (L ((1 : (realC K).R₂) ⊗ₜ[(realC K).R₁] m)) = 0
-    change l (pi2TriangularCoords (K := K) M e (recoverTopMap K M m)) = 0
-    exact hl _ (recoverTop_coordinate_fixed_equation (Λ := Λ) M e T hF m)
-  apply LinearMap.ext
-  intro y
-  have hy := LinearMap.congr_fun hcomp (L.symm y)
-  simpa using hy
+  let L := pi2TriangularLinearEquiv (K := K) M e
+  apply (LinearMap.cancel_right (g := L.toLinearMap) L.surjective).mp
+  apply M.ext_of_delta
+  intro m
+  exact hl _ (recoverTop_coordinate_fixed_equation (Λ := Λ) M e T hF m)
 
 /-- If fixed solutions span, then in each coordinate there is some fixed solution
 with nonzero value in that coordinate. -/

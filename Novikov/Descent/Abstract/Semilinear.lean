@@ -1,14 +1,16 @@
 module
 
-public import Novikov.Descent.Abstract.Descent
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Descent.Basic
+public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (pullback naturality)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension)
 public import Novikov.LinearAlgebra.Semilinear
 
 /-!
-# Semilinear descent infrastructure
+# Semilinear actions and descent pullbacks
 
-Generic compatibility lemmas between semilinear base-change maps, natural
-scalar extension, and the pullback operations used by descent data.
+An automorphism fixing a face map commutes with pullback along that face. The cocycle
+then makes the induced action at the third vertex independent of the path to that vertex.
+It also gives the left square `DescentDatum.π₁₃Star_delta` of the recovery diagram.
 -/
 
 @[expose] public section
@@ -17,380 +19,108 @@ open Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
-/-- The `RingEquiv`-bundled form of
-`pullbackMap_baseChangeSemilinearSelf`. -/
+/-- Pullback along `g` commutes with an automorphism fixing the image of `g`. -/
 lemma pullbackMap_baseChangeSemilinearSelfEquiv
     {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
     (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
-    (σ : R₃ ≃+* R₃)
-    (hσg : RingEquivFixes σ g) (hσ1 : RingEquivFixes σ h₁)
-    (hσ2 : RingEquivFixes σ h₂)
-    (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
-    (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
-    (x : baseChangeAlong h₁ M₁) :
-    pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ
-        (baseChangeSemilinearSelfEquiv h₁ σ hσ1 M₁ x) =
-      baseChangeSemilinearSelfEquiv h₂ σ hσ2 M₂
-        (pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ x) := by
-  subst hh₁; subst hh₂
-  let : Algebra R₂ R₃ := g.toAlgebra
-  have hpb : ∀ z, pullbackMap f₁ f₂ g rfl rfl M₁ M₂ φ z =
-      baseChangeAssoc f₂ g M₂
-        ((LinearEquiv.baseChange R₂ R₃ (baseChangeAlong f₁ M₁) (baseChangeAlong f₂ M₂) φ)
-          ((baseChangeAssoc f₁ g M₁).symm z)) := fun z => rfl
-  simp only [hpb]
-  have hA : (baseChangeAssoc f₁ g M₁).symm
-        (baseChangeSemilinearSelfEquiv (g.comp f₁) σ hσ1 M₁ x) =
-      baseChangeSemilinearSelfEquiv g σ hσg (baseChangeAlong f₁ M₁)
-        ((baseChangeAssoc f₁ g M₁).symm x) := by
-    have h1 := baseChangeSemilinearSelfEquiv_baseChange_assoc f₁ g σ hσg M₁
-      ((baseChangeAssoc f₁ g M₁).symm x)
-    rw [LinearEquiv.apply_symm_apply] at h1
-    exact (LinearEquiv.symm_apply_eq _).mpr h1
-  rw [hA, baseChangeSemilinearSelfEquiv_baseChange_comm g σ hσg φ,
-    ← baseChangeSemilinearSelfEquiv_baseChange_assoc f₂ g σ hσg M₂]
+    (σ : R₃ ≃+* R₃) (hσg : RingEquivFixes σ g)
+    (hσ1 : RingEquivFixes σ h₁) (hσ2 : RingEquivFixes σ h₂)
+    {M N : Type*} [AddCommGroup M] [Module R₁ M] [AddCommGroup N] [Module R₁ N]
+    (φ : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ N) (x : baseChangeAlong h₁ M) :
+    pullbackMap f₁ f₂ g hh₁ hh₂ M N φ (baseChangeSemilinearSelfEquiv h₁ σ hσ1 M x) =
+      baseChangeSemilinearSelfEquiv h₂ σ hσ2 N (pullbackMap f₁ f₂ g hh₁ hh₂ M N φ x) := by
+  subst h₁ h₂
+  let := g.toAlgebra
+  obtain ⟨y, rfl⟩ := (baseChangeAssoc f₁ g M).surjective x
+  rw [baseChangeSemilinearSelfEquiv_baseChange_assoc f₁ g σ hσg]
+  simp only [pullbackMap, baseChangeAssocOfEq_rfl, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply]
+  rw [baseChangeSemilinearSelfEquiv_baseChange_comm g σ hσg φ,
+    baseChangeSemilinearSelfEquiv_baseChange_assoc f₂ g σ hσg]
 
-/-- Naturality of semilinear base-change self-maps under `pullbackMap`, provided
-that the semilinear ring automorphism fixes the image of the pullback map.
-Internalized: the bundled `pullbackMap_baseChangeSemilinearSelfEquiv` is the
-canonical form and this paired-hom statement derives from it. -/
-private lemma pullbackMap_baseChangeSemilinearSelf
-    {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
-    (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
-    (σ σinv : R₃ →+* R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hσg : σ.comp g = g) (hσing : σinv.comp g = g)
-    (hσ1 : σ.comp h₁ = h₁) (hσin1 : σinv.comp h₁ = h₁)
-    (hσ2 : σ.comp h₂ = h₂) (hσin2 : σinv.comp h₂ = h₂)
-    (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
-    (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
-    (x : baseChangeAlong h₁ M₁) :
-    pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ
-        (baseChangeSemilinearSelf h₁ σ σinv hσ1 hσin1 M₁ x) =
-      baseChangeSemilinearSelf h₂ σ σinv hσ2 hσin2 M₂
-        (pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ x) := by
-  let _ := hσing
-  let e := RingHomInvPair.toRingEquiv σ σinv
-  change pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ
-      (baseChangeSemilinearSelfEquiv h₁ e ⟨hσ1⟩ M₁ x) =
-    baseChangeSemilinearSelfEquiv h₂ e ⟨hσ2⟩ M₂
-      (pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ x)
-  exact pullbackMap_baseChangeSemilinearSelfEquiv
-    f₁ f₂ g hh₁ hh₂ e ⟨hσg⟩ ⟨hσ1⟩ ⟨hσ2⟩ M₁ M₂ φ x
+namespace DescentDatum
 
-/-- The `RingEquiv`-bundled form of `pullbackMap_12_frob`. -/
-lemma pullbackMap_12_frobEquiv {C : CosimplicialRing}
-    (σ : C.R₃ ≃+* C.R₃)
-    (hπ12 : RingEquivFixes σ C.π₁₂) (hρ1 : RingEquivFixes σ C.ρ₁)
-    (hρ2 : RingEquivFixes σ C.ρ₂)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M]
-    (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M)
-    (w : ρ₁s C M) :
-    pullbackMap₁₂ C M φ (baseChangeSemilinearSelfEquiv C.ρ₁ σ hρ1 M w) =
-      baseChangeSemilinearSelfEquiv C.ρ₂ σ hρ2 M (pullbackMap₁₂ C M φ w) :=
-  pullbackMap_baseChangeSemilinearSelfEquiv C.π₁ C.π₂ C.π₁₂
-    C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm σ hπ12 hρ1 hρ2 M M φ w
+variable {C : CosimplicialRing} (M : DescentDatum C)
 
-/-- Naturality of the descent face map `pullbackMap₁₂` with respect to a
-semilinear automorphism fixing the relevant face maps. Internalized: the
-bundled `pullbackMap_12_frobEquiv` is the canonical form. -/
-private lemma pullbackMap_12_frob {C : CosimplicialRing}
-    (σ σinv : C.R₃ →+* C.R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hπ12 : σ.comp C.π₁₂ = C.π₁₂) (hπ12i : σinv.comp C.π₁₂ = C.π₁₂)
-    (hρ1 : σ.comp C.ρ₁ = C.ρ₁) (hρ1i : σinv.comp C.ρ₁ = C.ρ₁)
-    (hρ2 : σ.comp C.ρ₂ = C.ρ₂) (hρ2i : σinv.comp C.ρ₂ = C.ρ₂)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M]
-    (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M)
-    (w : ρ₁s C M) :
-    pullbackMap₁₂ C M φ (baseChangeSemilinearSelf C.ρ₁ σ σinv hρ1 hρ1i M w) =
-      baseChangeSemilinearSelf C.ρ₂ σ σinv hρ2 hρ2i M (pullbackMap₁₂ C M φ w) := by
-  let _ := hπ12i
-  let e := RingHomInvPair.toRingEquiv σ σinv
-  change pullbackMap₁₂ C M φ
-      (baseChangeSemilinearSelfEquiv C.ρ₁ e ⟨hρ1⟩ M w) =
-    baseChangeSemilinearSelfEquiv C.ρ₂ e ⟨hρ2⟩ M
-      (pullbackMap₁₂ C M φ w)
-  exact pullbackMap_12_frobEquiv e ⟨hπ12⟩ ⟨hρ1⟩ ⟨hρ2⟩ M φ w
-
-/-- The `RingEquiv`-bundled form of `FM3_13_eq_FM3_23_generic`. -/
-lemma FM3_13_eq_FM3_23_genericEquiv {C : CosimplicialRing}
-    (σ : C.R₃ ≃+* C.R₃)
-    (hπ12 : RingEquivFixes σ C.π₁₂) (hρ1 : RingEquivFixes σ C.ρ₁)
-    (hρ2 : RingEquivFixes σ C.ρ₂)
-    (M : DescentDatum C) (y : ρ₃s C M.M) :
+/-- Conjugating the coefficient action through the `13` or `23` pullback gives the same
+map at the third vertex. -/
+lemma pullbackMap₁₃_conj_eq_pullbackMap₂₃_conj (σ : C.R₃ ≃+* C.R₃)
+    (hπ : RingEquivFixes σ C.π₁₂) (h₁ : RingEquivFixes σ C.ρ₁)
+    (h₂ : RingEquivFixes σ C.ρ₂) (y : ρ₃s C M.M) :
     pullbackMap₁₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₁ σ hρ1 M.M
-        ((pullbackMap₁₃ C M.M M.φ).symm y)) =
-    pullbackMap₂₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₂ σ hρ2 M.M
-        ((pullbackMap₂₃ C M.M M.φ).symm y)) := by
-  rw [← M.cocycle_symm y]
-  have hcoc := congrFun M.cocycle
-    (baseChangeSemilinearSelfEquiv C.ρ₁ σ hρ1 M.M
-      ((pullbackMap₁₂ C M.M M.φ).symm ((pullbackMap₂₃ C M.M M.φ).symm y)))
-  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap] at hcoc
-  rw [← hcoc, pullbackMap_12_frobEquiv σ hπ12 hρ1 hρ2 M.M M.φ,
-      (pullbackMap₁₂ C M.M M.φ).apply_symm_apply]
+        (baseChangeSemilinearSelfEquiv C.ρ₁ σ h₁ M.M ((pullbackMap₁₃ C M.M M.φ).symm y)) =
+      pullbackMap₂₃ C M.M M.φ
+        (baseChangeSemilinearSelfEquiv C.ρ₂ σ h₂ M.M ((pullbackMap₂₃ C M.M M.φ).symm y)) := by
+  rw [← M.cocycle_symm y, ← M.cocycle_apply]
+  unfold pullbackMap₁₂
+  rw [pullbackMap_baseChangeSemilinearSelfEquiv _ _ _ _ _ σ hπ h₁ h₂,
+    LinearEquiv.apply_symm_apply]
 
-/-- The generic conjugation argument showing that the semilinear self-maps on
-`ρ₃s C M.M` constructed through `pullbackMap₁₃` and `pullbackMap₂₃` agree.
-Internalized: the bundled `FM3_13_eq_FM3_23_genericEquiv` is the canonical
-form and this paired-hom statement derives from it. -/
-private lemma FM3_13_eq_FM3_23_generic {C : CosimplicialRing}
-    (σ σinv : C.R₃ →+* C.R₃) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hπ12 : σ.comp C.π₁₂ = C.π₁₂) (hπ12i : σinv.comp C.π₁₂ = C.π₁₂)
-    (hρ1 : σ.comp C.ρ₁ = C.ρ₁) (hρ1i : σinv.comp C.ρ₁ = C.ρ₁)
-    (hρ2 : σ.comp C.ρ₂ = C.ρ₂) (hρ2i : σinv.comp C.ρ₂ = C.ρ₂)
-    (M : DescentDatum C) (y : ρ₃s C M.M) :
-    pullbackMap₁₃ C M.M M.φ
-      (baseChangeSemilinearSelf C.ρ₁ σ σinv hρ1 hρ1i M.M
-        ((pullbackMap₁₃ C M.M M.φ).symm y)) =
-    pullbackMap₂₃ C M.M M.φ
-      (baseChangeSemilinearSelf C.ρ₂ σ σinv hρ2 hρ2i M.M
-        ((pullbackMap₂₃ C M.M M.φ).symm y)) := by
-  let _ := hπ12i
-  let e := RingHomInvPair.toRingEquiv σ σinv
-  change pullbackMap₁₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₁ e ⟨hρ1⟩ M.M
-        ((pullbackMap₁₃ C M.M M.φ).symm y)) =
-    pullbackMap₂₃ C M.M M.φ
-      (baseChangeSemilinearSelfEquiv C.ρ₂ e ⟨hρ2⟩ M.M
-        ((pullbackMap₂₃ C M.M M.φ).symm y))
-  exact FM3_13_eq_FM3_23_genericEquiv e ⟨hπ12⟩ ⟨hρ1⟩ ⟨hρ2⟩ M y
+/-- A face intertwining the coefficient automorphisms also intertwines the conjugated
+semilinear actions. This applies to both the `13` and `23` faces. -/
+lemma baseChangeAlongHom_conj (g : C.R₂ →+* C.R₃)
+    {ρ : C.R₁ →+* C.R₃} (h₁ : g.comp C.π₁ = ρ) (h₂ : g.comp C.π₂ = C.ρ₃)
+    (τ : C.R₂ ≃+* C.R₂) (σ : C.R₃ ≃+* C.R₃)
+    (hτ : RingEquivFixes τ C.π₁) (hσ : RingEquivFixes σ ρ)
+    (hg : RingEquivIntertwines τ σ g) (x : π₂s C M.M) :
+    baseChangeAlongHom C.π₂ g h₂ M.M
+        (M.φ (baseChangeSemilinearSelfEquiv C.π₁ τ hτ M.M (M.φ.symm x))) =
+      pullbackMap C.π₁ C.π₂ g h₁ h₂ M.M M.M M.φ
+        (baseChangeSemilinearSelfEquiv ρ σ hσ M.M
+          ((pullbackMap C.π₁ C.π₂ g h₁ h₂ M.M M.M M.φ).symm
+            (baseChangeAlongHom C.π₂ g h₂ M.M x))) := by
+  obtain ⟨w, rfl⟩ := M.φ.surjective x
+  rw [LinearEquiv.symm_apply_apply, ← pullbackMap_baseChangeAlongHom C.π₁ C.π₂ g h₁ h₂,
+    ← pullbackMap_baseChangeAlongHom C.π₁ C.π₂ g h₁ h₂, LinearEquiv.symm_apply_apply,
+    baseChangeAlongHom_baseChangeSemilinearSelfEquiv _ _ _ _ _ hτ hσ hg]
 
-end Novikov.Descent.Abstract
+/-- The bottom inclusion `π₂^* M → ρ₃^* M` is `π₂₃^* φ ∘ π₁₂^*`. -/
+noncomputable def recoverBottomMap : π₂s C M.M →ₛₗ[C.π₁₂] ρ₃s C M.M :=
+  (pullbackMap₂₃ C M.M M.φ).toLinearMap.comp (C.π₁₂Star M.M)
 
-namespace Novikov.Descent
+lemma recoverBottomMap_apply (x : π₂s C M.M) :
+    M.recoverBottomMap x = pullbackMap₂₃ C M.M M.φ (C.π₁₂Star M.M x) := rfl
 
-open Novikov.Descent.Abstract
-
-/-! ### Natural scalar extension -/
-
-variable {R₁ R₂ R₃ : Type*} [CommRing R₁] [CommRing R₂] [CommRing R₃]
-
-/-- Forwarding compatibility declaration for the canonical scalar extension
-`Novikov.LinearAlgebra.baseChangeAlongHom`. -/
-noncomputable def natExt (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h : R₁ →+* R₃} (hh : g.comp f = h)
-    (M : Type*) [AddCommGroup M] [Module R₁ M] :
-    baseChangeAlong f M →ₗ[R₁] baseChangeAlong h M :=
-  Novikov.LinearAlgebra.baseChangeAlongHom f g hh M
+/-- Pullback sends a generator at the first vertex to the extension of `delta`. -/
+lemma pullbackMap_unit (g : C.R₂ →+* C.R₃) {ρ ρ' : C.R₁ →+* C.R₃}
+    (h₁ : g.comp C.π₁ = ρ) (h₂ : g.comp C.π₂ = ρ') (m : M.M) :
+    pullbackMap C.π₁ C.π₂ g h₁ h₂ M.M M.M M.φ (baseChangeUnit ρ m) =
+      baseChangeAlongHom C.π₂ g h₂ M.M (M.delta m) := by
+  rw [← baseChangeAlongHom_unit C.π₁ g h₁, pullbackMap_baseChangeAlongHom]
+  rfl
 
 @[simp]
-lemma natExt_tmul (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h : R₁ →+* R₃} (hh : g.comp f = h)
-    (M : Type*) [AddCommGroup M] [Module R₁ M] (s : R₂) (m : M) :
-    natExt f g hh M (letI : Algebra R₁ R₂ := f.toAlgebra; s ⊗ₜ[R₁] m) =
-      (letI : Algebra R₁ R₃ := h.toAlgebra; g s ⊗ₜ[R₁] m) :=
-  Novikov.LinearAlgebra.baseChangeAlongHom_tmul f g hh M s m
+lemma recoverBottomMap_unit (m : M.M) :
+    M.recoverBottomMap (baseChangeUnit C.π₂ m) = C.π₂₃Star M.M (M.delta m) := by
+  rw [recoverBottomMap_apply, C.π₁₂Star_unit]
+  exact M.pullbackMap_unit C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm m
 
-/-- The scalar-extension map `natExt f g hh` agrees, as a function, with
-`G.rTensor M` for any `R₁`-linear map `G : R₂ → R₃` equal to `g` pointwise
-(with the module structures induced by `f` and `h`). -/
-lemma natExt_eq_rTensor (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h : R₁ →+* R₃} (hh : g.comp f = h)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (G : letI : Algebra R₁ R₂ := f.toAlgebra
-         letI : Algebra R₁ R₃ := h.toAlgebra
-         R₂ →ₗ[R₁] R₃)
-    (hG : ∀ s, G s = g s) (w : baseChangeAlong f M) :
-    natExt f g hh M w =
-      (letI : Algebra R₁ R₂ := f.toAlgebra
-       letI : Algebra R₁ R₃ := h.toAlgebra
-       G.rTensor M w) :=
-  Novikov.LinearAlgebra.baseChangeAlongHom_eq_rTensor f g hh M G hG w
+/-- The left square of the recovery diagram commutes over any cosimplicial ring. -/
+lemma π₁₃Star_delta (m : M.M) :
+    C.π₁₃Star M.M (M.delta m) = M.recoverBottomMap (M.delta m) := by
+  have h₁₂ : pullbackMap₁₂ C M.M M.φ (baseChangeUnit C.ρ₁ m) = C.π₁₂Star M.M (M.delta m) :=
+    M.pullbackMap_unit C.π₁₂ C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm m
+  have h₁₃ : pullbackMap₁₃ C M.M M.φ (baseChangeUnit C.ρ₁ m) = C.π₁₃Star M.M (M.delta m) :=
+    M.pullbackMap_unit C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm m
+  rw [recoverBottomMap_apply, ← h₁₂, M.cocycle_apply, h₁₃]
 
-/-- The `RingEquiv`-bundled form of `natExt_baseChangeSemilinearSelf`,
-forwarding to the canonical `baseChangeAlongHom` naturality. -/
-lemma natExt_baseChangeSemilinearSelfEquiv
-    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    (τ : R₂ ≃+* R₂) (σ : R₃ ≃+* R₃)
-    {h : R₁ →+* R₃} (hh : g.comp f = h)
-    (hτ : RingEquivFixes τ f) (hσ : RingEquivFixes σ h)
-    (hcompat : RingEquivIntertwines τ σ g)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (w : baseChangeAlong f M) :
-    natExt f g hh M (baseChangeSemilinearSelfEquiv f τ hτ M w) =
-      baseChangeSemilinearSelfEquiv h σ hσ M (natExt f g hh M w) :=
-  Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelfEquiv
-    f g τ σ hh hτ hσ hcompat M w
+/-- An automorphism fixing the `12` face acts trivially on the image of the bottom map. -/
+lemma conj_recoverBottomMap (σ : C.R₃ ≃+* C.R₃) (hπ : RingEquivFixes σ C.π₁₂)
+    (hρ : RingEquivFixes σ C.ρ₂) (x : π₂s C M.M) :
+    pullbackMap₂₃ C M.M M.φ
+        (baseChangeSemilinearSelfEquiv C.ρ₂ σ hρ M.M
+          ((pullbackMap₂₃ C M.M M.φ).symm (M.recoverBottomMap x))) =
+      M.recoverBottomMap x := by
+  rw [recoverBottomMap_apply, LinearEquiv.symm_apply_apply]
+  apply congrArg (pullbackMap₂₃ C M.M M.φ)
+  let := C.π₂.toAlgebra
+  induction x using TensorProduct.inductionOn with
+  | tmul s m =>
+    rw [CosimplicialRing.π₁₂Star, baseChangeAlongHom_tmul, baseChangeSemilinearSelfEquiv_tmul,
+      hπ.apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- `natExt` intertwines the semilinear self-maps `τ` (at `R₂`) and `σ` (at
-`R₃`) when `g` intertwines them, i.e. `σ.comp g = g.comp τ`. -/
-lemma natExt_baseChangeSemilinearSelf
-    (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    (τ τinv : R₂ →+* R₂) (σ σinv : R₃ →+* R₃)
-    [RingHomInvPair τ τinv] [RingHomInvPair τinv τ]
-    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    {h : R₁ →+* R₃} (hh : g.comp f = h)
-    (hτ : τ.comp f = f) (hτinv : τinv.comp f = f)
-    (hσ : σ.comp h = h) (hσinv : σinv.comp h = h)
-    (hcompat : σ.comp g = g.comp τ)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (w : baseChangeAlong f M) :
-    natExt f g hh M (baseChangeSemilinearSelf f τ τinv hτ hτinv M w) =
-      baseChangeSemilinearSelf h σ σinv hσ hσinv M (natExt f g hh M w) :=
-  Novikov.LinearAlgebra.baseChangeAlongHom_baseChangeSemilinearSelf
-    f g τ τinv σ σinv hh hτ hτinv hσ hσinv hcompat M w
+end DescentDatum
 
-/-- `natExt` is `baseChangeAssoc` applied to the unit `w ↦ 1 ⊗ w`. -/
-lemma natExt_eq_assoc (f : R₁ →+* R₂) (g : R₂ →+* R₃)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (w : baseChangeAlong f M) :
-    natExt f g rfl M w =
-      (letI : Algebra R₁ R₂ := f.toAlgebra
-       letI : Algebra R₂ R₃ := g.toAlgebra
-       baseChangeAssoc f g M (1 ⊗ₜ[R₂] w)) :=
-  Novikov.LinearAlgebra.baseChangeAlongHom_eq_assoc f g M w
-
-/-- Naturality of `pullbackMap` with respect to `natExt`: pulling back `φ` along
-`g` intertwines the scalar extensions `natExt f₁ g` and `natExt f₂ g`. -/
-lemma pullbackMap_natExt
-    (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
-    {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
-    (M : Type*) [AddCommGroup M] [Module R₁ M]
-    (φ : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
-    (w : baseChangeAlong f₁ M) :
-    pullbackMap f₁ f₂ g hh₁ hh₂ M M φ (natExt f₁ g hh₁ M w) =
-      natExt f₂ g hh₂ M (φ w) := by
-  subst hh₁ hh₂
-  rw [natExt_eq_assoc f₁ g M, natExt_eq_assoc f₂ g M]
-  simp only [pullbackMap, baseChangeAssocOfEq_rfl, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.baseChange_tmul]
-
-/-- The `RingEquiv`-bundled form of `natExt_FM_generic`. -/
-lemma natExt_FM_genericEquiv {C : CosimplicialRing}
-    (M : DescentDatum C)
-    (g : C.R₂ →+* C.R₃)
-    {ρa : C.R₁ →+* C.R₃} (hgπ₁ : g.comp C.π₁ = ρa) (hgπ₂ : g.comp C.π₂ = C.ρ₃)
-    (τ : C.R₂ ≃+* C.R₂) (σ : C.R₃ ≃+* C.R₃)
-    (hτπ₁ : RingEquivFixes τ C.π₁) (hσρa : RingEquivFixes σ ρa)
-    (hcompat : RingEquivIntertwines τ σ g)
-    (x : π₂s C M.M) :
-    natExt C.π₂ g hgπ₂ M.M
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelfEquiv C.π₁ τ hτπ₁ M.M)).trans M.φ) x) =
-      pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ
-        (baseChangeSemilinearSelfEquiv ρa σ hσρa M.M
-          ((pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ).symm
-            (natExt C.π₂ g hgπ₂ M.M x))) := by
-  have hkey : natExt C.π₁ g hgπ₁ M.M (M.φ.symm x) =
-      (pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ).symm
-        (natExt C.π₂ g hgπ₂ M.M x) := by
-    apply (pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ).injective
-    rw [pullbackMap_natExt]
-    simp only [LinearEquiv.apply_symm_apply]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-      ← pullbackMap_natExt C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.φ,
-      natExt_baseChangeSemilinearSelfEquiv C.π₁ g τ σ hgπ₁ hτπ₁ hσρa hcompat M.M,
-      hkey]
-
-/-- Generic compatibility of a face scalar-extension `natExt π₂ g` with the
-conjugated semilinear self-maps. `τ` acts on `R₂`, `σ` acts on `R₃`, and `g`
-intertwines them. -/
-lemma natExt_FM_generic {C : CosimplicialRing}
-    (M : DescentDatum C)
-    (g : C.R₂ →+* C.R₃)
-    {ρa : C.R₁ →+* C.R₃} (hgπ₁ : g.comp C.π₁ = ρa) (hgπ₂ : g.comp C.π₂ = C.ρ₃)
-    (τ τinv : C.R₂ →+* C.R₂) (σ σinv : C.R₃ →+* C.R₃)
-    [RingHomInvPair τ τinv] [RingHomInvPair τinv τ]
-    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hτπ₁ : τ.comp C.π₁ = C.π₁) (hτπ₁inv : τinv.comp C.π₁ = C.π₁)
-    (hσρa : σ.comp ρa = ρa) (hσρainv : σinv.comp ρa = ρa)
-    (hcompat : σ.comp g = g.comp τ)
-    (x : π₂s C M.M) :
-    natExt C.π₂ g hgπ₂ M.M
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelf C.π₁ τ τinv hτπ₁ hτπ₁inv M.M)).trans M.φ) x) =
-      pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ
-        (baseChangeSemilinearSelf ρa σ σinv hσρa hσρainv M.M
-          ((pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ).symm
-            (natExt C.π₂ g hgπ₂ M.M x))) := by
-  let eτ := RingHomInvPair.toRingEquiv τ τinv
-  let eσ := RingHomInvPair.toRingEquiv σ σinv
-  change natExt C.π₂ g hgπ₂ M.M
-      (((M.φ.symm.trans
-          (baseChangeSemilinearSelfEquiv C.π₁ eτ ⟨hτπ₁⟩ M.M)).trans M.φ) x) =
-    pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ
-      (baseChangeSemilinearSelfEquiv ρa eσ ⟨hσρa⟩ M.M
-        ((pullbackMap C.π₁ C.π₂ g hgπ₁ hgπ₂ M.M M.M M.φ).symm
-          (natExt C.π₂ g hgπ₂ M.M x)))
-  exact natExt_FM_genericEquiv M g hgπ₁ hgπ₂ eτ eσ
-    ⟨hτπ₁⟩ ⟨hσρa⟩ ⟨hcompat⟩ x
-
-/-- The `π₁₃`-face specialization of `natExt_FM_generic`, with the
-`pullbackMap₁₃` wrapper folded into its statement. -/
-lemma natExt_FM13 {C : CosimplicialRing} (M : DescentDatum C)
-    (τ τinv : C.R₂ →+* C.R₂) (σ σinv : C.R₃ →+* C.R₃)
-    [RingHomInvPair τ τinv] [RingHomInvPair τinv τ]
-    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hτπ₁ : τ.comp C.π₁ = C.π₁) (hτπ₁inv : τinv.comp C.π₁ = C.π₁)
-    (hσρ₁ : σ.comp C.ρ₁ = C.ρ₁) (hσρ₁inv : σinv.comp C.ρ₁ = C.ρ₁)
-    (hcompat : σ.comp C.π₁₃ = C.π₁₃.comp τ)
-    (x : π₂s C M.M) :
-    (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M)
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelf C.π₁ τ τinv hτπ₁ hτπ₁inv M.M)).trans M.φ) x) =
-      pullbackMap₁₃ C M.M M.φ
-        ((baseChangeSemilinearSelf C.ρ₁ σ σinv hσρ₁ hσρ₁inv M.M)
-          ((pullbackMap₁₃ C M.M M.φ).symm
-            ((natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M) x))) :=
-  natExt_FM_generic M C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-    τ τinv σ σinv hτπ₁ hτπ₁inv hσρ₁ hσρ₁inv hcompat x
-
-/-- The `RingEquiv`-bundled form of `natExt_FM13`. -/
-lemma natExt_FM13Equiv {C : CosimplicialRing} (M : DescentDatum C)
-    (τ : C.R₂ ≃+* C.R₂) (σ : C.R₃ ≃+* C.R₃)
-    (hτπ₁ : RingEquivFixes τ C.π₁) (hσρ₁ : RingEquivFixes σ C.ρ₁)
-    (hcompat : RingEquivIntertwines τ σ C.π₁₃)
-    (x : π₂s C M.M) :
-    (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M)
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelfEquiv C.π₁ τ hτπ₁ M.M)).trans M.φ) x) =
-      pullbackMap₁₃ C M.M M.φ
-        ((baseChangeSemilinearSelfEquiv C.ρ₁ σ hσρ₁ M.M)
-          ((pullbackMap₁₃ C M.M M.φ).symm
-            ((natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M) x))) :=
-  natExt_FM_genericEquiv M C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-    τ σ hτπ₁ hσρ₁ hcompat x
-
-/-- The `π₂₃`-face specialization of `natExt_FM_generic`, with the
-`pullbackMap₂₃` wrapper folded into its statement. -/
-lemma natExt_FM23 {C : CosimplicialRing} (M : DescentDatum C)
-    (τ τinv : C.R₂ →+* C.R₂) (σ σinv : C.R₃ →+* C.R₃)
-    [RingHomInvPair τ τinv] [RingHomInvPair τinv τ]
-    [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hτπ₁ : τ.comp C.π₁ = C.π₁) (hτπ₁inv : τinv.comp C.π₁ = C.π₁)
-    (hσρ₂ : σ.comp C.ρ₂ = C.ρ₂) (hσρ₂inv : σinv.comp C.ρ₂ = C.ρ₂)
-    (hcompat : σ.comp C.π₂₃ = C.π₂₃.comp τ)
-    (x : π₂s C M.M) :
-    (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M)
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelf C.π₁ τ τinv hτπ₁ hτπ₁inv M.M)).trans M.φ) x) =
-      pullbackMap₂₃ C M.M M.φ
-        ((baseChangeSemilinearSelf C.ρ₂ σ σinv hσρ₂ hσρ₂inv M.M)
-          ((pullbackMap₂₃ C M.M M.φ).symm
-            ((natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M) x))) :=
-  natExt_FM_generic M C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
-    τ τinv σ σinv hτπ₁ hτπ₁inv hσρ₂ hσρ₂inv hcompat x
-
-/-- The `RingEquiv`-bundled form of `natExt_FM23`. -/
-lemma natExt_FM23Equiv {C : CosimplicialRing} (M : DescentDatum C)
-    (τ : C.R₂ ≃+* C.R₂) (σ : C.R₃ ≃+* C.R₃)
-    (hτπ₁ : RingEquivFixes τ C.π₁) (hσρ₂ : RingEquivFixes σ C.ρ₂)
-    (hcompat : RingEquivIntertwines τ σ C.π₂₃)
-    (x : π₂s C M.M) :
-    (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M)
-        (((M.φ.symm.trans
-            (baseChangeSemilinearSelfEquiv C.π₁ τ hτπ₁ M.M)).trans M.φ) x) =
-      pullbackMap₂₃ C M.M M.φ
-        ((baseChangeSemilinearSelfEquiv C.ρ₂ σ hσρ₂ M.M)
-          ((pullbackMap₂₃ C M.M M.φ).symm
-            ((natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M) x))) :=
-  natExt_FM_genericEquiv M C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
-    τ σ hτπ₁ hσρ₂ hcompat x
-
-end Novikov.Descent
+end Novikov.Descent.Abstract

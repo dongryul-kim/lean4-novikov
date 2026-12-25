@@ -132,6 +132,48 @@ def ρ₂s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
 def ρ₃s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
   baseChangeAlong C.ρ₃ M
 
+/-! ### Extending the second pullback to a triple overlap -/
+
+namespace CosimplicialRing
+
+variable (M : Type*) [AddCommGroup M] [Module C.R₁ M]
+
+/-- Extension of `π₂^* M` along `π₁₂` to the second vertex. -/
+noncomputable def π₁₂Star : π₂s C M →ₛₗ[C.π₁₂] ρ₂s C M :=
+  baseChangeAlongHom C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M
+
+/-- Extension of `π₂^* M` along `π₁₃` to the third vertex. -/
+noncomputable def π₁₃Star : π₂s C M →ₛₗ[C.π₁₃] ρ₃s C M :=
+  baseChangeAlongHom C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M
+
+/-- Extension of `π₂^* M` along `π₂₃` to the third vertex. -/
+noncomputable def π₂₃Star : π₂s C M →ₛₗ[C.π₂₃] ρ₃s C M :=
+  baseChangeAlongHom C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M
+
+@[simp]
+lemma π₁₂Star_unit (m : M) : C.π₁₂Star M (baseChangeUnit C.π₂ m) = baseChangeUnit C.ρ₂ m :=
+  baseChangeAlongHom_unit _ _ _ _ _
+
+@[simp]
+lemma π₁₃Star_unit (m : M) : C.π₁₃Star M (baseChangeUnit C.π₂ m) = baseChangeUnit C.ρ₃ m :=
+  baseChangeAlongHom_unit _ _ _ _ _
+
+@[simp]
+lemma π₂₃Star_unit (m : M) : C.π₂₃Star M (baseChangeUnit C.π₂ m) = baseChangeUnit C.ρ₃ m :=
+  baseChangeAlongHom_unit _ _ _ _ _
+
+variable {M} {N : Type*} [AddCommGroup N] [Module C.R₁ N]
+
+lemma π₁₃Star_baseChangeMap (f : M →ₗ[C.R₁] N) (x : π₂s C M) :
+    C.π₁₃Star N (baseChangeMap C.π₂ f x) = baseChangeMap C.ρ₃ f (C.π₁₃Star M x) :=
+  baseChangeAlongHom_baseChangeMap _ _ _ f x
+
+lemma π₂₃Star_baseChangeMap (f : M →ₗ[C.R₁] N) (x : π₂s C M) :
+    C.π₂₃Star N (baseChangeMap C.π₂ f x) = baseChangeMap C.ρ₃ f (C.π₂₃Star M x) :=
+  baseChangeAlongHom_baseChangeMap _ _ _ f x
+
+end CosimplicialRing
+
 /-! ### Abstract pullback along a ring map
 
 Given ring homomorphisms `f₁ f₂ : R₁ →+* R₂` and `g : R₂ →+* R₃`, with
@@ -165,6 +207,18 @@ noncomputable def pullbackMap (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃
   (baseChangeAssocOfEq f₁ g hh₁ M₁).symm.trans
     ((LinearEquiv.baseChange R₂ R₃ (baseChangeAlong f₁ M₁) (baseChangeAlong f₂ M₂) φ).trans
       (baseChangeAssocOfEq f₂ g hh₂ M₂))
+
+/-- Pulling back an equivalence intertwines extension of scalars on both sides. -/
+lemma pullbackMap_baseChangeAlongHom (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
+    {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
+    {M N : Type*} [AddCommGroup M] [Module R₁ M] [AddCommGroup N] [Module R₁ N]
+    (φ : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ N) (x : baseChangeAlong f₁ M) :
+    pullbackMap f₁ f₂ g hh₁ hh₂ M N φ (baseChangeAlongHom f₁ g hh₁ M x) =
+      baseChangeAlongHom f₂ g hh₂ N (φ x) := by
+  subst h₁ h₂
+  rw [baseChangeAlongHom_eq_assoc, baseChangeAlongHom_eq_assoc]
+  simp only [pullbackMap, baseChangeAssocOfEq_rfl, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, baseChangeUnit_apply, LinearEquiv.baseChange_tmul]
 
 lemma pullbackMap_tmul_eq_tmul (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁)

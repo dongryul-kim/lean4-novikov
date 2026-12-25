@@ -145,17 +145,22 @@ convergence of the geometric series from `hf : f.IsPositive`.
 
 For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and open `Novikov.LinearAlgebra`.
 Use `open scoped ChangeOfRings` to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`.
-This works even when two face maps
-share a source and target. `baseChangeHomEquiv f` linearizes an `f`-semilinear map, and
-`baseChange_ext f` reduces equality of linear maps to their values on `baseChangeUnit f m`.
-Use `baseChange_ext₂` and `baseChange_ext₃` for successive extensions. The associativity
-lemmas start with `baseChangeAssoc_` or, for a specified composite, `baseChangeAssocOfEq_`.
+This works even when two face maps share a source and target. `baseChangeHomEquiv f`
+linearizes an `f`-semilinear map. `baseChange_ext f` reduces equality of linear or semilinear
+maps to their values on `baseChangeUnit f m`. Use `baseChange_ext₂` and `baseChange_ext₃`
+for successive extensions.
+
+For `g : S →+* T` and `hh : g.comp f = h`, `baseChangeAlongHom f g hh M` is the
+`g`-semilinear map `s ⊗ m ↦ g s ⊗ m`. Use `map_smulₛₗ` for scalar multiplication and
+`simp` for generators. For automorphisms, `Novikov.LinearAlgebra.Semilinear` takes a
+`RingEquiv` with a `RingEquivFixes` or `RingEquivIntertwines` proof; the corresponding
+inverse law follows from `.symm`.
 
 In `Novikov.Descent.Abstract.Descent`, `M.delta m` denotes `M.φ (1 ⊗ m)` along the first face.
 Use `DescentDatum.homOfUnit u h` to construct a morphism from the generator equation
 `N.delta (u m) = baseChangeMap C.π₂ u (M.delta m)`. For a morphism `f`, `f.commute_delta`
-recovers this equation and `f.map_fixed` transports fixed elements. To compare two linear
-maps out of the second pullback, use `M.ext_of_delta` and check them on `M.delta m`.
+recovers this equation and `f.map_fixed` transports fixed elements. To compare linear or
+semilinear maps out of the second pullback, use `M.ext_of_delta` and check them on `M.delta m`.
 
 `NovikovIsocrystal` is an abbreviation for `SemilinearModule` over `realNovikovRingWithAut`.
 Concrete and abstract objects and morphisms are interchangeable. In structure literals use
@@ -167,11 +172,13 @@ use a supplied algebra instance whose ring map is the augmentation. `ConstIsocry
 maps identified with the identity or a composite by an equality, use
 `SemilinearModule.baseChangeIdIsoOfEq` or `SemilinearModule.baseChangeCompIsoOfEq`.
 
-For the recovery diagram, import `Novikov.Descent.Recovery.FixedPoints`. The theorem
+For the recovery diagram, import `Novikov.Descent.Recovery.Diagram`. The theorem
 `recoveryDiagram (Λ := Λ) A M` bundles the two equalizers and their compatibility.
-The top inclusion `recoverTopSemilinearMap A M` is `M.delta`;
-`recoverBottomSemilinearMap` acts along `π₁₂`.
-`recoverTopAddEquiv` and `recoverBottomAddEquiv` identify their domains with the respective
+The inclusions `M.delta` and `M.recoverBottomMap` are semilinear along `π₁` and `π₁₂`.
+`Novikov.Descent.Abstract.Semilinear` already gives `M.recoverBottomMap` and the left
+square `M.π₁₃Star_delta m` over any cosimplicial ring, without Novikov coefficients.
+In `Novikov.Descent.Recovery.FixedPoints`, `recoverTopAddEquiv` and
+`recoverBottomAddEquiv` identify the domains of the two inclusions with the respective
 Frobenius-fixed additive subgroups. They do not assume fixed points are closed under
 arbitrary scalars. Import `Novikov.Descent.FullFaithful` for the application
 `commute_φ_of_commute_frobenius`. See [the descent examples](test/DescentSmoke.lean).
@@ -212,7 +219,7 @@ The first three prefixes are also imports that collect several branches of their
 | `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
 | `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
-| `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `Semilinear`, `FixedPoints` |
+| `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `FixedPoints` |
 | `Novikov.LinearAlgebra.ProdModule` | `Basic`, `Tensor`, `Coordinates`, `Projector` |
 
 For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.InternalHomFunctor`.

@@ -33,12 +33,16 @@ form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) constant functo
 [real fixed-ring theorem](Novikov/Isocrystal/Abstract/RealFixedRing.lean).
 [`rTensor_fixed_iff`](Novikov/LinearAlgebra/ModuleEqualizer.lean) handles arbitrary incoming
 linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/Recovery/Diagram.lean).
-[Full faithfulness](Novikov/Descent/FullFaithful.lean) uses these equalizers, not conversely.
-The bottom square is checked on `M.delta m`; injectivity then identifies the preimage of
-a single fixed point, without reconstructing a second linear map.
 Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the top row. Use
 `frobenius_fixed_points_tensor` for flat modules and
 `ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
+
+**Recovery.** The [face extensions](Novikov/Descent/Abstract/Descent/Pullback.lean)
+`C.π₁₂Star`, `C.π₁₃Star` and `C.π₂₃Star` are instances of the semilinear map
+[`baseChangeAlongHom`](Novikov/LinearAlgebra/BaseChange.lean). Ring retractions give
+injectivity without flatness. For [full faithfulness](Novikov/Descent/FullFaithful.lean),
+`M.ext_of_delta` reduces the bottom square to the generators `M.delta m`.
+Injectivity then identifies the preimage of a single fixed point.
 
 **Hom and duality.** For finite projective `M`, Mathlib's `dualTensorHomEquiv` identifies
 `Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/LinearAlgebra/Projective/HomBaseChange.lean)

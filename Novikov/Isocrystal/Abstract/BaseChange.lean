@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.LinearAlgebra.SemilinearCoherence
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (scalar extension)
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 

@@ -115,10 +115,9 @@ lemma DescentDatum.isConstant_iff_exists {E : ExtendedCosimplicialRing}
         Nonempty (M ≅ constantDescentDatum E P.M) :=
   Iff.rfl
 
-/-- Bundled generic computation: for a constant descent datum, the conjugated
-Frobenius on `π₂^* (R₁ ⊗[R₀] M)` fixes the generator `1 ⊗ (1 ⊗ m)` whenever the
-ring equivalence fixes the `π₁`-base. -/
-lemma constantDescent_FM2_genericEquiv
+/-- On a constant descent datum, the conjugated action fixes `1 ⊗ (1 ⊗ m)` whenever the
+ring automorphism fixes the image of `π₁`. -/
+lemma constantDescentDatum_conj_apply_unit
     (E : ExtendedCosimplicialRing)
     (σ : E.R₂ ≃+* E.R₂) (hσπ₁ : RingEquivFixes σ E.π₁)
     (M : Type*) [AddCommGroup M] [Module E.R₀ M]
@@ -154,33 +153,5 @@ lemma constantDescent_FM2_genericEquiv
       (1 : E.R₂) m0
     simpa using ht
   rw [hφsymm, hT, hφ]
-
-/-- Compatibility form of `constantDescent_FM2_genericEquiv` for separate
-forward and inverse ring homomorphisms. -/
-lemma constantDescent_FM2_generic
-    (E : ExtendedCosimplicialRing)
-    (σ σinv : E.R₂ →+* E.R₂) [RingHomInvPair σ σinv] [RingHomInvPair σinv σ]
-    (hσπ₁ : σ.comp E.π₁ = E.π₁) (hσinvπ₁ : σinv.comp E.π₁ = E.π₁)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
-    (m : M) :
-    letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-    (((Mdd.φ.symm.trans
-      (baseChangeSemilinearSelf E.π₁ σ σinv hσπ₁ hσinvπ₁ Mdd.M)).trans Mdd.φ)
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)) := by
-  let e := RingHomInvPair.toRingEquiv σ σinv
-  change letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-    let Mdd : DescentDatum E.toCosimplicialRing := constantDescentDatum E M
-    (((Mdd.φ.symm.trans
-      (baseChangeSemilinearSelfEquiv E.π₁ e ⟨hσπ₁⟩ Mdd.M)).trans Mdd.φ)
-      (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-       (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))) =
-    (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m))
-  exact constantDescent_FM2_genericEquiv E e ⟨hσπ₁⟩ M m
 
 end Novikov.Descent.Abstract

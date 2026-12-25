@@ -385,19 +385,6 @@ lemma isoOfLinearEquivWithCommute_isoToLinearEquiv
   apply hom_ext
   rfl
 
-/-- The cocycle identity dualised: pulling back the inverse of `φ` along
-`π₁₂.symm` and `π₂₃.symm` agrees with pulling back along `π₁₃.symm`. -/
-lemma cocycle_symm (M : DescentDatum C) (y : ρ₃s C M.M) :
-    (pullbackMap₁₂ C M.M M.φ).symm ((pullbackMap₂₃ C M.M M.φ).symm y) =
-    (pullbackMap₁₃ C M.M M.φ).symm y := by
-  have hM := M.cocycle
-  have hM_y := congrFun hM
-  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap] at hM_y
-  apply (pullbackMap₁₃ C M.M M.φ).injective
-  rw [(pullbackMap₁₃ C M.M M.φ).apply_symm_apply, ← hM_y,
-      (pullbackMap₁₂ C M.M M.φ).apply_symm_apply,
-      (pullbackMap₂₃ C M.M M.φ).apply_symm_apply]
-
 end DescentDatum
 
 end Novikov.Descent.Abstract

@@ -230,7 +230,7 @@ theorem descendedAction_constant
           exact (a.descendedActionToFun_spec h hEq Mdd
             (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; (1 : E.R₁) ⊗ₜ[E.R₀] m)).symm
         exact hspec.trans
-          (constantDescent_FM2_genericEquiv E a.σ₂ a.σ₂_fixes_π₁ M m)
+          (constantDescentDatum_conj_apply_unit E a.σ₂ a.σ₂_fixes_π₁ M m)
       rw [hsmul]
       let z : Mdd.M :=
         letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
@@ -241,7 +241,7 @@ theorem descendedAction_constant
       exact ((a.descendedAction h hEq Mdd).map_add x y).trans
         ((congrArg₂ HAdd.hAdd hx hy).trans (c.map_add x y).symm)
 
-/-- Arbitrary-pure-tensor form of `constantDescent_FM2_genericEquiv`: the
+/-- Arbitrary-pure-tensor form of `constantDescentDatum_conj_apply_unit`: the
 conjugated level-two action on a constant descent datum acts on the tensor
 coefficient. -/
 theorem constantDescent_action₂_tmul
@@ -292,7 +292,7 @@ theorem constantDescent_action₂_tmul
     letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
     (1 : E.R₂) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] m)
   have hmap := map_smulₛₗ (a.action₂ Mdd) r z
-  have hfixed := constantDescent_FM2_genericEquiv E a.σ₂ a.σ₂_fixes_π₁ M m
+  have hfixed := constantDescentDatum_conj_apply_unit E a.σ₂ a.σ₂_fixes_π₁ M m
   exact (congrArg (a.action₂ Mdd) hsmul).trans
     (hmap.trans ((congrArg (fun t : π₂s E.toCosimplicialRing Mdd.M => a.σ₂ r • t)
       hfixed).trans hsmul'.symm))
