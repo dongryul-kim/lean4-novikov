@@ -1,0 +1,481 @@
+module
+
+public import Verso
+public import VersoManual
+public import VersoBlueprint
+public import Blueprint.Statements
+public import Novikov.Descent.Abstract.Constant
+public import Novikov.Descent.Abstract.Descent
+public import Novikov.Descent.Abstract.FullFaithful
+public import Novikov.Descent.Basic
+public import Novikov.Descent.Constant
+public import Novikov.Descent.FullFaithful
+public import Novikov.Descent.Isocrystal
+public import Novikov.Descent.Isocrystal.DescendedFrobenius
+public import Novikov.Descent.Isocrystal.FaceEqualizer
+public import Novikov.Descent.Isocrystal.FaceFrobenius
+public import Novikov.Descent.Isocrystal.PullbackFrobenius
+public import Novikov.Descent.RecoverDDFromIsoc
+
+open Verso.Genre
+open Verso.Genre.Manual
+open Informal
+
+open Blueprint
+
+#doc (Manual) "Novikov descent" =>
+%%%
+tag := "sec:novikov_descent"
+%%%
+
+We now define Novikov descent data and prove that the constant-descent functor is fully
+faithful. For real exponents we then construct a fully faithful comparison from descent data to
+Novikov isocrystals. Essential surjectivity of the constant-descent functor is established in
+the subsequent sections.
+
+# Abstract descent data
+
+:::defn "def:cosimplicial_ring"
+%%%
+lean := [Novikov.Descent.Abstract.CosimplicialRing]
+uses := []
+%%%
+*(Cosimplicial rings)*
+
+A _cosimplicial ring_ (truncated to levels $`1`–$`3`) consists of three commutative rings
+$`R_1, R_2, R_3` with face maps $`\pi_1^\ast, \pi_2^\ast \colon R_1 \to R_2` and
+$`\pi_{12}^\ast, \pi_{13}^\ast, \pi_{23}^\ast \colon R_2 \to R_3`, whose six composites
+$`R_1\to R_3` are identified in pairs by the three cosimplicial identities
+
+$$`\pi_{13}^\ast\pi_1^\ast=\pi_{12}^\ast\pi_1^\ast,\qquad
+\pi_{12}^\ast\pi_2^\ast=\pi_{23}^\ast\pi_1^\ast,\qquad
+\pi_{13}^\ast\pi_2^\ast=\pi_{23}^\ast\pi_2^\ast.`
+
+We denote these three common composites by
+
+$$`\rho_1^\ast=\pi_{13}^\ast\pi_1^\ast=\pi_{12}^\ast\pi_1^\ast, \quad
+\rho_2^\ast=\pi_{12}^\ast\pi_2^\ast=\pi_{23}^\ast\pi_1^\ast, \quad
+\rho_3^\ast=\pi_{13}^\ast\pi_2^\ast=\pi_{23}^\ast\pi_2^\ast.`
+
+For a ring homomorphism $`\pi^\ast \colon R \to S`, we write $`\pi^\ast M = S \otimes_{R,
+\pi^\ast} M` for the base change of an $`R`-module $`M`.
+:::
+
+:::defn "def:descent_datum"
+%%%
+lean := [
+  Novikov.Descent.Abstract.DescentDatum,
+  Novikov.Descent.Abstract.DescentDatum.Hom,
+  Novikov.Descent.Abstract.DescentDatum.instCategory,
+  Novikov.Descent.Abstract.DescentDatum.internalHom
+]
+uses := ["def:cosimplicial_ring"]
+%%%
+*(Abstract descent data)*
+
+A _descent datum_ over a cosimplicial ring $`C` is a finite projective $`R_1`-module $`M` with
+an $`R_2`-linear isomorphism $`\varphi \colon \pi_1^\ast M \xrightarrow{\sim} \pi_2^\ast M`
+satisfying the cocycle condition $`\pi_{23}^\ast\varphi \circ \pi_{12}^\ast\varphi =
+\pi_{13}^\ast\varphi`. Morphisms are $`R_1`-linear maps commuting with $`\varphi` after base
+change; they form a category with an internal Hom.
+:::
+
+:::defn "def:extended_cosimplicial_ring"
+%%%
+lean := [Novikov.Descent.Abstract.ExtendedCosimplicialRing]
+uses := ["def:cosimplicial_ring"]
+%%%
+*(Extended cosimplicial rings)*
+
+An _extended cosimplicial ring_ adds a ring $`R_0` and $`\pi_0^\ast \colon R_0 \to R_1` with
+$`\pi_1^\ast\pi_0^\ast = \pi_2^\ast\pi_0^\ast`.
+:::
+
+:::defn "def:constant_descent_datum"
+%%%
+lean := [Novikov.Descent.Abstract.constantDescentDatum]
+uses := ["def:extended_cosimplicial_ring", "def:descent_datum"]
+%%%
+*(Constant descent data)*
+
+For a finite projective $`R_0`-module $`M`, the _constant descent datum_
+$`\operatorname{Const}(M)` has underlying $`R_1`-module $`R_1 \otimes_{R_0} M`, with $`\varphi`
+the composition of associativity isomorphisms $`\pi_1^\ast(R_1 \otimes_{R_0} M) \cong R_2
+\otimes_{R_0} M \cong \pi_2^\ast(R_1 \otimes_{R_0} M)` via $`\pi_1^\ast\pi_0^\ast =
+\pi_2^\ast\pi_0^\ast`.
+:::
+
+:::defn "def:constant_descent_functor"
+%%%
+lean := [
+  Novikov.Descent.Abstract.constantDescentDatumFunctor,
+  Novikov.Descent.Abstract.constantDescentDatumInternalHom
+]
+uses := ["def:constant_descent_datum"]
+%%%
+*(The constant descent functor)*
+
+This defines a functor $`\operatorname{Const} \colon \mathsf{Vect}(R_0) \to \mathsf{Desc}(E)`.
+It preserves internal Hom: $`\underline{\operatorname{Hom}}(\operatorname{Const}(M),
+\operatorname{Const}(N)) \cong \operatorname{Const}(\operatorname{Hom}_{R_0}(M, N))`.
+:::
+
+:::thm "thm:constant_descent_fully_faithful"
+%%%
+lean := [Novikov.Descent.Abstract.constantDescentDatumFunctorFullyFaithful]
+uses := ["def:constant_descent_functor"]
+%%%
+*(Abstract constant descent is fully faithful)*
+
+If the natural map $`R_0 \to \operatorname{eq}(\pi_1^\ast, \pi_2^\ast)` is bijective, then
+$`\operatorname{Const}` is fully faithful.
+:::
+
+:::proof "thm:constant_descent_fully_faithful"
+*Faithfulness.* Bijectivity of $`R_0 \to \operatorname{eq}(\pi_1^\ast,\pi_2^\ast)` implies
+$`\pi_0^\ast \colon R_0 \to R_1` is injective, hence $`p \mapsto 1 \otimes p` is injective for
+any finite projective $`P`. Taking $`P = \operatorname{Hom}(M, N)`, two maps $`f,g` equal after
+base change to $`R_1` satisfy $`1 \otimes (f-g) = 0`, forcing $`f=g`.
+
+*Fullness.* A morphism $`F \colon \operatorname{Const}(M) \to \operatorname{Const}(N)` yields
+via the internal Hom isomorphism an element $`f \in R_1 \otimes_{R_0} \operatorname{Hom}(M,N)`
+fixed by $`\varphi`. The equalizer hypothesis says that
+
+$$`0\longrightarrow R_0\longrightarrow R_1 \xrightarrow{\,\pi_1^\ast-\pi_2^\ast\,}R_2`
+
+is exact at $`R_0` and $`R_1`. Tensoring with the finite projective, hence flat, module
+$`\operatorname{Hom}_{R_0}(M,N)` preserves this exactness. Therefore $`f=1\otimes f_0` for some
+$`R_0`-linear map $`f_0`, which recovers $`F`.
+:::
+
+# Novikov descent data
+
+:::defn "def:novikov_descent_datum"
+%%%
+lean := [
+  Novikov.Descent.novikovCosimplicialRing,
+  Novikov.Descent.novikovExtendedCosimplicialRing,
+  Novikov.Descent.NovikovDescentDatum
+]
+uses := [
+  "def:cosimplicial_ring",
+  "def:novikov_series",
+  "def:novikov_substitute",
+  "thm:novikov_ring",
+  "thm:novikov_substitute_functorial"
+]
+%%%
+*(Definition 2.9: Novikov descent data)*
+
+Let $`A` be a commutative ring and $`\Gamma \subseteq \mathbb{R}` an additive submonoid. The
+_Novikov cosimplicial ring_ has $`R_1 = A((t^\Gamma))`, $`R_2 = A((t^\Gamma, u^\Gamma))`, $`R_3
+= A((t^\Gamma, u^\Gamma, v^\Gamma))`, with face maps given by the substitutions
+
+$$`\pi_1^\ast(t)=t,\qquad \pi_2^\ast(t)=u,`
+
+and
+
+$$`\pi_{12}^\ast(t,u)=(t,u),\qquad \pi_{13}^\ast(t,u)=(t,v),\qquad \pi_{23}^\ast(t,u)=(u,v).`
+
+The extended version sets $`R_0=A` and takes $`\pi_0^\ast\colon A\to A((t^\Gamma))` to be the
+inclusion as constant series. A _Novikov descent datum_ is a descent datum over this
+cosimplicial ring.
+:::
+
+:::lem "lem:novikov_equalizer"
+%%%
+lean := [
+  Novikov.Descent.novikovCosimplicialRing_equalizer,
+  Novikov.Descent.novikovExtendedCosimplicialRing_equalizer_bijective
+]
+uses := ["def:novikov_descent_datum"]
+%%%
+*(The Novikov equalizer)*
+
+The equalizer of $`\pi_1^\ast, \pi_2^\ast \colon A((t^\Gamma)) \to A((t^\Gamma, u^\Gamma))` is
+exactly the constant series $`A`. Hence $`A \to \operatorname{eq}(\pi_1^\ast, \pi_2^\ast)` is
+bijective.
+:::
+
+:::proof "lem:novikov_equalizer"
+If $`f(t) \in A((t^\Gamma))` satisfies $`f(t) = f(u)` in $`A((t^\Gamma, u^\Gamma))`, evaluate
+at the exponent $`(d, 0)`: the left side gives the $`d`-coefficient of $`f`, while the right
+side gives the $`d`-coefficient of the series whose only variable is $`u`, hence $`0` for $`d
+\neq 0`. Thus all coefficients of $`f` vanish except possibly the constant term, so $`f \in A`.
+:::
+
+:::prop "prop:vect_to_novikov_descent_fully_faithful"
+%%%
+lean := [Novikov.Descent.vectToNovikovDescentFullyFaithful]
+uses := [
+  "def:novikov_descent_datum",
+  "thm:constant_descent_fully_faithful",
+  "lem:novikov_equalizer"
+]
+%%%
+*(Proposition 2.12: full faithfulness of constant Novikov descent)*
+
+The constant-descent functor $`\mathsf{Vect}(A) \to \mathsf{NovDD}(A, \Gamma)` is fully
+faithful.
+:::
+
+:::proof "prop:vect_to_novikov_descent_fully_faithful"
+The equalizer hypothesis of {bpref "thm:constant_descent_fully_faithful"}[] is satisfied by
+{bpref "lem:novikov_equalizer"}[].
+:::
+
+# Isocrystal from a descent datum
+
+Throughout, $`\Gamma = \mathbb{R}`, $`A` is a commutative ring, and $`\lambda > 1`. We
+construct a functor $`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)`.
+
+:::lem "lem:pi2_module_equalizer"
+%%%
+lean := [Novikov.Descent.pi2_module_equalizer_oneTmul]
+uses := ["def:novikov_descent_datum"]
+%%%
+*(The second-face module equalizer)*
+
+For a finite projective (hence flat) $`A((t^{\mathbb{R}}))`-module $`M`, the diagram
+
+$$`M \xrightarrow{\pi_2^\ast} \pi_2^\ast M
+\overset{\pi_{13}^\ast}{\underset{\pi_{23}^\ast}{\rightrightarrows}} \rho_3^\ast M`
+
+is an equalizer: every $`x \in \pi_2^\ast M` with $`\pi_{13}^\ast x = \pi_{23}^\ast x` equals
+$`1 \otimes m` for a unique $`m \in M`.
+:::
+
+:::proof "lem:pi2_module_equalizer"
+At ring level, the sequence
+
+$$`R_1\xrightarrow{\pi_2^\ast}R_2 \xrightarrow{\,\pi_{13}^\ast-\pi_{23}^\ast\,}R_3`
+
+is exact at $`R_2`: equality of the two three-variable substitutions forces a series in $`R_2`
+to depend only on its second variable. Tensor this sequence over $`R_1` with the flat module
+$`M`. After the standard tensor identifications, exactness says precisely that the equalizer in
+the statement is the image of $`m\mapsto1\otimes m`. This representation is unique because
+$`\pi_2^\ast` has a ring-map retraction, so the one-tensor map is split injective.
+:::
+
+:::defn "def:face_frobenius"
+%%%
+lean := [Novikov.Descent.F2, Novikov.Descent.F3]
+uses := ["def:novikov_descent_datum", "def:coordinate_frobenius"]
+%%%
+*(Face Frobenius maps)*
+
+The $`A`-algebra automorphisms scaling one variable by $`\lambda`, namely the coordinate
+Frobenius maps of {bpref "def:coordinate_frobenius"}[]: $`F_2 \colon A((t^{\mathbb{R}},
+u^{\mathbb{R}})) \to A((t^{\mathbb{R}}, u^{\mathbb{R}}))`, $`t \mapsto t`, $`u \mapsto
+u^\lambda`; and $`F_3 \colon A((t^{\mathbb{R}}, u^{\mathbb{R}}, v^{\mathbb{R}})) \to
+A((t^{\mathbb{R}}, u^{\mathbb{R}}, v^{\mathbb{R}}))`, fixing $`t, u` and $`v \mapsto
+v^\lambda`.
+:::
+
+:::defn "def:face_frobenius_action"
+%%%
+lean := [Novikov.Descent.FM2, Novikov.Descent.FM3]
+uses := ["def:face_frobenius", "def:descent_datum"]
+%%%
+*(Frobenius actions on face pullbacks)*
+
+For $`(M, \varphi) \in \mathsf{NovDD}(A)`, the $`F_2`-semilinear bijection $`F_{M,2} = \varphi
+\circ (\mathrm{id}_M \otimes F_2) \circ \varphi^{-1}` on $`\pi_2^\ast M`, and the
+$`F_3`-semilinear bijection $`F_{M,3} = \pi_{13}^\ast\varphi \circ (\mathrm{id}_M \otimes F_3)
+\circ (\pi_{13}^\ast\varphi)^{-1}` on $`\rho_3^\ast M`.
+:::
+
+:::lem "lem:fm3_cocycle"
+%%%
+lean := [Novikov.Descent.FM3_13_eq_FM3_23]
+uses := ["def:face_frobenius_action", "def:descent_datum"]
+%%%
+*(Cocycle invariance of the three-variable Frobenius)*
+
+$`F_{M,3}` admits the equivalent description via $`\pi_{23}^\ast\varphi` in place of
+$`\pi_{13}^\ast\varphi`.
+:::
+
+:::proof "lem:fm3_cocycle"
+Rewrite $`\pi_{13}^\ast\varphi = \pi_{23}^\ast\varphi \circ \pi_{12}^\ast\varphi` by the
+cocycle condition and slide $`\mathrm{id}_M \otimes F_3` across $`\pi_{12}^\ast\varphi`, using
+that $`F_3` fixes $`\pi_{12}^\ast`.
+:::
+
+:::thm "thm:descent_frobenius"
+%%%
+lean := [Novikov.Descent.descentFrobenius]
+uses := ["lem:pi2_module_equalizer", "def:face_frobenius_action", "lem:fm3_cocycle"]
+%%%
+*(The descended Frobenius)*
+
+Write $`\iota_2(m)=1\otimes m`. The face maps intertwine $`F_{M,2}` and $`F_{M,3}`, so there is
+a unique map $`F_M` making the diagram
+
+$$`\begin{array}{ccccc} M & \xrightarrow{\iota_2} & \pi_2^\ast M &
+\overset{\pi_{13}^\ast}{\underset{\pi_{23}^\ast}{\rightrightarrows}} & \rho_3^\ast M \\
+{\scriptstyle F_M}\!\downarrow && {\scriptstyle F_{M,2}}\!\downarrow && {\scriptstyle
+F_{M,3}}\!\downarrow \\ M & \xrightarrow{\iota_2} & \pi_2^\ast M &
+\overset{\pi_{13}^\ast}{\underset{\pi_{23}^\ast}{\rightrightarrows}} & \rho_3^\ast M
+\end{array}`
+
+commute. This map is an $`F`-semilinear bijection $`F_M\colon M\to M`.
+:::
+
+:::proof "thm:descent_frobenius"
+For $`m\in M`, the element $`F_{M,2}(1\otimes m)` lies in the equalizer: its $`\pi_{13}^\ast`-
+and $`\pi_{23}^\ast`-images agree because both equal $`F_{M,3}` applied to the common image of
+$`1\otimes m`. {bpref "lem:pi2_module_equalizer"}[] therefore produces a unique $`F_M(m)` with
+
+$$`F_{M,2}(1\otimes m)=1\otimes F_M(m).`
+
+Additivity and $`F`-semilinearity follow by applying the injective one-tensor map to the
+corresponding identities. Repeating the construction with $`F_{M,2}^{-1}` gives the inverse of
+$`F_M`.
+:::
+
+:::thm "thm:descent_to_isocrystal"
+%%%
+lean := [Novikov.Descent.descentToIsocrystal]
+uses := [
+  "thm:descent_frobenius",
+  "lem:pi2_module_equalizer",
+  "def:novikov_isocrystal",
+  "lem:novikov_isocrystal_category"
+]
+%%%
+*(The descent-to-isocrystal functor)*
+
+The assignment $`(M, \varphi) \mapsto (M, F_M)` defines a functor $`\mathsf{NovDD}(A) \to
+\mathsf{NovIsoc}(A)`.
+:::
+
+:::proof "thm:descent_to_isocrystal"
+Objects go to $`(M, F_M)` via {bpref "thm:descent_frobenius"}[]; a morphism goes to its
+underlying $`A((t^{\mathbb{R}}))`-linear map, which commutes with $`F_M` by uniqueness in
+{bpref "lem:pi2_module_equalizer"}[]. Identities and composites are preserved because the
+underlying maps are.
+:::
+
+:::prop "prop:descent_isoc_constant_compat"
+%%%
+lean := [
+  Novikov.Descent.descentToIsocrystalCompVectToNovikovDescentIso,
+  Novikov.Descent.descentToIsocrystalVectToNovikovDescentObjIso
+]
+uses := [
+  "thm:descent_to_isocrystal",
+  "def:constant_descent_functor",
+  "thm:vect_to_isoc_full_faith"
+]
+%%%
+*(Constant descent gives constant isocrystals)*
+
+For a finite projective $`A`-module $`P`, the isocrystal associated to the constant Novikov
+descent datum on $`P` ({bpref "thm:descent_to_isocrystal"}[]) is naturally isomorphic to the
+constant Novikov isocrystal on $`P`.
+:::
+
+:::proof "prop:descent_isoc_constant_compat"
+Objectwise both functors give $`A((t^{\mathbb{R}})) \otimes_A P`, on which the descended
+Frobenius $`F_M = F \otimes \mathrm{id}` is the Frobenius of the constant isocrystal on $`P`;
+the comparison map is thus an isomorphism. (The base-change and global $`A`-algebra structures
+on $`A((t^{\mathbb{R}}))` are only propositionally equal, but that suffices to identify the two
+tensors.) Naturality holds on pure tensors.
+:::
+
+# Full faithfulness of the descent-to-isocrystal functor
+
+:::lem "lem:recover_dd_from_isoc"
+%%%
+lean := [Novikov.Descent.recoverDDFromIsoc_equalizerLemma, Novikov.Descent.RecoverDDFromIsocData]
+uses := ["def:novikov_descent_datum", "def:face_frobenius_action", "lem:fm3_cocycle"]
+%%%
+*(Lemma 4.1: recovering descent data from Frobenius)*
+
+For a real Novikov descent datum $`(M,\varphi)`, put
+
+$$`j_M=\varphi\circ\pi_1^\ast\colon M\to\pi_2^\ast M, \qquad
+k_M=\pi_{23}^\ast\varphi\circ\pi_{12}^\ast \colon\pi_2^\ast M\to\rho_3^\ast M.`
+
+Then the diagram
+
+$$`\begin{array}{ccccc} M & \xrightarrow{j_M} & \pi_2^\ast M &
+\overset{\mathrm{id}}{\underset{F_{M,2}}{\rightrightarrows}} & \pi_2^\ast M \\ {\scriptstyle
+j_M}\!\downarrow && {\scriptstyle\pi_{13}^\ast}\!\downarrow &&
+{\scriptstyle\pi_{13}^\ast}\!\downarrow \\ \pi_2^\ast M & \xrightarrow{k_M} & \rho_3^\ast M &
+\overset{\mathrm{id}}{\underset{F_{M,3}}{\rightrightarrows}} & \rho_3^\ast M \end{array}`
+
+commutes, and both rows are equalizers. Equivalently, every $`F_{M,2}`-fixed element is
+$`j_M(m)` for a unique $`m\in M`, and every $`F_{M,3}`-fixed element is $`k_M(x)` for a unique
+$`x\in\pi_2^\ast M`.
+:::
+
+:::proof "lem:recover_dd_from_isoc"
+The left square is the cocycle condition. The square involving the identity maps is immediate,
+and the other right square is the compatibility of $`F_{M,2}` and $`F_{M,3}` from
+{bpref "lem:fm3_cocycle"}[].
+
+Conjugating by $`\varphi` identifies the top fixed-point problem with $`\mathrm{id}\otimes F_2`
+after base change along $`\pi_1^\ast`. At ring level, the $`F_2`-fixed elements of
+$`A((t^{\mathbb{R}},u^{\mathbb{R}}))` are exactly the image of $`A((t^{\mathbb{R}}))` under
+$`\pi_1^\ast`. Finite projectivity, hence flatness, upgrades this ring equalizer to the top
+module equalizer. The bottom row follows in the same way from the fixed points of $`F_3` after
+base change along $`\pi_{12}^\ast`.
+:::
+
+:::lem "lem:descent_to_isoc_full_aux"
+%%%
+lean := [Novikov.Descent.descentToIsocrystal_full_aux]
+uses := ["lem:recover_dd_from_isoc", "thm:descent_frobenius"]
+%%%
+*(Isocrystal morphisms preserve descent data)*
+
+Let $`(M, \varphi_M), (N, \varphi_N) \in \mathsf{NovDD}(A)` and let $`f \colon M \to N` be
+$`A((t^{\mathbb{R}}))`-linear with $`f \circ F_M = F_N \circ f`. Then $`\pi_2^\ast f \circ
+\varphi_M = \varphi_N \circ \pi_1^\ast f`, i.e. $`f` is a descent-datum morphism.
+:::
+
+:::proof "lem:descent_to_isoc_full_aux"
+Write $`j_M,k_M` and $`j_N,k_N` for the two equalizer inclusions in
+{bpref "lem:recover_dd_from_isoc"}[], and write $`B_2(f)` and $`B_3(f)` for scalar extension of
+$`f` to levels two and three. Frobenius compatibility of $`f` implies that $`B_2(f)j_M(m)` is
+fixed by $`F_{N,2}`. The top equalizer for $`N` therefore defines a unique
+$`A((t^{\mathbb{R}}))`-linear map $`g\colon M\to N` satisfying
+
+$$`j_Ng=B_2(f)j_M.`
+
+Similarly, the bottom equalizer defines $`h\colon\pi_2^\ast M\to\pi_2^\ast N` from the fixed
+elements $`B_3(f)k_M(x)`.
+
+Commutativity of the left squares gives $`h j_M=j_Ng`. A calculation on pure tensors, followed
+by tensor-product induction, gives $`h=B_2(g)`. Hence $`B_2(g)` and $`B_2(f)` agree on
+$`j_M(M)`; this image generates $`\pi_2^\ast M` over the two-variable ring, so
+$`B_2(g)=B_2(f)`. The one-tensor map along $`\pi_2^\ast` is split injective, and therefore
+$`g=f`. Substituting this equality into the displayed identity and expanding $`j_M` and $`j_N`
+gives
+
+$$`\pi_2^\ast f\circ\varphi_M =\varphi_N\circ\pi_1^\ast f,`
+
+first on pure tensors and then everywhere by linearity.
+:::
+
+:::prop "prop:descent_to_isoc_fully_faithful"
+%%%
+lean := [Novikov.Descent.descentToIsocrystalFullyFaithful]
+uses := ["thm:descent_to_isocrystal", "lem:descent_to_isoc_full_aux"]
+%%%
+*(Proposition 4.2: full faithfulness of descent to isocrystals)*
+
+For every commutative ring $`A`, the functor $`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)` of
+{bpref "thm:descent_to_isocrystal"}[] is fully faithful.
+:::
+
+:::proof "prop:descent_to_isoc_fully_faithful"
+Faithfulness is immediate: the functor sends a morphism to its underlying
+$`A((t^{\mathbb{R}}))`-linear map. For fullness, an isocrystal morphism
+$`\operatorname{descentToIsoc}(M) \to \operatorname{descentToIsoc}(N)` is an
+$`A((t^{\mathbb{R}}))`-linear $`f \colon M \to N` commuting with the descended Frobenius maps;
+{bpref "lem:descent_to_isoc_full_aux"}[] upgrades it to a descent-datum morphism, which the
+functor sends back to $`f`.
+:::

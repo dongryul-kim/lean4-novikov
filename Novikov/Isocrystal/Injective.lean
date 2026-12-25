@@ -15,8 +15,8 @@ public import Mathlib.RingTheory.Flat.Basic
 /-!
 # Injectivity of Novikov Isocrystals (Proposition 3.7)
 
-Formalizes paper.tex:744-781. A Novikov isocrystal `M` over `A` whose base
-change to `B` is constant is itself constant, given `A ↪ B` injective.
+By [Proposition 3.7](https://arxiv.org/abs/2402.17852), a Novikov isocrystal `M` over `A`
+is constant if it becomes constant after base change along an injection `A ↪ B`.
 The Frobenius-limit submodule input (Lemma 3.6) is in `Injective/Submodule.lean`.
 -/
 
@@ -362,7 +362,7 @@ private lemma exists_closedEmbedding_baseChange_const (hf : Function.Injective f
   exact isClosedEmbedding_baseChange_const f hf N₀ M iso
 
 /--
-Proposition 3.7 (`Prop:NovIsocInjective`): If `f : A → B` is an injective
+Proposition 3.7: If `f : A → B` is an injective
 ring homomorphism and the base change of a Novikov isocrystal `M` to `B`
 is the constant isocrystal of a finite projective `B`-module `N₀`,
 then `M` is itself a constant isocrystal of some finite projective `A`-module.

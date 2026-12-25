@@ -11,47 +11,76 @@ permissions:
 
 jobs:
   checks:
-    name: Project checks
+    name: Project checks and documentation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
-      # Cache the complete build for subsequent runs and the documentation job.
-      # The shared check script enforces --wfail on the incremental build.
-      - uses: leanprover/lean-action@v1
+      # Save after the checks, so the cache includes Verso's native dependencies too.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            .lake
+            blueprint/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'blueprint/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'blueprint/lake-manifest.json') }}-
+
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1
         with:
           auto-config: false
-          build: true
-          build-args: Novikov.All
+          use-github-cache: false
+          use-mathlib-cache: true
 
-      - name: Run the same checks as a local checkout
-        run: ./scripts/check.sh
+      - name: Install LuaLaTeX and the Verso fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-dejavu-core texlive-fonts-extra texlive-fonts-recommended \
+            texlive-latex-extra texlive-luatex texlive-plain-generic
 
-  documentation:
-    name: Build blueprint and API documentation
-    needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - name: Check the library and render the HTML and PDF blueprint
+        run: ./scripts/check.sh --pdf
 
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: true
-          build-args: --wfail
-
-      - uses: leanprover-community/docgen-action@main
+      - name: Build Lean API documentation
+        if: github.event_name == 'push'
+        uses: leanprover-community/docgen-action@dacc1acc2a3f532cc577266979ba9c36c7593f7c
         with:
           api-docs: true
-          blueprint: true
-          homepage: home_page
+          build-page: false
+          deploy: false
+          homepage: site
+
+      - name: Assemble the site at the existing public URLs
+        if: github.event_name == 'push'
+        run: |
+          cp -R blueprint/_out/site/html-multi site/blueprint
+          cp blueprint/_out/site/pdf/main.pdf site/blueprint.pdf
+          printf '%s\n' '<meta http-equiv="refresh" content="0; url=blueprint/">' > site/index.html
+          test -s site/docs/index.html
+          test -s site/blueprint/index.html
+          test -s site/blueprint.pdf
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        if: github.event_name == 'push'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

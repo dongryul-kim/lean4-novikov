@@ -521,7 +521,8 @@ theorem projective_of_realNovikovSeries
   exact @Novikov.Miscellany.finite_projective_of_split_baseChange A _ M _ _
     (RealNovikovSeries A) _ _ realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap ‹_› ‹_›
 
-/-- Canonical topology agreement (Lem:FiniteProjTopology, paper.tex:513).
+/-- Canonical topology agreement, as noted just before
+[Lemma 2.16](https://arxiv.org/abs/2402.17852).
 If `M` is a finite projective `A`-module, then the canonical `RealNovikovSeries A`-module
 topology on `RealNovikovSeries M` coincides with its natural t-adic topology.
 

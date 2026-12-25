@@ -11,9 +11,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Frobenius-limit submodule lemma (Lemma 3.6)
 
-Formalizes the result from paper.tex:710-722. A closed `A`-submodule of
-`M₀⟪t⟫` stable under Frobenius and `t^d`-shifts has the form `S₀⟪t⟫`
-for some `A`-submodule `S₀ ⊆ M₀`.
+By [Lemma 3.6](https://arxiv.org/abs/2402.17852), a closed `A`-submodule of `M₀⟪t⟫`
+stable under Frobenius and `t^d`-shifts has the form `S₀⟪t⟫` for some `A`-submodule `S₀ ⊆ M₀`.
 -/
 
 @[expose] public section
@@ -464,7 +463,7 @@ lemma monomial_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusL
   exact h1
 
 /--
-Lemma 3.6 (`Lem:FrobeniusLimit`): If `S ⊆ M₀⟪t⟫` is a closed `A`-submodule
+Lemma 3.6: If `S ⊆ M₀⟪t⟫` is a closed `A`-submodule
 stable under `F` and under `t^d`-shifts, then `S = (constantTermSubmodule S)⟪t⟫`.
 -/
 lemma frobenius_limit (S : Submodule A (RealNovikovSeries M₀))

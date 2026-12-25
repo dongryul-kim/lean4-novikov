@@ -147,8 +147,8 @@ noncomputable def toNovikovSeriesLinear : M →ₗ[A] NovikovSeries Γ ι M wher
     change (if d = 0 then a • m else 0) = a • (if d = 0 then m else 0)
     by_cases h : d = 0 <;> simp [h]
 
-/-- The natural map from the base change $A\dparenmult \otimes_A M$
-to $M\dparenmult$. -/
+/-- The natural map from the base change $A((\underline{t}^\Gamma)) \otimes_A M$
+to $M((\underline{t}^\Gamma))$. -/
 noncomputable def novikovBaseChangeMap :
     (NovikovSeries Γ ι A ⊗[A] M) →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι M :=
   LinearMap.liftBaseChange (NovikovSeries Γ ι A) (toNovikovSeriesLinear Γ)
@@ -334,8 +334,8 @@ lemma novikovBaseChangeMap_bijective [hM : Module.FinitePresentation A M] :
   · intro y; obtain ⟨y2, rfl⟩ := h_surj_bot y; obtain ⟨x2, rfl⟩ := hv2.surjective y2
     use (LinearMap.lTensor R g) x2; rw [← novikovBaseChangeMap_naturality Γ g x2]; rfl
 
-/-- The natural map from $A\dparenmult \otimes_A M$ to
-$M\dparenmult$ is a linear isomorphism when $M$ is finitely presented. -/
+/-- The natural map from $A((\underline{t}^\Gamma)) \otimes_A M$ to $M((\underline{t}^\Gamma))$
+is a linear isomorphism when $M$ is finitely presented. -/
 noncomputable def novikovModuleBaseChangeEquiv [Module.FinitePresentation A M] :
     (NovikovSeries Γ ι A ⊗[A] M) ≃ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι M :=
   LinearEquiv.ofBijective (novikovBaseChangeMap Γ) (novikovBaseChangeMap_bijective Γ)

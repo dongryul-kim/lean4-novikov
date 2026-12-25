@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+blueprint_args=()
+if [[ $# -eq 1 && $1 == --pdf ]]; then
+  # Adding the table of contents can move pages on the second pass.
+  blueprint_args=(--pdf --pdf-runs 3)
+elif (( $# )); then
+  echo "Usage: $0 [--pdf]" >&2
+  exit 2
+fi
+
 repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository"
 source "$repository/scripts/with_lean_lock.sh"
@@ -13,19 +22,8 @@ step() {
 step "Check direct imports and environment-linter coverage"
 python3 scripts/check_imports.py
 
-step "Test project audits, the Lean check lock and profile comparisons"
+step "Run the Python tests"
 python3 -m unittest discover -s test
-
-# SUMMARY.md is a local inventory, not part of a fresh checkout.
-if [[ -f SUMMARY.md ]]; then
-  step "Check SUMMARY.md declaration ownership"
-  python3 scripts/check_summary.py
-else
-  step "Skip declaration ownership check (no local SUMMARY.md)"
-fi
-
-step "Lint the blueprint and generate blueprint/lean_decls"
-python3 blueprint/lint.py
 
 step "Build all Lean sources with warnings treated as errors"
 failed=0
@@ -55,8 +53,11 @@ assert_no_sorry Novikov.Descent.vectToNovikovDescent_isEquivalence
 assert_no_sorry Novikov.Descent.vectToNovikovDescentEquivalence
 LEAN
 
-step "Check declarations referenced by the blueprint"
-lake exe checkdecls blueprint/lean_decls
+step "Render the Verso blueprint and check its graph and formalization status"
+(cd blueprint && lake exe vbp build "${blueprint_args[@]}")
+
+step "Check all rendered blueprint formulas with KaTeX"
+python3 scripts/check_blueprint_math.py
 
 step "Run project environment linters"
 lake lint

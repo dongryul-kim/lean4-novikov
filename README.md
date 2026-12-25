@@ -116,7 +116,6 @@ vectToNovikovDescentEquivalence Γ A :
 
 Both declarations are in
 [`Novikov/Descent/Exponent.lean`](Novikov/Descent/Exponent.lean).
-See [the API migration guide](MIGRATION.md) for renamed definitions and fields.
 
 ### Using the library
 
@@ -192,10 +191,13 @@ flat descent theorem.
 - [Lean API documentation](https://dongryul-kim.github.io/lean4-novikov/docs/)
 - [Original paper](https://arxiv.org/abs/2402.17852)
 
-The blueprint records the mathematical statements, proof sketches, and links
-to their corresponding Lean declarations.  Its lint requires such a link on
-every completed node and verifies that the labeled dependency graph is a
-connected acyclic graph rooted at the main theorem.
+The [Verso Blueprint](https://github.com/leanprover/verso-blueprint) chapters
+live in [`blueprint/Blueprint/`](blueprint/Blueprint/). Each statement names
+its Lean declarations and mathematical prerequisites. The build resolves the
+names strictly and derives formalization status from Lean, including checks for
+inherited `sorry`s. The [generator](blueprint/BlueprintMain.lean) rejects
+incomplete nodes and checks that the rendered dependency graph is acyclic and
+every node contributes to `thm:novikov_descent_equivalence`.
 
 ## Building
 
@@ -214,19 +216,42 @@ lake exe cache get
 lake build
 ```
 
-With [leanblueprint](https://github.com/PatrickMassot/leanblueprint) installed,
-lint and build the PDF and web blueprint with:
+### Blueprint
+
+The blueprint is a separate Lake package. It shares the root toolchain and
+Mathlib cache, but `lake build` at the root does not fetch or build Verso.
+After the library build, run from the repository root:
 
 ```bash
-python3 blueprint/lint.py
-leanblueprint all
+cd blueprint
+../scripts/with_lean_lock.sh lake exe vbp build
+lake exe vbp serve
 ```
+
+The web blueprint follows your system theme by default. Use the header’s
+half-circle menu to choose **Light**, **Dark**, or **System**. The browser
+remembers your choice. The PDF stays light.
+
+Install Node.js to check formulas with KaTeX during elaboration. HTML goes to
+`blueprint/_out/site/html-multi/`. Append `--pdf --pdf-runs 3` to the build
+command to also generate `blueprint/_out/site/pdf/main.pdf`. PDF generation
+uses LuaLaTeX with shell escape; see [CI](.github/workflows/blueprint.yml)
+for the TeX packages and fonts.
+The first build compiles Verso and its native dependencies.
+
+To edit a statement, follow the [series chapter](blueprint/Blueprint/Series.lean).
+The [statement directives](blueprint/Blueprint/Statements.lean) accept multiline
+`lean` and `uses` lists in `%%%` metadata. Use `{bpref "label"}[]` for a prose
+link without adding a dependency. Register new chapters in
+[`blueprint/Blueprint.lean`](blueprint/Blueprint.lean). After updating the library's
+pins, run `lake update Novikov` from `blueprint/` to refresh its manifest
+before building the blueprint.
 
 ## Project checks
 
 Pull requests and pushes to `main` run the same checks as a local checkout.
 Documentation deployment is separate and requires successful checks on `main`.
-With Lean, Python 3, Bash and `flock` installed, run:
+With Lean, Python 3, Node.js (or Bun), Bash and `flock` installed, run:
 
 ```bash
 ./scripts/check.sh
@@ -236,9 +261,12 @@ The script checks imports and the build lock, builds the full library with
 warnings treated as errors, and compiles the [root](test/RootSmoke.lean),
 [foundational](test/APISmoke.lean), and [descent](test/DescentSmoke.lean) API examples.
 It checks the principal descent theorems for `sorryAx` dependencies and verifies the
-blueprint graph and its Lean references, then runs environment linters on `Novikov.All`.
+blueprint graph and its Lean references while rendering the HTML. It then
+[checks every formula](scripts/check_blueprint_math.py) in the generated pages,
+including Lean docstrings, using the site's bundled KaTeX and runs environment
+linters on `Novikov.All`. CI also builds the PDF; run
+`./scripts/check.sh --pdf` to include it locally.
 A warning-only build failure still fails the script even if later checks pass.
-The declaration inventory check runs only if a local `SUMMARY.md` is present.
 The project has no environment-linter exceptions in
 [`scripts/nolints.json`](scripts/nolints.json). Fix new findings at their source.
 The [compatibility workflow](.github/workflows/compatibility.yml) checks a newer stable
@@ -263,8 +291,8 @@ For one-off Lean or Lake checks, use the checkout-wide lock (requires `flock`):
 
 A busy lock exits with status 75 without starting a second check. The full
 project check, profiler, and proof-audit scripts already take this lock; call
-them directly. Raw CLI commands and LSP sessions do not acquire it, so stop your
-LSP and coordinate with other sessions before running a heavy CLI check.
+them directly. Raw CLI commands and ordinary editor sessions do not acquire it,
+so stop your LSP and coordinate with other sessions before a heavy CLI check.
 
 Library files use Lean's `module` syntax. Use `public import` for API dependencies and
 ordinary `import` for proof-only dependencies. Keep Lean lines within 100 characters.

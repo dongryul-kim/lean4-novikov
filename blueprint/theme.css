@@ -1,0 +1,148 @@
+/* Keep the title, theme selector and Verso search in the same flex row. */
+header #search-wrapper {
+  position: static;
+  --search-bar-width: clamp(5rem, 25vw, 24rem);
+}
+
+header #search-wrapper ul[role="listbox"] {
+  right: 0;
+  width: min(24rem, 95vw);
+}
+
+header .header-logo-wrapper:empty {
+  flex-basis: min(var(--verso-toc-effective-width), max(1rem, 100vw - 36rem));
+}
+
+.header-title h1 {
+  font-size: clamp(1rem, 3vw, 2rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.novikov-theme {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline: 0.25rem 0.5rem;
+  color: var(--bp-color-text);
+}
+
+.novikov-theme::before {
+  content: "";
+  position: absolute;
+  left: 0.625rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid;
+  border-radius: 50%;
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  pointer-events: none;
+}
+
+#novikov-theme {
+  font: 0.875rem var(--verso-structure-font-family);
+  padding: 0.45rem 0.35rem 0.45rem 2rem;
+  border: 1px solid var(--bp-color-border-strong);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* On phones, keep the native menu and keyboard focus behind the theme icon. */
+@media screen and (max-width: 30rem) {
+  #novikov-theme {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    opacity: 0;
+  }
+  .novikov-theme:focus-within { outline: 2px solid var(--bp-color-link); }
+}
+
+@media print {
+  .novikov-theme { display: none; }
+}
+
+@media screen {
+  :root.novikov-dark {
+    color-scheme: dark;
+    --verso-background-color: #101620;
+    --verso-text-color: #e0e7f0;
+    --verso-structure-color: #f1f5fb;
+    --verso-muted-color: #abbad0;
+    --verso-selected-color: #294565;
+    --verso-surface-color: var(--bp-color-surface);
+    --verso-border-color: var(--bp-color-border);
+    --verso-toc-background-color: #151e2b;
+    --verso-toc-border-color: #354459;
+    --verso-burger-toc-hidden-color: var(--verso-text-color);
+    --verso-burger-toc-visible-shadow-color: transparent;
+    --verso-burger-toc-hidden-shadow-color: transparent;
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-keyword-color: #d4b6ff;
+    --verso-code-const-color: #a1ccff;
+    --verso-code-var-color: #97e3d6;
+    --verso-code-hover-bg-color: var(--verso-selected-color);
+    --verso-tooltip-color: var(--verso-text-color);
+    --verso-tooltip-bg-color: #202d40;
+    --verso-tooltip-border-color: #637791;
+    --verso-tooltip-separator-color: var(--verso-toc-border-color);
+
+    --bp-color-surface: #192332;
+    --bp-color-surface-muted: #141d2a;
+    --bp-color-surface-subtle: #1f2b3c;
+    --bp-color-surface-warn: #382a1a;
+    --bp-color-surface-warn-soft: #473420;
+    --bp-color-border: #45566f;
+    --bp-color-border-soft: var(--verso-toc-border-color);
+    --bp-color-border-muted: var(--bp-color-border);
+    --bp-color-border-panel: var(--bp-color-border);
+    --bp-color-text-strong: var(--verso-structure-color);
+    --bp-color-text: var(--verso-text-color);
+    --bp-color-text-muted: #c7d3e4;
+    --bp-color-text-subtle: #b6c6da;
+    --bp-color-text-faint: var(--verso-muted-color);
+    --bp-color-link: #94c6ff;
+    --bp-color-focus-surface: var(--verso-selected-color);
+    --bp-color-accent-danger: #ff929b;
+    --bp-color-accent-warning: #ffcd82;
+    --bp-color-status-success-text: #7de3ab;
+    --bp-color-status-warning-text: #ffcd82;
+    --bp-color-status-warning-strong: #ffbc73;
+    --bp-color-status-error-text: #ffa4ab;
+    --bp-color-status-error-strong: #ff929b;
+
+    color: var(--verso-text-color);
+    background: var(--verso-background-color);
+  }
+
+  /* Verso's navigation and a few Blueprint details use fixed light colors. */
+  .novikov-dark header {
+    background: var(--verso-background-color);
+    box-shadow: 0 1px var(--verso-toc-border-color);
+  }
+
+  :where(.novikov-dark) a { color: var(--bp-color-link); }
+  .novikov-dark .header-title,
+  .novikov-dark .prev-next-buttons > *,
+  .novikov-dark #toc a:hover { color: var(--verso-structure-color); }
+  .novikov-dark #toc a { color: var(--bp-color-text-muted); }
+  .novikov-dark #toc .split-toc label.toggle-split-toc::before { background: currentColor; }
+  .novikov-dark .bp_external_decl_meta,
+  .novikov-dark .bp_external_decl_head_meta,
+  .novikov-dark .bp_external_decl_rendered .inheritance,
+  .novikov-dark #search-wrapper .cb_edit:empty::before { color: var(--verso-muted-color); }
+  .novikov-dark .bp_relation_badge_statement { --bp-relation-badge-text: var(--bp-color-link); }
+  .novikov-dark .bp_relation_badge_proof {
+    --bp-relation-badge-text: var(--bp-color-status-success-text);
+  }
+  .novikov-dark .bp_graph_legend_popover,
+  .novikov-dark .bp_graph_options_popover { background: var(--bp-color-surface); }
+
+  /* Graphviz supplies SVG presentation attributes. Preserve the node status colors. */
+  .novikov-dark .bp_graph_canvas .graph > polygon { fill: var(--verso-background-color); }
+  .novikov-dark .bp_graph_canvas .edge path,
+  .novikov-dark .bp_graph_canvas .edge polygon { stroke: var(--verso-muted-color); }
+  .novikov-dark .bp_graph_canvas .edge polygon { fill: var(--verso-muted-color); }
+}

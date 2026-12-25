@@ -76,5 +76,8 @@ jobs:
         if: steps.select.outputs.mathlib != ''
         run: |
           MATHLIB_NO_CACHE_ON_UPDATE=1 ./scripts/with_lean_lock.sh lake --keep-toolchain update mathlib
+          # Both packages share a checkout; keep the blueprint on the selected Mathlib too.
+          MATHLIB_NO_CACHE_ON_UPDATE=1 ./scripts/with_lean_lock.sh \
+            lake -d blueprint --keep-toolchain update Novikov
           ./scripts/with_lean_lock.sh lake exe cache get
           ./scripts/check.sh

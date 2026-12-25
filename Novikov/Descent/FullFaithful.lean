@@ -7,8 +7,8 @@ public import Mathlib.CategoryTheory.Functor.FullyFaithful
 /-!
 # Full faithfulness of the descent-to-isocrystal functor
 
-This file proves Proposition 4.2 of `paper.tex`: for every commutative ring `A`,
-the functor `descentToIsocrystal A` from real Novikov descent data to Novikov
+This file proves [Proposition 4.2](https://arxiv.org/abs/2402.17852): for every commutative
+ring `A`, the functor `descentToIsocrystal A` from real Novikov descent data to Novikov
 isocrystals is fully faithful.
 
 The argument mirrors the paper: an isocrystal morphism is an `R₁`-linear map

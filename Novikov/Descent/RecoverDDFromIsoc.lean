@@ -8,9 +8,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Map
 /-!
 # Equalizer lemma for recovering descent data from an isocrystal
 
-This file begins the formalization of `paper.tex`, Lemma `RecoverDDFromIsoc`.
-It sets up the basic maps appearing in the two-row diagram; the equalizer
-universal properties will be added in subsequent steps.
+This file proves [Lemma 4.1](https://arxiv.org/abs/2402.17852): the recovery diagram
+commutes and both rows are equalizers. The result is `recoverDDFromIsoc_equalizerLemma`.
 -/
 
 @[expose] public section
@@ -104,7 +103,7 @@ noncomputable local instance instAlgebraRealCπ₁ : Algebra (realC A).R₁ (rea
 /-- Ring-level fixed-point equalizer: a Frobenius-fixed element of `R₂` lies in
 the image of `π₁`.  This is the equalizer of `id` and `F2` for the
 `R₁`-algebra `R₂` (via `π₁`), and the heart of the top-row equalizer in
-`RecoverDDFromIsoc`.  The proof mirrors `frobenius_fixed_points`: a nonzero
+Lemma 4.1. The proof mirrors `frobenius_fixed_points`: a nonzero
 coefficient at an exponent with nonzero second coordinate generates an infinite
 orbit under dividing by `Λ`, contradicting Novikov finiteness. -/
 lemma novikovCosimplicialRing_frobenius_equalizer_π₁ (x : (realC A).R₂)
@@ -687,7 +686,7 @@ section RecoverFinal
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-/-- Commutativity of the left square in the `RecoverDDFromIsoc` diagram: the two
+/-- Commutativity of the left square in the diagram of Lemma 4.1: the two
 routes `M → ρ₃^* M` agree, namely `π₁₃^* ∘ (φ ∘ π₁^*) = (π₂₃^* φ ∘ π₁₂^*) ∘
 (φ ∘ π₁^*)`.  This is the cocycle condition together with
 `natExt_π₁₂_oneTmulπ₁_eq_natExt_π₁₃_oneTmulπ₁`. -/
@@ -698,7 +697,7 @@ lemma recoverLeftSquare (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m :
   recoverLeftSquareGeneric (realC A) M (oneTmulπ₁ A M.M m)
     (natExt_π₁₂_oneTmulπ₁_eq_natExt_π₁₃_oneTmulπ₁ A M.M m).symm
 
-/-- Bundled conclusion of Lemma `RecoverDDFromIsoc`: the two-row recovery diagram
+/-- Bundled conclusion of Lemma 4.1: the two-row recovery diagram
 commutes and both rows are equalizers of `id` against the descended Frobenius.
 The vertical maps are `recoverTopMap = φ ∘ π₁^*` (left), `π₁₃^*` (middle and
 right); the rows run from `M`/`π₂^* M` through `π₂^* M`/`ρ₃^* M`. -/
@@ -724,7 +723,7 @@ structure RecoverDDFromIsocData
   bottomEqualizer : ∀ y : ρ₃s (realC A) M.M, FM3 (Λ := Λ) A M y = y →
     ∃! x : π₂s (realC A) M.M, recoverBottomMap A M x = y
 
-/-- **Lemma `RecoverDDFromIsoc`.**  For a real Novikov descent datum `M`, the
+/-- **Lemma 4.1.** For a real Novikov descent datum `M`, the
 two-row recovery diagram commutes and both rows are equalizers. -/
 theorem recoverDDFromIsoc_equalizerLemma
     (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :

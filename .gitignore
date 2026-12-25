@@ -1,12 +1,8 @@
 /.lake
 /.profiles/
-/blueprint/__pycache__/
-/blueprint/lean_decls
-/blueprint/print/
-/blueprint/src/*.paux
-/blueprint/web/
+/blueprint/.lake/
+/blueprint/_out/
+/blueprint/.vbp-build-*/
 
-# Keep the project tests visible even when test/ is locally excluded.
-!/test/
 /test/__pycache__/
 /scripts/__pycache__/

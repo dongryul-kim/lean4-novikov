@@ -15,8 +15,7 @@ class ImportAuditTest(unittest.TestCase):
         self.root = Path(directory.name)
         scripts = Path(__file__).resolve().parents[1] / "scripts"
         (self.root / "scripts").mkdir()
-        for name in ("check_imports.py", "lean_source.py"):
-            shutil.copy(scripts / name, self.root / "scripts")
+        shutil.copy(scripts / "check_imports.py", self.root / "scripts")
         (self.root / "lakefile.toml").write_text('lintDriverArgs = ["Novikov.All"]\n')
         (self.root / "Novikov").mkdir()
         (self.root / "Novikov/Basic.lean").write_text("module\n")
