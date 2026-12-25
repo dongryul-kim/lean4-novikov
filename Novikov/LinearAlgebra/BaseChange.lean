@@ -75,6 +75,8 @@ lemma linearMap_comp_symm_of_comp {R : Type*} [CommSemiring R]
 
 section BaseChange
 
+universe u
+
 variable {A B C D : Type*} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
 
 /-- Base change of `M` along a ring homomorphism `f : A →+* B`, with the algebra

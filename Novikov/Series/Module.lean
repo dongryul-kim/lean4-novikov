@@ -6,6 +6,7 @@ public import Novikov.Series.Ring
 public import Novikov.Series.Exact -- shake: keep (direct API dependency)
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Algebra.Module.End
+import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -258,20 +259,18 @@ lemma novikovBaseChangeMap_eq_equivPi :
     simp
   · simp [hd]
 
-
-omit [DecidableEq ι'] in
-/-- For `M = ι' → A`, `novikovBaseChangeMap` is bijective. -/
-lemma novikovBaseChangeMap_bijective_pi :
+/-- For finite `ι'`, `novikovBaseChangeMap` is bijective for `ι' → A`. -/
+lemma novikovBaseChangeMap_bijective_pi {ι' : Type*} [Finite ι'] :
     Function.Bijective
       (novikovBaseChangeMap Γ : _ →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι (ι' → A)) := by
   classical
+  let := Fintype.ofFinite ι'
   rw [novikovBaseChangeMap_eq_equivPi]
   exact (novikovBaseChangeEquivPi (A := A) (ι := ι) (ι' := ι') Γ).bijective
 
 /-- For finite `ι'`, the base change map is bijective for `ι' →₀ A`. -/
 lemma novikovBaseChangeMap_bijective_finsupp {ι' : Type*} [Finite ι'] :
     Function.Bijective (novikovBaseChangeMap (A := A) (Γ := Γ) (ι := ι) (M := ι' →₀ A)) := by
-  cases nonempty_fintype ι'
   classical
   let e : (ι' →₀ A) ≃ₗ[A] (ι' → A) := Finsupp.linearEquivFunOnFinite A A ι'
   let R := NovikovSeries Γ ι A

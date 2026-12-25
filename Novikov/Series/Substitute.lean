@@ -34,28 +34,31 @@ noncomputable def pushExponents (f : ι → ι') (g : ι → Γ) : ι' → Γ :=
   open Classical in
   fun j => Finset.sum (univ.filter (fun i => f i = j)) (fun i => g i)
 
+open Classical in
+omit [Fintype ι'] in
+private lemma sum_pushExponents_image (f : ι → ι') (g : ι → Γ) :
+    ∑ j ∈ univ.image f, (pushExponents f g j : ℝ) = ∑ i, (g i : ℝ) := by
+  apply Finset.sum_image'
+  intro i _
+  exact AddSubmonoidClass.coe_finsetSum _ _
+
+omit [Fintype ι'] in
 /-- For a fixed `g' : ι' → Γ`, the set of `g : ι → Γ` such that `pushExponents f g = g'`
 and `s g ≠ 0` is finite. -/
 lemma finite_substitution_support (f : ι → ι') (s : NovikovSeries Γ ι A) (g' : ι' → Γ) :
     {g : ι → Γ | pushExponents f g = g' ∧ s g ≠ 0}.Finite := by
+  classical
   let w : ι → ℝ := fun _ => 1
   have hw : ∀ i, 0 < w i := fun _ => zero_lt_one
-  let C : ℝ := (∑ j, (g' j : ℝ)) + 1
+  let C : ℝ := (∑ j ∈ univ.image f, (g' j : ℝ)) + 1
   apply Set.Finite.subset (s.isNovikovSeries w hw C)
   intro g hg
   simp only [Set.mem_ofPred_eq] at hg ⊢
   refine ⟨hg.2, ?_⟩
-  have h_sum : ∑ i, (g i : ℝ) = ∑ j, (g' j : ℝ) := by
-    classical
-    rw [← sum_fiberwise univ f (fun i => (g i : ℝ))]
-    apply sum_congr rfl
-    intro j _
-    simpa [pushExponents, AddSubmonoidClass.coe_finsetSum] using
-      congrArg (fun f : ι' → Γ => (f j : ℝ)) hg.1
-  simp only [w, one_mul]
-  rw [h_sum]
-  linarith
+  simp only [w, one_mul, C, ← hg.1, sum_pushExponents_image]
+  exact lt_add_one _
 
+omit [Fintype ι'] in
 /-- Membership in the substitution support finset, unfolded to the explicit condition. -/
 lemma mem_finite_substitution_support {f : ι → ι'} {s : NovikovSeries Γ ι A} {g' : ι' → Γ} {g} :
     g ∈ (finite_substitution_support f s g').toFinset ↔
@@ -451,12 +454,14 @@ omit [Fintype ι'] in lemma pushExponents_add (f : ι → ι') (g1 g2 : ι → �
   funext j
   simp [pushExponents, Pi.add_apply, sum_add_distrib]
 
+omit [Fintype ι'] in
 lemma finite_substitute_mul_support (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) (g' : ι' → Γ) :
     {p : (ι → Γ) × (ι → Γ) | pushExponents f (p.1 + p.2) = g' ∧ s1 p.1 ≠ 0 ∧
       s2 p.2 ≠ 0}.Finite := by
+  classical
   let w : ι → ℝ := fun _ => 1
   have hw : ∀ i, 0 < w i := fun _ => zero_lt_one
-  let T : ℝ := ∑ j, (g' j : ℝ)
+  let T : ℝ := ∑ j ∈ univ.image f, (g' j : ℝ)
   let Sf : Set (ι → Γ) := {g | s1 g ≠ 0 ∧ ∑ i, w i * (g i : ℝ) < T + 1}
   let Sg : Set (ι → Γ) := {g | s2 g ≠ 0 ∧ ∑ i, w i * (g i : ℝ) < 0}
   have hSf : Sf.Finite := s1.isNovikovSeries w hw _
@@ -476,12 +481,7 @@ lemma finite_substitute_mul_support (f : ι → ι') (s1 s2 : NovikovSeries Γ �
   apply Set.Finite.subset (Set.Finite.union hP1 hP2)
   rintro ⟨g1, g2⟩ ⟨h_push, h1, h2⟩
   have h_sum_total : ∑ i, ((g1 + g2) i : ℝ) = T := by
-    classical
-    rw [← sum_fiberwise univ f (fun i => ((g1 + g2) i : ℝ))]
-    apply sum_congr rfl
-    intro j _
-    simpa [pushExponents, AddSubmonoidClass.coe_finsetSum] using
-      congrArg (fun f : ι' → Γ => (f j : ℝ)) h_push
+    simp only [T, ← h_push, sum_pushExponents_image]
   have h_split : ∑ i, w i * (g1 i : ℝ) + ∑ i, w i * (g2 i : ℝ) = T := by
     simp only [w, one_mul]
     rw [← Finset.sum_add_distrib]

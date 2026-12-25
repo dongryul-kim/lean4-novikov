@@ -138,6 +138,8 @@ noncomputable section DescentCore
 
 open CategoryTheory Descent.Abstract LinearAlgebra
 
+universe u
+
 variable {C D E H : CosimplicialRing.{u, u, u}}
 variable {M N P : DescentDatum.{u, u, u, u} C}
 

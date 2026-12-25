@@ -349,7 +349,7 @@ lemma generatorTransitionCoeff_exists_weight_lower_bound
     intro a
     exact IsNovikovFinite.exists_weighted_lower_bound
       (generatorTransitionCoeff K M a.1 a.2).isNovikovSeries twoOneWeight twoOneWeight_pos
-  rcases exists_common_lower_bound_fintype W P h_each with ⟨C, hC⟩
+  obtain ⟨C, hC⟩ := exists_common_lower_bound_of_finite W P h_each
   refine ⟨C, ?_⟩
   intro j k d hd
   exact hC (j, k) d hd

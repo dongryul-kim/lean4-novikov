@@ -125,7 +125,7 @@ end CoefficientwiseRange
 
 /-- A finite family of predicates with lower bounds admits one common lower
 bound. -/
-lemma exists_common_lower_bound_fintype {α β : Type*} [Fintype α]
+lemma exists_common_lower_bound_of_finite {α β : Type*} [Finite α]
     (W : β → ℝ) (P : α → β → Prop)
     (h : ∀ a, ∃ C : ℝ, ∀ b, P a b → C ≤ W b) :
     ∃ C : ℝ, ∀ a b, P a b → C ≤ W b := by
@@ -209,7 +209,7 @@ private lemma oneVarSupportReal_exists_min_for_family {J A : Type*} [Finite J]
 /-- Instantiation of `lower_bound_of_transition_relation` for finite families of
 one-variable Novikov series. -/
 lemma lower_bound_of_series_transition_relation
-    {I J : Type*} [Fintype J]
+    {I J : Type*} [Finite J]
     {A : I → Type*} [∀ i, AddCommGroup (A i)]
     (g : ∀ i, J → NovikovSeries Γ Unit (A i))
     (T : I → J → J → Set (ℝ × ℝ)) (C : ℝ)
@@ -230,7 +230,7 @@ def twoVarSupportRealUnion {J A : Type*} [AddCommGroup A]
 
 /-- A finite family of two-variable Novikov supports is finite under each closed
 `x + y` cutoff, after coercing exponents to real numbers. -/
-private lemma twoVarSupportRealUnion_finite_weighted_le {J A : Type*} [Fintype J] [AddCommGroup A]
+private lemma twoVarSupportRealUnion_finite_weighted_le {J A : Type*} [Finite J] [AddCommGroup A]
     (a : J → NovikovSeries Γ (Fin 2) A) (C : ℝ) :
     {p ∈ twoVarSupportRealUnion a | p.1 + p.2 ≤ C}.Finite := by
   let T := ⋃ j, (a j).support
@@ -246,7 +246,7 @@ private lemma twoVarSupportRealUnion_finite_weighted_le {J A : Type*} [Fintype J
 /-- A numerical lower bound on the one-variable exponent yields finiteness of
 possible second-coordinate values below each combined cutoff. -/
 lemma twoVarSupportRealUnion_y_finite_of_lower_bound'
-    {JA A : Type*} [Fintype JA] [AddCommGroup A]
+    {JA A : Type*} [Finite JA] [AddCommGroup A]
     (a : JA → NovikovSeries Γ (Fin 2) A)
     (D C : ℝ) :
     {y | ∃ p x,

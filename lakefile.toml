@@ -7,20 +7,16 @@ lintDriverArgs = ["Novikov.All"]
 
 [leanOptions]
 pp.unicode.fun = true
-relaxedAutoImplicit = false
-weak.linter.mathlibStandardSet = true
-# The header linter only visits direct root imports and requires a project copyright policy.
-weak.linter.style.header = false
-weak.linter.style.longLine = true
-linter.style.longLine.maxLineLength = 100
-weak.linter.style.longFile = 1500
-linter.unusedFintypeInType = false
-weak.linter.unusedHavesSuffices = true
-weak.linter.unreachableTactic = true
-linter.unusedSectionVars = true
-weak.linter.unusedTactic = true
-weak.linter.style.dollar = true
+autoImplicit = false
 maxSynthPendingDepth = 3
+
+weak.linter.mathlibStandardSet = true
+# The header linter requires a project copyright policy.
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+# Mathlib's unused tactic linter supersedes these two checks.
+weak.linter.unreachableTactic = false
+weak.linter.unnecessarySeqFocus = false
 
 [[lean_lib]]
 name = "Novikov"

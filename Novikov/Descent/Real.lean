@@ -8,6 +8,7 @@ public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Series.OneVar -- shake: keep (filtration)
 public import Novikov.Series.OneVar.Basic -- shake: keep (positive series)
 public import Mathlib.RingTheory.Noetherian.Nilpotent
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -247,7 +248,7 @@ private def nonpositiveCoefficients
       (c i j).coeff d ≠ 0 ∧ (d () : ℝ) ≤ 0}
 
 private lemma nonpositiveCoefficients_finite
-    {A : Type u} {ι : Type v} [CommRing A] [Fintype ι]
+    {A : Type u} {ι : Type v} [CommRing A] [Finite ι]
     (c : ι → ι → RealNovikovSeries A) :
     (nonpositiveCoefficients c).Finite := by
   apply Set.finite_iUnion
@@ -262,7 +263,7 @@ private lemma nonpositiveCoefficients_finite
 /-- A finite family of real Novikov series vanishing modulo the nilradical
 becomes strictly positive after quotienting by a nilpotent ideal. -/
 lemma exists_nilpotent_ideal_coefficients_positive
-    {A : Type u} {ι : Type v} [CommRing A] [Fintype ι]
+    {A : Type u} {ι : Type v} [CommRing A] [Finite ι]
     (c : ι → ι → RealNovikovSeries A)
     (hc : ∀ i j, c i j ∈ RingHom.ker
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
