@@ -5,6 +5,7 @@ public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.Module
 public import Novikov.Series.OneVar -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Novikov.Series.Multiplication -- shake: keep (direct API dependency)

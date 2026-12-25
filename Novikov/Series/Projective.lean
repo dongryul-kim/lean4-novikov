@@ -4,6 +4,7 @@ public import Novikov.Miscellany.Split
 public import Novikov.Miscellany.Topology
 public import Novikov.Series.Module
 public import Novikov.Series.OneVar
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.RingTheory.Finiteness.Cardinality

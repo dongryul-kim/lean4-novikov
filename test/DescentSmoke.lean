@@ -21,14 +21,18 @@ import Novikov.Descent.Abstract.DualBaseChange -- shake: keep (direct API depend
 import Novikov.Descent.Abstract.Transport -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.FullFaithful -- shake: keep (direct API dependency)
 import Novikov.Descent.CoefficientBaseChange -- shake: keep (direct API dependency)
+import Novikov.Descent.Constant
 import Novikov.Descent.Exponent.Ring -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (direct API dependency)
+import Novikov.Descent.Normalization
+import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Product.SupportCombinatorics
 import Novikov.Descent.Recovery
 import Novikov.Descent.RecoverDDFromIsoc -- shake: keep (direct API dependency)
 import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
+import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 
 /-!
 # Descent API smoke tests
@@ -497,6 +501,38 @@ example (i : M ≅ N) :
       (DescentDatum.isoToLinearEquiv_commute_φ i) = i := by
   simp
 end DescentCore
+
+section Normalization
+
+open Descent Miscellany
+
+example {A : Type*} [CommRing A] (P : FiniteProjectiveModule A) :
+    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
+    let ψ := normalizedPhi P K.φ
+    π₂₃End P ψ ∘ₗ π₁₂End P ψ = π₁₃End P ψ := by
+  intro K ψ
+  exact normalizedPhi_cocycle P K.φ K.cocycle
+
+end Normalization
+
+section ConstantComparison
+
+open Descent Miscellany TensorProduct
+
+variable {Λ : ℝ} [Fact (Λ > 1)] {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
+
+example (r : RealNovikovSeries A) (p : P.M) :
+    cmpEquiv (Λ := Λ) P (@TensorProduct.tmul A _ _ P.M _ _ cmpMod _ r p) = r ⊗ₜ[A] p :=
+  cmpEquiv_tmul P r p
+
+example (r : RealNovikovSeries A) (p : P.M) :
+    (cmpEquiv (Λ := Λ) P).symm (r ⊗ₜ[A] p) = @TensorProduct.tmul A _ _ P.M _ _ cmpMod _ r p :=
+  cmpEquiv_symm_tmul P r p
+
+example (x : ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M) :
+    cmpEquiv (Λ := Λ) P x = (realConstantModuleEquiv P).toFun x := rfl
+
+end ConstantComparison
 
 section ExponentBaseChange
 

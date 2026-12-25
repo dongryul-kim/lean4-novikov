@@ -24,7 +24,7 @@ theorem back to the existing concrete constant-isocrystal functor.
 
 @[expose] public section
 
-open CategoryTheory TensorProduct
+open CategoryTheory
 
 namespace Novikov
 
@@ -63,37 +63,7 @@ noncomputable def vectToNovIsocToSemilinearModuleIso
         (realNovikovExtendedRingWithAut (Λ := Λ) A) :=
   NatIso.ofComponents
     (fun P => constIsocrystalToSemilinearModuleIso P)
-    (fun {P Q} f => by
-      let C := realNovikovRingWithAut (Λ := Λ) A
-      let NP := Isocrystal.Abstract.constantSemilinearModule
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) P
-      let NQ := Isocrystal.Abstract.constantSemilinearModule
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) Q
-      let : Module C.R NP.M := NP.instModule
-      let : Module C.R NQ.M := NQ.instModule
-      let eP := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P
-      let eQ := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) Q
-      let b := LinearMap.baseChange (RealNovikovSeries A)
-        (show P.M →ₗ[A] Q.M from f)
-      let g := Isocrystal.Abstract.constantSemilinearModuleMap
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) f
-      let lhs : (RealNovikovSeries A ⊗[A] P.M) →ₗ[RealNovikovSeries A] NQ.M := by
-        change (ConstIsocrystal (Λ := Λ) P).M →ₗ[RealNovikovSeries A] NQ.M
-        exact eQ.toLinearMap.comp b
-      let rhs : (RealNovikovSeries A ⊗[A] P.M) →ₗ[RealNovikovSeries A] NQ.M := by
-        change (ConstIsocrystal (Λ := Λ) P).M →ₗ[RealNovikovSeries A] NQ.M
-        exact g.toLinearMap.comp eP.toLinearMap
-      apply Isocrystal.Abstract.SemilinearModule.Hom.ext
-      intro x
-      change lhs x = rhs x
-      induction x using TensorProduct.inductionOn with
-      | add x y hx hy => rw [lhs.map_add, rhs.map_add, hx, hy]
-      | tmul r p =>
-          change eQ (b (r ⊗ₜ[A] p)) = g (eP (r ⊗ₜ[A] p))
-          rw [LinearMap.baseChange_tmul,
-            constIsocrystalToSemilinearModuleLinearEquiv_tmul,
-            constIsocrystalToSemilinearModuleLinearEquiv_tmul,
-            Isocrystal.Abstract.constantSemilinearModuleMap_realNovikovConstantTensor])
+    (fun f => constIsocrystalToSemilinearModuleIso_hom_naturality f)
 
 @[simp]
 lemma vectToNovIsocToSemilinearModuleIso_hom_app

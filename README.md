@@ -133,9 +133,11 @@ example (A : Type) [CommRing A] :
   vectToNovikovDescent_isEquivalence _ _
 ```
 
-For coefficient calculations, import `Novikov.Series.OneVar`. Use `f.coefficient d` and
-`f.support` for a one-variable series. `f.mem_filtration_iff_forall_mem_support D` expresses
-membership in the filtration as a lower bound on every exponent of the support.
+For coefficient calculations, import `Novikov.Series.OneVar.Basic`. Use `f.coefficient d` and
+`f.support` for a one-variable series. `Novikov.Series.OneVar` re-exports these operations and
+adds the filtration topology and completeness. For example,
+`f.mem_filtration_iff_forall_mem_support D` expresses membership in the filtration as a lower
+bound on every exponent of the support.
 
 For the recovery diagram, import `Novikov.Descent.Recovery`. The semilinear maps
 `recoverTopSemilinearMap` and `recoverBottomSemilinearMap` act along the two face maps.
@@ -163,6 +165,9 @@ flat descent theorem.
    isomorphism. This argument only uses injectivity reflected through finite
    projective modules; it does not assume the exponent-extension map is
    faithfully flat.
+
+See the [mathematical architecture review](ARCHITECTURE.md) for the boundary between
+abstract descent and Novikov-specific arguments, and candidates for reuse in Mathlib.
 
 ## Repository layout
 

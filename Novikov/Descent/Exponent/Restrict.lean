@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Exponent.Support
+import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
 
 /-!
 # Restricting a real Novikov trivialization
@@ -85,62 +86,12 @@ lemma restrictedTrivializedSeries_injective
   rw [← extendExponents_restrictedTrivializedSeries M P e m,
     ← extendExponents_restrictedTrivializedSeries M P e n, h]
 
-private noncomputable def exponentConstantCancelHom
-    {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (f : NovikovSeries Γ ι A →+* NovikovSeries Γ κ A)
-    (hf : f.comp algebraMapNovikov = algebraMapNovikov)
-    (P : FiniteProjectiveModule A) :
-    let R := NovikovSeries Γ ι A
-    let T := NovikovSeries Γ κ A
-    letI : Algebra A R := algebraMapNovikov.toAlgebra
-    letI : Algebra R T := f.toAlgebra
-    (T ⊗[R] baseChangeAlong
-      (algebraMapNovikov : A →+* R) P.M) ≃ₗ[T] T ⊗[A] P.M := by
-  let R := NovikovSeries Γ ι A
-  let T := NovikovSeries Γ κ A
-  let aR : Algebra A R := algebraMapNovikov.toAlgebra
-  let aT : Algebra A T := inferInstance
-  letI : Algebra A R := aR
-  letI : SMul A R := aR.toSMul
-  letI : Module A R := aR.toModule
-  letI : Algebra A T := aT
-  letI : SMul A T := aT.toSMul
-  letI : Module A T := aT.toModule
-  let rTAlg : Algebra R T := f.toAlgebra
-  letI : Algebra R T := rTAlg
-  letI : SMul R T := rTAlg.toSMul
-  letI : Module R T := rTAlg.toModule
-  letI : IsScalarTower A R T :=
-    IsScalarTower.of_algebraMap_eq (fun a =>
-      (RingHom.congr_fun hf a).symm)
-  exact TensorProduct.AlgebraTensorModule.cancelBaseChange A R T T P.M
-
-private noncomputable def exponentConstantModuleEquiv
-    (P : FiniteProjectiveModule A) :
+private noncomputable def exponentConstantModuleEquiv (P : FiniteProjectiveModule A) :
     let R := NovikovSeries Γ Unit A
     let K := (vectToNovikovDescent Γ A).obj P
-    let Y := R ⊗[A] P.M
-    let yAdd : AddCommGroup Y := inferInstance
-    let yMod : Module R Y := inferInstance
-    letI : AddCommGroup K.M := K.instAddCommGroup
     letI : Module R K.M := K.instModule
-    letI : AddCommGroup Y := yAdd
-    letI : Module R Y := yMod
-    K.M ≃ₗ[R] Y := by
-  let R := NovikovSeries Γ Unit A
-  let f : R →+* R := RingHom.id R
-  have hf : f.comp (algebraMapNovikov : A →+* R) = algebraMapNovikov := by
-    rfl
-  let c := exponentConstantCancelHom (Γ := Γ) f hf P
-  let K := (vectToNovikovDescent Γ A).obj P
-  let X := K.M
-  let xAdd : AddCommGroup X := K.instAddCommGroup
-  let xMod : Module R X := K.instModule
-  letI : AddCommGroup X := xAdd
-  letI : Module R X := xMod
-  let l : (letI : Algebra R R := f.toAlgebra; R ⊗[R] X) ≃ₗ[R] X :=
-    TensorProduct.lid R X
-  exact l.symm.trans c
+    K.M ≃ₗ[R] R ⊗[A] P.M :=
+  baseChangeAlongAlgebraMapEquiv A (NovikovSeries Γ Unit A) P.M
 
 /-- Identify the underlying constant descent module with its module-valued series. -/
 @[no_expose]
@@ -165,24 +116,8 @@ private theorem exponentConstantModuleEquiv_tmul
           letI : Module E.R₀ P.M := P.instModule
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
-      r ⊗ₜ[A] p := by
-  simp only [Lean.Elab.WF.paramLet]
-  change (r * 1) ⊗ₜ[A] p = r ⊗ₜ[A] p
-  rw [mul_one]
-
-private theorem realConstantModuleEquiv_tmul_restrict
-    (P : FiniteProjectiveModule A)
-    (r : NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) (p : P.M) :
-    realConstantModuleEquiv P
-        (by
-          let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-          letI : Module E.R₀ P.M := P.instModule
-          letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-          exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
-      r ⊗ₜ[A] p := by
-  simp only [Lean.Elab.WF.paramLet]
-  change (r * 1) ⊗ₜ[A] p = r ⊗ₜ[A] p
-  rw [mul_one]
+      r ⊗ₜ[A] p :=
+  baseChangeAlongAlgebraMapEquiv_tmul A (NovikovSeries Γ Unit A) P.M r p
 
 private theorem exponentConstantSeriesEquiv_tmul
     (P : FiniteProjectiveModule A) (r : NovikovSeries Γ Unit A) (p : P.M) :
@@ -200,46 +135,13 @@ private theorem exponentConstantSeriesEquiv_tmul
 private noncomputable def realConstantSeriesCoordinate
     (P : FiniteProjectiveModule A) :
     ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M →+
-      NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M := by
-  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  let kMod : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M :=
-    K.instModule
-  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := kMod
-  haveI : Module.FinitePresentation A P.M :=
-    Module.finitePresentation_of_projective A P.M
-  exact (novikovModuleBaseChangeEquiv
-    (A := A) (M := P.M) (ι := Unit)
-      (⊤ : AddSubgroup ℝ)).toLinearMap.toAddMonoidHom.comp
-        (realConstantModuleEquiv P).toLinearMap.toAddMonoidHom
-
-private lemma realConstantSeriesCoordinate_apply
-    (P : FiniteProjectiveModule A)
-    (z : ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M) :
-    realConstantSeriesCoordinate P z =
-      (by
-        let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-        let kMod : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M :=
-          K.instModule
-        letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := kMod
-        haveI : Module.FinitePresentation A P.M :=
-          Module.finitePresentation_of_projective A P.M
-        exact novikovModuleBaseChangeEquiv
-          (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-          (realConstantModuleEquiv P z)) := rfl
+      NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M :=
+  (exponentConstantSeriesEquiv (Γ := (⊤ : AddSubgroup ℝ)) P).toLinearMap.toAddMonoidHom
 
 private lemma realConstantSeriesCoordinate_injective
     (P : FiniteProjectiveModule A) :
-    Function.Injective (realConstantSeriesCoordinate P) := by
-  let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  let kMod : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M :=
-    K.instModule
-  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := kMod
-  have : Module.FinitePresentation A P.M :=
-    Module.finitePresentation_of_projective A P.M
-  let N := novikovModuleBaseChangeEquiv
-    (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-  let b := realConstantModuleEquiv P
-  exact N.injective.comp b.injective
+    Function.Injective (realConstantSeriesCoordinate P) :=
+  (exponentConstantSeriesEquiv (Γ := (⊤ : AddSubgroup ℝ)) P).injective
 
 private theorem realConstantSeriesCoordinate_tmul
     (P : FiniteProjectiveModule A)
@@ -250,11 +152,8 @@ private theorem realConstantSeriesCoordinate_tmul
           letI : Module E.R₀ P.M := P.instModule
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
-      r • novikovMonomial p 0 := by
-  have : Module.FinitePresentation A P.M := Module.finitePresentation_of_projective A P.M
-  erw [realConstantSeriesCoordinate_apply P]
-  exact congrArg (novikovModuleBaseChangeEquiv (A := A) (M := P.M) (ι := Unit)
-    (⊤ : AddSubgroup ℝ)) (realConstantModuleEquiv_tmul_restrict P r p)
+      r • novikovMonomial p 0 :=
+  exponentConstantSeriesEquiv_tmul P r p
 
 private lemma exponentConstantBaseChange_series_tmul
     (P : FiniteProjectiveModule A) (r : NovikovSeries Γ Unit A) (p : P.M) :
@@ -315,7 +214,6 @@ private lemma exponentConstantBaseChange_series
   let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   let kMod : Module (NovikovSeries Γ Unit A) K.M := K.instModule
   let : Module (NovikovSeries Γ Unit A) K.M := kMod
-  let a := exponentConstantModuleEquiv (Γ := Γ) P
   let oneTmul : K.M →+ D.R₁ ⊗[C.R₁] K.M :=
     { toFun := fun z => (1 : D.R₁) ⊗ₜ[C.R₁] z
       map_zero' := by simp
@@ -328,33 +226,12 @@ private lemma exponentConstantBaseChange_series
     (extendExponentsAddHom Γ).comp
       (exponentConstantSeriesEquiv (Γ := Γ) P).toLinearMap.toAddMonoidHom
   change lhs x = rhs x
-  let lhs' := lhs.comp a.symm.toLinearMap.toAddMonoidHom
-  let rhs' := rhs.comp a.symm.toLinearMap.toAddMonoidHom
-  have hx : x = a.symm (a x) := (a.symm_apply_apply x).symm
-  rw [hx]
-  change lhs' (a x) = rhs' (a x)
-  generalize a x = y
-  induction y using TensorProduct.inductionOn with
-  | add y₁ y₂ h₁ h₂ =>
-      rw [lhs'.map_add, rhs'.map_add, h₁, h₂]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    exact (lhs.map_add x y).trans ((congrArg₂ (· + ·) hx hy).trans (rhs.map_add x y).symm)
   | tmul r p =>
-      dsimp only [lhs', rhs', lhs, rhs, AddMonoidHom.comp_apply, oneTmul]
-      change realConstantSeriesCoordinate P
-          ((exponentConstantBaseChangeIso Γ A P).hom.toLinearMap
-            ((1 : D.R₁) ⊗ₜ[C.R₁] a.symm (r ⊗ₜ[A] p))) =
-        extendExponents Γ
-          (exponentConstantSeriesEquiv (Γ := Γ) P
-            (a.symm (r ⊗ₜ[A] p)))
-      have ha : a.symm (r ⊗ₜ[A] p) =
-          (by
-            let E := novikovExtendedCosimplicialRing Γ A
-            letI : Module E.R₀ P.M := P.instModule
-            letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-            exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) := by
-        apply a.injective
-        rw [a.apply_symm_apply, exponentConstantModuleEquiv_tmul]
-      rw [ha, exponentConstantSeriesEquiv_tmul]
-      exact exponentConstantBaseChange_series_tmul P r p
+    exact (exponentConstantBaseChange_series_tmul (Γ := Γ) P r p).trans
+      (congrArg (extendExponents Γ) (exponentConstantSeriesEquiv_tmul (Γ := Γ) P r p)).symm
 
 /-- The underlying linear map obtained by restricting a real trivialization to
 `Γ`. -/
@@ -416,12 +293,7 @@ lemma restrictRealTrivializationLinearMap_baseChange_one_tmul
   rw [restrictRealTrivializationLinearMap_apply,
     (exponentConstantSeriesEquiv (Γ := Γ) P).apply_symm_apply,
     extendExponents_restrictedTrivializedSeries] at h
-  have hr : realConstantSeriesCoordinate P
-      (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)) =
-      realTrivializedSeries M P e m := by
-    rw [realConstantSeriesCoordinate_apply]
-    rfl
-  exact h.trans hr.symm
+  exact h
 
 /-- After extending exponents and applying the constant-object comparison, the
 restricted linear map is exactly the original real trivialization. -/

@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Miscellany.BaseChange
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -551,6 +552,23 @@ lemma baseChangeSemilinearSelfEquiv_eq_rTensor
   induction w using TensorProduct.inductionOn with
   | tmul s m => rw [baseChangeSemilinearSelfEquiv_tmul, LinearMap.rTensor_tmul, hF]
   | add a b ha hb => simp only [map_add, ha, hb]
+
+/-- Under the comparison with the ambient algebra action, the semilinear automorphism
+induced by `σ` acts on the first tensor factor alone. -/
+lemma baseChangeAlongAlgebraMapEquiv_semilinear
+    (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (σ : S ≃+* S) (hσ : RingEquivFixes σ (algebraMap R S))
+    (M : Type*) [AddCommGroup M] [Module R M] (x : baseChangeAlong (algebraMap R S) M) :
+    (AlgEquiv.ofCommutes σ hσ.apply).toLinearMap.rTensor M
+        (baseChangeAlongAlgebraMapEquiv R S M x) =
+      baseChangeAlongAlgebraMapEquiv R S M
+        (baseChangeSemilinearSelfEquiv (algebraMap R S) σ hσ M x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s m =>
+    rw [baseChangeAlongAlgebraMapEquiv_tmul, LinearMap.rTensor_tmul,
+      baseChangeSemilinearSelfEquiv_tmul, baseChangeAlongAlgebraMapEquiv_tmul]
+    rfl
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The `σ`-semilinear self-map `baseChangeSemilinearSelf f σ …` on `S ⊗[R] M`
 agrees, as a function, with `F.rTensor M` for any `R`-linear `F : S → S` equal to

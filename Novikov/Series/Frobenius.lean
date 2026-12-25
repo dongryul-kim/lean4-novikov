@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Series.OneVar
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Ring -- shake: keep (direct API dependency)
 public import Novikov.Series.Exact -- shake: keep (direct API dependency)
 public import Mathlib.Algebra.Ring.CompTypeclasses

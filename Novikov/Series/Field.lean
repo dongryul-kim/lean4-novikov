@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Series.OneVar
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Linarith
 public import Mathlib.Algebra.Order.Field.Basic

@@ -1,10 +1,15 @@
 module
 
 public import Novikov.Isocrystal.Basic
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
+public import Mathlib.RingTheory.Flat.Basic -- shake: keep (flat tensor factors)
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor -- shake: keep (additive functors)
+import Novikov.Miscellany.ModuleEqualizer
 
 /-!
 # Constant Novikov isocrystals and the `ConstIsocrystal` functor
@@ -27,8 +32,10 @@ to Novikov isocrystals, and proves it is fully faithful.
 
 ## Main results
 
-* `frobenius_fixed_points_tensor`: Frobenius-fixed tensors are exactly the
-  constant pure tensors.
+* `frobenius_fixed_points_tensor_of_flat`: for a flat coefficient module, every
+  Frobenius-fixed tensor is of the form `1 ⊗ p`.
+* `ConstIsocrystal.exists_one_tmul_of_frobenius_eq`: fixed vectors in a constant isocrystal.
+* `frobenius_fixed_points_tensor`: the finite projective specialization.
 * `vectToNovIsoc.fullyFaithful`: the functor `vectToNovIsoc` is fully faithful.
   The former `vectToNovIsocFullyFaithful` name remains a compatibility facade.
 -/
@@ -412,173 +419,31 @@ lemma constantTerm_algebraMap (a : A) :
 
 section FrobeniusFixedPointsTensor
 
-/-- If `x ∈ R ⊗[A] (Fin n → A)` is a Frobenius fixed point, then `x = 1 ⊗ a`
-for some `a : Fin n → A`. -/
-private lemma frobenius_fixed_points_tensor_fin (n : ℕ) (x : RealNovikovSeries A ⊗[A] (Fin n → A))
+/-- For a flat `A`-module `P`, tensoring with `P` preserves the Frobenius equalizer,
+so every Frobenius-fixed tensor is of the form `1 ⊗ p`. -/
+lemma frobenius_fixed_points_tensor_of_flat (P : Type*) [AddCommGroup P] [Module A P]
+    [Module.Flat A P] (x : RealNovikovSeries A ⊗[A] P)
     (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
-    ∃ a : Fin n → A, x = TensorProduct.tmul A (1 : RealNovikovSeries A) a := by
-  let σ := frobeniusAlgHom (Λ := Λ) (A := A)
-  -- Projection maps π_j : R ⊗[A] (Fin n → A) →ₗ[A] R
-  let π (j : Fin n) : RealNovikovSeries A ⊗[A] (Fin n → A) →ₗ[A] RealNovikovSeries A :=
-    TensorProduct.lift
-      { toFun := fun (r : RealNovikovSeries A) =>
-        { toFun := fun (f : Fin n → A) => r * (algebraMap A (RealNovikovSeries A)) (f j)
-          map_add' := fun f g => by simp [mul_add]
-          map_smul' := fun a f => by
-            simp [Algebra.smul_def, smul_eq_mul, mul_left_comm] }
-        map_add' := fun r s => by
-          ext f; simp [add_mul]
-        map_smul' := fun a r => by
-          ext f
-          simp [Algebra.smul_def, mul_comm, mul_left_comm] }
-  have hπ_tmul (j : Fin n) (r : RealNovikovSeries A) (f : Fin n → A) :
-      π j (r ⊗ₜ[A] f) = r * (algebraMap A (RealNovikovSeries A)) (f j) := rfl
-  -- π_j commutes with Frobenius
-  have hπ_commute (j : Fin n) (y : RealNovikovSeries A ⊗[A] (Fin n → A)) :
-      π j (TensorProduct.map σ.toLinearMap LinearMap.id y) = σ (π j y) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul r f =>
-      rw [TensorProduct.map_tmul, hπ_tmul, hπ_tmul]
-      dsimp
-      simp
-    | add y z hy hz => simp [map_add, hy, hz]
-  -- Each coefficient is a Frobenius fixed point
-  have h_const (j : Fin n) : ∃ a : A,
-      π j x = algebraMap A (RealNovikovSeries A) a := by
-    have h_fixed : σ (π j x) = π j x := by
-      rw [← hπ_commute j x, hx]
-    have h_fixed' : frobenius Λ (π j x) = π j x := by
-      have hfun : ⇑σ = frobenius Λ := by
-        funext y
-        rfl
-      rw [← hfun]
-      exact h_fixed
-    rcases ((Novikov.frobenius_fixed_points (π j x)).mp h_fixed') with ⟨a, ha⟩
-    refine ⟨a, ?_⟩
-    change π j x = novikovMonomial a 0
-    exact ha
-  choose a ha using h_const
-  -- Inverse map: expansion in standard basis
-  let ι : (Fin n → RealNovikovSeries A) →ₗ[A]
-      RealNovikovSeries A ⊗[A] (Fin n → A) :=
-    { toFun := fun v => (∑ j : Fin n, TensorProduct.tmul A (v j) (Pi.single j (1 : A) : Fin n → A))
-      map_add' := fun x y => by
-        dsimp; simp only [TensorProduct.add_tmul, Finset.sum_add_distrib]
-      map_smul' := fun a x => by
-        dsimp; simp only [TensorProduct.smul_tmul, TensorProduct.tmul_smul, Finset.smul_sum] }
-  have h_pi_iota (j : Fin n) (v : Fin n → RealNovikovSeries A) : π j (ι v) = v j := by
-    calc
-      π j (ι v) = π j (∑ k : Fin n, TensorProduct.tmul A (v k)
-            (Pi.single k (1 : A) : Fin n → A)) := rfl
-      _ = ∑ k : Fin n, π j (TensorProduct.tmul A (v k)
-            (Pi.single k (1 : A) : Fin n → A)) := by rw [map_sum]
-      _ = ∑ k : Fin n, (v k * (algebraMap A (RealNovikovSeries A))
-            ((Pi.single k (1 : A) : Fin n → A) j)) := by
-        simp [hπ_tmul]
-      _ = v j := by
-        simp [Pi.single_apply, algebraMap, Algebra.algebraMap, algebraMapNovikov]
-  have h_iota_pi (y : RealNovikovSeries A ⊗[A] (Fin n → A)) : ι (fun j => π j y) = y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul r f =>
-      have h_expand : f = ∑ j : Fin n, (f j) • (Pi.single j (1 : A) : Fin n → A) := by
-        ext i; simp [Finset.sum_apply, Pi.single_apply]
-      calc
-        ι (fun j => π j (TensorProduct.tmul A r f))
-            = ∑ j : Fin n, TensorProduct.tmul A
-                (r * (algebraMap A (RealNovikovSeries A)) (f j))
-                (Pi.single j (1 : A) : Fin n → A) := by
-              simp [ι, hπ_tmul]
-        _ = ∑ j : Fin n, TensorProduct.tmul A ((f j : A) • r)
-                (Pi.single j (1 : A) : Fin n → A) := by
-          simp [Algebra.smul_def, mul_comm]
-        _ = ∑ j : Fin n, TensorProduct.tmul A r
-            ((f j : A) • (Pi.single j (1 : A) : Fin n → A)) := by
-          simp_rw [TensorProduct.smul_tmul]
-        _ = TensorProduct.tmul A r f := by
-          rw [← TensorProduct.tmul_sum, ← h_expand]
-    | add y z hy hz =>
-      have h_eq : (fun j : Fin n => π j (y + z)) = (fun j => (π j y) + (π j z)) := by
-        ext j; simp
-      calc
-        ι (fun j => π j (y + z)) = ι (fun j => (π j y) + (π j z)) := by rw [h_eq]
-        _ = ι ((fun j => π j y) + (fun j => π j z)) := rfl
-        _ = ι (fun j => π j y) + ι (fun j => π j z) := ι.map_add _ _
-        _ = y + z := by rw [hy, hz]
-  have h_one_tensor (a : Fin n → A) : ι (fun j => algebraMap A (RealNovikovSeries A) (a j)) =
-      TensorProduct.tmul A (1 : RealNovikovSeries A) a := by
-    calc
-      ι (fun j => algebraMap A (RealNovikovSeries A) (a j))
-          = ∑ j : Fin n, TensorProduct.tmul A (algebraMap A (RealNovikovSeries A) (a j))
-            (Pi.single j (1 : A) : Fin n → A) := rfl
-      _ = ∑ j : Fin n, TensorProduct.tmul A ((a j : A) • (1 : RealNovikovSeries A))
-            (Pi.single j (1 : A) : Fin n → A) := by
-        simp [Algebra.algebraMap_eq_smul_one]
-      _ = ∑ j : Fin n, TensorProduct.tmul A (1 : RealNovikovSeries A) ((a j : A) •
-              (Pi.single j (1 : A) : Fin n → A)) := by
-        simp_rw [TensorProduct.smul_tmul]
-      _ = TensorProduct.tmul A (1 : RealNovikovSeries A) (∑ j : Fin n, (a j : A) •
-              (Pi.single j (1 : A) : Fin n → A)) := by
-        rw [← TensorProduct.tmul_sum]
-      _ = TensorProduct.tmul A (1 : RealNovikovSeries A) a := by
-        congr 1
-        ext i
-        simp [Finset.sum_apply, Pi.single_apply]
-  refine ⟨a, ?_⟩
-  calc
-    x = ι (fun j => π j x) := by rw [h_iota_pi]
-    _ = ι (fun j => algebraMap A (RealNovikovSeries A) (a j)) := by
-      refine congrArg ι (funext fun j => ha j)
-    _ = TensorProduct.tmul A (1 : RealNovikovSeries A) a := by rw [h_one_tensor a]
+    ∃ p : P, x = TensorProduct.tmul A (1 : RealNovikovSeries A) p := by
+  let F := frobeniusAlgHom (Λ := Λ) (A := A)
+  have hexact := algebraMap_exact_id_sub F.toLinearMap F.commutes
+    (fun r hr => (Novikov.frobenius_fixed_points (Λ := Λ) r).mp hr)
+  exact module_frobenius_equalizer_oneTmul F.toLinearMap hexact P x hx
 
-/-- Frobenius fixed points of `R ⊗[A] P` (with `P` finite projective)
-    are exactly `1 ⊗ p` for some `p : P`. -/
+/-- Every fixed vector of the constant isocrystal comes from the coefficient module. -/
+lemma ConstIsocrystal.exists_one_tmul_of_frobenius_eq (P : FiniteProjectiveModule A)
+    (x : (ConstIsocrystal (Λ := Λ) P).M)
+    (hx : (ConstIsocrystal (Λ := Λ) P).frobeniusEquiv x = x) :
+    ∃ p : P.M, x = (1 : RealNovikovSeries A) ⊗ₜ[A] p :=
+  frobenius_fixed_points_tensor_of_flat (Λ := Λ) P.M x hx
+
+/-- The original tensor formulation for an unbundled finite projective module. -/
 lemma frobenius_fixed_points_tensor (P : Type*) [AddCommGroup P] [Module A P]
     [Module.Finite A P] [Module.Projective A P]
     (x : RealNovikovSeries A ⊗[A] P)
     (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
-    ∃ p : P, x = TensorProduct.tmul A (1 : RealNovikovSeries A) p := by
-  let σ := frobeniusAlgHom (Λ := Λ) (A := A)
-  obtain ⟨n, f, g, _, _, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective A P
-  -- f : (Fin n → A) →ₗ[A] P, g : P →ₗ[A] (Fin n → A), hfg : f.comp g = .id
-  have h_recover (x' : RealNovikovSeries A ⊗[A] P) :
-      TensorProduct.map LinearMap.id f (TensorProduct.map LinearMap.id g x') = x' := by
-    calc
-      (TensorProduct.map LinearMap.id f) ((TensorProduct.map LinearMap.id g) x')
-          = ((TensorProduct.map LinearMap.id f) ∘ₗ (TensorProduct.map LinearMap.id g)) x' := rfl
-      _ = TensorProduct.map (LinearMap.id ∘ₗ LinearMap.id) (f ∘ₗ g) x' := by
-        rw [TensorProduct.map_comp]
-      _ = TensorProduct.map LinearMap.id LinearMap.id x' := by simp [hfg]
-      _ = x' := by simp
-  set y := TensorProduct.map LinearMap.id g x with hy_def
-  have h_comm : TensorProduct.map σ.toLinearMap LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g =
-      TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ.toLinearMap LinearMap.id := by
-    calc
-      TensorProduct.map σ.toLinearMap LinearMap.id ∘ₗ TensorProduct.map LinearMap.id g
-          = TensorProduct.map (σ.toLinearMap ∘ₗ LinearMap.id) (LinearMap.id ∘ₗ g) := by
-        rw [TensorProduct.map_comp]
-      _ = TensorProduct.map σ.toLinearMap g := by simp
-      _ = TensorProduct.map (LinearMap.id ∘ₗ σ.toLinearMap) (g ∘ₗ LinearMap.id) := by simp
-      _ = TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ.toLinearMap LinearMap.id := by
-        rw [← TensorProduct.map_comp]
-  have hy_fixed : TensorProduct.map σ.toLinearMap LinearMap.id y = y := by
-    dsimp [y]
-    calc
-      TensorProduct.map σ.toLinearMap LinearMap.id (TensorProduct.map LinearMap.id g x)
-          = (TensorProduct.map σ.toLinearMap LinearMap.id ∘ₗ
-            TensorProduct.map LinearMap.id g) x := rfl
-      _ = (TensorProduct.map LinearMap.id g ∘ₗ TensorProduct.map σ.toLinearMap LinearMap.id) x := by
-        rw [h_comm]
-      _ = TensorProduct.map LinearMap.id g (TensorProduct.map σ.toLinearMap LinearMap.id x) := rfl
-      _ = TensorProduct.map LinearMap.id g x := by rw [hx]
-      _ = y := hy_def.symm
-  rcases frobenius_fixed_points_tensor_fin n y hy_fixed with ⟨a, ha⟩
-  refine ⟨f a, ?_⟩
-  calc
-    x = TensorProduct.map LinearMap.id f (TensorProduct.map LinearMap.id g x) := by rw [h_recover x]
-    _ = TensorProduct.map LinearMap.id f y := by rw [hy_def]
-    _ = TensorProduct.map LinearMap.id f
-          (TensorProduct.tmul A (1 : RealNovikovSeries A) a) := by rw [ha]
-    _ = TensorProduct.tmul A (1 : RealNovikovSeries A) (f a) := by simp
+    ∃ p : P, x = TensorProduct.tmul A (1 : RealNovikovSeries A) p :=
+  ConstIsocrystal.exists_one_tmul_of_frobenius_eq (Λ := Λ) (A := A) { M := P } x hx
 
 end FrobeniusFixedPointsTensor
 
@@ -590,34 +455,28 @@ noncomputable def vectToNovIsoc.fullyFaithful :
     refine { map_surjective := ?_ }
     intro M₀ N₀ g
     let R := RealNovikovSeries A
-    let σ := frobeniusAlgHom (Λ := Λ) (A := A)
     let iso := ConstIsocrystalHomIsoModule (Λ := Λ) M₀ N₀
-    set f : R ⊗[A] (M₀.M →ₗ[A] N₀.M) := iso.symm g.toLinearMap with hf_def
+    let f : R ⊗[A] (M₀.M →ₗ[A] N₀.M) := iso.symm g.toLinearMap
     have h_g_fixed : ((ConstIsocrystal (Λ := Λ) M₀).internalHom
         (ConstIsocrystal (Λ := Λ) N₀)).frobeniusEquiv g.toLinearMap =
         g.toLinearMap :=
       ((frobenius_fixed_points (ConstIsocrystal (Λ := Λ) M₀)
         (ConstIsocrystal (Λ := Λ) N₀) g.toLinearMap).mp
         g.commute_frobenius)
-    have h_fixed : TensorProduct.map σ.toLinearMap LinearMap.id f = f := by
-      have h_ofMod_fixed : (ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv f = f := by
-        apply iso.injective
-        have h_eq : iso ((ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv f) =
-            iso f := by
-          rw [← ConstIsocrystalHomIso_commute M₀ N₀ f]
-          dsimp [f]
-          erw [iso.apply_symm_apply]
-          exact h_g_fixed
-        exact h_eq
-      dsimp [ConstIsocrystal] at h_ofMod_fixed
-      exact h_ofMod_fixed
-    rcases frobenius_fixed_points_tensor (M₀.M →ₗ[A] N₀.M) f h_fixed with ⟨f₀, hf₀⟩
+    have h_fixed : (ConstIsocrystal (Λ := Λ) (M₀.homModule N₀)).frobeniusEquiv f = f := by
+      apply iso.injective
+      rw [← ConstIsocrystalHomIso_commute M₀ N₀ f]
+      dsimp [f]
+      erw [iso.apply_symm_apply]
+      exact h_g_fixed
+    obtain ⟨f₀, hf₀⟩ := ConstIsocrystal.exists_one_tmul_of_frobenius_eq
+      (Λ := Λ) (M₀.homModule N₀) f h_fixed
     refine ⟨f₀, ?_⟩
     have h_eq : ((vectToNovIsoc (Λ := Λ) (A := A)).map f₀).toLinearMap = g.toLinearMap := by
       dsimp [vectToNovIsoc]
       rw [← one_smul (RealNovikovSeries A) (f₀.baseChange (RealNovikovSeries A)),
-        ← ConstIsocrystalHomIsoModule_tmul M₀ N₀ (1 : RealNovikovSeries A) f₀, ← hf₀, hf_def]
-      exact iso.apply_symm_apply _
+        ← ConstIsocrystalHomIsoModule_tmul M₀ N₀ (1 : RealNovikovSeries A) f₀]
+      exact (congrArg iso hf₀.symm).trans (iso.apply_symm_apply _)
     apply hom_ext
     exact h_eq
   have hFaithful : (vectToNovIsoc (Λ := Λ) (A := A)).Faithful := by

@@ -1,15 +1,21 @@
 module
 
+public import Novikov.Isocrystal.Abstract.Basic -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Abstract.Real
 public import Novikov.Isocrystal.Constant
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
+import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Constant real-Novikov semilinear modules
 
 This file compares concrete constant Novikov isocrystals with generic constant
-semilinear modules. It isolates the unavoidable transport between the global
-Novikov algebra instance and the algebra structure induced by the explicit
-extension map.
+semilinear modules. The inverse of `baseChangeAlongAlgebraMapEquiv` changes from
+coefficientwise scalars to the algebra structure induced by the explicit extension map.
 
 ## Main definitions
 
@@ -77,86 +83,6 @@ lemma constantSemilinearModuleMap_realNovikovConstantTensor
   constantSemilinearModuleMap_tmul
     (realNovikovExtendedRingWithAut (Λ := Λ) A) f r p
 
-@[reducible]
-private noncomputable def realNovikovTensorModule
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (a : Algebra A (RealNovikovSeries A)) :
-    Module (RealNovikovSeries A)
-      (@TensorProduct A _ (RealNovikovSeries A) P.M _ _ a.toModule _) := by
-  letI : Algebra A (RealNovikovSeries A) := a
-  infer_instance
-
-private noncomputable def idTensorRLinearEquiv
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (a₁ a₂ : Algebra A (RealNovikovSeries A)) (h : a₁ = a₂) :
-    let T₁ := @TensorProduct A _ (RealNovikovSeries A) P.M _ _ a₁.toModule _
-    let T₂ := @TensorProduct A _ (RealNovikovSeries A) P.M _ _ a₂.toModule _
-    letI : Module (RealNovikovSeries A) T₁ := realNovikovTensorModule A P a₁
-    letI : Module (RealNovikovSeries A) T₂ := realNovikovTensorModule A P a₂
-    T₁ ≃ₗ[RealNovikovSeries A] T₂ := by
-  subst a₂
-  exact LinearEquiv.refl _ _
-
-@[simp]
-private lemma idTensorRLinearEquiv_tmul
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (a₁ a₂ : Algebra A (RealNovikovSeries A)) (h : a₁ = a₂)
-    (r : RealNovikovSeries A) (p : P.M) :
-    idTensorRLinearEquiv A P a₁ a₂ h
-        (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-          a₁.toModule _ r p) =
-      (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-        a₂.toModule _ r p) := by
-  subst a₂
-  rfl
-
-@[simp]
-private lemma idTensorRLinearEquiv_symm_tmul
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (a₁ a₂ : Algebra A (RealNovikovSeries A)) (h : a₁ = a₂)
-    (r : RealNovikovSeries A) (p : P.M) :
-    (idTensorRLinearEquiv A P a₁ a₂ h).symm
-        (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-          a₂.toModule _ r p) =
-      (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-        a₁.toModule _ r p) := by
-  subst a₂
-  rfl
-
-private noncomputable def constantTensorRLinearEquiv
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A) :
-    let a₁ := Novikov.novikovAlgebra
-    let a₂ := (algebraMap A (RealNovikovSeries A)).toAlgebra
-    let T₁ := @TensorProduct A _ (RealNovikovSeries A) P.M _ _ a₁.toModule _
-    let T₂ := @TensorProduct A _ (RealNovikovSeries A) P.M _ _ a₂.toModule _
-    letI : Module (RealNovikovSeries A) T₁ := realNovikovTensorModule A P a₁
-    letI : Module (RealNovikovSeries A) T₂ := realNovikovTensorModule A P a₂
-    T₁ ≃ₗ[RealNovikovSeries A] T₂ :=
-  idTensorRLinearEquiv A P Novikov.novikovAlgebra
-    (algebraMap A (RealNovikovSeries A)).toAlgebra toAlgebra_algebraMap.symm
-
-@[simp]
-private lemma constantTensorRLinearEquiv_tmul
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (r : RealNovikovSeries A) (p : P.M) :
-    constantTensorRLinearEquiv A P
-        (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-          Novikov.novikovAlgebra.toModule _ r p) =
-      (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-        (realNovikovFixedBaseModule A) _ r p) :=
-  idTensorRLinearEquiv_tmul A P _ _ _ r p
-
-@[simp]
-private lemma constantTensorRLinearEquiv_symm_tmul
-    (A : Type u) [CommRing A] (P : FiniteProjectiveModule.{u, v} A)
-    (r : RealNovikovSeries A) (p : P.M) :
-    (constantTensorRLinearEquiv A P).symm
-        (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-          (realNovikovFixedBaseModule A) _ r p) =
-      (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
-        Novikov.novikovAlgebra.toModule _ r p) :=
-  idTensorRLinearEquiv_symm_tmul A P _ _ _ r p
-
 end Isocrystal.Abstract
 
 open Isocrystal.Abstract
@@ -175,8 +101,8 @@ noncomputable def constIsocrystalToSemilinearModuleLinearEquiv
       (realNovikovExtendedRingWithAut (Λ := Λ) A) P
     letI : Module C.R M.M := M.instModule
     letI : Module C.R N.M := N.instModule
-    M.M ≃ₗ[C.R] N.M := by
-  exact constantTensorRLinearEquiv A P
+    M.M ≃ₗ[C.R] N.M :=
+  (baseChangeAlongAlgebraMapEquiv A (RealNovikovSeries A) P.M).symm
 
 @[simp]
 lemma constIsocrystalToSemilinearModuleLinearEquiv_tmul
@@ -185,7 +111,7 @@ lemma constIsocrystalToSemilinearModuleLinearEquiv_tmul
     (r : RealNovikovSeries A) (p : P.M) :
     constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P (r ⊗ₜ[A] p) =
       Isocrystal.Abstract.realNovikovConstantTensor P r p :=
-  constantTensorRLinearEquiv_tmul A P r p
+  baseChangeAlongAlgebraMapEquiv_symm_tmul A (RealNovikovSeries A) P.M r p
 
 @[simp]
 lemma constIsocrystalToSemilinearModuleLinearEquiv_symm_tmul
@@ -195,7 +121,7 @@ lemma constIsocrystalToSemilinearModuleLinearEquiv_symm_tmul
     (constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P).symm
         (Isocrystal.Abstract.realNovikovConstantTensor P r p) =
       r ⊗ₜ[A] p :=
-  constantTensorRLinearEquiv_symm_tmul A P r p
+  baseChangeAlongAlgebraMapEquiv_tmul A (RealNovikovSeries A) P.M r p
 
 private lemma constIsocrystalToSemilinearModule_action
     {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
@@ -206,32 +132,11 @@ private lemma constIsocrystalToSemilinearModule_action
         (constIsocrystalToSemilinearModuleLinearEquiv P x) =
       constIsocrystalToSemilinearModuleLinearEquiv P
         ((ConstIsocrystal (Λ := Λ) P).frobeniusEquiv x) := by
-  let C := realNovikovRingWithAut (Λ := Λ) A
-  let M := ConstIsocrystal (Λ := Λ) P
-  let MS := M.toSemilinearModule
-  let N := Isocrystal.Abstract.constantSemilinearModule
-    (realNovikovExtendedRingWithAut (Λ := Λ) A) P
-  let : Module C.R MS.M := MS.instModule
-  let : Module C.R N.M := N.instModule
-  let e := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P
-  let lhs : (RealNovikovSeries A ⊗[A] P.M) →+ N.M := by
-    change M.M →+ N.M
-    exact N.semilinearAut.toLinearMap.toAddMonoidHom.comp
-      e.toLinearMap.toAddMonoidHom
-  let rhs : (RealNovikovSeries A ⊗[A] P.M) →+ N.M := by
-    change M.M →+ N.M
-    exact e.toLinearMap.toAddMonoidHom.comp
-      M.frobeniusEquiv.toLinearMap.toAddMonoidHom
-  change lhs x = rhs x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [lhs.map_add, rhs.map_add, hx, hy]
-  | tmul r p =>
-      change N.semilinearAut (e (r ⊗ₜ[A] p)) = e (M.frobeniusEquiv (r ⊗ₜ[A] p))
-      rw [constIsocrystalToSemilinearModuleLinearEquiv_tmul,
-        Isocrystal.Abstract.realNovikovConstantTensor_semilinearAut]
-      change _ = constIsocrystalToSemilinearModuleLinearEquiv P
-        ((frobeniusRingHom (Λ := Λ) (A := A) r) ⊗ₜ[A] p)
-      rw [constIsocrystalToSemilinearModuleLinearEquiv_tmul]
+  let E := realNovikovExtendedRingWithAut (Λ := Λ) A
+  let e := baseChangeAlongAlgebraMapEquiv A (RealNovikovSeries A) P.M
+  let F := (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap.rTensor P.M
+  have h := baseChangeAlongAlgebraMapEquiv_semilinear A E.σ E.fixes P.M (e.symm x)
+  exact e.eq_symm_apply.mpr (h.symm.trans (congrArg F (e.apply_symm_apply x)))
 
 /-- A concrete constant isocrystal becomes the generic constant semilinear
 module under the comparison equivalence. -/
@@ -270,6 +175,24 @@ noncomputable def constIsocrystalToSemilinearModuleIso
   · apply Isocrystal.Abstract.SemilinearModule.hom_ext
     apply LinearMap.ext
     exact e.apply_symm_apply
+
+/-- The constant-object isomorphism is natural in the coefficient module. -/
+lemma constIsocrystalToSemilinearModuleIso_hom_naturality
+    {Λ : ℝ} [Fact (Λ > 1)] {A : Type u} [CommRing A]
+    {P Q : FiniteProjectiveModule.{u, v} A} (f : P ⟶ Q) :
+    (toSemilinearModuleFunctor (Λ := Λ) A).map ((vectToNovIsoc A).map f) ≫
+        (constIsocrystalToSemilinearModuleIso Q).hom =
+      (constIsocrystalToSemilinearModuleIso P).hom ≫
+        constantSemilinearModuleMap (realNovikovExtendedRingWithAut (Λ := Λ) A) f := by
+  apply Isocrystal.Abstract.SemilinearModule.Hom.ext
+  intro x
+  let R := RealNovikovSeries A
+  let eP := baseChangeAlongAlgebraMapEquiv A R P.M
+  let eQ := baseChangeAlongAlgebraMapEquiv A R Q.M
+  let g : P.M →ₗ[A] Q.M := f
+  exact eQ.symm_apply_eq.mpr <|
+    (congrArg (g.baseChange R) (eP.apply_symm_apply x).symm).trans
+      (baseChangeAlongAlgebraMapEquiv_naturality A R g (eP.symm x))
 
 @[simp]
 lemma constIsocrystalToSemilinearModuleIso_hom_apply

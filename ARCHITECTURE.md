@@ -1,0 +1,90 @@
+# Mathematical architecture of Novikov descent
+
+The [proof outline](README.md#proof-outline) follows the mathematics. This review focuses on
+which hypotheses each proof needs, so that it can be reused without importing the rest of the
+argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not dependencies.
+
+## Where the general arguments end
+
+| Question | General result | Novikov-specific input |
+| --- | --- | --- |
+| Why is the constant descent functor fully faithful? | [`constantDescentDatumFunctorFullyFaithful`](Novikov/Descent/Abstract/FullFaithful.lean) | [The two substitutions have equalizer `A`](Novikov/Descent/Basic.lean). |
+| Why does the action descend? | [`RightAction.descendedAction`](Novikov/Descent/Abstract/RightAction.lean) | [Face identities](Novikov/Descent/Isocrystal/FaceFrobenius.lean) and [the second-face equalizer](Novikov/Descent/Isocrystal/FaceEqualizer.lean). |
+| Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/Miscellany/BaseChange.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
+| Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Miscellany/Topology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Isocrystal/Injective/Submodule.lean). |
+
+Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
+`EffectiveSecondFaceEqualizer` separate. The former applies to every module; the latter
+requires flatness. Likewise, the [recovery equivalences](Novikov/Descent/Recovery.lean) are
+additive: Frobenius-fixed points need not be modules over the whole scalar ring.
+
+The [abstract descent category](Novikov/Descent/Abstract/Descent.lean) uses three levels of
+rings and explicit face identities. Mathlib's `CategoryTheory.Sites.Descent` instead starts
+from a family of arrows and a pseudofunctor. Replacing the former with the latter would
+require a comparison theorem, not just a change of notation. In particular, don't assume
+that the exponent-extension map is faithfully flat.
+
+## Shared arguments and module boundaries
+
+**Fixed tensors.** The coefficients are the [Frobenius-fixed series](Novikov/Series/Frobenius.lean).
+Tensoring that equalizer with a flat module preserves exactness, so a fixed tensor is of the
+form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) and
+[abstract](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) constant functors both use
+[`module_frobenius_equalizer_oneTmul`](Novikov/Miscellany/ModuleEqualizer.lean). Use
+`frobenius_fixed_points_tensor_of_flat` for flat modules and
+`ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
+`frobenius_fixed_points_tensor` retains the original finite-projective hypotheses.
+
+**Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
+the same ring map but not definitionally identical scalar actions. The equivalence
+[`baseChangeAlongAlgebraMapEquiv`](Novikov/Miscellany/BaseChange.lean) cancels an identity
+extension to go from the explicit action to the ambient action. Both directions preserve
+`r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean),
+[exponent restriction](Novikov/Descent/Exponent/Restrict.lean) and the
+[descent comparison](Novikov/Descent/Constant.lean) use the forward map. The
+[semilinear comparison](Novikov/Isocrystal/Abstract/RealConstant.lean) uses its inverse.
+Both Frobenius compatibility proofs specialize the same
+[semilinear identity](Novikov/Miscellany/Semilinear.lean): an automorphism fixing the
+coefficient ring acts on the first tensor factor.
+
+**One-variable series.** [`OneVar.Basic`](Novikov/Series/OneVar/Basic.lean) provides the
+aliases, monomials, coefficients and support. [`OneVar`](Novikov/Series/OneVar.lean)
+re-exports them and adds the filtration topology and completeness. In particular,
+`Normalization`, `SquareZeroDeformation` and `Nilpotent` do not depend on `OneVar`.
+`FrobeniusLimitHyp` remains the interface between the
+[closed-image argument](Novikov/Isocrystal/Injective.lean) and the limit argument.
+
+## Candidates for Mathlib
+
+These are proposed statements, not claims of acceptance. The comparison uses the project's
+[Mathlib pin](lake-manifest.json); check upstream again before preparing a PR.
+
+- **Hom and base change, first priority.** Mathlib's
+  [`IsBaseChange.linearMapLeftRight`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/RingTheory/TensorProduct/IsBaseChangeHom.lean)
+  assumes a finite free source and does not require a finite free target.
+  [`homBaseChange_bijective`](Novikov/Miscellany/Projective.lean) treats finite projectives
+  but splits *both* modules. First generalize to a finite projective source and arbitrary
+  target by splitting only the source. State the result using `IsBaseChange` or
+  `LinearMap.tensorProduct`; retain the pure-tensor formula as the compatibility test.
+- **Coherence of tensor cancellation.** Extract the identity in
+  `baseChangeAssocToAlgebra_trans` using Mathlib's
+  [`AlgebraTensorModule.cancelBaseChange`](https://github.com/leanprover-community/mathlib4/blob/58f6e1abecd1/Mathlib/LinearAlgebra/TensorProduct/Tower.lean)
+  with scalar towers. Both inverses insert two units, so checking them on `1 ⊗ m` suffices.
+  Keep the choice of a named composite ring homomorphism in this project: it handles the
+  different presentations of the same face, not additional mathematical content.
+- **Flat equalizers, lower priority.** The reusable part of second-face descent is the
+  kernel formula in `module_equalizer_oneTmul_of_exact`: if `R → S → T` is exact and `M`
+  is flat, the kernel of the second map tensored with `M` is the image of `m ↦ 1 ⊗ m`.
+  Mathlib already supplies `Module.Flat.rTensor_exact`. Prefer a small corollary identifying
+  that image via `TensorProduct.lid` over porting the full descent category. This statement
+  gives existence, not uniqueness, of `m`.
+
+## Compatibility policy
+
+Keep the named face formulas: `SquareZeroDeformation` uses the conjugation results and
+`Exponent/Support` uses the pure-tensor formulas. Keep `vectToNovIsocFullyFaithful` while the
+[blueprint](blueprint/Blueprint/Isocrystal.lean) cites it. For forwarding lemmas such as
+`homBaseChangeEquiv_precomp` and `homBaseChangeEquiv_postcomp` in
+[`Abstract/InternalHomBaseChange.lean`](Novikov/Descent/Abstract/InternalHomBaseChange.lean),
+use the `Miscellany` declarations in new proofs. Migrate examples and blueprint references
+before deprecating any public name; avoid maintaining a second proof.

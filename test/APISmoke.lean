@@ -34,6 +34,7 @@ import Novikov.Series.Exact -- shake: keep (direct API dependency)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar -- shake: keep (direct API dependency)
+import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Field -- shake: keep (direct API dependency)
 import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 import Novikov.Series.Module -- shake: keep (direct API dependency)
@@ -179,6 +180,24 @@ example (f : A →+* B) (g : B →+* C) :
     baseChangeAssoc f g M =
       TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M :=
   baseChange_assoc_eq_cancelBaseChange f g M
+
+-- The target keeps its given A-algebra, even when its scalar action is not definitionally
+-- the one induced by the composite. The inverse still inserts a unit tensor by definition.
+example [Algebra A C] (f : A →+* B) (g : B →+* C) (h : g.comp f = algebraMap A C)
+    (c : C) (m : M) :
+    letI := f.toAlgebra
+    letI := g.toAlgebra
+    (baseChangeAssocToAlgebra f g h M).symm (c ⊗ₜ[A] m) = c ⊗ₜ[B] ((1 : B) ⊗ₜ[A] m) := rfl
+
+example [Algebra A B] (b : B) (m : M) :
+    baseChangeAlongAlgebraMapEquiv A B M (letI := (algebraMap A B).toAlgebra; b ⊗ₜ[A] m) =
+      b ⊗ₜ[A] m := by
+  simp
+
+example [Algebra A B] (b : B) (m : M) :
+    (baseChangeAlongAlgebraMapEquiv A B M).symm (b ⊗ₜ[A] m) =
+      (letI := (algebraMap A B).toAlgebra; b ⊗ₜ[A] m) := by
+  simp
 
 -- No module structure over A or B is needed on the target.
 example {P : Type*} [AddCommGroup P] [Module C P] (f : A →+* B) (g : B →+* C)
@@ -1023,6 +1042,13 @@ universe u v
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable {A : Type u} [CommRing A]
 variable (P Q : FiniteProjectiveModule.{u, v} A)
+
+-- No finiteness or projectivity is required of the tensor factor here.
+example {M : Type v} [AddCommGroup M] [Module A M] [Module.Flat A M]
+    (x : RealNovikovSeries A ⊗[A] M)
+    (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
+    ∃ m : M, x = (1 : RealNovikovSeries A) ⊗ₜ[A] m :=
+  NovikovIsocrystal.frobenius_fixed_points_tensor_of_flat M x hx
 
 example :
     (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P =

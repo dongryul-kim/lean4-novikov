@@ -5,7 +5,7 @@ public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API de
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 public import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
-public import Novikov.Series.OneVar -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 
 /-!
 # Frobenius descended to real Novikov descent modules
