@@ -8,6 +8,7 @@ public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Field
 public import Novikov.Isocrystal.Field.Contraction
+public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Injective
 public import Novikov.Isocrystal.Injective.Submodule
 public import Novikov.Isocrystal.Lattice

@@ -7,6 +7,7 @@ public import Novikov.Isocrystal.Abstract.RealConstantFunctor
 public import Novikov.Isocrystal.BaseChangeCoherence
 public import Novikov.Isocrystal.ConstantBaseChange
 public import Novikov.Isocrystal.DualBaseChange
+public import Novikov.Isocrystal.Field.Prep
 public import Novikov.Miscellany.ProdModule
 
 /-!

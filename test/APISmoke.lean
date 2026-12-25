@@ -28,7 +28,8 @@ import Novikov.Isocrystal.DualBaseChange -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.BaseChangeCoherence -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.ConstantBaseChange -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Field.Contraction
+import Novikov.Isocrystal.Field.Contraction -- shake: keep (contraction operator)
+import Novikov.Isocrystal.Field.Eigenvector
 import Novikov.Isocrystal.Injective -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Lattice -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)

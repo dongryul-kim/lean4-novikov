@@ -1,7 +1,8 @@
 module
 
-public import Novikov.Isocrystal.Field.Prep
-public import Novikov.Isocrystal.Field.Contraction
+public import Novikov.Isocrystal.Field.Preparation
+public import Novikov.Isocrystal.Field.Contraction -- shake: keep (fixed-point theorem)
+public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv
 public import Novikov.Series.Field -- shake: keep (direct API dependency)

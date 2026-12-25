@@ -215,7 +215,10 @@ comparison requires the other.
 - [`Novikov/Series/`](Novikov/Series/) — Novikov series, multiplication,
   substitution, modules, Frobenius, topology, and exponent extension.
 - [`Novikov/Isocrystal/`](Novikov/Isocrystal/) — Novikov isocrystals and their
-  constancy criteria.
+  constancy criteria. In `Novikov.Isocrystal.Field`, `Preparation` supplies the
+  preliminary algebra, `Contraction` constructs the fixed point, and `Eigenvector`
+  uses `bSeq` to build an eigenvector. `Triangular` proves
+  `NovikovIsocrystal.exists_upperTriangular`.
 - [`Novikov/Descent/Abstract/`](Novikov/Descent/Abstract/) — abstract
   cosimplicial rings, descent data, base change, constants, and duality.
 - [`Novikov/Descent/`](Novikov/Descent/) — Novikov descent and the reductions
