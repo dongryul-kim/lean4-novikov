@@ -2,10 +2,13 @@ module
 
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Field
+import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
+import Novikov.Series.OneVar -- shake: keep (filtration)
+import Novikov.Series.OneVar.Basic -- shake: keep (coefficients and positivity)
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -191,26 +194,13 @@ private lemma cauchySeq_contractionOperator_iterate (n : ℕ) (a : Fin n → Rea
     g 1 ∈ filtration (⊤ : AddSubgroup ℝ) K 0 → (g 1) 0 = 1 →
     CauchySeq (fun j : ℕ => g^[j] 1) := by
   intro g hg1_filt0 hg1_const
-  have h_diff_pos : IsPositive (g 1 - 1) := by
-    intro d hd_le
-    have h1_0 : (1 : RealNovikovSeries K) 0 = (1 : K) := by
-      rw [show (1 : RealNovikovSeries K) = novikovOne from rfl, novikovOne_val (A := K)]; simp
-    rcases lt_or_eq_of_le hd_le with (hlt | heq)
-    · have h1_d : (1 : RealNovikovSeries K) d = 0 := by
-        have hd_ne : d ≠ 0 := by intro h; subst h; simp at hlt
-        calc
-          (1 : RealNovikovSeries K) d = novikovOne d := rfl
-          _ = 0 := by rw [novikovOne_val (A := K)]; simp [hd_ne]
-      simp [Pi.sub_apply, hg1_filt0 d hlt, h1_d]
-    · have hd0 : d = 0 := by ext x; simpa using heq
-      simp [hd0, Pi.sub_apply, hg1_const, h1_0]
-  have h_exists_ε : ∃ (ε : ℝ), 0 < ε ∧ g 1 - 1 ∈ filtration (⊤ : AddSubgroup ℝ) K ε := by
-    by_cases h_diff_zero : g 1 - 1 = 0
-    · exact ⟨1, by norm_num, by rw [h_diff_zero]; exact (filtration _ _ _).zero_mem⟩
-    · refine ⟨(minDegree (g 1 - 1) () : ℝ),
-        support_has_min_pos (g 1 - 1) h_diff_zero h_diff_pos, ?_⟩
-      intro d hd; exact minDegree_lt_apply (g 1 - 1) h_diff_zero d hd
-  rcases h_exists_ε with ⟨ε, hε_pos, h_diff_filt_ε⟩
+  have h_diff_pos : OneVarNovikovSeries.IsPositive (g 1 - 1) := by
+    refine OneVarNovikovSeries.isPositive_iff.mpr
+      ⟨(filtration _ _ _).sub_mem hg1_filt0 one_mem_filtration_zero, ?_⟩
+    change OneVarNovikovSeries.coefficient (g 1) 0 = 1 at hg1_const
+    simp [OneVarNovikovSeries.constantCoeff, hg1_const]
+  obtain ⟨ε, hε_pos, h_diff_filt_ε⟩ :=
+    OneVarNovikovSeries.isPositive_iff_exists_mem_filtration.mp h_diff_pos
   let b_seq : ℕ → RealNovikovSeries K := fun j => g^[j] 1
   have h_step (j : ℕ) : b_seq (j + 1) - b_seq j ∈
       filtration (⊤ : AddSubgroup ℝ) K ((Λ : ℝ) ^ j * ε) := by
@@ -378,7 +368,7 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
     rw [← h_eq, hb_seq_zero N]
   have h_gb : g b = b := by
     have h_diff_zero : g b - b = 0 := by
-      ext d
+      refine NovikovSeries.ext fun d => ?_
       let D : ℝ := max 1 ((d () : ℝ) + 1)
       have hD_pos : 0 ≤ D := le_trans zero_le_one (le_max_left _ _)
       have hD_gt : (d () : ℝ) < D := by

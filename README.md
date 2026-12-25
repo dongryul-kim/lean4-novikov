@@ -133,11 +133,15 @@ example (A : Type) [CommRing A] :
   vectToNovikovDescent_isEquivalence _ _
 ```
 
-For coefficient calculations, import `Novikov.Series.OneVar.Basic`. Use `f.coefficient d` and
-`f.support` for a one-variable series. `Novikov.Series.OneVar` re-exports these operations and
-adds the filtration topology and completeness. For example,
+For coefficient calculations, import `Novikov.Series.OneVar.Basic`. For a one-variable
+series, `ext d` reduces equality to equality of coefficients at `d : Γ`. Use `f.support`,
+`f.minExponent` and `f.leadingCoeff` without converting exponents to functions on `Unit`.
+Given `hd : d ∈ f.support`, `f.minExponent_le hd` proves `f.minExponent ≤ d`.
+
+`Novikov.Series.OneVar` adds the complete nonarchimedean topology.
 `f.mem_filtration_iff_forall_mem_support D` expresses membership in the filtration as a lower
-bound on every exponent of the support.
+bound on every exponent of the support. With `Novikov.Series.Field`, `hf.summable_pow` proves
+convergence of the geometric series from `hf : f.IsPositive`.
 
 For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and open `Novikov.LinearAlgebra`.
 Use `open scoped ChangeOfRings` to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`.
@@ -323,7 +327,8 @@ With Lean, Python 3, Node.js (or Bun), Bash and `flock` installed, run:
 
 The script checks imports and the build lock, builds the full library with
 warnings treated as errors, and compiles the [root](test/RootSmoke.lean),
-[foundational](test/APISmoke.lean), and [descent](test/DescentSmoke.lean) API examples.
+[foundational](test/APISmoke.lean), [one-variable](test/OneVarSmoke.lean), and
+[descent](test/DescentSmoke.lean) API examples.
 It checks the principal descent theorems for `sorryAx` dependencies and verifies the
 blueprint graph and its Lean references while rendering the HTML. It then
 [checks every formula](scripts/check_blueprint_math.py) in the generated pages,

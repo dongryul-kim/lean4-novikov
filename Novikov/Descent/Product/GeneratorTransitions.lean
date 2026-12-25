@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Product.Trivialization
 public import Novikov.Descent.Product.SupportCombinatorics
+import Novikov.Series.Finite -- shake: keep (weighted lower bound)
 
 /-!
 # Generator presentations and transition formulas for product descent

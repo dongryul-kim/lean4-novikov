@@ -47,6 +47,19 @@ def submoduleSeries (S₀ : Submodule A M₀) : Submodule A (RealNovikovSeries M
 lemma mem_submoduleSeries {S₀ : Submodule A M₀} {s : RealNovikovSeries M₀} :
     s ∈ submoduleSeries S₀ ↔ ∀ d, s.val d ∈ S₀ := Iff.rfl
 
+/-- Series with coefficients in a submodule are exactly the image of its inclusion. -/
+lemma mem_submoduleSeries_iff_mem_range {P : Submodule A M₀} {s : RealNovikovSeries M₀} :
+    s ∈ submoduleSeries P ↔
+      s ∈ LinearMap.range (lmapNovikov (⊤ : AddSubgroup ℝ) (ι := Unit) P.subtype) := by
+  constructor
+  · intro h
+    let t : (Unit → (⊤ : AddSubgroup ℝ)) → P := fun d => ⟨s d, h d⟩
+    have ht : isNovikovSeries t :=
+      is_novikov_series_of_subset s.prop fun _ hd hzero => hd (Subtype.ext hzero)
+    exact ⟨⟨t, ht⟩, rfl⟩
+  · rintro ⟨t, rfl⟩ d
+    exact (t d).property
+
 /-- Hypotheses for Lemma 3.6: closed `A`-submodule of `RealNovikovSeries M₀`
 stable under the Frobenius and under multiplication by every monomial `t^d`. -/
 structure FrobeniusLimitHyp (S : Submodule A (RealNovikovSeries M₀)) : Prop where
@@ -82,38 +95,24 @@ lemma frobenius_iterate_tendsto_const (s : RealNovikovSeries M₀)
       Filter.atTop
       (nhds (novikovMonomial (s.val (0 : Unit → (⊤ : AddSubgroup ℝ)))
         (0 : Unit → (⊤ : AddSubgroup ℝ)) : RealNovikovSeries M₀)) := by
-  -- The positive support has a uniform gap above zero, independent of the filtration cutoff.
-  let T : Set (Unit → (⊤ : AddSubgroup ℝ)) := {d | s.val d ≠ 0 ∧ 0 < (d () : ℝ)}
-  have hT : hasNovikovFiniteness T :=
-    hasNovikovFiniteness.subset (T := fnSupport s.val) s.property fun _ hd => hd.1
-  obtain ⟨ε, hε, hmin⟩ : ∃ ε : ℝ, 0 < ε ∧ ∀ d ∈ T, ε ≤ (d () : ℝ) := by
-    by_cases hne : T.Nonempty
-    · obtain ⟨d, hd, hmin⟩ := hT.exists_min_unit hne
-      exact ⟨d (), hd.2, hmin⟩
-    · exact ⟨1, zero_lt_one, fun d hd => (hne ⟨d, hd⟩).elim⟩
-  set c : RealNovikovSeries M₀ := novikovMonomial (s.val 0) 0
-  have hsc : s - c ∈ filtration (⊤ : AddSubgroup ℝ) M₀ ε := by
+  let c : RealNovikovSeries M₀ := OneVarNovikovSeries.monomial (s.val 0) 0
+  have hpos : OneVarNovikovSeries.IsPositive (s - c) := by
     intro d hd
-    change s.val d - (if d = 0 then s.val 0 else 0) = 0
-    by_cases hd0 : d = 0
-    · rw [ite_eq_left hd0, hd0, sub_self]
-    rw [ite_eq_right hd0, sub_zero]
-    by_contra hne
-    have hpos : 0 < (d () : ℝ) := by
-      refine lt_of_le_of_ne (le_of_not_gt fun h => hne (h_filt d h)) ?_
-      intro h
-      apply hd0
-      funext i
-      cases i
-      exact Subtype.ext h.symm
-    exact hd.not_ge (hmin d ⟨hne, hpos⟩)
+    rw [OneVarNovikovSeries.coefficient_sub, OneVarNovikovSeries.coefficient_monomial]
+    rcases (show d ≤ 0 from hd).lt_or_eq with hlt | rfl
+    · rw [ite_eq_right hlt.ne, sub_zero]
+      exact (OneVarNovikovSeries.mem_filtration _ _).mp h_filt d hlt
+    · rw [ite_eq_left rfl, sub_eq_zero]
+      rfl
+  obtain ⟨ε, hε, hsc⟩ := OneVarNovikovSeries.isPositive_iff_exists_mem_filtration.mp hpos
   have hfix : frobenius Λ c = c :=
     (frobenius_fixed_points (Λ := Λ) c).mpr ⟨s.val 0, rfl⟩
   have hgrowth : Filter.Tendsto (fun k : ℕ => Λ ^ k * ε) Filter.atTop Filter.atTop :=
     Filter.Tendsto.atTop_mul_const hε (tendsto_pow_atTop_atTop_of_one_lt hΛ1.out)
+  change Filter.Tendsto _ _ (nhds c)
   rw [← Filter.tendsto_sub_const_iff c, sub_self,
-    (filtrationBasis (⊤ : AddSubgroup ℝ) M₀).nhds_zero_hasBasis.tendsto_right_iff]
-  rintro V ⟨D, rfl⟩
+    OneVarNovikovSeries.hasBasis_nhds_zero.tendsto_right_iff]
+  intro D _
   refine (hgrowth.eventually_ge_atTop D).mono fun k hk => ?_
   have h := frobenius_iterate_filtration (Λ := Λ) (s - c) ε hsc k
   rw [iterate_map_sub, Function.iterate_fixed hfix] at h
@@ -140,38 +139,13 @@ lemma const_coeff_mem_S (S : Submodule A (RealNovikovSeries M₀))
 
 /-- The projection submodule `S₀ ⊆ M₀` from `S ⊆ RealNovikovSeries M₀`:
 all `m : M₀` such that the constant series `m` belongs to `S`. -/
-def constantTermSubmodule (S : Submodule A (RealNovikovSeries M₀)) : Submodule A M₀ where
-  carrier := { m | (novikovMonomial m (0 : Unit → (⊤ : AddSubgroup ℝ))
-    : RealNovikovSeries M₀) ∈ S }
-  zero_mem' := by
-    change (novikovMonomial (0 : M₀) (0 : Unit → (⊤ : AddSubgroup ℝ))
-      : RealNovikovSeries M₀) ∈ S
-    have h : (novikovMonomial (0 : M₀) (0 : Unit → (⊤ : AddSubgroup ℝ))
-        : RealNovikovSeries M₀) = 0 := by
-      ext d
-      simp [novikovMonomial]
-    rw [h]; exact S.zero_mem
-  add_mem' {m n} hm hn := by
-    change (novikovMonomial (m + n) (0 : Unit → (⊤ : AddSubgroup ℝ))
-      : RealNovikovSeries M₀) ∈ S
-    have h : (novikovMonomial (m + n) (0 : Unit → (⊤ : AddSubgroup ℝ))
-        : RealNovikovSeries M₀) =
-        (novikovMonomial m (0 : Unit → (⊤ : AddSubgroup ℝ)) : RealNovikovSeries M₀) +
-        (novikovMonomial n (0 : Unit → (⊤ : AddSubgroup ℝ)) : RealNovikovSeries M₀) := by
-      ext d
-      by_cases hd : d = (0 : Unit → (⊤ : AddSubgroup ℝ))
-      · subst hd
-        simp [novikovMonomial]
-      · simp [novikovMonomial, hd]
-    rw [h]; exact S.add_mem hm hn
-  smul_mem' a m hm := by
-    change (novikovMonomial (a • m) (0 : Unit → (⊤ : AddSubgroup ℝ))
-      : RealNovikovSeries M₀) ∈ S
-    have h_eq : (novikovMonomial (a • m) 0 : RealNovikovSeries M₀) =
-        a • (novikovMonomial m 0 : RealNovikovSeries M₀) := by
-      ext d; rw [smul_val_apply]; simp [novikovMonomial]
-    rw [h_eq]
-    exact S.smul_mem a hm
+noncomputable def constantTermSubmodule (S : Submodule A (RealNovikovSeries M₀)) :
+    Submodule A M₀ :=
+  S.comap (toNovikovSeriesLinear (⊤ : AddSubgroup ℝ))
+
+@[simp]
+lemma mem_constantTermSubmodule {S : Submodule A (RealNovikovSeries M₀)} {m : M₀} :
+    m ∈ constantTermSubmodule S ↔ novikovMonomial m 0 ∈ S := Iff.rfl
 
 private lemma FrobeniusLimitHyp.shift_mem {S : Submodule A (RealNovikovSeries M₀)}
     (hS : FrobeniusLimitHyp (Λ := Λ) S) (d : Unit → (⊤ : AddSubgroup ℝ))

@@ -3,6 +3,9 @@ module
 public import Novikov.Series.Field
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Module
+public import Novikov.Series.OneVar -- shake: keep (filtration)
+public import Novikov.Series.OneVar.Basic -- shake: keep (positive series)
+import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.Topology.Algebra.OpenSubgroup
@@ -29,13 +32,7 @@ variable {A : Type*} [CommRing A]
 def RealNovikovPowerSeries (A : Type*) [CommRing A] : Subring (RealNovikovSeries A) where
   carrier := filtration (⊤ : AddSubgroup ℝ) A 0
   zero_mem' := (filtration (⊤ : AddSubgroup ℝ) A 0).zero_mem
-  one_mem' := by
-    intro d hd
-    change (if d = 0 then (1 : A) else 0) = 0
-    rw [ite_eq_right]
-    intro h
-    subst d
-    norm_num at hd
+  one_mem' := one_mem_filtration_zero
   add_mem' := (filtration (⊤ : AddSubgroup ℝ) A 0).add_mem
   neg_mem' := (filtration (⊤ : AddSubgroup ℝ) A 0).neg_mem
   mul_mem' hx hy := filtration_mul_mono (D₁ := 0) (D₂ := 0) (D := 0)
@@ -249,30 +246,14 @@ end ModuleShift
 
 /-- The geometric inverse of a positive series is supported in nonnegative
 degrees. -/
-lemma geometricSeries_mem_filtration_zero (g : RealNovikovSeries A)
-    (hg : IsPositive g) :
-    geometricSeries g hg ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := by
-  have hg0 : g ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := by
-    intro d hd
-    exact hg d hd.le
-  have hpow : ∀ n : ℕ, g ^ n ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := by
-    intro n
-    induction n with
-    | zero => exact (RealNovikovPowerSeries A).one_mem
-    | succ n ih =>
-      rw [pow_succ]
-      exact filtration_mul_mono (D₁ := 0) (D₂ := 0) (D := 0)
-        (by norm_num) ih hg0
-  have hopen :
-      IsOpen (filtration (⊤ : AddSubgroup ℝ) A 0 : Set (RealNovikovSeries A)) :=
-    (filtration (⊤ : AddSubgroup ℝ) A 0).isOpen_of_mem_nhds
-      ((filtrationBasis (⊤ : AddSubgroup ℝ) A).mem_nhds_zero ⟨0, rfl⟩)
-  have hclosed :
-      IsClosed (filtration (⊤ : AddSubgroup ℝ) A 0 : Set (RealNovikovSeries A)) :=
-    (filtration (⊤ : AddSubgroup ℝ) A 0).isClosed_of_isOpen hopen
-  apply hclosed.mem_of_tendsto (geometric_summable g hg).tendsto_sum_tsum_nat
-  exact Filter.Eventually.of_forall fun n =>
-    AddSubgroup.sum_mem _ (fun i _ => hpow i)
+lemma OneVarNovikovSeries.IsPositive.tsum_pow_mem_realNovikovPowerSeries
+    {g : RealNovikovSeries A} (hg : OneVarNovikovSeries.IsPositive g) :
+    (∑' n : ℕ, g ^ n) ∈ RealNovikovPowerSeries A := by
+  have hclosed : IsClosed (RealNovikovPowerSeries A : Set (RealNovikovSeries A)) :=
+    (filtration (⊤ : AddSubgroup ℝ) A 0).isClosed_of_isOpen (isOpen_filtration 0)
+  apply hclosed.mem_of_tendsto hg.summable_pow.hasSum
+  exact Filter.Eventually.of_forall fun _ => Subring.sum_mem _ fun i _ =>
+    (RealNovikovPowerSeries A).pow_mem (OneVarNovikovSeries.isPositive_iff.mp hg).1 i
 
 namespace RealNovikovPowerSeries
 
@@ -302,49 +283,23 @@ lemma mem_positiveIdeal {x : RealNovikovPowerSeries A} :
   Iff.rfl
 
 lemma mem_positiveIdeal_iff_isPositive {x : RealNovikovPowerSeries A} :
-    x ∈ positiveIdeal (A := A) ↔ IsPositive (x : RealNovikovSeries A) := by
-  constructor
-  · rintro ⟨ε, hε, hx⟩ d hd
-    exact hx d (lt_of_le_of_lt hd hε)
-  · intro hx
-    by_cases hx0 : (x : RealNovikovSeries A) = 0
-    · refine ⟨1, zero_lt_one, ?_⟩
-      rw [hx0]
-      exact (filtration (⊤ : AddSubgroup ℝ) A 1).zero_mem
-    · let ε := (minDegree (x : RealNovikovSeries A) () : ℝ)
-      have hε : 0 < ε := support_has_min_pos (x : RealNovikovSeries A) hx0 hx
-      refine ⟨ε, hε, ?_⟩
-      intro d hd
-      by_contra hxd
-      have hle := minDegree_le (x : RealNovikovSeries A) hx0 d hxd
-      exact (not_lt_of_ge hle) hd
+    x ∈ positiveIdeal (A := A) ↔ OneVarNovikovSeries.IsPositive (x : RealNovikovSeries A) :=
+  OneVarNovikovSeries.isPositive_iff_exists_mem_filtration.symm
 
 /-- Frobenius minus the identity has strictly positive support on real Novikov
 power series. -/
 lemma frobenius_sub_self_isPositive {Λ : ℝ} [Fact (Λ > 0)]
     (x : RealNovikovPowerSeries A) :
-    IsPositive (frobenius Λ (x : RealNovikovSeries A) -
+    OneVarNovikovSeries.IsPositive (frobenius Λ (x : RealNovikovSeries A) -
       (x : RealNovikovSeries A)) := by
   have hF : frobenius Λ (x : RealNovikovSeries A) ∈
       filtration (⊤ : AddSubgroup ℝ) A 0 := by
     have h := frobenius_filtration (Λ := Λ)
       (x : RealNovikovSeries A) 0 x.property
     simpa using h
-  have hsub : frobenius Λ (x : RealNovikovSeries A) -
-      (x : RealNovikovSeries A) ∈
-      filtration (⊤ : AddSubgroup ℝ) A 0 :=
-    (filtration (⊤ : AddSubgroup ℝ) A 0).sub_mem hF x.property
-  intro d hd
-  rcases hd.lt_or_eq with hneg | hzero
-  · exact hsub d hneg
-  · have hd0 : d = (0 : Unit → (⊤ : AddSubgroup ℝ)) := by
-      ext i
-      cases i
-      simpa using hzero
-    subst d
-    change (frobenius Λ (x : RealNovikovSeries A)) 0 -
-      (x : RealNovikovSeries A) 0 = 0
-    rw [frobenius_apply_zero, sub_self]
+  refine OneVarNovikovSeries.isPositive_iff.mpr ⟨(filtration _ _ _).sub_mem hF x.property, ?_⟩
+  change (frobenius Λ (x : RealNovikovSeries A)) 0 - (x : RealNovikovSeries A) 0 = 0
+  rw [frobenius_apply_zero, sub_self]
 
 lemma monomial_mem_positiveIdeal (d : ℝ) (hd : 0 < d) :
     monomial (A := A) d hd.le ∈ positiveIdeal (A := A) := by
@@ -385,26 +340,14 @@ theorem positiveIdeal_le_jacobson :
   have hz : z ∈ filtration (⊤ : AddSubgroup ℝ) A ε :=
     filtration_mul_mono (D₁ := ε) (D₂ := 0) (D := ε)
       (by simp) hx y.property
-  have hnegpos : IsPositive (-z) := by
-    intro d hd
-    change -z.val d = 0
-    rw [neg_eq_zero]
-    exact hz d (lt_of_le_of_lt hd hε)
-  let invR : RealNovikovSeries A := geometricSeries (-z) hnegpos
-  have hinvR : invR ∈ filtration (⊤ : AddSubgroup ℝ) A 0 :=
-    geometricSeries_mem_filtration_zero (-z) hnegpos
-  let invP : RealNovikovPowerSeries A := ⟨invR, hinvR⟩
-  rw [isUnit_iff_exists]
-  refine ⟨invP, ?_, ?_⟩
-  · apply Subtype.ext
-    change (((x : RealNovikovSeries A) * y + 1) * invR) = 1
-    have h := geometricSeries_mul_inv (-z) hnegpos
-    simpa [z, invR, add_comm] using h
-  · rw [mul_comm]
-    apply Subtype.ext
-    change (((x : RealNovikovSeries A) * y + 1) * invR) = 1
-    have h := geometricSeries_mul_inv (-z) hnegpos
-    simpa [z, invR, add_comm] using h
+  have hneg : OneVarNovikovSeries.IsPositive (-z) :=
+    OneVarNovikovSeries.isPositive_iff_exists_mem_filtration.mpr
+      ⟨ε, hε, (filtration _ _ _).neg_mem hz⟩
+  refine isUnit_iff_exists_inv.mpr ⟨⟨_, hneg.tsum_pow_mem_realNovikovPowerSeries⟩, ?_⟩
+  apply Subtype.ext
+  change (z + 1) * (∑' n : ℕ, (-z) ^ n) = 1
+  rw [add_comm z, ← sub_neg_eq_add]
+  exact hneg.summable_pow.one_sub_mul_tsum_pow
 
 end RealNovikovPowerSeries
 

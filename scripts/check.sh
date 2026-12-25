@@ -38,6 +38,7 @@ fi
 step "Compile the public API smoke tests"
 lake lean test/RootSmoke.lean -- -DwarningAsError=true
 lake lean test/APISmoke.lean -- -DwarningAsError=true
+lake lean test/OneVarSmoke.lean -- -DwarningAsError=true
 lake lean test/DescentSmoke.lean -- -DwarningAsError=true
 
 step "Check the main descent results for direct or inherited sorryAx dependencies"

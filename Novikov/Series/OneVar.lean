@@ -16,7 +16,9 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Tactic.Linarith
 
@@ -24,14 +26,15 @@ import Mathlib.Tactic.Linarith
 # The filtration topology on one-variable Novikov series
 
 This file equips the one-variable series of `Novikov.Series.OneVar.Basic` with
-their filtration topology. It proves completeness, Hausdorffness, continuity of
+their nonarchimedean filtration topology. It proves completeness, Hausdorffness, continuity of
 coefficient maps and coefficientwise linear maps, and linearity of the topology.
 
 ## Main declarations
 
 * `filtration`: series supported above a prescribed threshold.
 * `filtrationBasis` and `ringFiltrationBasis`: additive and ring filter bases.
-* `coefficient_continuous` and `lmap_continuous`: basic continuity results.
+* `OneVarNovikovSeries.continuous_coefficient` and `continuous_lmap`: continuity results.
+* `isClosedEmbedding_map`: injective maps on coefficients induce closed embeddings.
 * `filtrationSubmodule` and `is_linear_topology`: the linear-topology
   formulation.
 -/
@@ -67,18 +70,7 @@ below the threshold vanish. -/
 lemma mem_filtration (f : OneVarNovikovSeries Γ A) (D : ℝ) :
     f ∈ filtration Γ A D ↔
       ∀ d : Γ, (d : ℝ) < D → f.coefficient d = 0 := by
-  constructor
-  · intro hf d hd
-    have h := hf (oneVarExponent d) (by simpa)
-    simpa using h
-  · intro hf d hd
-    have h := hf (d ()) (by simpa using hd)
-    have hd_eq : d = oneVarExponent (d ()) := by
-      funext u
-      cases u
-      rfl
-    rw [hd_eq]
-    simpa using h
+  exact ⟨fun hf d => hf (oneVarExponent d), fun hf d => hf (d ())⟩
 
 /-- Membership in the filtration is a lower bound on the exponents in the support. -/
 lemma mem_filtration_iff_forall_mem_support (f : OneVarNovikovSeries Γ A) (D : ℝ) :
@@ -97,9 +89,41 @@ lemma coefficient_eq_of_sub_mem_filtration
     {f g : OneVarNovikovSeries Γ A} {D : ℝ}
     (h : f - g ∈ filtration Γ A D) {d : Γ} (hd : (d : ℝ) < D) :
     f.coefficient d = g.coefficient d := by
-  have hzero := (mem_filtration (f - g) D).mp h d hd
-  change f.coefficient d - g.coefficient d = 0 at hzero
-  exact sub_eq_zero.mp hzero
+  simpa only [coefficient_sub, sub_eq_zero] using (mem_filtration _ _).mp h d hd
+
+variable {f : OneVarNovikovSeries Γ A}
+
+/-- Novikov finiteness upgrades strict positivity to a uniform positive lower bound. -/
+lemma isPositive_iff_exists_mem_filtration :
+    f.IsPositive ↔ ∃ ε : ℝ, 0 < ε ∧ f ∈ filtration Γ A ε := by
+  constructor
+  · intro h
+    by_cases hf : f = 0
+    · subst f
+      exact ⟨1, zero_lt_one, (filtration _ _ _).zero_mem⟩
+    obtain ⟨d, hd, hle⟩ := exists_isLeast_support hf
+    exact ⟨d, lt_of_not_ge fun h₀ => (mem_support f d).mp hd (h d h₀),
+      (mem_filtration_iff_forall_mem_support _ _).mpr fun _ he => hle he⟩
+  · rintro ⟨ε, hε, h⟩ d hd
+    exact (mem_filtration _ _).mp h d (lt_of_le_of_lt hd hε)
+
+variable [ZeroMemClass S ℝ]
+
+lemma mem_filtration_minExponent (f : OneVarNovikovSeries Γ A) :
+    f ∈ filtration Γ A f.minExponent :=
+  (mem_filtration _ _).mpr fun _ hd => coefficient_eq_zero_of_lt_minExponent hd
+
+lemma isPositive_iff : f.IsPositive ↔ f ∈ filtration Γ A 0 ∧ f.constantCoeff = 0 := by
+  rw [mem_filtration]
+  constructor
+  · exact fun h => ⟨fun d hd => h d (le_of_lt hd), h 0 le_rfl⟩
+  · rintro ⟨h, h₀⟩ d hd
+    rcases (show d ≤ 0 from hd).lt_or_eq with hlt | rfl
+    · exact h d hlt
+    · exact h₀
+
+lemma IsPositive.minExponent_pos (h : f.IsPositive) (hf : f ≠ 0) : 0 < f.minExponent :=
+  lt_of_not_ge fun hle => f.leadingCoeff_ne_zero hf (h _ hle)
 
 end OneVarNovikovSeries
 
@@ -192,6 +216,22 @@ lemma filtration_mul_mono {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
     (hx : x ∈ filtration Γ A D₁) (hy : y ∈ filtration Γ A D₂) :
     x * y ∈ filtration Γ A D :=
   filtration_mono (A := A) (Γ := Γ) h (filtration_mul ⟨x, hx, y, hy, rfl⟩)
+
+lemma one_mem_filtration_zero [AddSubmonoidClass S ℝ] [CommRing A] :
+    (1 : OneVarNovikovSeries Γ A) ∈ filtration Γ A 0 := by
+  rw [OneVarNovikovSeries.mem_filtration]
+  intro d hd
+  have h : d ≠ 0 := ne_of_lt hd
+  simp [h]
+
+lemma pow_mem_filtration [AddSubmonoidClass S ℝ] [CommRing A]
+    {f : OneVarNovikovSeries Γ A} {D : ℝ} (hf : f ∈ filtration Γ A D) (n : ℕ) :
+    f ^ n ∈ filtration Γ A (n * D) := by
+  induction n with
+  | zero => simpa using (one_mem_filtration_zero (Γ := Γ) (A := A))
+  | succ n ih =>
+    rw [pow_succ, Nat.cast_succ, add_mul, one_mul]
+    exact filtration_mul_mono le_rfl ih hf
 
 /-- At degree 0, the product of two series in the 0-filtration equals the product
 of their constant terms: `(f * g) 0 = f 0 * g 0`. -/
@@ -287,11 +327,30 @@ instance [AddCommGroup A] : TopologicalSpace (OneVarNovikovSeries Γ A) :=
 section AddCommGroup
 variable [AddCommGroup A]
 
-lemma is_topological_add_group : IsTopologicalAddGroup (OneVarNovikovSeries Γ A) :=
-  (filtrationBasis Γ A).isTopologicalAddGroup
+/-- The filtration, indexed by its real threshold, is a neighborhood basis at zero. -/
+lemma OneVarNovikovSeries.hasBasis_nhds_zero :
+    (𝓝 (0 : OneVarNovikovSeries Γ A)).HasBasis (fun _ : ℝ => True)
+      (fun D => (filtration Γ A D : Set (OneVarNovikovSeries Γ A))) := by
+  apply (filtrationBasis Γ A).nhds_zero_hasBasis.to_hasBasis
+  · rintro _ ⟨D, rfl⟩
+    exact ⟨D, trivial, Set.Subset.rfl⟩
+  · exact fun D _ => ⟨_, ⟨D, rfl⟩, Set.Subset.rfl⟩
+
+lemma isOpen_filtration (D : ℝ) :
+    IsOpen (filtration Γ A D : Set (OneVarNovikovSeries Γ A)) := by
+  let := (filtrationBasis Γ A).isTopologicalAddGroup
+  exact (filtration Γ A D).isOpen_of_mem_nhds
+    ((filtrationBasis Γ A).mem_nhds_zero ⟨D, rfl⟩)
+
+instance OneVarNovikovSeries.instNonarchimedeanAddGroup :
+    NonarchimedeanAddGroup (OneVarNovikovSeries Γ A) where
+  toIsTopologicalAddGroup := (filtrationBasis Γ A).isTopologicalAddGroup
+  is_nonarchimedean U hU := by
+    obtain ⟨D, -, h⟩ := OneVarNovikovSeries.hasBasis_nhds_zero.mem_iff.mp hU
+    exact ⟨⟨filtration Γ A D, isOpen_filtration D⟩, h⟩
 
 instance : UniformSpace (OneVarNovikovSeries Γ A) :=
-  is_topological_add_group.rightUniformSpace (OneVarNovikovSeries Γ A)
+  IsTopologicalAddGroup.rightUniformSpace (OneVarNovikovSeries Γ A)
 
 instance : IsUniformAddGroup (OneVarNovikovSeries Γ A) :=
   isUniformAddGroup_of_addCommGroup
@@ -383,7 +442,7 @@ filtrations is `{0}`, so the uniformity separates points. -/
 instance : T2Space (OneVarNovikovSeries Γ A) := by
   rw [R1Space.t2Space_iff_t0Space, t0Space_iff_uniformity]
   intro x y hxy
-  ext d
+  refine NovikovSeries.ext fun d => ?_
   have h_uniform : (filtration Γ A ((d () : ℝ) + 1) : Set _) ∈
       𝓝 (0 : OneVarNovikovSeries Γ A) :=
     (filtrationBasis Γ A).nhds_zero_hasBasis.mem_of_mem ⟨_, rfl⟩
@@ -399,91 +458,40 @@ small filtrations, then the sequence is Cauchy. -/
 lemma cauchySeq_of_succ_diff_filtration (b_seq : ℕ → OneVarNovikovSeries Γ A)
     (h_succ : ∀ D : ℝ, ∃ N : ℕ, ∀ n ≥ N,
       b_seq (n + 1) - b_seq n ∈ filtration Γ A D) : CauchySeq b_seq := by
-  let FB := filtrationBasis Γ A
-  apply (FB.cauchy_iff (F := Filter.map b_seq atTop)).mpr
-  constructor
-  · exact (atTop_neBot (α := ℕ)).map b_seq
-  · intro U hU
-    rcases hU with ⟨D, rfl⟩
-    rcases h_succ D with ⟨N, hN⟩
-    have hmem : {x | ∃ n ≥ N, b_seq n = x} ∈ Filter.map b_seq Filter.atTop := by
-      rw [Filter.mem_map]
-      apply Filter.mem_of_superset (Filter.mem_atTop N)
-      intro k hk; exact ⟨k, hk, rfl⟩
-    refine ⟨{x | ∃ n ≥ N, b_seq n = x}, hmem, ?_⟩
-    rintro x ⟨m, hm, rfl⟩ y ⟨n, hn, rfl⟩
-    by_cases hmn : m ≤ n
-    · rw [← Finset.sum_Ico_sub (f := b_seq) hmn]
-      refine AddSubgroup.sum_mem (filtration Γ A D) (t := Finset.Ico m n) fun i hi => ?_
-      rcases Finset.mem_Ico.mp hi with ⟨hi_m, _⟩
-      have hi_ge_N : N ≤ i := le_trans hm hi_m
-      exact hN i hi_ge_N
-    · have hnm : n ≤ m := by omega
-      have hsum := AddSubgroup.sum_mem (filtration Γ A D) (t := Finset.Ico n m) fun i hi => by
-        rcases Finset.mem_Ico.mp hi with ⟨hi_n, _⟩
-        have hi_ge_N : N ≤ i := le_trans hn hi_n
-        exact hN i hi_ge_N
-      have h_eq : b_seq n - b_seq m =
-          -((Finset.sum (Finset.Ico n m : Finset ℕ) fun i => b_seq (i + 1) - b_seq i)) := by
-        rw [Finset.sum_Ico_sub (f := b_seq) hnm, neg_sub]
-      rw [h_eq]
-      exact (filtration Γ A D).neg_mem hsum
-
-/-- The "coefficient at `d`" projection `s ↦ s.val d` from `OneVarNovikovSeries Γ A` to `A`
-is continuous when `A` has the discrete topology. -/
-lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A]
-    (d : Unit → Γ) :
-    Continuous (fun s : OneVarNovikovSeries Γ A => s.val d) := by
-  refine continuous_iff_continuousAt.mpr fun s₀ => ?_
-  -- Discrete codomain: 𝓝 (f s₀) = pure (f s₀), so ContinuousAt is eventual constancy.
-  change Tendsto (fun s : OneVarNovikovSeries Γ A => s.val d) (𝓝 s₀) (𝓝 (s₀.val d))
-  rw [show (𝓝 (s₀.val d) : Filter A) = pure (s₀.val d) from
-        congrFun (nhds_discrete (α := A)) _,
-      Filter.tendsto_pure]
-  -- Local constancy: use neighborhood `s₀ + filtration Γ A ((d () : ℝ) + 1)`.
-  have h_nhds := (filtrationBasis Γ A).nhds_hasBasis (x₀ := s₀)
-  rw [h_nhds.eventually_iff]
-  refine ⟨(filtration Γ A ((d () : ℝ) + 1) : Set _), ⟨_, rfl⟩, ?_⟩
-  intro s hs
-  -- `s ∈ s₀ + filtration` means `s = s₀ + t` for some `t ∈ filtration`.
-  obtain ⟨t, ht, rfl⟩ := hs
-  change s₀.val d + t.val d = s₀.val d
-  rw [ht d (by linarith), add_zero]
+  apply NonarchimedeanAddGroup.cauchySeq_of_tendsto_sub_nhds_zero
+  exact OneVarNovikovSeries.hasBasis_nhds_zero.tendsto_right_iff.mpr
+    fun D _ => eventually_atTop.mpr (h_succ D)
 
 namespace OneVarNovikovSeries
 
-/-- Direct coefficient evaluation is continuous when the coefficient group is
-discrete. -/
-lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A] (d : Γ) :
+variable [TopologicalSpace A]
+
+/-- Coefficient evaluation is locally constant, hence continuous for any topology on `A`. -/
+@[fun_prop]
+lemma continuous_coefficient (d : Γ) :
     Continuous (fun f : OneVarNovikovSeries Γ A => f.coefficient d) := by
-  simpa only [coefficient] using
-    (Novikov.coefficient_continuous (Γ := Γ) (A := A) (oneVarExponent d))
+  refine continuous_iff_continuousAt.mpr fun f => tendsto_nhds_of_eventually_eq ?_
+  rw [((filtrationBasis Γ A).nhds_hasBasis (x₀ := f)).eventually_iff]
+  refine ⟨_, ⟨(d : ℝ) + 1, rfl⟩, ?_⟩
+  rintro _ ⟨g, hg, rfl⟩
+  exact (coefficient_add f g d).trans (add_eq_left.mpr
+    ((mem_filtration _ _).mp hg d (lt_add_one _)))
 
-variable [AddSubmonoidClass S ℝ]
+variable [ZeroMemClass S ℝ]
 
-/-- Constant-coefficient evaluation is continuous when the coefficient group is
-discrete. -/
-lemma constantCoeff_continuous [TopologicalSpace A] [DiscreteTopology A] :
-    Continuous (constantCoeff : OneVarNovikovSeries Γ A → A) := by
-  change Continuous (fun f : OneVarNovikovSeries Γ A => f.coefficient (0 : Γ))
-  exact coefficient_continuous 0
+@[fun_prop]
+lemma continuous_constantCoeff : Continuous (constantCoeff : OneVarNovikovSeries Γ A → A) :=
+  continuous_coefficient 0
 
-/-- The constant-coefficient linear map is continuous when the coefficient group
-is discrete. -/
-lemma constantCoeffLinearMap_continuous (R : Type*) [Semiring R] [Module R A]
-    [TopologicalSpace A] [DiscreteTopology A] :
-    Continuous (constantCoeffLinearMap R : OneVarNovikovSeries Γ A →ₗ[R] A) := by
-  change Continuous (constantCoeff : OneVarNovikovSeries Γ A → A)
-  exact constantCoeff_continuous
+@[fun_prop]
+lemma continuous_constantCoeffLinearMap (R : Type*) [Semiring R] [Module R A] :
+    Continuous (constantCoeffLinearMap R : OneVarNovikovSeries Γ A →ₗ[R] A) :=
+  continuous_constantCoeff
 
 end OneVarNovikovSeries
 
-/-- The image of `Novikov.map f` is closed in `OneVarNovikovSeries Γ B`, for any
-additive group homomorphism `f : A →+ B` when `B` has the discrete topology.
-In particular, if `B` is a subgroup of `A` then `OneVarNovikovSeries Γ B` embeds
-as a closed subgroup of `OneVarNovikovSeries Γ A`. -/
-lemma map_range_closed {B : Type*} [AddCommGroup B]
-    [TopologicalSpace B] [DiscreteTopology B] (f : A →+ B) :
+/-- The image of a coefficientwise additive map is closed in the filtration topology. -/
+lemma isClosed_range_map {B : Type*} [AddCommGroup B] (f : A →+ B) :
     IsClosed (Set.range (Novikov.map (Γ := Γ) (ι := Unit) f) :
       Set (OneVarNovikovSeries Γ B)) := by
   -- Range of `Novikov.map f` = `⋂ d, {s | s.val d ∈ Set.range f}`, closed as
@@ -502,89 +510,50 @@ lemma map_range_closed {B : Type*} [AddCommGroup B]
       rcases Novikov.exists_preimage_of_range s hs_range with ⟨g_val, hg_eq, hg_supp⟩
       have hg_nov : isNovikovSeries g_val := is_novikov_series_of_subset s.prop hg_supp
       refine ⟨⟨g_val, hg_nov⟩, ?_⟩
-      ext d
-      rw [Novikov.map_apply]
-      exact hg_eq d
+      exact NovikovSeries.ext fun d => (Novikov.map_apply f _ d).trans (hg_eq d)
   rw [h_eq]
   apply isClosed_iInter
   intro d
-  exact IsClosed.preimage (coefficient_continuous (A := B) d) (isClosed_discrete _)
+  let : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  exact IsClosed.preimage (OneVarNovikovSeries.continuous_coefficient (A := B) (d ()))
+    (isClosed_discrete (Set.range f))
 
 end AddCommGroup
 
 /-- `lmap f` is continuous in the t-adic topology for any `R`-linear map `f : M →ₗ[R] N`. -/
-lemma lmap_continuous {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+@[fun_prop]
+lemma continuous_lmap {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
     Continuous (lmap (Γ := Γ) (ι := Unit) f) := by
   apply continuous_of_continuousAt_zero
-  rw [ContinuousAt, map_zero,
-      (filtrationBasis Γ M).nhds_zero_hasBasis.tendsto_iff
-        (filtrationBasis Γ N).nhds_zero_hasBasis]
-  intro V ⟨D, hV⟩; subst hV
-  refine ⟨filtration Γ M D, ⟨D, rfl⟩, ?_⟩
+  rw [ContinuousAt, map_zero, OneVarNovikovSeries.hasBasis_nhds_zero.tendsto_iff
+    OneVarNovikovSeries.hasBasis_nhds_zero]
+  intro D _
+  refine ⟨D, trivial, ?_⟩
   intro x hx d hd
   rw [lmap_apply, hx d hd, map_zero]
 
-/-- If `f : M →ₗ[R] N` is injective, then `lmap f` is a topological embedding
-in the t-adic topology. -/
-lemma lmap_isEmbedding {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) (hf : Function.Injective f) :
-    Topology.IsEmbedding (lmap (Γ := Γ) (ι := Unit) f) := by
-  have h_cont : Continuous (lmap (Γ := Γ) (ι := Unit) f) := lmap_continuous f
-  have h_inj : Function.Injective (lmap (Γ := Γ) (ι := Unit) f) :=
-    lmap_injective f hf
-  -- Show that the filtrations match: preimage of codomain filtration = domain filtration
-  have h_filt (D : ℝ) : (lmap (Γ := Γ) (ι := Unit) f)⁻¹'
-      (filtration Γ N D : Set (OneVarNovikovSeries Γ N)) =
-      (filtration Γ M D : Set (OneVarNovikovSeries Γ M)) := by
-    ext x
-    constructor
-    · intro h d hd
-      have hx := h d hd
-      rw [lmap_apply] at hx
-      -- hx : f (x.val d) = 0
-      exact hf (hx.trans (map_zero f).symm)
-    · intro h d hd
-      have hx := h d hd
-      rw [lmap_apply, hx, map_zero]
-  -- Using `IsTopologicalAddGroup.isInducing_iff_nhds_zero`, we show `lmap f` is inducing
-  have h_inducing : Topology.IsInducing (lmap (Γ := Γ) (ι := Unit) f) := by
-    refine (IsTopologicalAddGroup.isInducing_iff_nhds_zero
-      (f := (lmap (Γ := Γ) (ι := Unit) f).toAddMonoidHom)).mpr ?_
-    apply Filter.ext
-    intro s
-    rw [Filter.mem_comap]
-    let FB_M : AddGroupFilterBasis (OneVarNovikovSeries Γ M) :=
-      filtrationBasis Γ M
-    let FB_N : AddGroupFilterBasis (OneVarNovikovSeries Γ N) :=
-      filtrationBasis Γ N
-    rw [FB_M.nhds_zero_hasBasis.mem_iff]
-    constructor
-    · rintro ⟨t, ⟨D, ht⟩, hts⟩
-      subst ht
-      refine ⟨filtration Γ N D, FB_N.nhds_zero_hasBasis.mem_of_mem ⟨D, rfl⟩, ?_⟩
-      change (lmap (Γ := Γ) (ι := Unit) f)⁻¹'
-        (filtration Γ N D : Set (OneVarNovikovSeries Γ N)) ⊆ s
-      rw [h_filt D]
-      exact hts
-    · rintro ⟨u, hu, hus⟩
-      rw [FB_N.nhds_zero_hasBasis.mem_iff] at hu
-      rcases hu with ⟨t, ⟨D, ht⟩, htu⟩
-      subst ht
-      refine ⟨filtration Γ M D, ⟨D, rfl⟩, ?_⟩
-      calc
-        filtration Γ M D = (lmap (Γ := Γ) (ι := Unit) f)⁻¹' (filtration Γ N D) :=
-          (h_filt D).symm
-        _ ⊆ (lmap (Γ := Γ) (ι := Unit) f)⁻¹' u := Set.preimage_mono htu
-        _ ⊆ s := hus
-  exact Topology.IsEmbedding.mk h_inducing h_inj
+/-- An injection of coefficient groups induces a closed embedding of series. -/
+lemma isClosedEmbedding_map {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    (f : M →+ N) (hf : Function.Injective f) :
+    Topology.IsClosedEmbedding (Novikov.map (Γ := Γ) (ι := Unit) f) := by
+  refine ⟨⟨?_, map_injective f hf⟩, isClosed_range_map f⟩
+  rw [IsTopologicalAddGroup.isInducing_iff_nhds_zero]
+  apply OneVarNovikovSeries.hasBasis_nhds_zero.eq_of_same_basis
+  apply (OneVarNovikovSeries.hasBasis_nhds_zero.comap _).congr (fun _ => Iff.rfl)
+  intro D _
+  ext x
+  simp only [Set.mem_preimage, SetLike.mem_coe, OneVarNovikovSeries.mem_filtration,
+    OneVarNovikovSeries.coefficient_map, map_eq_zero_iff _ hf]
 
 section CommRing
 variable [CommRing A]
 
-@[instance]
-lemma is_topological_ring [AddSubmonoidClass S ℝ] : IsTopologicalRing (OneVarNovikovSeries Γ A) :=
-  (ringFiltrationBasis Γ A).isTopologicalRing
+instance OneVarNovikovSeries.instNonarchimedeanRing [AddSubmonoidClass S ℝ] :
+    NonarchimedeanRing (OneVarNovikovSeries Γ A) where
+  toIsTopologicalRing := (ringFiltrationBasis Γ A).isTopologicalRing
+  is_nonarchimedean := NonarchimedeanAddGroup.is_nonarchimedean
 
 lemma filtration_smul (a : A) {D : ℝ} {f : OneVarNovikovSeries Γ A}
     (hf : f ∈ filtration Γ A D) : a • f ∈ filtration Γ A D := by

@@ -33,16 +33,13 @@ construction with the usual coefficient action so pure-tensor formulas remain de
 * `ConstIsocrystalHomIso`: internal Hom of constant isocrystals is constant.
 * `vectToNovIsoc A`: the constant-isocrystal functor from finite projective
   `A`-modules.
-* `constantTerm`: coefficient extraction at exponent zero as a linear map.
 
 ## Main results
 
-* `frobenius_fixed_points_tensor_of_flat`: for a flat coefficient module, every
+* `frobenius_fixed_points_tensor`: for a flat coefficient module, every
   Frobenius-fixed tensor is of the form `1 ⊗ p`.
 * `ConstIsocrystal.exists_one_tmul_of_frobenius_eq`: fixed vectors in a constant isocrystal.
-* `frobenius_fixed_points_tensor`: the finite projective specialization.
 * `vectToNovIsoc.fullyFaithful`: the functor `vectToNovIsoc` is fully faithful.
-  The former `vectToNovIsocFullyFaithful` name remains a compatibility facade.
 -/
 
 @[expose] public section
@@ -263,30 +260,9 @@ noncomputable instance vectToNovIsocAdditive :
     apply hom_ext
     exact LinearMap.baseChange_add f g
 
-/-- Compatibility name for the canonical constant-coefficient linear map. -/
-noncomputable def constantTerm (A : Type*) [CommRing A] :
-    RealNovikovSeries A →ₗ[A] A :=
-  OneVarNovikovSeries.constantCoeffLinearMap A
-
-/-- `constantTerm` is the canonical constant-coefficient linear map. -/
-lemma constantTerm_eq_constantCoeffLinearMap :
-    constantTerm A =
-      (OneVarNovikovSeries.constantCoeffLinearMap A :
-        RealNovikovSeries A →ₗ[A] A) :=
-  rfl
-
-lemma constantTerm_algebraMap (a : A) :
-    constantTerm A (algebraMap A (RealNovikovSeries A) a) = a := by
-  change OneVarNovikovSeries.constantCoeff
-    (algebraMap A (RealNovikovSeries A) a) = a
-  exact OneVarNovikovSeries.constantCoeff_algebraMap
-    (Γ := (⊤ : AddSubgroup ℝ)) a
-
-section FrobeniusFixedPointsTensor
-
 /-- For a flat `A`-module `P`, tensoring with `P` preserves the Frobenius equalizer,
 so every Frobenius-fixed tensor is of the form `1 ⊗ p`. -/
-lemma frobenius_fixed_points_tensor_of_flat (P : Type*) [AddCommGroup P] [Module A P]
+lemma frobenius_fixed_points_tensor (P : Type*) [AddCommGroup P] [Module A P]
     [Module.Flat A P] (x : RealNovikovSeries A ⊗[A] P)
     (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
     ∃ p : P, x = TensorProduct.tmul A (1 : RealNovikovSeries A) p := by
@@ -300,17 +276,7 @@ lemma ConstIsocrystal.exists_one_tmul_of_frobenius_eq (P : FiniteProjectiveModul
     (x : (ConstIsocrystal (Λ := Λ) P).M)
     (hx : (ConstIsocrystal (Λ := Λ) P).frobeniusEquiv x = x) :
     ∃ p : P.M, x = (1 : RealNovikovSeries A) ⊗ₜ[A] p :=
-  frobenius_fixed_points_tensor_of_flat (Λ := Λ) P.M x hx
-
-/-- The original tensor formulation for an unbundled finite projective module. -/
-lemma frobenius_fixed_points_tensor (P : Type*) [AddCommGroup P] [Module A P]
-    [Module.Finite A P] [Module.Projective A P]
-    (x : RealNovikovSeries A ⊗[A] P)
-    (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
-    ∃ p : P, x = TensorProduct.tmul A (1 : RealNovikovSeries A) p :=
-  ConstIsocrystal.exists_one_tmul_of_frobenius_eq (Λ := Λ) (A := A) { M := P } x hx
-
-end FrobeniusFixedPointsTensor
+  frobenius_fixed_points_tensor (Λ := Λ) P.M x hx
 
 /-- The constant-isocrystal functor is fully faithful. -/
 @[no_expose]
@@ -318,11 +284,6 @@ noncomputable def vectToNovIsoc.fullyFaithful :
     (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
   constantSemilinearModuleFunctorOfAlgebra.fullyFaithful
     (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl (realNovikovExtendedRingWithAut_isFixedRing A)
-
-/-- Compatibility name for `vectToNovIsoc.fullyFaithful`. -/
-noncomputable def vectToNovIsocFullyFaithful :
-    (vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
-  vectToNovIsoc.fullyFaithful
 
 end NovikovIsocrystal
 

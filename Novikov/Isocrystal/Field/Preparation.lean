@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Series.Field
+import Novikov.Series.OneVar -- shake: keep (filtration)
+import Novikov.Series.OneVar.Basic -- shake: keep (least exponents and monomials)
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -90,7 +92,7 @@ variable {K : Type*} [Field K]
 find `r : ℝ` such that multiplying each `a_i` by `t^{r(Λ^n - Λ^i)}` yields series
 all lying in `k[[t]]` (the nonnegative-degree subring) and at least one has
 nonzero constant term. -/
-lemma normalize_coeffs_by_scaling (n : ℕ) (_hn : 1 ≤ n) (a : Fin n → RealNovikovSeries K)
+lemma normalize_coeffs_by_scaling {n : ℕ} (a : Fin n → RealNovikovSeries K)
     (h_nonzero : ∃ i, a i ≠ 0) :
     ∃ (r : ℝ) (a' : Fin n → RealNovikovSeries K),
       (∀ i, a' i ∈ filtration (⊤ : AddSubgroup ℝ) K 0) ∧
@@ -105,7 +107,7 @@ lemma normalize_coeffs_by_scaling (n : ℕ) (_hn : 1 ≤ n) (a : Fin n → RealN
     have h_pow_lt : Λ ^ (i.val : ℕ) < Λ ^ n :=
       pow_lt_pow_right₀ hΛgt1 (i.is_lt)
     linarith
-  let crit_r (i : Fin n) : ℝ := -(minDegree (a i) () : ℝ) / s i
+  let crit_r (i : Fin n) : ℝ := -((a i).minExponent : ℝ) / s i
   let nonzero : Finset (Fin n) := Finset.univ.filter (fun i => a i ≠ 0)
   have h_nonzero_ne : nonzero.Nonempty := by
     rcases h_nonzero with ⟨i, hi⟩
@@ -114,45 +116,31 @@ lemma normalize_coeffs_by_scaling (n : ℕ) (_hn : 1 ≤ n) (a : Fin n → RealN
   let r := crit_r j
   have hj_nonzero : a j ≠ 0 := (Finset.mem_filter.mp hj).2
   have h_r_plus_min_nonneg (i : Fin n) (hi : a i ≠ 0) :
-      0 ≤ r * s i + (minDegree (a i) () : ℝ) := by
+      0 ≤ r * s i + ((a i).minExponent : ℝ) := by
     have h : crit_r i ≤ r := hmax i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
     exact neg_le_iff_add_nonneg.mp ((div_le_iff₀ (hs_pos i)).mp h)
-  have h_r_plus_min_eq_zero : r * s j + (minDegree (a j) () : ℝ) = 0 := by
-    simp only [r, crit_r, div_mul_cancel₀ _ (hs_pos j).ne', neg_add_cancel]
-  let s_deg (i : Fin n) : Unit → ↥(⊤ : AddSubgroup ℝ) :=
-    fun _ : Unit => ⟨r * s i, AddSubgroup.mem_top _⟩
-  let a' (i : Fin n) : RealNovikovSeries K :=
-    novikovMonomial (1 : K) (s_deg i) * a i
-  have h_shift (i : Fin n) (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
-      a' i d = a i (d - s_deg i) := by
-    dsimp [a']
-    calc
-      (novikovMonomial (1 : K) (s_deg i) * a i) d
-          = (novikovMonomial (1 : K) (s_deg i) * a i) (s_deg i + (d - s_deg i)) := by simp
-      _ = AddMonoidHom.mul (1 : K) (a i (d - s_deg i)) := by
-        change (novikovSeriesMul (novikovMonomial (1 : K) (s_deg i)) (a i) AddMonoidHom.mul)
-          (s_deg i + (d - s_deg i)) = _
-        exact novikovSeriesMul_left_monomial (1 : K) (a i) AddMonoidHom.mul (s_deg i)
-          (d - s_deg i)
-      _ = a i (d - s_deg i) := by simp
+  let shift (i : Fin n) : (⊤ : AddSubgroup ℝ) := ⟨r * s i, AddSubgroup.mem_top _⟩
+  let a' (i : Fin n) := OneVarNovikovSeries.monomial (1 : K) (shift i) * a i
   refine ⟨r, a', ?_, ?_, fun i => rfl⟩
-  · intro i d hd
-    rw [h_shift i d]
+  · intro i
+    rw [OneVarNovikovSeries.mem_filtration]
+    intro d hd
+    dsimp only [a']
+    rw [OneVarNovikovSeries.coefficient_monomial_mul, one_mul]
     by_cases hi : a i = 0
     · simp [hi]
-    · apply minDegree_lt_apply _ hi
-      simp [s_deg, s]
-      have := h_r_plus_min_nonneg i hi
-      linarith
-  · use j
-    rw [h_shift j 0]
-    have h_val_eq : (minDegree (a j) () : ℝ) = - r * (Λ ^ n - Λ ^ (j.val : ℕ)) := by
-      dsimp [s] at h_r_plus_min_eq_zero
-      linarith
-    have h_minus_eq : (0 : Unit → ↥(⊤ : AddSubgroup ℝ)) - s_deg j = minDegree (a j) := by
-      ext x; dsimp [s_deg, s]; simp [h_val_eq]
-    rw [h_minus_eq]
-    exact leadingCoeff_ne_zero (a j) hj_nonzero
+    apply OneVarNovikovSeries.coefficient_eq_zero_of_lt_minExponent
+    change (d : ℝ) - r * s i < ((a i).minExponent : ℝ)
+    linarith [h_r_plus_min_nonneg i hi]
+  · refine ⟨j, ?_⟩
+    have h : 0 - shift j = (a j).minExponent := by
+      apply Subtype.ext
+      change (0 : ℝ) - r * s j = ((a j).minExponent : ℝ)
+      simp [r, crit_r, div_mul_cancel₀ _ (hs_pos j).ne']
+    change OneVarNovikovSeries.coefficient (a' j) 0 ≠ 0
+    dsimp only [a']
+    rw [OneVarNovikovSeries.coefficient_monomial_mul, one_mul, h]
+    exact (a j).leadingCoeff_ne_zero hj_nonzero
 
 variable [IsAlgClosed K]
 

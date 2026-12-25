@@ -61,7 +61,7 @@ uses := [
   "prop:vect_to_novikov_descent_fully_faithful",
   "prop:descent_isoc_constant_compat",
   "prop:descent_to_isoc_fully_faithful",
-  "prop:nov_isoc_injective",
+  "prop:injective_descent_of_constancy",
   "thm:novikov_descent_equivalence_prod_algclosed",
   "lem:descent_isocrystal_base_change"
 ]
@@ -85,8 +85,8 @@ Let $`M` be a real Novikov descent datum over $`A`. Its base change $`M_B` is co
 {bpref "thm:novikov_descent_equivalence_prod_algclosed"}[]. Taking $`\lambda=2`,
 {bpref "lem:descent_isocrystal_base_change"}[] and
 {bpref "prop:descent_isoc_constant_compat"}[] show that the base change of
-$`\operatorname{Isoc}_A(M)` is constant. {bpref "prop:nov_isoc_injective"}[] descends this
-constancy to $`A`. Full faithfulness of the descent-to-isocrystal functor then lifts the
+$`\operatorname{Isoc}_A(M)` is constant. By {bpref "prop:injective_descent_of_constancy"}[],
+it is constant over $`A`. Full faithfulness of the descent-to-isocrystal functor then lifts the
 resulting isocrystal isomorphism to an isomorphism from a constant descent datum to $`M`. Thus
 constant descent is essentially surjective; it is already fully faithful by
 {bpref "prop:vect_to_novikov_descent_fully_faithful"}[].

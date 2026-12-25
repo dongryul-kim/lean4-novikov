@@ -56,7 +56,8 @@ import Novikov.Series.Restrict
 # Foundational API smoke tests
 
 Compile examples of finite projective modules, series and isocrystals without unfolding
-internal representations. `DescentSmoke.lean` covers the descent interfaces.
+internal representations. `OneVarSmoke.lean` covers scalar exponents and `DescentSmoke.lean`
+covers the descent interfaces.
 -/
 
 namespace Novikov
@@ -867,6 +868,11 @@ example (f : A →+* B) (g : M ⟶ N) (b : RealNovikovSeries B) (m : M.M) :
     baseChangeMap f g (b ⊗ₜ[RealNovikovSeries A] m) =
       b ⊗ₜ[RealNovikovSeries A] g m :=
   NovikovIsocrystal.baseChangeMap_tmul f g b m
+example (f : A →+* B) (b : RealNovikovSeries B) (m : M.M) :
+    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+    (baseChange f M).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
+      frobeniusRingHom (Λ := Λ) b ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m :=
+  NovikovIsocrystal.baseChange_frobeniusEquiv_tmul f M b m
 noncomputable example (f : A →+* B) (g h : M ⟶ N) :
     (baseChangeFunctor f).map (g + h) =
       (baseChangeFunctor f).map g + (baseChangeFunctor f).map h := by
@@ -1098,12 +1104,22 @@ example (M : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     M.IsConstant :=
   lattice_isocrystal_isConstant M L hF
 
+example (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
+    {N : Type v} [AddCommGroup N] [Module A N]
+    (ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N)
+    (hψ : @Topology.IsClosedEmbedding M.M (RealNovikovSeries N)
+      (Novikov.Topology.canonicalTopology (RealNovikovSeries A) M.M) inferInstance ψ)
+    (hF : ∀ m, frobenius Λ (ψ m) = ψ (M.frobeniusEquiv m)) :
+    NovikovIsocrystal.IsConstant.{u, v} M :=
+  NovikovIsocrystal.isConstant_of_isClosedEmbedding ψ hψ hF
+
 variable {B : Type u} [CommRing B]
 
 example (f : A →+* B) (hf : Function.Injective f)
-    (M : NovikovIsocrystal (Λ := Λ) A)
-    (hM : (baseChange f M).IsConstant) : M.IsConstant :=
-  nov_isoc_injective_isConstant f hf M hM
+    (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
+    (hM : NovikovIsocrystal.IsConstant.{u, v} (baseChange f M)) :
+    NovikovIsocrystal.IsConstant.{u, v} M :=
+  hM.of_baseChange hf
 
 end IsocrystalConstantness
 
@@ -1151,12 +1167,6 @@ example (x : RealNovikovSeries P.M) :
         ((NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P).symm x) :=
   NovikovIsocrystal.constIsocrystalToRealSeries_symm_frobenius P x
 
-example (x : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).M) :
-    NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P
-        ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).frobeniusEquiv x) =
-      frobenius Λ (NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P x) :=
-  constIsocrystal_to_realSeries_commutes_frobenius P x
-
 end ConstantSeriesEquivalence
 
 section ConstantFunctorAPI
@@ -1174,7 +1184,7 @@ example {M : Type v} [AddCommGroup M] [Module A M] [Module.Flat A M]
     (x : RealNovikovSeries A ⊗[A] M)
     (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
     ∃ m : M, x = (1 : RealNovikovSeries A) ⊗ₜ[A] m :=
-  NovikovIsocrystal.frobenius_fixed_points_tensor_of_flat M x hx
+  NovikovIsocrystal.frobenius_fixed_points_tensor M x hx
 
 example :
     (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P =
@@ -1250,11 +1260,6 @@ example (r : RealNovikovSeries A) (f : P.M →ₗ[A] Q.M) :
 noncomputable example :
     (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
   NovikovIsocrystal.vectToNovIsoc.fullyFaithful
-
-example :
-    NovikovIsocrystal.vectToNovIsocFullyFaithful (Λ := Λ) (A := A) =
-      NovikovIsocrystal.vectToNovIsoc.fullyFaithful :=
-  rfl
 
 end ConstantFunctorAPI
 
@@ -1383,87 +1388,6 @@ example (f : NovikovSeries Γ ι (∀ i, K i)) (i : I) (d : ι → Γ) :
 end RingProducts
 
 end Multivariable
-
-section OneVariable
-
-variable {S : Type*} [SetLike S ℝ] {Γ : S}
-variable {A : Type*} [AddCommGroup A]
-
-example (f : OneVarNovikovSeries Γ A) (d : Γ) : A :=
-  f.coefficient d
-
-example {B : Type*} [AddCommGroup B] (g : A →+ B) (f : OneVarNovikovSeries Γ A) (d : Γ) :
-    OneVarNovikovSeries.coefficient (Novikov.map g f) d = g (f.coefficient d) := by
-  simp
-
-example (f : OneVarNovikovSeries Γ A) (D : ℝ) :
-    f ∈ filtration Γ A D ↔ ∀ d ∈ f.support, D ≤ (d : ℝ) :=
-  f.mem_filtration_iff_forall_mem_support D
-
-example (a : A) (d : Γ) :
-    (oneVarMonomial a d).coefficient d = a := by
-  simp
-
-example (f : OneVarNovikovSeries Γ A) (d : Γ) :
-    d ∈ f.support ↔ f.coefficient d ≠ 0 := by
-  simp
-
-example (f : OneVarNovikovSeries Γ A) (D : ℝ) :
-    f ∈ filtration Γ A D ↔
-      ∀ d : Γ, (d : ℝ) < D → f.coefficient d = 0 := by
-  simp
-
-example {f g : OneVarNovikovSeries Γ A} {D : ℝ}
-    (h : f - g ∈ filtration Γ A D) {d : Γ} (hd : (d : ℝ) < D) :
-    f.coefficient d = g.coefficient d :=
-  OneVarNovikovSeries.coefficient_eq_of_sub_mem_filtration h hd
-
-example : TopologicalSpace (OneVarNovikovSeries Γ A) := inferInstance
-example : UniformSpace (OneVarNovikovSeries Γ A) := inferInstance
-example : IsTopologicalAddGroup (OneVarNovikovSeries Γ A) := inferInstance
-example : ContinuousAdd (OneVarNovikovSeries Γ A) := inferInstance
-example : CompleteSpace (OneVarNovikovSeries Γ A) := inferInstance
-example : T2Space (OneVarNovikovSeries Γ A) := inferInstance
-
-section Scalars
-
-variable [AddSubmonoidClass S ℝ] {R : Type*} [Semiring R] [Module R A]
-
-example (f : OneVarNovikovSeries Γ A) :
-    OneVarNovikovSeries.constantCoeffLinearMap R f = f.constantCoeff := by
-  simp
-
-end Scalars
-
-section Rings
-
-variable {K : Type*} [CommRing K]
-
-example [AddSubmonoidClass S ℝ] : IsTopologicalRing (OneVarNovikovSeries Γ K) := inferInstance
-
-example [AddSubmonoidClass S ℝ] (a : K) :
-    OneVarNovikovSeries.constantCoeff
-      (algebraMap K (OneVarNovikovSeries Γ K) a) = a := by
-  simp
-
-variable [AddSubgroupClass S ℝ]
-
-example (f : OneVarNovikovSeries Γ K) (hf : f ≠ 0) :
-    f.minExponent ∈ f.support :=
-  f.minExponent_mem_support hf
-
-example (f : OneVarNovikovSeries Γ K) (hf : f ≠ 0)
-    {d : Γ} (hd : d ∈ f.support) :
-    (f.minExponent : ℝ) ≤ (d : ℝ) :=
-  f.minExponent_le hf hd
-
-example (f : OneVarNovikovSeries Γ K) (hf : f ≠ 0) :
-    f.leadingCoeff ≠ 0 :=
-  f.leadingCoeff_ne_zero hf
-
-end Rings
-
-end OneVariable
 
 section RealExponents
 

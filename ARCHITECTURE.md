@@ -37,9 +37,8 @@ linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/
 The bottom square is checked on `M.delta m`; injectivity then identifies the preimage of
 a single fixed point, without reconstructing a second linear map.
 Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the top row. Use
-`frobenius_fixed_points_tensor_of_flat` for flat modules and
+`frobenius_fixed_points_tensor` for flat modules and
 `ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
-`frobenius_fixed_points_tensor` retains the original finite-projective hypotheses.
 
 **Hom and duality.** For finite projective `M`, Mathlib's `dualTensorHomEquiv` identifies
 `Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/LinearAlgebra/Projective/HomBaseChange.lean)
@@ -76,18 +75,26 @@ Both Frobenius compatibility proofs specialize the same
 coefficient ring acts on the first tensor factor.
 
 **One-variable series.** [`OneVar.Basic`](Novikov/Series/OneVar/Basic.lean) provides the
-aliases, monomials, coefficients and support. [`OneVar`](Novikov/Series/OneVar.lean)
-re-exports them and adds the filtration topology and completeness. In particular,
-`Normalization`, `SquareZeroDeformation` and `Nilpotent` do not depend on `OneVar`.
-`FrobeniusLimitHyp` remains the interface between the
-[closed-image argument](Novikov/Isocrystal/Injective.lean) and the limit argument.
+monomials, coefficients, support and least exponents. These work with additive-group
+coefficients. [`OneVar`](Novikov/Series/OneVar.lean) supplies the complete nonarchimedean
+topology and turns positive support into a uniform positive lower bound. The
+[field construction](Novikov/Series/Field.lean) uses Mathlib's summability criterion for
+nonarchimedean groups. `Normalization`, `SquareZeroDeformation` and `Nilpotent` do not
+depend on `OneVar`.
+
+**Injective descent.** [`IsConstant.of_baseChange`](Novikov/Isocrystal/Injective.lean)
+restricts a constant trivialization along the unit of scalar extension. The independent
+criterion `isConstant_of_isClosedEmbedding` only needs a Frobenius-equivariant closed
+embedding into module-valued series. It applies the [limit argument](Novikov/Isocrystal/Injective/Submodule.lean)
+to the image and recovers finite projectivity of its coefficient module.
 
 ## Candidates for Mathlib
 
 The three declarations below are local proofs using only the [pinned Mathlib](lake-manifest.json).
 Each can be proposed independently. The project wrappers need not move with them. If a
 result lands upstream, replace the local declaration with its import and rerun the
-[API](test/APISmoke.lean) and [descent](test/DescentSmoke.lean) smoke tests.
+[API](test/APISmoke.lean), [one-variable](test/OneVarSmoke.lean), and
+[descent](test/DescentSmoke.lean) smoke tests.
 
 - **Hom and base change.** [`LinearMap.tensorProduct_bijective_of_finite_projective`](Novikov/LinearAlgebra/TensorHom.lean)
   works over commutative semirings. The pinned

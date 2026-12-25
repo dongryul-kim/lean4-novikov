@@ -4,6 +4,7 @@ public import Novikov.Descent.Recovery.RingEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius -- shake: keep (F₂)
 public import Novikov.Isocrystal.Field
 public import Novikov.Isocrystal.Equiv -- shake: keep (bundling linear equivalences)
+import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
 public import Novikov.Series.Module -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 import Mathlib.Tactic.Ring
@@ -234,7 +235,7 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
 lemma extract_t_degree_zero_F2 (y : (realC K).R₂) :
     extractTDegreeZero (F2 (Λ := Λ) K y) =
       frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y) := by
-  ext d
+  refine NovikovSeries.ext fun d => ?_
   rw [extract_t_degree_zero_apply]
   change (F2 (Λ := Λ) K y).val (fun i : Fin 2 => if i = 0 then 0 else d ()) =
     (frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y)).val d
@@ -453,7 +454,7 @@ lemma constPiLinearEquiv_commute_frobenius (n : ℕ)
           (frobeniusRingHom (Λ := Λ) (A := K) r ⊗ₜ[K] v) =
         fun i => frobeniusRingHom (Λ := Λ) (A := K)
           ((constPiLinearEquiv (Λ := Λ) (K := K) n (r ⊗ₜ[K] v)) i)
-      ext i d
+      refine funext fun i => NovikovSeries.ext fun d => ?_
       rw [constPiLinearEquiv_tmul_apply (Λ := Λ) n]
       change v i * (frobeniusRingHom (Λ := Λ) (A := K) r) d =
         (frobeniusRingHom (Λ := Λ) (A := K)

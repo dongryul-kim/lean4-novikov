@@ -122,13 +122,6 @@ lemma inCoeffwiseRange_mul_left (a : NovikovSeries Γ ι (∀ i, K i))
 
 end CoefficientwiseRange
 
-/-- Compatibility name for the lower bound now proved at the level of supports. -/
-lemma hasNovikovFiniteness.exists_weighted_lower_bound {ι : Type*} [Fintype ι]
-    {T : Set (ι → Γ)} (hT : hasNovikovFiniteness T)
-    (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
-    ∃ C : ℝ, ∀ d ∈ T, C ≤ ∑ i, w i * (d i : ℝ) :=
-  Novikov.hasNovikovFiniteness.exists_weighted_lower_bound hT w hw
-
 /-- A finite family of predicates with lower bounds admits one common lower
 bound. -/
 lemma exists_common_lower_bound_fintype {α β : Type*} [Fintype α]

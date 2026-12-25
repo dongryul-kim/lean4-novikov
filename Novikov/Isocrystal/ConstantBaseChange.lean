@@ -114,7 +114,7 @@ private lemma constIsocrystalBaseChangeLinearEquiv_commute
           change Y.frobeniusEquiv (e (s ⊗ₜ[R] (r ⊗ₜ[A] p))) =
             e (X.frobeniusEquiv (s ⊗ₜ[R] (r ⊗ₜ[A] p)))
           rw [constIsocrystalBaseChangeLinearEquiv_tmul]
-          have hF := NovikovIsocrystal.baseChange_F_tmul f
+          have hF := NovikovIsocrystal.baseChange_frobeniusEquiv_tmul f
             (ConstIsocrystal (Λ := Λ) P) s (r ⊗ₜ[A] p)
           erw [hF]
           dsimp only [constIsocrystalBaseChangeTensor]

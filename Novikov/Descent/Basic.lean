@@ -4,6 +4,8 @@ public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API depen
 public import Novikov.Descent.Abstract.FullFaithful
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Series.Substitute
+public import Novikov.Series.Basic -- shake: keep (exponent vectors)
+public import Novikov.Series.Ring -- shake: keep (constant series)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
@@ -260,8 +262,7 @@ lemma novikovCosimplicialRing_equalizer (Γ : S) {A : Type*} [CommRing A]
     (x : NovikovSeries Γ Unit A)
     (h : (novikovCosimplicialRing Γ A).π₁ x = (novikovCosimplicialRing Γ A).π₂ x) :
     ∃ a : A, x = algebraMapNovikov a := by
-  refine ⟨x.val 0, ?_⟩
-  ext d
+  refine ⟨x.val 0, NovikovSeries.ext fun d => ?_⟩
   rw [algebraMapNovikov_apply]
   by_cases hd : d = 0
   · rw [hd, ite_eq_left rfl]
@@ -299,10 +300,6 @@ lemma NovikovDescentDatum.isConstant_iff_exists (Γ : S) (A : Type*) [CommRing A
         Nonempty (M ≅ (vectToNovikovDescent Γ A).obj P) := by
   rfl
 
-lemma algebraMapNovikov_injective (Γ : S) (A : Type*) [CommRing A] :
-    Function.Injective (algebraMapNovikov : A → NovikovSeries Γ Unit A) :=
-  Novikov.algebraMapNovikov_injective
-
 lemma novikovExtendedCosimplicialRing_equalizer_bijective (Γ : S) (A : Type*) [CommRing A] :
     let E := novikovExtendedCosimplicialRing Γ A
     Function.Bijective (equalizerMap E) := by
@@ -310,8 +307,7 @@ lemma novikovExtendedCosimplicialRing_equalizer_bijective (Γ : S) (A : Type*) [
   constructor
   · intro a b h
     apply_fun Subtype.val at h
-    apply algebraMapNovikov_injective Γ A
-    exact h
+    exact Novikov.algebraMapNovikov_injective (Γ := Γ) (ι := Unit) h
   · rintro ⟨x, h⟩
     rcases novikovCosimplicialRing_equalizer Γ x h with ⟨a, ha⟩
     exact ⟨a, Subtype.ext ha.symm⟩

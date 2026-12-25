@@ -6,6 +6,7 @@ public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
 public import Novikov.Series.Projective -- shake: keep (direct API dependency)
+import Novikov.Series.OneVar.Basic -- shake: keep (constant coefficient splitting)
 
 /-!
 # Constant Novikov isocrystals from lattices
@@ -246,9 +247,8 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
       RealNovikovSeries (Fin n → A) :=
     lmapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K0.subtype
   have hlift_mem (x : RealNovikovSeries K0) : liftMap x ∈ KR := by
-    have hx : liftMap x ∈ submoduleSeries K0 := by
-      intro d
-      exact (x.val d).property
+    have hx : liftMap x ∈ submoduleSeries K0 :=
+      mem_submoduleSeries_iff_mem_range.mpr ⟨x, rfl⟩
     rw [← hK_eq] at hx
     exact hx
   let φK : RealNovikovSeries K0 →ₗ[R] KR :=
@@ -265,17 +265,8 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
         submoduleSeries K0 := by
       rw [← hK_eq]
       exact hyKA
-    let x : RealNovikovSeries K0 :=
-      ⟨fun d => ⟨y.val.val d, hyseries d⟩, by
-        apply is_novikov_series_of_subset y.val.prop
-        intro d hd hzero
-        apply hd
-        apply Subtype.ext
-        exact hzero⟩
-    refine ⟨x, ?_⟩
-    apply Subtype.ext
-    ext d
-    rfl
+    obtain ⟨x, hx⟩ := mem_submoduleSeries_iff_mem_range.mp hyseries
+    exact ⟨x, Subtype.ext hx⟩
   let φKEquiv : RealNovikovSeries K0 ≃ₗ[R] KR :=
     LinearEquiv.ofBijective φK ⟨hφK_inj, hφK_surj⟩
   have : Module.Finite R (RealNovikovSeries K0) :=
@@ -288,7 +279,7 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     let gext : RealNovikovSeries (Fin n → A) →ₗ[R] R := g.comp pK
     have hgext : Continuous gext := every_linearMap_continuous_pi gext
     have hlift : Continuous liftMap :=
-      lmap_continuous (Γ := (⊤ : AddSubgroup ℝ)) K0.subtype
+      continuous_lmap (Γ := (⊤ : AddSubgroup ℝ)) K0.subtype
     have heq : (f : RealNovikovSeries K0 → R) =
         (gext : RealNovikovSeries (Fin n → A) → R) ∘ liftMap := by
       funext x
@@ -498,7 +489,8 @@ theorem lattice_isocrystal
   have hN0 : Module.Finite A N0 ∧ Module.Projective A N0 :=
     Novikov.LinearAlgebra.finite_projective_of_split_baseChange
       (M := N0) (B := RealNovikovSeries A)
-      realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap
+      (OneVarNovikovSeries.constantCoeffLinearMap A)
+      OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
   let : Module.Finite A N0 := hN0.1
   let : Module.Projective A N0 := hN0.2
   let M0 : FiniteProjectiveModule A := { M := N0 }

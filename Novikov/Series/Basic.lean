@@ -179,4 +179,12 @@ lemma novikovMonomial_apply (a : A) (d₀ d : ι → Γ) :
     novikovMonomial a d₀ d = if d = d₀ then a else 0 :=
   rfl
 
+lemma novikovMonomial_injective (d : ι → Γ) :
+    Function.Injective (fun a : A => novikovMonomial a d) := by
+  intro a b h
+  simpa using congrArg (fun f : NovikovSeries Γ ι A => f d) h
+
+instance [Nontrivial A] [Nonempty (ι → Γ)] : Nontrivial (NovikovSeries Γ ι A) :=
+  (novikovMonomial_injective (A := A) (Classical.arbitrary (ι → Γ))).nontrivial
+
 end Novikov

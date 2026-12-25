@@ -247,9 +247,9 @@ series $`f = \sum_{d \in \Gamma} a_d t^d` such that $`a_d = 0` for all $`d < D`.
 :::thm "thm:novikov_topology"
 %%%
 lean := [
-  Novikov.is_topological_add_group,
+  Novikov.OneVarNovikovSeries.instNonarchimedeanAddGroup,
   Novikov.instCompleteSpaceOneVarNovikovSeries,
-  Novikov.is_topological_ring
+  Novikov.OneVarNovikovSeries.instNonarchimedeanRing
 ]
 uses := ["def:novikov_filtration", "thm:novikov_ring"]
 %%%
@@ -285,7 +285,7 @@ This proves continuity of multiplication and makes the Novikov ring a topologica
 
 :::thm "thm:novikov_field"
 %%%
-lean := [Novikov.novikovField]
+lean := [Novikov.OneVarNovikovSeries.instField]
 uses := ["thm:novikov_topology"]
 %%%
 *(One-variable Novikov series form a field)*

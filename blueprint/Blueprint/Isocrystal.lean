@@ -109,7 +109,7 @@ N)` is finite projective and inherits a Frobenius action from those on $`M` and 
 
 :::thm "thm:vect_to_isoc_full_faith"
 %%%
-lean := [Novikov.NovikovIsocrystal.vectToNovIsocFullyFaithful]
+lean := [Novikov.NovikovIsocrystal.vectToNovIsoc.fullyFaithful]
 uses := ["def:novikov_isocrystal", "lem:novikov_isocrystal_category"]
 %%%
 *(Proposition 3.3: full faithfulness of constant isocrystals)*
@@ -289,9 +289,12 @@ $`S` by shift-stability. These truncations converge to the original series, so c
 the reverse inclusion.
 :::
 
-:::thm "prop:nov_isoc_injective"
+:::thm "prop:injective_descent_of_constancy"
 %%%
-lean := [Novikov.nov_isoc_injective]
+lean := [
+  Novikov.NovikovIsocrystal.isConstant_of_isClosedEmbedding,
+  Novikov.NovikovIsocrystal.IsConstant.of_baseChange
+]
 uses := [
   "def:novikov_isocrystal",
   "lem:frobenius_limit",
@@ -315,7 +318,7 @@ to a constant isocrystal over $`B`, then $`M` is itself isomorphic to a constant
 over $`A`.
 :::
 
-:::proof "prop:nov_isoc_injective"
+:::proof "prop:injective_descent_of_constancy"
 Put $`R_A=A((t^{\mathbb{R}}))` and $`R_B=B((t^{\mathbb{R}}))`. The map $`R_A\to R_B` is
 coefficientwise injective. Since the underlying $`R_A`-module of $`M` is finite projective, it
 is a direct summand of a finite free module; the one-tensor map

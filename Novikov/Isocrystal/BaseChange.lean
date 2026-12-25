@@ -3,6 +3,8 @@ module
 public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Abstract.BaseChange
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit scalar extension)
+public import Novikov.Series.Frobenius -- shake: keep (coefficientwise naturality)
+public import Novikov.Series.Ring -- shake: keep (coefficient maps)
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -19,8 +21,7 @@ functor.
   coefficient map.
 * `baseChange`: coefficient base change of a Novikov isocrystal.
 * `NovikovIsocrystal.baseChange_M`: its explicit tensor-product carrier.
-* `NovikovIsocrystal.baseChange_F_tmul`: its Frobenius formula on pure tensors;
-  `baseChange_F_tmul` remains the compatibility name.
+* `NovikovIsocrystal.baseChange_frobeniusEquiv_tmul`: its Frobenius formula on pure tensors.
 * `baseChangeMap`: scalar extension of an isocrystal morphism using the standard
   explicit-ring-hom base-change map.
 * `NovikovIsocrystal.baseChangeMap_tmul`: its pure-tensor formula.
@@ -54,16 +55,7 @@ lemma frobeniusRingHom_comp_baseChange :
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) =
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f).comp
       (frobeniusRingHom (Λ := Λ) (A := A)) := by
-  apply RingHom.ext; intro s; ext d
-  dsimp [frobeniusRingHom]
-  simp [mapRingHom_apply]
-
-/-- The image of `mapRingHom` on real Novikov series is closed when `B` has
-discrete topology. -/
-lemma realNovikovSeriesRingHom_closed_range [TopologicalSpace B] [DiscreteTopology B] :
-    IsClosed (Set.range (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) :
-      Set (RealNovikovSeries B)) :=
-  map_range_closed (Γ := (⊤ : AddSubgroup ℝ)) f.toAddMonoidHom
+  exact RingHom.ext fun s => frobenius_comp_map (Λ := Λ) f.toAddMonoidHom s
 
 end BaseChange
 
@@ -97,13 +89,6 @@ scalar extension of its semilinear automorphism. -/
 noncomputable def baseChange (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal (Λ := Λ) B :=
   SemilinearModule.baseChange (realNovikovRingWithAutHom (Λ := Λ) f) M
 
-lemma baseChange_F_tmul (M : NovikovIsocrystal (Λ := Λ) A) (b : RealNovikovSeries B) (m : M.M) :
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    (baseChange f M).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
-    (frobeniusRingHom (Λ := Λ) (A := B)) b ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m := by
-  rfl
-
 namespace NovikovIsocrystal
 
 /-- The carrier of coefficient base change is the standard tensor product. -/
@@ -116,14 +101,14 @@ lemma baseChange_M (M : NovikovIsocrystal (Λ := Λ) A) :
 
 /-- The Frobenius on coefficient base change, evaluated on a pure tensor. -/
 @[simp]
-lemma baseChange_F_tmul (M : NovikovIsocrystal (Λ := Λ) A)
+lemma baseChange_frobeniusEquiv_tmul (M : NovikovIsocrystal (Λ := Λ) A)
     (b : RealNovikovSeries B) (m : M.M) :
     letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
       realNovikovSeriesAlgebra f
     letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
     (baseChange f M).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
       frobeniusRingHom (Λ := Λ) (A := B) b ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m :=
-  Novikov.baseChange_F_tmul f M b m
+  rfl
 
 end NovikovIsocrystal
 
@@ -175,15 +160,6 @@ lemma baseChangeMap_add {M N : NovikovIsocrystal (Λ := Λ) A} (φ ψ : M ⟶ N)
   exact LinearMap.baseChange_add φ.toLinearMap ψ.toLinearMap
 
 end NovikovIsocrystal
-
-/-- Compatibility name for `NovikovIsocrystal.baseChangeMap_tmul`. -/
-lemma baseChange_toLinearMap_tmul (M N : NovikovIsocrystal (Λ := Λ) A) (φ : M ⟶ N)
-    (b : RealNovikovSeries B) (m : M.M) :
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    (baseChangeMap f φ).toLinearMap (b ⊗ₜ[RealNovikovSeries A] m) =
-      b ⊗ₜ[RealNovikovSeries A] φ.toLinearMap m :=
-  NovikovIsocrystal.baseChangeMap_tmul f φ b m
 
 /-- Coefficient base change as a functor on Novikov isocrystals. -/
 noncomputable def baseChangeFunctor : NovikovIsocrystal (Λ := Λ) A ⥤

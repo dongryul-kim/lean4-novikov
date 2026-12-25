@@ -6,6 +6,7 @@ public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv
 public import Novikov.Series.Field -- shake: keep (direct API dependency)
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -54,13 +55,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
       (∃ i, a i 0 ≠ 0) ∧
       M.frobeniusEquiv^[n] m = ∑ i : Fin n, a i • (M.frobeniusEquiv^[i] m) ∧
       LinearIndependent (RealNovikovSeries K) (fun i : Fin n => M.frobeniusEquiv^[i] m) := by
-  -- Pick a nonzero element m₀
-  have hm0_exists : ∃ m : M.M, m ≠ 0 := by
-    rcases exists_pair_ne M.M with ⟨a, b, h_ne⟩
-    by_cases ha0 : a = 0
-    · refine ⟨b, ?_⟩; rw [ha0] at h_ne; exact h_ne.symm
-    · exact ⟨a, ha0⟩
-  rcases hm0_exists with ⟨m0, hm0⟩
+  obtain ⟨m0, hm0⟩ := exists_ne (0 : M.M)
   -- Pre-prove properties of iterated Frobenius
   have h_F_iter_injective (k : ℕ) : Function.Injective (M.frobeniusEquiv^[k]) :=
     Function.Injective.iterate M.frobeniusEquiv.injective k
@@ -81,7 +76,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
         _ = 0 := by simp
     exact hm0 (h_F_iter_injective n (by rw [hzero, h_F_iter_zero]))
   -- Normalize coefficients
-  rcases normalize_coeffs_by_scaling (Λ := Λ) n hn a h_nonzero_a with
+  rcases normalize_coeffs_by_scaling (Λ := Λ) a h_nonzero_a with
     ⟨r, a', h_filt, h_const_term, h_a'_eq⟩
   -- Scale the starting vector by t^r
   let t_pow_r : RealNovikovSeries K :=
@@ -119,11 +114,6 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
     rw [novikovSeriesMul_monomial]
     congr 1
     simp
-  have h_t_pow_d_inv (d : ℝ) : t_pow_d d * t_pow_d (-d) = 1 := by
-    calc
-      t_pow_d d * t_pow_d (-d) = t_pow_d (d + (-d)) := h_t_pow_d_mul d (-d)
-      _ = t_pow_d 0 := by ring_nf
-      _ = (1 : RealNovikovSeries K) := rfl
   have h_t_pow_r : t_pow_r = t_pow_d r := rfl
   -- Semilinearity: frobeniusEquiv^[k] (s • x) = (F^[k] s) • (frobeniusEquiv^[k] x)
   have h_FM_iter_smul (s : RealNovikovSeries K) (x : M.M) (k : ℕ) :
@@ -184,76 +174,9 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
       dsimp [m]
       rw [h_t_pow_r]
       rw [h_FM_iter_smul (t_pow_d r) m0 (i : ℕ)]
-    intro l₁ l₂ hl_eq
-    have hl_sum_eq : (∑ i ∈ l₁.support, l₁ i • (M.frobeniusEquiv^[i] m)) =
-                    (∑ i ∈ l₂.support, l₂ i • (M.frobeniusEquiv^[i] m)) := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hl_eq
-    -- Rewrite scaled vectors as scalar multiples of original
-    have hl_sum_eq' :
-        (∑ i ∈ l₁.support, (l₁ i * (F^[(i : ℕ)] (t_pow_d r))) • (M.frobeniusEquiv^[i] m0)) =
-                     (∑ i ∈ l₂.support, (l₂ i * (F^[(i : ℕ)] (t_pow_d r))) •
-                       (M.frobeniusEquiv^[i] m0)) := by
-      simpa [h_eq_scaled, smul_smul] using hl_sum_eq
-    -- Build Finsupps with coefficients (l_j i * s_i)
-    let l₁' : Fin n →₀ RealNovikovSeries K :=
-      Finsupp.onFinset Finset.univ (fun i => l₁ i * (F^[(i : ℕ)] (t_pow_d r)))
-        (by intro i hi; exact Finset.mem_univ _)
-    let l₂' : Fin n →₀ RealNovikovSeries K :=
-      Finsupp.onFinset Finset.univ (fun i => l₂ i * (F^[(i : ℕ)] (t_pow_d r)))
-        (by intro i hi; exact Finset.mem_univ _)
-    have h_lc_eq : Finsupp.linearCombination (RealNovikovSeries K)
-        (fun (i : Fin n) => M.frobeniusEquiv^[i] m0) l₁' =
-        Finsupp.linearCombination (RealNovikovSeries K)
-        (fun (i : Fin n) => M.frobeniusEquiv^[i] m0) l₂' := by
-      have h_support₁ : l₁'.support = l₁.support := by
-        ext i
-        simp [l₁', Finsupp.onFinset_apply, Finsupp.mem_support_iff, h_nonzero_s i]
-      have h_support₂ : l₂'.support = l₂.support := by
-        ext i
-        simp [l₂', Finsupp.onFinset_apply, Finsupp.mem_support_iff, h_nonzero_s i]
-      calc
-        Finsupp.linearCombination (RealNovikovSeries K)
-            (fun (i : Fin n) => M.frobeniusEquiv^[i] m0) l₁'
-            = l₁'.sum (fun i a => a • (M.frobeniusEquiv^[i] m0)) := rfl
-        _ = ∑ i ∈ l₁'.support, l₁' i • (M.frobeniusEquiv^[i] m0) := by rw [Finsupp.sum]
-        _ = ∑ i ∈ l₁.support, l₁' i • (M.frobeniusEquiv^[i] m0) := by rw [h_support₁]
-        _ = ∑ i ∈ l₁.support, (l₁ i * (F^[(i : ℕ)] (t_pow_d r))) • (M.frobeniusEquiv^[i] m0) := by
-          simp [l₁', Finsupp.onFinset_apply]
-        _ = ∑ i ∈ l₂.support, (l₂ i * (F^[(i : ℕ)] (t_pow_d r))) •
-            (M.frobeniusEquiv^[i] m0) := hl_sum_eq'
-        _ = ∑ i ∈ l₂.support, l₂' i • (M.frobeniusEquiv^[i] m0) := by
-          simp [l₂', Finsupp.onFinset_apply]
-        _ = ∑ i ∈ l₂'.support, l₂' i • (M.frobeniusEquiv^[i] m0) := by rw [h_support₂]
-        _ = l₂'.sum (fun i a => a • (M.frobeniusEquiv^[i] m0)) := by rw [Finsupp.sum]
-        _ = Finsupp.linearCombination (RealNovikovSeries K)
-            (fun (i : Fin n) => M.frobeniusEquiv^[i] m0) l₂' := rfl
-    have h_coeffs_eq : l₁' = l₂' := h_indep h_lc_eq
-    ext i d
-    have h_eq_at_i : l₁ i * (F^[(i : ℕ)] (t_pow_d r)) = l₂ i * (F^[(i : ℕ)] (t_pow_d r)) := by
-      have := congrArg (fun f : Fin n →₀ RealNovikovSeries K => f i) h_coeffs_eq
-      simpa [l₁', l₂', Finsupp.onFinset_apply, Finset.mem_univ] using this
-    have h_sub_series : (l₁ i - l₂ i) * (F^[(i : ℕ)] (t_pow_d r)) = 0 := by
-      rw [sub_mul, h_eq_at_i, sub_self]
-    -- F^[i] (t_pow_d r) is a unit (it's a monomial)
-    have h_s_unit : IsUnit (F^[(i : ℕ)] (t_pow_d r)) := by
-      rw [hF_t_pow_d r (i : ℕ)]
-      have h_inv : t_pow_d (Λ ^ (i : ℕ) * r) * t_pow_d (-(Λ ^ (i : ℕ) * r)) = 1 :=
-        h_t_pow_d_inv (Λ ^ (i : ℕ) * r)
-      exact ⟨⟨t_pow_d (Λ ^ (i : ℕ) * r), t_pow_d (-(Λ ^ (i : ℕ) * r)),
-        h_inv, by rw [mul_comm, h_inv]⟩, rfl⟩
-    rcases h_s_unit with ⟨u, hu⟩
-    have h_sub_series' : (l₁ i - l₂ i) * (u : RealNovikovSeries K) = 0 := by
-      rw [hu]; exact h_sub_series
-    have hzero : l₁ i - l₂ i = 0 := by
-      calc
-        l₁ i - l₂ i = (l₁ i - l₂ i) * 1 := by simp
-        _ = (l₁ i - l₂ i) * ((u : RealNovikovSeries K) * (u⁻¹ : RealNovikovSeries K)) := by simp
-        _ = ((l₁ i - l₂ i) * (u : RealNovikovSeries K)) * (u⁻¹ : RealNovikovSeries K) := by ring
-        _ = 0 * (u⁻¹ : RealNovikovSeries K) := by rw [h_sub_series']
-        _ = 0 := by simp
-    -- Apply the series equality at the point d
-    apply sub_eq_zero.mp
-    simpa [Pi.sub_apply, Pi.zero_apply] using congrArg (fun f : RealNovikovSeries K => f d) hzero
+    simp_rw [h_eq_scaled]
+    exact h_indep.smul_of_isRightRegular (w := fun i => F^[i] (t_pow_d r))
+      fun i => (isUnit_iff_ne_zero.mpr (h_nonzero_s i)).isRegular.right
   exact ⟨m, hm_ne_zero, n, hn, a', h_filt, h_const_term, h_linrel_scaled, h_indep_scaled⟩
 
 variable [IsAlgClosed K]
@@ -359,49 +282,13 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K)
       _ = (c : K)^n := by
         simpa [ā] using hc_eq.symm
       _ = 1 * (c : K)^n := by simp
-  by_cases h_g1_eq_one : g 1 = 1
-  · -- Fixed point found: b = 1
-    have h_eig := exists_frobenius_eigenvector_of_fixed_point Λ K M m hm_ne_zero n hn a' c 1
-      h_linrel_scaled h_indep_scaled (by simpa [g] using h_g1_eq_one) (by simp)
-    rcases h_eig with ⟨m', hm', h_eq⟩
-    exact ⟨m', hm', c, h_eq⟩
-  · have h_diff_ne_zero : g 1 - 1 ≠ 0 := sub_ne_zero.mpr h_g1_eq_one
-    -- g(1) - 1 is "positive" (vanishes on degrees ≤ 0)
-    have h_diff_pos : IsPositive (g 1 - 1) := by
-      intro d hd_le
-      rcases lt_or_eq_of_le hd_le with (hlt | heq)
-      · -- (d () : ℝ) < 0
-        have h_g1_d : (g 1) d = 0 := h_g1_filt0 d hlt
-        have h_one_d : (1 : RealNovikovSeries K) d = 0 := by
-          simpa using (algMap_filt0 (1 : K)) d hlt
-        simp [h_g1_d, h_one_d, Pi.sub_apply]
-      · -- (d () : ℝ) = 0
-        have hd0 : d = 0 := by
-          ext x; fin_cases x; simpa using heq
-        subst hd0
-        have h_one_0 : (1 : RealNovikovSeries K) 0 = (1 : K) := by
-          simpa using algMap_val0 (1 : K)
-        simp [h_const_g1, h_one_0, Pi.sub_apply]
-    -- ε := minDegree (g 1 - 1) > 0
-    set ε := (minDegree (g 1 - 1) () : ℝ) with hε_def
-    have hε_pos : 0 < ε :=
-      support_has_min_pos (g 1 - 1) h_diff_ne_zero h_diff_pos
-    -- Key: g(1) - 1 ∈ filtration ε
-    have h_diff_filt_ε : g 1 - 1 ∈ filtration (⊤ : AddSubgroup ℝ) K ε := by
-      intro d hd
-      -- hd : (d () : ℝ) < ε = minDegree (g 1 - 1)
-      apply minDegree_lt_apply (g 1 - 1) h_diff_ne_zero d
-      simpa [hε_def] using hd
-    -- Apply contractionOperator_fixed
-    have h_fixed := contractionOperator_fixed n a' h_filt c h_g1_filt0 h_const_g1
-    rcases h_fixed with ⟨b, h_gb, hb_zero⟩
-    have hb_ne_zero : b ≠ 0 := by
-      intro hb0; have : b 0 = 0 := by simp [hb0]
-      rw [this] at hb_zero; exact zero_ne_one hb_zero
-    have h_eig := exists_frobenius_eigenvector_of_fixed_point Λ K M m hm_ne_zero n hn a' c b
-      h_linrel_scaled h_indep_scaled h_gb hb_ne_zero
-    rcases h_eig with ⟨m', hm', h_eq⟩
-    exact ⟨m', hm', c, h_eq⟩
+  obtain ⟨b, h_gb, hb_zero⟩ := contractionOperator_fixed n a' h_filt c h_g1_filt0 h_const_g1
+  have hb_ne_zero : b ≠ 0 := by
+    rintro rfl
+    exact zero_ne_one hb_zero
+  obtain ⟨m', hm', h_eq⟩ := exists_frobenius_eigenvector_of_fixed_point Λ K M m hm_ne_zero
+    n hn a' c b h_linrel_scaled h_indep_scaled h_gb hb_ne_zero
+  exact ⟨m', hm', c, h_eq⟩
 
 end Field
 

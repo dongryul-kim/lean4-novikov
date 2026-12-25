@@ -4,6 +4,8 @@ public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Reduced
 public import Novikov.Isocrystal.Lattice
+import Novikov.Series.OneVar -- shake: keep (filtration)
+public import Novikov.Series.OneVar.Basic -- shake: keep (positive series)
 public import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Tactic.Linarith
 
@@ -24,6 +26,7 @@ noncomputable section
 open CategoryTheory TensorProduct
 open Novikov Novikov.Descent.Abstract Novikov.LinearAlgebra
 open Novikov.RingTheory
+open Novikov.OneVarNovikovSeries (IsPositive)
 
 namespace Novikov.Descent
 
@@ -152,7 +155,7 @@ private lemma exists_generators_reduction_frobenius_error_zero
   have hFRed (x : I.M) :
       reductionMap qR I.M (I.frobeniusEquiv x) =
         (Novikov.baseChange q I).frobeniusEquiv (reductionMap qR I.M x) := by
-    rw [reductionMap_apply, reductionMap_apply, Novikov.baseChange_F_tmul]
+    rw [reductionMap_apply, reductionMap_apply, NovikovIsocrystal.baseChange_frobeniusEquiv_tmul]
     simp only [map_one]
   refine ⟨n, k, g, ?_, ?_⟩
   · apply top_unique
@@ -285,7 +288,9 @@ lemma exists_nilpotent_ideal_coefficients_positive
     apply Ideal.Quotient.eq_zero_iff_mem.mp
     simpa only [mapRingHom_apply, ZeroMemClass.coe_zero, Pi.zero_apply] using hd0
   refine ⟨J, (hJ_fg.isNilpotent_iff_le_nilradical).mpr hJ_le, ?_⟩
-  intro i j d hd
+  intro i j e hd
+  let d := oneVarExponent e
+  change (mapRingHom (Ideal.Quotient.mk J) (c i j)) d = 0
   rw [mapRingHom_apply]
   apply Ideal.Quotient.eq_zero_iff_mem.mpr
   by_cases hcoeff : (c i j).val d = 0
@@ -350,7 +355,7 @@ private lemma baseChangeGenerator_frobenius_error
   let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q
   let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := qR.toAlgebra
   dsimp only [baseChangeGenerator]
-  rw [Novikov.baseChange_F_tmul, map_one]
+  rw [NovikovIsocrystal.baseChange_frobeniusEquiv_tmul, map_one]
   let T := TensorProduct.mk (RealNovikovSeries A)
     (RealNovikovSeries B) I.M (1 : RealNovikovSeries B)
   change T (I.frobeniusEquiv (g i)) - T (g i) =
@@ -400,7 +405,7 @@ private lemma generatorLattice_generator_error_mem
   intro j hj
   let cP : RealNovikovPowerSeries (A ⧸ J) :=
     ⟨mapRingHom (Ideal.Quotient.mk J) (c i j),
-      fun d hd => hcpos i j d hd.le⟩
+      (OneVarNovikovSeries.isPositive_iff.mp (hcpos i j)).1⟩
   change cP • baseChangeGenerator (Ideal.Quotient.mk J) I g j ∈
     RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) •
       (generatorLattice (Ideal.Quotient.mk J) I g hg).carrier

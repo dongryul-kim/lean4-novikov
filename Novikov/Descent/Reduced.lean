@@ -90,8 +90,8 @@ theorem descentToIsocrystal_obj_is_const_of_reduced
       (NovikovIsocrystal.vectToNovIsoc.{u, u}
         (Λ := Λ) (A := B)).obj P_B :=
     β ≪≫ D_B.mapIso ε_B.symm ≪≫ α_B.app P_B
-  exact Novikov.nov_isoc_injective (Λ := Λ) f
-    (reducedEmbedding_injective A) (D_A.obj M) P_B iso_over_B
+  exact NovikovIsocrystal.IsConstant.of_baseChange (M := D_A.obj M)
+    (reducedEmbedding_injective A) ⟨P_B, ⟨iso_over_B⟩⟩
 
 /-- Constant real Novikov descent over a reduced ring is an equivalence. -/
 theorem vectToNovikovDescent_isEquivalence_reduced

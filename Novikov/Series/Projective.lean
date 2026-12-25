@@ -3,6 +3,7 @@ module
 public import Novikov.LinearAlgebra.Split
 public import Novikov.Topology.CanonicalModule
 public import Novikov.Series.Module
+import Novikov.Series.Basic -- shake: keep (exponent vectors and monomials)
 public import Novikov.Series.OneVar
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -396,7 +397,7 @@ lemma novikovPiEquiv_continuous
       lmap (R := A) (Γ := Γ) (ι := Unit) (LinearMap.proj j : (ι' → M) →ₗ[A] M) := by
     ext s d; rfl
   rw [h_component]
-  exact lmap_continuous (LinearMap.proj j : (ι' → M) →ₗ[A] M)
+  exact continuous_lmap (LinearMap.proj j : (ι' → M) →ₗ[A] M)
 
 /-- `novikovPiEquiv` (inverse direction) is continuous in the t-adic topology. -/
 lemma novikovPiEquiv_symm_continuous
@@ -438,24 +439,6 @@ lemma every_linearMap_continuous_pi {n : ℕ}
   rw [h_decompose]
   exact hg'.comp novikovPiEquiv_continuous
 
-/-- Compatibility name for the canonical constant-coefficient splitting. -/
-def realNovikovSeriesSplit : RealNovikovSeries A →ₗ[A] A :=
-  OneVarNovikovSeries.constantCoeffLinearMap A
-
-/-- `realNovikovSeriesSplit` is the canonical constant-coefficient linear map. -/
-lemma realNovikovSeriesSplit_eq_constantCoeffLinearMap :
-    realNovikovSeriesSplit =
-      (OneVarNovikovSeries.constantCoeffLinearMap A :
-        RealNovikovSeries A →ₗ[A] A) :=
-  rfl
-
-lemma realNovikovSeriesSplit_comp_algebraMap :
-    realNovikovSeriesSplit.comp (Algebra.linearMap A (RealNovikovSeries A)) =
-      LinearMap.id := by
-  simpa only [realNovikovSeriesSplit] using
-    (OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
-      (Γ := (⊤ : AddSubgroup ℝ)) (A := A))
-
 /-- The main theorem: if `RealNovikovSeries M` is a finite projective
 `RealNovikovSeries A`-module with canonical topology agreeing with the natural one,
 then `M` is a finite projective `A`-module. -/
@@ -473,8 +456,9 @@ theorem projective_of_realNovikovSeries
   have h_proj : Module.Projective (RealNovikovSeries A)
       (TensorProduct A (RealNovikovSeries A) M) := by
     exact Module.Projective.of_equiv iso.symm
-  exact @Novikov.LinearAlgebra.finite_projective_of_split_baseChange A _ M _ _
-    (RealNovikovSeries A) _ _ realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap ‹_› ‹_›
+  exact Novikov.LinearAlgebra.finite_projective_of_split_baseChange
+    (M := M) (B := RealNovikovSeries A) (OneVarNovikovSeries.constantCoeffLinearMap A)
+    OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
 
 /-- Canonical topology agreement, as noted just before
 [Lemma 2.16](https://arxiv.org/abs/2402.17852).
@@ -504,17 +488,11 @@ lemma canonicalTopology_realNovikovSeries_eq
   let σ_R : M_seq →ₗ[R] F' := lmapNovikov (Γ := Γ) (ι := Unit) σ_A
   let π_R : F' →ₗ[R] M_seq := lmapNovikov (Γ := Γ) (ι := Unit) π_A
   have hπσ_R : π_R ∘ₗ σ_R = LinearMap.id := by
-    ext x d
-    dsimp [σ_R, π_R, lmapNovikov]
-    simpa using congrArg (fun f : M →ₗ[A] M => f (x.val d)) hπσ
-  -- σ_R is a t-adic topological embedding: continuous + continuous left inverse
-  have hσR_cont : Continuous σ_R := by
-    dsimp [σ_R, lmapNovikov]; exact lmap_continuous (Γ := Γ) σ_A
-  have hπR_cont : Continuous π_R := by
-    dsimp [π_R, lmapNovikov]; exact lmap_continuous (Γ := Γ) π_A
+    refine LinearMap.ext fun x => NovikovSeries.ext fun d => ?_
+    exact LinearMap.congr_fun hπσ (x.val d)
+  have hσ : Function.LeftInverse π_A σ_A := fun x => LinearMap.congr_fun hπσ x
   have hσR_emb : Topology.IsEmbedding σ_R :=
-    (Function.LeftInverse.isEmbedding (by
-      intro x; simpa using LinearMap.congr_fun hπσ_R x) hπR_cont hσR_cont)
+    (isClosedEmbedding_map (Γ := Γ) σ_A.toAddMonoidHom hσ.injective).isEmbedding
   -- The t-adic topology on M_seq equals the subspace topology via σ_R
   have hτM_subspace : (inferInstance : TopologicalSpace M_seq) =
       TopologicalSpace.induced (σ_R : M_seq → F') (inferInstance : TopologicalSpace F') := by
@@ -527,17 +505,10 @@ lemma canonicalTopology_realNovikovSeries_eq
         Pi.topologicalSpace := Novikov.Topology.canonicalTopology_pi_eq R n
     have hτF'_eq : (inferInstance : TopologicalSpace F') =
         TopologicalSpace.induced (φ : F' → (Fin n → R)) Pi.topologicalSpace := by
-      apply le_antisymm
-      · intro U hU; rw [isOpen_induced_iff] at hU
-        rcases hU with ⟨V, hV, rfl⟩; exact novikovPiEquiv_continuous.isOpen_preimage V hV
-      · intro U hU; rw [isOpen_induced_iff]
-        have hφ_open : IsOpen (φ '' U) := by
-          have : φ.symm ⁻¹' U = φ '' U := by
-            ext y; constructor
-            · intro hy; refine ⟨φ.symm y, hy, φ.apply_symm_apply y⟩
-            · rintro ⟨x, hx, rfl⟩; simpa [φ.symm_apply_apply] using hx
-          rw [← this]; exact novikovPiEquiv_symm_continuous.isOpen_preimage U hU
-        refine ⟨φ '' U, hφ_open, Set.preimage_image_eq U φ.injective⟩
+      have he : Topology.IsEmbedding φ :=
+        φ.left_inv.isEmbedding (novikovPiEquiv_symm_continuous (A := A))
+          (novikovPiEquiv_continuous (A := A))
+      exact he.isInducing.eq_induced
     have h_canon_ind := Novikov.Topology.canonicalTopology_linearEquiv φ
     rw [h_canon_ind, hτF'_eq]
     exact congrArg (TopologicalSpace.induced (φ : F' → (Fin n → R))) h_canon_pi

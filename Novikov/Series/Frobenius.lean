@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Series.OneVar
+public import Novikov.Series.Basic -- shake: keep (exponent vectors and monomials)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Ring -- shake: keep (direct API dependency)
 public import Novikov.Series.Exact -- shake: keep (direct API dependency)
@@ -487,7 +488,7 @@ lemma frobenius_apply_val (f : RealNovikovSeries A) (d : Unit → ↥(⊤ : AddS
 lemma frobenius_monomial (a : A) (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
     frobenius Λ (novikovMonomial a d) =
       novikovMonomial a (fun _ => ⟨(d () : ℝ) * Λ, AddSubgroup.mem_top _⟩) := by
-  ext d'
+  refine NovikovSeries.ext fun d' => ?_
   simp only [frobenius_apply_val, novikovMonomial]
   have hΛpos : Λ ≠ 0 := hΛ.out.ne'
   have h_iff : (fun _ => ⟨↑(d' ()) / Λ, AddSubgroup.mem_top _⟩) = d ↔
@@ -582,7 +583,7 @@ variable {B : Type*} [AddCommGroup B]
 coefficients. -/
 lemma frobenius_comp_map (g : A →+ B) (f : RealNovikovSeries A) :
     frobenius Λ (Novikov.map g f) = Novikov.map g (frobenius Λ f) := by
-  ext d
+  refine NovikovSeries.ext fun d => ?_
   simp only [frobenius_apply_val, map_apply]
 
 /-- If `Λ > 1`, the fixed points of the one-variable Frobenius are exactly the
@@ -591,8 +592,7 @@ lemma frobenius_fixed_points [hΛ1 : Fact (Λ > 1)] (f : RealNovikovSeries A) :
     frobenius Λ f = f ↔ ∃ a : A, f = novikovMonomial a 0 := by
   constructor
   · intro h
-    use f 0
-    ext d
+    refine ⟨f 0, NovikovSeries.ext fun d => ?_⟩
     by_cases hd : d = 0
     · rw [hd]
       simp [novikovMonomial]
