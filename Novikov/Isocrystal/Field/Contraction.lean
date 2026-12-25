@@ -5,6 +5,8 @@ public import Novikov.Series.Field
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -228,42 +230,11 @@ private lemma cauchySeq_contractionOperator_iterate (n : ℕ) (a : Fin n → Rea
   -- Prove that consecutive differences are eventually smaller than any D
   have h_succ (D : ℝ) : ∃ N : ℕ, ∀ n ≥ N,
       b_seq (n + 1) - b_seq n ∈ filtration (⊤ : AddSubgroup ℝ) K D := by
-    have hΛgt1 : 1 < Λ := hΛ1.out
-    have hδ_pos : 0 < Λ - 1 := by linarith
-    set δ := Λ - 1 with hδ_def
-    have h_bernoulli (j : ℕ) : (Λ : ℝ) ^ j ≥ 1 + (j : ℝ) * δ := by
-      induction j with
-      | zero => simp
-      | succ k ih =>
-        rw [pow_succ]
-        have hΛ_eq : (Λ : ℝ) = 1 + δ := by ring
-        rw [hΛ_eq]
-        have ih' : (1 + δ) ^ k ≥ 1 + (k : ℝ) * δ := by simpa [hΛ_eq] using ih
-        have h_nonneg : 0 ≤ 1 + δ := by linarith
-        have h1 : (1 + δ) ^ k * (1 + δ) ≥ (1 + (k : ℝ) * δ) * (1 + δ) := by nlinarith
-        have h2 : (1 + (k : ℝ) * δ) * (1 + δ) ≥ 1 + ((k + 1 : ℕ) : ℝ) * δ := by
-          calc
-            (1 + (k : ℝ) * δ) * (1 + δ) = 1 + ((k : ℝ) + 1) * δ + (k : ℝ) * δ ^ 2 := by ring
-            _ ≥ 1 + ((k : ℝ) + 1) * δ := by nlinarith
-            _ = 1 + ((k + 1 : ℕ) : ℝ) * δ := by simp
-        exact h2.trans h1
-    set h_target := (D / ε - 1) / δ with hh_target
-    rcases exists_nat_gt h_target with ⟨N, hN⟩
+    have hΛ : 1 < Λ := hΛ1.out
+    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (D / ε) hΛ
     refine ⟨N, fun n hn => ?_⟩
-    have h_bound : (Λ : ℝ) ^ n * ε ≥ D := by
-      have hn_ge_N : (N : ℝ) ≤ (n : ℝ) := mod_cast hn
-      have hn_gt_target : (n : ℝ) > h_target := by linarith
-      have hn_mul : 1 + (n : ℝ) * δ ≥ D / ε := by
-        have h_mul : (n : ℝ) * δ > D / ε - 1 := by
-          calc
-            (n : ℝ) * δ > ((D / ε - 1) / δ) * δ := by nlinarith
-            _ = D / ε - 1 := by field_simp [hδ_pos.ne']
-        nlinarith
-      have hΛn : (Λ : ℝ) ^ n ≥ 1 + (n : ℝ) * δ := h_bernoulli n
-      have h_chain : D / ε ≤ (Λ : ℝ) ^ n := hn_mul.trans hΛn
-      calc
-        (Λ : ℝ) ^ n * ε ≥ (D / ε) * ε := mul_le_mul_of_nonneg_right h_chain hε_pos.le
-        _ = D := by field_simp [hε_pos.ne']
+    have h_bound : D ≤ Λ ^ n * ε :=
+      (div_le_iff₀ hε_pos).mp (hN.le.trans (pow_le_pow_right₀ hΛ.le hn))
     exact filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_bound (h_step n)
   exact cauchySeq_of_succ_diff_filtration b_seq h_succ
 
