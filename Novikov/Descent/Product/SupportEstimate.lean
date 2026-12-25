@@ -1,4 +1,6 @@
-import Novikov.Descent.Product.FiberCoordinateTransitions
+module
+
+public import Novikov.Descent.Product.FiberCoordinateTransitions
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -8,6 +10,8 @@ This file applies the fiber-coordinate transition identities to bound the
 supports of the trivialized coordinates and prove that their family lies in the
 coefficientwise range.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -230,7 +234,7 @@ private lemma one_tmul_productFiberPresentation_eq_sum_generators
         (coeffwiseRealCHom K).f₁ (v j) •
           ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁]
             productFiberGenerator K M j) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
     (coeffwiseRealCHom K).f₁.toAlgebra
   rw [productFiberPresentation_eq_sum_generators]
   rw [TensorProduct.tmul_sum]
@@ -256,7 +260,7 @@ private lemma trivializedCoordFamily_presentation
         (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i (v j)) •
           (show (realC (K i)).R₁ from trivializedCoordFamily K M
             (productFiberGenerator K M j) c i) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
     (coeffwiseRealCHom K).f₁.toAlgebra
   let L := prodTrivializationCoord K M
   let term : Fin (productFiberRankBoundN K M) → (M.baseChange (coeffwiseRealCHom K)).M :=

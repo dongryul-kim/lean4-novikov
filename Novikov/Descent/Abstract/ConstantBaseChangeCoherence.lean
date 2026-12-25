@@ -1,6 +1,8 @@
-import Novikov.Descent.Abstract.BaseChangeCoherence
-import Novikov.Descent.Abstract.ConstantBaseChange
-import Novikov.Descent.Abstract.StructureSheaf
+module
+
+public import Novikov.Descent.Abstract.BaseChangeCoherence
+public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.StructureSheaf
 
 /-!
 # Coherence for constant descent and the structure sheaf
@@ -9,6 +11,8 @@ This file records the identity and composition laws for the natural comparison
 between constant descent and base change, together with the analogous minimal
 coherence for the structure-sheaf comparison.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -30,11 +34,8 @@ lemma constantDescentDatumBaseChangeNatIso_id
       (baseChangeIdIso E.toCosimplicialRing).hom.app
         ((constantDescentDatumFunctor E).obj P) := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap,
-    constantDescentDatumBaseChangeNatIso_hom_app,
-    constantDescentDatum_baseChangeIso_hom_toLinearMap,
-    FiniteProjectiveModule.baseChangeIdIso_hom,
-    baseChangeIdIso_hom_toLinearMap]
+  simp only [constantDescentDatumBaseChangeNatIso_hom_app,
+    FiniteProjectiveModule.baseChangeIdIso_hom, baseChangeIdIso_hom_toLinearMap]
   exact baseChangeSquare_id E.π₀
     (ExtendedCosimplicialRingHom.id E).comm_π₀ P.M
 
@@ -55,13 +56,8 @@ lemma constantDescentDatumBaseChangeNatIso_comp
             ((constantDescentDatumFunctor E).obj P) ≫
         (constantDescentDatumBaseChangeNatIso (G.comp F)).hom.app P := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeFunctor_map,
-    DescentDatum.Hom.baseChange_toLinearMap,
-    constantDescentDatumBaseChangeNatIso_hom_app,
-    constantDescentDatum_baseChangeIso_hom_toLinearMap,
-    FiniteProjectiveModule.baseChangeCompIso_hom,
-    baseChangeCompIso_hom_app,
-    DescentDatum.baseChangeCompIso_hom_toLinearMap]
+  simp only [DescentDatum.comp_toLinearMap, constantDescentDatumBaseChangeNatIso_hom_app,
+    FiniteProjectiveModule.baseChangeCompIso_hom, baseChangeCompIso_hom_app]
   exact baseChangeSquare_comp E.π₀ F.f₀ F.f₁ D.π₀
     G.f₀ G.f₁ H.π₀ F.comm_π₀ G.comm_π₀ (G.comp F).comm_π₀ P.M
 
@@ -81,12 +77,7 @@ lemma constantDescentDatumUnitIso_naturality
         (baseChangeSelfEquiv F.f₀).toLinearMap ≫
         (constantDescentDatumUnitIso D).hom) := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeFunctor_map,
-    DescentDatum.Hom.baseChange_toLinearMap,
-    constantDescentDatumUnitIso_hom_toLinearMap,
-    CosimplicialRingHom.structureSheafBaseChangeIso_hom_toLinearMap,
-    constantDescentDatumBaseChangeNatIso_hom_app,
-    constantDescentDatum_baseChangeIso_hom_toLinearMap]
+  simp only [constantDescentDatumBaseChangeNatIso_hom_app]
   exact baseChangeSquare_baseChangeSelfEquiv_comp_rid
     E.π₀ F.f₀ F.f₁ D.π₀ F.comm_π₀
 
@@ -97,12 +88,12 @@ lemma structureSheafBaseChangeIso_id (C : CosimplicialRing.{u, u, u}) :
     (CosimplicialRingHom.id C).structureSheafBaseChangeIso.hom =
       (baseChangeIdIso C).hom.app (structureSheaf C) := by
   apply DescentDatum.hom_ext
+  rw [baseChangeIdIso_hom_toLinearMap]
   change (baseChangeSelfEquiv (RingHom.id C.R₁)).toLinearMap =
     (baseChangeIdLinearEquivOfEq rfl C.R₁).toLinearMap
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r s =>
       erw [baseChangeSelfEquiv_tmul]
@@ -119,11 +110,8 @@ lemma structureSheafBaseChangeIso_comp
         (baseChangeFunctor G).map F.structureSheafBaseChangeIso.hom ≫
         G.structureSheafBaseChangeIso.hom := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeFunctor_map,
-    CosimplicialRingHom.comp_f₁,
-    structureSheafBaseChangeIso_hom_toLinearMap,
-    baseChangeCompIso_inv_app,
-    DescentDatum.baseChangeCompIso_inv_toLinearMap]
+  simp only [CosimplicialRingHom.comp_f₁, structureSheafBaseChangeIso_hom_toLinearMap,
+    baseChangeCompIso_inv_app]
   exact baseChangeSelfEquiv_comp F.f₁ G.f₁
 
 end CosimplicialRingHom

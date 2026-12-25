@@ -1,6 +1,8 @@
-import Novikov.Series.Ring
-import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.RingTheory.Ideal.Maps
+module
+
+public import Novikov.Series.Ring
+public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Maps
 
 /-!
 # Square-zero kernels for Novikov series
@@ -13,6 +15,8 @@ of the kernel ideal.
 * `mapRingHom_ker_sq`: a coefficient map with square-zero kernel induces a
   Novikov-series ring map with square-zero kernel.
 -/
+
+public section
 
 namespace Novikov
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce the project's policy for graph-implied direct Lean imports.
+"""Check lint coverage and the project's policy for graph-implied direct Lean imports.
 
 A direct project import may be transitively implied by another direct import and
 still be intentional: source files import the lowest conceptual owner of APIs
@@ -16,9 +16,12 @@ from pathlib import Path
 import re
 import sys
 
+from lean_source import strip_lean_comments
+
 ROOT = Path(__file__).resolve().parents[1]
+LINT_ROOT = "Novikov.All"
 IMPORT_RE = re.compile(
-    r"^\s*(?:(?:public|meta)\s+)*import\s+([A-Za-z0-9_'.]+)(?P<suffix>.*)$"
+    r"^\s*(?:(?:public|meta)\s+)*import\s+(?:all\s+)?([A-Za-z0-9_'.]+)"
 )
 
 
@@ -40,17 +43,26 @@ def source_files() -> list[Path]:
 
 def parse_imports(path: Path) -> list[Import]:
     imports: list[Import] = []
-    for line_number, line in enumerate(path.read_text().splitlines(), 1):
+    source = path.read_text()
+    lines = source.splitlines()
+    for line_number, line in enumerate(strip_lean_comments(source).splitlines(), 1):
+        if line.strip() in ("", "module", "prelude"):
+            continue
         match = IMPORT_RE.match(line)
-        if match:
-            imports.append(Import(match.group(1), line_number, match.group("suffix")))
+        if not match:
+            break  # Only the file header can contain imports.
+        # Read `-- shake: keep` from the original line, not the stripped header.
+        suffix = lines[line_number - 1][match.end():]
+        imports.append(Import(match.group(1), line_number, suffix))
     return imports
 
 
 def main() -> int:
     paths = source_files()
     module_paths = {module_name(path): path for path in paths}
-    parsed = {name: parse_imports(path) for name, path in module_paths.items()}
+    # Smoke tests consume library APIs but are not part of the library lint root.
+    consumers = [*paths, *sorted((ROOT / "test").glob("*Smoke.lean"))]
+    parsed = {module_name(path): parse_imports(path) for path in consumers}
     edges = {
         name: tuple(item.module for item in imports if item.module in module_paths)
         for name, imports in parsed.items()
@@ -72,8 +84,8 @@ def main() -> int:
 
     violations: list[tuple[Path, Import, list[str]]] = []
     kept = 0
-    for name, imports in parsed.items():
-        direct = [item for item in imports if item.module in module_paths]
+    for path in consumers:
+        direct = [item for item in parsed[module_name(path)] if item.module in module_paths]
         for item in direct:
             witnesses = sorted(
                 other.module
@@ -85,7 +97,7 @@ def main() -> int:
             if "shake: keep" in item.suffix:
                 kept += 1
             else:
-                violations.append((module_paths[name], item, witnesses))
+                violations.append((path, item, witnesses))
 
     if violations:
         for path, item, witnesses in violations:
@@ -100,9 +112,28 @@ def main() -> int:
             f"Import policy failed: {len(violations)} ambiguous graph-implied imports.",
             file=sys.stderr,
         )
+
+    # Check the project's single lint root without requiring Python 3.11's tomllib.
+    lint_args = rf'^lintDriverArgs\s*=\s*\[\s*"{re.escape(LINT_ROOT)}"\s*\]'
+    if not re.search(lint_args, (ROOT / "lakefile.toml").read_text(), re.MULTILINE):
+        print(f'lakefile.toml: expected lintDriverArgs = ["{LINT_ROOT}"]', file=sys.stderr)
+        return 1
+    if LINT_ROOT not in module_paths:
+        print(f"Lint root {LINT_ROOT} is missing; create Novikov/All.lean.", file=sys.stderr)
+        return 1
+
+    missing = sorted(module_paths.keys() - closure(LINT_ROOT) - {LINT_ROOT})
+    if missing:
+        print(
+            f"Lint coverage failed: {', '.join(missing)} not reachable from {LINT_ROOT}. "
+            "Import the missing graph tips in Novikov/All.lean.",
+            file=sys.stderr,
+        )
+    if violations or missing:
         return 1
 
     print(f"Import policy passed ({kept} intentional graph-implied imports annotated).")
+    print(f"Lint coverage passed ({len(module_paths)} modules including {LINT_ROOT}).")
     return 0
 
 

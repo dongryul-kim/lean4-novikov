@@ -1,20 +1,22 @@
+module
 
-import Novikov.Series.Basic -- shake: keep (direct API dependency)
-import Novikov.Series.Ring
-import Novikov.Series.Exact -- shake: keep (direct API dependency)
-import Mathlib.Topology.Algebra.Ring.Basic
-import Mathlib.Topology.Algebra.Group.Basic
-import Mathlib.Topology.Algebra.FilterBasis
-import Mathlib.Topology.Algebra.IsUniformGroup.Defs
-import Mathlib.Topology.Algebra.UniformFilterBasis
-import Mathlib.Topology.Algebra.LinearTopology
-import Mathlib.Topology.UniformSpace.Cauchy
-import Mathlib.Algebra.Order.Group.Defs
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Algebra.Group.Pointwise.Set.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Group.Subgroup.Finite
+public import Novikov.Series.Basic -- shake: keep (direct API dependency)
+public import Novikov.Series.Ring
+public import Novikov.Series.Exact -- shake: keep (direct API dependency)
+public import Mathlib.Topology.Algebra.Ring.Basic
+public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.FilterBasis
+public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.Algebra.UniformFilterBasis
+public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.UniformSpace.Cauchy
+public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.Tactic.Linarith
 
 /-!
 # One-variable Novikov series and their filtration topology
@@ -36,15 +38,17 @@ topology.
   formulation.
 -/
 
+@[expose] public section
+
 open Pointwise Filter Topology
 
 namespace Novikov
 
 variable {ι A : Type*} [Fintype ι]
-variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S}
+variable {S : Type*} [SetLike S ℝ] {Γ : S}
 
-/-- Novikov series in one variable -/
-abbrev OneVarNovikovSeries {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [AddCommGroup A] :=
+/-- Novikov series in one variable. -/
+abbrev OneVarNovikovSeries (Γ : S) (A : Type*) [AddCommGroup A] :=
   NovikovSeries Γ Unit A
 
 /-- The special case `Γ = ⊤ : AddSubgroup ℝ`, i.e. real-exponent Novikov series. -/
@@ -99,6 +103,13 @@ lemma apply_oneVarExponent (f : OneVarNovikovSeries Γ A) (d : Γ) :
     f (oneVarExponent d) = f.coefficient d :=
   rfl
 
+/-- Applying an additive map to a series acts on its coefficients. -/
+@[simp]
+lemma coefficient_map {B : Type*} [AddCommGroup B] (g : A →+ B)
+    (f : OneVarNovikovSeries Γ A) (d : Γ) :
+    coefficient (Novikov.map g f) d = g (f.coefficient d) :=
+  map_apply g f (oneVarExponent d)
+
 /-- The direct set of exponents with nonzero coefficient. -/
 def support (f : OneVarNovikovSeries Γ A) : Set Γ :=
   {d | f.coefficient d ≠ 0}
@@ -143,6 +154,8 @@ lemma coefficientLinearMap_apply (R : Type*) [Semiring R] [Module R A]
     coefficientLinearMap R d f = coefficient f d :=
   rfl
 
+variable [AddSubmonoidClass S ℝ]
+
 /-- The coefficient of a one-variable Novikov series at exponent zero. -/
 def constantCoeff (f : OneVarNovikovSeries Γ A) : A :=
   coefficient f 0
@@ -171,7 +184,7 @@ end RealNovikovSeries
 end OneVarHelpers
 
 section OneVarRingHelpers
-variable [CommRing A]
+variable [AddSubmonoidClass S ℝ] [CommRing A]
 
 namespace OneVarNovikovSeries
 
@@ -182,7 +195,7 @@ lemma constantCoeff_algebraMap (a : A) :
   change (algebraMapNovikov (Γ := Γ) (ι := Unit) a :
     OneVarNovikovSeries Γ A) (oneVarExponent 0) = a
   rw [algebraMapNovikov_apply]
-  simp only [show oneVarExponent (0 : Γ) = (0 : Unit → Γ) from rfl, if_pos]
+  simp only [show oneVarExponent (0 : Γ) = (0 : Unit → Γ) from rfl, ite_eq_left]
 
 /-- Constant-coefficient evaluation splits the constant-series embedding. -/
 lemma constantCoeffLinearMap_comp_algebraMap :
@@ -197,8 +210,9 @@ end OneVarNovikovSeries
 
 end OneVarRingHelpers
 
-/-- Set of series with support bounded below by D -/
-def filtration {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [AddCommGroup A] (D : ℝ) : AddSubgroup (OneVarNovikovSeries Γ A) where
+/-- The additive subgroup of series with support bounded below by `D`. -/
+def filtration (Γ : S) (A : Type*) [AddCommGroup A] (D : ℝ) :
+    AddSubgroup (OneVarNovikovSeries Γ A) where
   carrier := {f | ∀ d : Unit → Γ, (d () : ℝ) < D → f d = 0}
   zero_mem' := fun _ _ => rfl
   add_mem' hf hg d hd := by
@@ -231,6 +245,17 @@ lemma mem_filtration (f : OneVarNovikovSeries Γ A) (D : ℝ) :
     rw [hd_eq]
     simpa using h
 
+/-- Membership in the filtration is a lower bound on the exponents in the support. -/
+lemma mem_filtration_iff_forall_mem_support (f : OneVarNovikovSeries Γ A) (D : ℝ) :
+    f ∈ filtration Γ A D ↔ ∀ d ∈ f.support, D ≤ (d : ℝ) := by
+  rw [mem_filtration]
+  constructor
+  · intro h d hd
+    exact le_of_not_gt fun hlt => (mem_support f d).mp hd (h d hlt)
+  · intro h d hd
+    by_contra hne
+    exact hd.not_ge (h d ((mem_support f d).mpr hne))
+
 /-- Series whose difference lies in a filtration have equal direct coefficients
 below its threshold. -/
 lemma coefficient_eq_of_sub_mem_filtration
@@ -245,8 +270,7 @@ end OneVarNovikovSeries
 
 /-- For a one-variable Novikov series, the set of exponents with nonzero coefficient
 and value strictly below `D` is finite. -/
-lemma finite_support_below {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S}
-    {A : Type*} [AddCommGroup A] (s : OneVarNovikovSeries Γ A) (D : ℝ) :
+lemma finite_support_below [AddCommGroup A] (s : OneVarNovikovSeries Γ A) (D : ℝ) :
     ({d : Unit → Γ | s.val d ≠ 0 ∧ (d () : ℝ) < D} : Set _).Finite := by
   let s_w : Unit → ℝ := fun _ => 1
   have h_eq : {d : Unit → Γ | s.val d ≠ 0 ∧ (d () : ℝ) < D} =
@@ -263,13 +287,14 @@ lemma filtration_eq_of_sub_mem [AddCommGroup A] {f g : OneVarNovikovSeries Γ A}
     (h : f - g ∈ filtration Γ A D) (d : Unit → Γ) (hd : (d () : ℝ) < D) : f d = g d := by
   simpa [Pi.sub_apply, sub_eq_zero] using h d hd
 
-lemma filtration_mul [CommRing A] {D₁ D₂ : ℝ} :
-    (filtration Γ A D₁ : Set (OneVarNovikovSeries Γ A)) * (filtration Γ A D₂ : Set _) ⊆ (filtration Γ A (D₁ + D₂) : Set _) := by
+lemma filtration_mul [AddSubmonoidClass S ℝ] [CommRing A] {D₁ D₂ : ℝ} :
+    (filtration Γ A D₁ : Set (OneVarNovikovSeries Γ A)) * (filtration Γ A D₂ : Set _) ⊆
+      (filtration Γ A (D₁ + D₂) : Set _) := by
   rintro f ⟨g, hg, h, hh, rfl⟩ d hd
   simp only [novikovMul_val, novikovMulFun]
   apply Finset.sum_eq_zero
   rintro ⟨d1, d2⟩ hp
-  simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at hp
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
   rcases hp with ⟨hsum, hg_nz, hh_nz⟩
   have h_lt : (d1 () : ℝ) < D₁ ∨ (d2 () : ℝ) < D₂ := by
     have h_eq' : (d1 () : ℝ) + (d2 () : ℝ) = (d () : ℝ) := by
@@ -283,7 +308,8 @@ lemma filtration_mul [CommRing A] {D₁ D₂ : ℝ} :
   | inl h1 => rw [hg d1 h1, zero_mul]
   | inr h2 => rw [hh d2 h2, mul_zero]
 
-lemma exists_filtration [AddCommGroup A] (f : OneVarNovikovSeries Γ A) : ∃ D : ℝ, f ∈ filtration Γ A D := by
+lemma exists_filtration [AddCommGroup A] (f : OneVarNovikovSeries Γ A) :
+    ∃ D : ℝ, f ∈ filtration Γ A D := by
   by_cases h0 : ∀ d : Unit → Γ, f d = 0
   · use 0
     intro d _
@@ -317,7 +343,8 @@ lemma exists_filtration [AddCommGroup A] (f : OneVarNovikovSeries Γ A) : ∃ D 
 
 /-- The filter basis of filtrations. -/
 @[reducible]
-def filtrationBasis {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [AddCommGroup A] : AddGroupFilterBasis (OneVarNovikovSeries Γ A) where
+def filtrationBasis (Γ : S) (A : Type*) [AddCommGroup A] :
+    AddGroupFilterBasis (OneVarNovikovSeries Γ A) where
   sets := {s | ∃ D : ℝ, s = (filtration Γ A D : Set (OneVarNovikovSeries Γ A))}
   nonempty := ⟨(filtration Γ A 0 : Set _), ⟨0, rfl⟩⟩
   inter_sets := by
@@ -349,7 +376,8 @@ def filtrationBasis {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : 
     simp only [Set.mem_preimage, add_comm x f, add_neg_cancel_right]
     exact hf
 
-lemma filtration_mul_mono {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S} {A : Type*} [CommRing A]
+lemma filtration_mul_mono {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
+    {Γ : S} {A : Type*} [CommRing A]
     {D₁ D₂ D : ℝ} (h : D₁ + D₂ ≥ D) {x y : OneVarNovikovSeries Γ A}
     (hx : x ∈ filtration Γ A D₁) (hy : y ∈ filtration Γ A D₂) :
     x * y ∈ filtration Γ A D :=
@@ -357,10 +385,11 @@ lemma filtration_mul_mono {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] 
 
 /-- At degree 0, the product of two series in the 0-filtration equals the product
 of their constant terms: `(f * g) 0 = f 0 * g 0`. -/
-lemma filtration_zero_mul_val [CommRing A] {f g : OneVarNovikovSeries Γ A}
+lemma filtration_zero_mul_val [AddSubmonoidClass S ℝ] [CommRing A] {f g : OneVarNovikovSeries Γ A}
     (hf : f ∈ filtration Γ A 0) (hg : g ∈ filtration Γ A 0) : (f * g) 0 = f 0 * g 0 := by
   rw [novikovMul_val, novikovMulFun]
-  let S := (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val) f.prop g.prop (0 : Unit → Γ)).toFinset
+  let S := (finite_pair_sum_eq (T1 := fnSupport f.val)
+    (T2 := fnSupport g.val) f.prop g.prop (0 : Unit → Γ)).toFinset
   have h_nonneg {x : Unit → Γ} (hx : x ∈ fnSupport f.val) : 0 ≤ (x () : ℝ) :=
     not_lt.mp (fun hneg => hx (hf x hneg))
   have h_nonneg_g {x : Unit → Γ} (hx : x ∈ fnSupport g.val) : 0 ≤ (x () : ℝ) :=
@@ -391,7 +420,8 @@ lemma filtration_zero_mul_val [CommRing A] {f g : OneVarNovikovSeries Γ A}
       rintro ⟨p, hp⟩
       have hp0 : p = (0, 0) := h_mem p hp
       subst hp0
-      have hp_mem_raw : (0 : Unit → Γ) + (0 : Unit → Γ) = (0 : Unit → Γ) ∧ (0 : Unit → Γ) ∈ fnSupport f.val ∧ (0 : Unit → Γ) ∈ fnSupport g.val := by
+      have hp_mem_raw : (0 : Unit → Γ) + (0 : Unit → Γ) =
+          (0 : Unit → Γ) ∧ (0 : Unit → Γ) ∈ fnSupport f.val ∧ (0 : Unit → Γ) ∈ fnSupport g.val := by
         simpa [S] using hp
       exact hp_mem_raw.2.1 hf0
     dsimp [S] at *
@@ -402,7 +432,8 @@ lemma filtration_zero_mul_val [CommRing A] {f g : OneVarNovikovSeries Γ A}
         rintro ⟨p, hp⟩
         have hp0 : p = (0, 0) := h_mem p hp
         subst hp0
-        have hp_mem_raw : (0 : Unit → Γ) + (0 : Unit → Γ) = (0 : Unit → Γ) ∧ (0 : Unit → Γ) ∈ fnSupport f.val ∧ (0 : Unit → Γ) ∈ fnSupport g.val := by
+        have hp_mem_raw : (0 : Unit → Γ) + (0 : Unit → Γ) = (0 : Unit → Γ) ∧
+            (0 : Unit → Γ) ∈ fnSupport f.val ∧ (0 : Unit → Γ) ∈ fnSupport g.val := by
           simpa [S] using hp
         exact hp_mem_raw.2.2 hg0
       dsimp [S] at *
@@ -418,7 +449,8 @@ lemma filtration_zero_mul_val [CommRing A] {f g : OneVarNovikovSeries Γ A}
 
 /-- The filter basis of filtrations as a ring filter basis. -/
 @[reducible]
-noncomputable def ringFiltrationBasis {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [CommRing A] : RingFilterBasis (OneVarNovikovSeries Γ A) where
+noncomputable def ringFiltrationBasis {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
+    (Γ : S) (A : Type*) [CommRing A] : RingFilterBasis (OneVarNovikovSeries Γ A) where
 
   toAddGroupFilterBasis := filtrationBasis Γ A
   mul' := by
@@ -493,7 +525,8 @@ instance : CompleteSpace (OneVarNovikovSeries Γ A) where
       let M := M_spec D
       let hM := hM_spec D
       rcases hB.1.nonempty_of_mem hM.1 with ⟨g, hg⟩
-      have h_eq : {d | f_coeff d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} = {d | g d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
+      have h_eq : {d | f_coeff d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} =
+          {d | g d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
         ext d
         apply and_congr_left
         intro h_sum_lt
@@ -528,10 +561,12 @@ instance : CompleteSpace (OneVarNovikovSeries Γ A) where
       exact (h_coeff_stable d D M hd hM.1 hM.2 g hg).symm
     · simp only [add_sub_cancel]
 
-lemma filtration_add {D₁ D₂ : ℝ} : (filtration Γ A D₁ : Set (OneVarNovikovSeries Γ A)) + (filtration Γ A D₂ : Set _) ⊆ (filtration Γ A (min D₁ D₂) : Set _) := by
+lemma filtration_add {D₁ D₂ : ℝ} : (filtration Γ A D₁ : Set (OneVarNovikovSeries Γ A)) +
+    (filtration Γ A D₂ : Set _) ⊆ (filtration Γ A (min D₁ D₂) : Set _) := by
   rintro f ⟨g, hg, h, hh, rfl⟩ d hd
   simp only [AddSubgroup.coe_add, Pi.add_apply]
-  rw [hg d (lt_of_lt_of_le hd (min_le_left _ _)), hh d (lt_of_lt_of_le hd (min_le_right _ _)), add_zero]
+  rw [hg d (lt_of_lt_of_le hd (min_le_left _ _)),
+    hh d (lt_of_lt_of_le hd (min_le_right _ _)), add_zero]
 
 /-- The topology on `OneVarNovikovSeries` is Hausdorff: the intersection of all
 filtrations is `{0}`, so the uniformity separates points. -/
@@ -614,6 +649,8 @@ lemma coefficient_continuous [TopologicalSpace A] [DiscreteTopology A] (d : Γ) 
   simpa only [coefficient] using
     (Novikov.coefficient_continuous (Γ := Γ) (A := A) (oneVarExponent d))
 
+variable [AddSubmonoidClass S ℝ]
+
 /-- Constant-coefficient evaluation is continuous when the coefficient group is
 discrete. -/
 lemma constantCoeff_continuous [TopologicalSpace A] [DiscreteTopology A] :
@@ -646,7 +683,7 @@ lemma map_range_closed {B : Type*} [AddCommGroup B]
       Set (OneVarNovikovSeries Γ B)) =
       ⋂ d, {s : OneVarNovikovSeries Γ B | s.val d ∈ Set.range f} := by
     ext s
-    simp only [Set.mem_iInter, Set.mem_setOf_eq]
+    simp only [Set.mem_iInter, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨s', rfl⟩ d
       exact ⟨s'.val d, (Novikov.map_apply f s' d).symm⟩
@@ -736,7 +773,7 @@ section CommRing
 variable [CommRing A]
 
 @[instance]
-lemma is_topological_ring : IsTopologicalRing (OneVarNovikovSeries Γ A) :=
+lemma is_topological_ring [AddSubmonoidClass S ℝ] : IsTopologicalRing (OneVarNovikovSeries Γ A) :=
   (ringFiltrationBasis Γ A).isTopologicalRing
 
 lemma filtration_smul (a : A) {D : ℝ} {f : OneVarNovikovSeries Γ A}

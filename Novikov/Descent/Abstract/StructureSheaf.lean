@@ -1,5 +1,10 @@
-import Novikov.Descent.Abstract.BaseChange
-import Novikov.Descent.Abstract.Constant
+module
+
+public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.Constant
+import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 open TensorProduct CategoryTheory
 
@@ -20,7 +25,7 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- Base change of the ring along a ring homomorphism, identified with the target ring. -/
 noncomputable def baseChangeSelfEquiv (f : R →+* S) :
-    baseChange_along f R ≃ₗ[S] S := by
+    baseChangeAlong f R ≃ₗ[S] S := by
   letI : Algebra R S := f.toAlgebra
   exact TensorProduct.AlgebraTensorModule.rid R S S
 
@@ -28,7 +33,7 @@ noncomputable def baseChangeSelfEquiv (f : R →+* S) :
 lemma baseChangeSelfEquiv_tmul (f : R →+* S) (s : S) (r : R) :
     baseChangeSelfEquiv f ((letI : Algebra R S := f.toAlgebra; s ⊗ₜ[R] r)) =
       f r * s := by
-  letI : Algebra R S := f.toAlgebra
+  let : Algebra R S := f.toAlgebra
   change (TensorProduct.AlgebraTensorModule.rid R S S) (s ⊗ₜ[R] r) = f r * s
   rw [TensorProduct.AlgebraTensorModule.rid_tmul]
   rfl
@@ -37,7 +42,7 @@ lemma baseChangeSelfEquiv_tmul (f : R →+* S) (s : S) (r : R) :
 lemma baseChangeSelfEquiv_symm_apply (f : R →+* S) (s : S) :
     (baseChangeSelfEquiv f).symm s =
       (letI : Algebra R S := f.toAlgebra; s ⊗ₜ[R] (1 : R)) := by
-  letI : Algebra R S := f.toAlgebra
+  let : Algebra R S := f.toAlgebra
   change (TensorProduct.AlgebraTensorModule.rid R S S).symm s = s ⊗ₜ[R] (1 : R)
   rw [TensorProduct.AlgebraTensorModule.rid_symm_apply]
 
@@ -49,14 +54,13 @@ lemma baseChangeSelfEquiv_comp {T : Type*} [CommRing T]
     (baseChangeSelfEquiv (g.comp f)).toLinearMap =
       (baseChangeSelfEquiv g).toLinearMap ∘ₗ
         (baseChangeMap g (baseChangeSelfEquiv f).toLinearMap ∘ₗ
-          (baseChange_assoc f g R).symm.toLinearMap) := by
+          (baseChangeAssoc f g R).symm.toLinearMap) := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul t r =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         baseChange_assoc_symm_tmul, baseChangeMap_tmul,
         baseChangeSelfEquiv_tmul, RingHom.comp_apply, mul_one]
 
@@ -77,15 +81,13 @@ lemma baseChangeSquare_baseChangeSelfEquiv_comp_rid
           (baseChangeSquare π₀ f₀ f₁ π h A).toLinearMap) := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul t y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
       | tmul s a =>
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
             baseChangeMap_tmul, baseChangeSquare_tmul, baseChangeSelfEquiv_tmul,
             TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def,
             RingHom.algebraMap_toAlgebra, map_mul, mul_one]
@@ -104,8 +106,7 @@ lemma pullbackMap_baseChangeSelfEquiv
   subst hh₁
   subst hh₂
   ext x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       simp only [map_add, hx, hy]
   | tmul r a =>
@@ -130,7 +131,7 @@ noncomputable def structureSheaf (C : CosimplicialRing) : DescentDatum C := by
   have h23 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₂₃ rfl rfl
   have h13 := pullbackMap_baseChangeSelfEquiv C.π₁ C.π₂ C.π₁₃
     C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-  unfold pullbackMap_12 pullbackMap_23 pullbackMap_13
+  unfold pullbackMap₁₂ pullbackMap₂₃ pullbackMap₁₃
   simp only [h12, h23, h13]
   ext x
   change (baseChangeSelfEquiv C.ρ₃).symm
@@ -179,7 +180,7 @@ private lemma structureSheafBaseChangeIso_hom_commute :
           simp only [TensorProduct.tmul_add, L.map_add, hy, hz]
           exact (R.map_add _ _).symm
       | tmul s a =>
-          letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+          let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
           let same : (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra; D.R₂ ⊗[D.R₁] D.R₁) :=
             (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
              (D.π₁ ((baseChangeSelfEquiv F.f₁) (s ⊗ₜ[C.R₁] a)) * r) ⊗ₜ[D.R₁] (1 : D.R₁))
@@ -189,7 +190,7 @@ private lemma structureSheafBaseChangeIso_hom_commute :
                 (r ⊗ₜ[D.R₁] (s ⊗ₜ[C.R₁] a))) =
               (letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
                r ⊗ₜ[D.R₁] ((baseChangeSelfEquiv F.f₁) (s ⊗ₜ[C.R₁] a))) := by
-            letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+            let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
             rw [LinearMap.baseChange_tmul]
             rfl
           have hL :
@@ -233,7 +234,7 @@ private lemma structureSheafBaseChangeIso_hom_commute :
                         (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
                          v ⊗ₜ[D.R₁] ((baseChangeSelfEquiv F.f₁)
                           ((1 : D.R₁) ⊗ₜ[C.R₁] (1 : C.R₁)))) := by
-                      letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+                      let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
                       rw [LinearMap.baseChange_tmul]
                       rfl
                     calc
@@ -252,7 +253,8 @@ private lemma structureSheafBaseChangeIso_hom_commute :
                               ((1 : D.R₁) ⊗ₜ[C.R₁] (1 : C.R₁)))) := by
                             exact congrArg (fun z =>
                               (letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-                               LinearMap.baseChange D.R₂ (baseChangeSelfEquiv F.f₁).toLinearMap) z) hpb
+                               LinearMap.baseChange D.R₂
+                                 (baseChangeSelfEquiv F.f₁).toLinearMap) z) hpb
                       _ = same := by
                         rw [hbc2]
                         dsimp [same, u]
@@ -284,9 +286,9 @@ noncomputable def structureSheafBaseChangeIso :
   let e := baseChangeSelfEquiv F.f₁
   refine
     { hom := { toLinearMap := e.toLinearMap
-               commute_φ := structureSheafBaseChangeIso_hom_commute F }
+               commute_φ := by exact structureSheafBaseChangeIso_hom_commute F }
       inv := { toLinearMap := e.symm.toLinearMap
-               commute_φ := structureSheafBaseChangeIso_inv_commute F }
+               commute_φ := by exact structureSheafBaseChangeIso_inv_commute F }
       hom_inv_id := ?_
       inv_hom_id := ?_ }
   · apply DescentDatum.hom_ext
@@ -343,7 +345,7 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
        LinearMap.baseChange E.R₂
         (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).toLinearMap) ∘ₗ
         (constantDescentDatum E E.R₀).φ.toLinearMap := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
   let L := (structureSheaf E.toCosimplicialRing).φ.toLinearMap ∘ₗ
     (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
@@ -372,7 +374,7 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
                 (r ⊗ₜ[E.R₁] (s ⊗ₜ[E.R₀] a))) =
               (letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
                r ⊗ₜ[E.R₁] (e (s ⊗ₜ[E.R₀] a))) := by
-            letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
+            let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
             rw [LinearMap.baseChange_tmul]
             rfl
           have hL :
@@ -388,7 +390,7 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
                 (u ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] a))) =
               (letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
                u ⊗ₜ[E.R₁] (e ((1 : E.R₁) ⊗ₜ[E.R₀] a))) := by
-            letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+            let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
             rw [LinearMap.baseChange_tmul]
             rfl
           have hR :
@@ -411,7 +413,7 @@ private lemma constantDescentDatumUnitIso_hom_commute (E : ExtendedCosimplicialR
               _ = same := by
                     rw [hbc2]
                     dsimp [same, e]
-                    letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+                    let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
                     change (E.π₁ s * r) ⊗ₜ[E.R₁] ((E.π₀ a) • (1 : E.R₁)) =
                       (E.π₁ (E.π₀ a * s) * r) ⊗ₜ[E.R₁] (1 : E.R₁)
                     rw [TensorProduct.tmul_smul]
@@ -436,7 +438,7 @@ private lemma constantDescentDatumUnitIso_inv_commute (E : ExtendedCosimplicialR
        LinearMap.baseChange E.R₂
         (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁).symm.toLinearMap) ∘ₗ
         (structureSheaf E.toCosimplicialRing).φ.toLinearMap := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
   let B := letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
     LinearEquiv.baseChange E.R₁ E.R₂ _ _ e
@@ -452,9 +454,9 @@ noncomputable def constantDescentDatumUnitIso (E : ExtendedCosimplicialRing) :
   let e := TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁
   refine
     { hom := { toLinearMap := e.toLinearMap
-               commute_φ := constantDescentDatumUnitIso_hom_commute E }
+               commute_φ := by exact constantDescentDatumUnitIso_hom_commute E }
       inv := { toLinearMap := e.symm.toLinearMap
-               commute_φ := constantDescentDatumUnitIso_inv_commute E }
+               commute_φ := by exact constantDescentDatumUnitIso_inv_commute E }
       hom_inv_id := ?_
       inv_hom_id := ?_ }
   · apply DescentDatum.hom_ext
@@ -490,7 +492,7 @@ lemma constantDescentDatumUnitIso_hom_tmul (E : ExtendedCosimplicialRing)
     (constantDescentDatumUnitIso E).hom.toLinearMap
       (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
        s ⊗ₜ[E.R₀] r) = E.π₀ r * s := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   change (TensorProduct.AlgebraTensorModule.rid E.R₀ E.R₁ E.R₁)
     (s ⊗ₜ[E.R₀] r) = E.π₀ r * s
   rw [TensorProduct.AlgebraTensorModule.rid_tmul]
@@ -503,7 +505,7 @@ lemma constantDescentDatumUnitIso_inv_apply (E : ExtendedCosimplicialRing)
     (constantDescentDatumUnitIso E).inv.toLinearMap s =
       (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
        s ⊗ₜ[E.R₀] (1 : E.R₀)) := by
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
   exact TensorProduct.AlgebraTensorModule.rid_symm_apply E.R₀ E.R₁ s
 
 end Novikov.Descent.Abstract

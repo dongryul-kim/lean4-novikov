@@ -1,4 +1,6 @@
-import Novikov.Descent.Abstract.BaseChange
+module
+
+public import Novikov.Descent.Abstract.BaseChange
 
 /-!
 # Functorial coherence for descent base change
@@ -8,6 +10,8 @@ natural isomorphisms.  Their unit and associativity laws are proved from the
 standard scalar-extension identity, associativity, and tetrahedron coherence.
 No pseudofunctor structure is installed.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -76,7 +80,7 @@ private lemma baseChangeId_pullbackBaseChangeπ₂
           change (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
               baseChangeMap C.π₂ (baseChangeIdLinearEquivOfEq rfl M.M).toLinearMap
                 ((c • r) ⊗ₜ[C.R₁]
-                  (show baseChange_along (RingHom.id C.R₁) M.M from
+                  (show baseChangeAlong (RingHom.id C.R₁) M.M from
                     letI : Algebra C.R₁ C.R₁ := (RingHom.id C.R₁).toAlgebra
                     (1 : C.R₁) ⊗ₜ[C.R₁] m))) =
             baseChangeIdLinearEquivOfEq rfl (π₂s C M.M)
@@ -88,11 +92,11 @@ private lemma baseChangeId_pullbackBaseChangeπ₂
           rw [baseChangeIdLinearEquivOfEq_tmul]
           have he :
               (baseChangeIdLinearEquivOfEq rfl M.M)
-                (show baseChange_along (RingHom.id C.R₁) M.M from
+                (show baseChangeAlong (RingHom.id C.R₁) M.M from
                   letI : Algebra C.R₁ C.R₁ := (RingHom.id C.R₁).toAlgebra
                   (1 : C.R₁) ⊗ₜ[C.R₁] m) = m := by
             rw [baseChangeIdLinearEquivOfEq_tmul, one_smul]
-          letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+          let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
           rw [TensorProduct.smul_tmul', Algebra.smul_def]
           congr 1
           change c * r = r * c
@@ -115,7 +119,7 @@ private lemma baseChangeId_commute (M : DescentDatum.{u, u, u, u} C) :
       simp only [L.map_add, hx, hy]
       exact (R.map_add x y).symm
   | tmul r y =>
-      let e : baseChange_along (RingHom.id C.R₁) M.M ≃ₗ[C.R₁] M.M :=
+      let e : baseChangeAlong (RingHom.id C.R₁) M.M ≃ₗ[C.R₁] M.M :=
         baseChangeIdLinearEquivOfEq rfl M.M
       let m := e y
       have hy : y = e.symm m := by simp [m]
@@ -126,7 +130,7 @@ private lemma baseChangeId_commute (M : DescentDatum.{u, u, u, u} C) :
       rw [baseChangeMap_tmul]
       have he :
           (baseChangeIdLinearEquivOfEq rfl M.M)
-            (show baseChange_along (RingHom.id C.R₁) M.M from
+            (show baseChangeAlong (RingHom.id C.R₁) M.M from
               letI : Algebra C.R₁ C.R₁ := (RingHom.id C.R₁).toAlgebra
               (1 : C.R₁) ⊗ₜ[C.R₁] m) = m := by
         rw [baseChangeIdLinearEquivOfEq_tmul, one_smul]
@@ -134,7 +138,7 @@ private lemma baseChangeId_commute (M : DescentDatum.{u, u, u, u} C) :
           (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
            r ⊗ₜ[C.R₁]
             (baseChangeIdLinearEquivOfEq rfl M.M
-              (show baseChange_along (RingHom.id C.R₁) M.M from
+              (show baseChangeAlong (RingHom.id C.R₁) M.M from
                 letI : Algebra C.R₁ C.R₁ := (RingHom.id C.R₁).toAlgebra
                 (1 : C.R₁) ⊗ₜ[C.R₁] m))) =
             (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
@@ -189,7 +193,7 @@ private lemma baseChangeId_commute (M : DescentDatum.{u, u, u, u} C) :
                   (1 : C.R₂) ⊗ₜ[C.R₁] m)) := by
               rw [← map_smul]
               congr 1
-              letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+              let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
               rw [TensorProduct.smul_tmul', Algebra.smul_def]
               congr 1
               simp [Algebra.smul_def]
@@ -214,6 +218,7 @@ end DescentDatum
 
 /-- Base change along the identity cosimplicial-ring homomorphism is naturally
 isomorphic to the identity functor. -/
+@[no_expose]
 noncomputable def baseChangeIdIso (C : CosimplicialRing.{u, u, u}) :
     baseChangeFunctor (CosimplicialRingHom.id C) ≅
       𝟭 (DescentDatum.{u, u, u, u} C) :=
@@ -242,10 +247,10 @@ noncomputable def baseChangeCompIso
     (fun M => M.baseChangeCompIso F G)
     (fun {M N} f => by
       apply DescentDatum.hom_ext
-      change (baseChange_assoc F.f₁ G.f₁ N.M).toLinearMap.comp
+      change (baseChangeAssoc F.f₁ G.f₁ N.M).toLinearMap.comp
           (baseChangeMap G.f₁ (baseChangeMap F.f₁ f.toLinearMap)) =
         (baseChangeMap (G.f₁.comp F.f₁) f.toLinearMap).comp
-          (baseChange_assoc F.f₁ G.f₁ M.M).toLinearMap
+          (baseChangeAssoc F.f₁ G.f₁ M.M).toLinearMap
       exact baseChange_assoc_baseChangeMap_naturality F.f₁ G.f₁ f.toLinearMap)
 
 /-- The forward component of the composition natural isomorphism is the
@@ -274,7 +279,7 @@ scalar-extension map. -/
 lemma baseChangeIdIso_hom_toLinearMap
     (C : CosimplicialRing.{u, u, u}) (M : DescentDatum.{u, u, u, u} C) :
     ((baseChangeIdIso C).hom.app M).toLinearMap =
-      (DescentDatum.baseChangeIdLinearEquiv M).toLinearMap :=
+      (DescentDatum.baseChangeIdLinearEquiv M).toLinearMap := by
   rfl
 
 /-- The inverse identity-base-change component has the inverse canonical
@@ -283,7 +288,7 @@ identity scalar-extension map. -/
 lemma baseChangeIdIso_inv_toLinearMap
     (C : CosimplicialRing.{u, u, u}) (M : DescentDatum.{u, u, u, u} C) :
     ((baseChangeIdIso C).inv.app M).toLinearMap =
-      (DescentDatum.baseChangeIdLinearEquiv M).symm.toLinearMap :=
+      (DescentDatum.baseChangeIdLinearEquiv M).symm.toLinearMap := by
   rfl
 
 /-- Right-unit coherence for composition base change.  The `eqToHom` transports
@@ -296,12 +301,10 @@ lemma baseChangeCompIso_right_unit
           (CosimplicialRingHom.id_comp F)) =
       (baseChangeIdIso D).hom.app (M.baseChange F) := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeCompIso_hom_app,
-    DescentDatum.baseChangeCompIso_hom_toLinearMap,
-    baseChangeIdIso_hom_toLinearMap]
+  simp only [baseChangeCompIso_hom_app, baseChangeIdIso_hom_toLinearMap]
   let h : (RingHom.id D.R₁).comp F.f₁ = F.f₁ := by ext; rfl
-  change (baseChange_assoc_eq F.f₁ (RingHom.id D.R₁) h M.M).toLinearMap =
-    (baseChangeIdLinearEquivOfEq rfl (baseChange_along F.f₁ M.M)).toLinearMap
+  change (baseChangeAssocOfEq F.f₁ (RingHom.id D.R₁) h M.M).toLinearMap =
+    (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong F.f₁ M.M)).toLinearMap
   exact baseChange_assoc_eq_right_id F.f₁ h M.M
 
 /-- Left-unit coherence for composition base change.  The `eqToHom` transports
@@ -314,12 +317,10 @@ lemma baseChangeCompIso_left_unit
           (CosimplicialRingHom.comp_id F)) =
       (baseChangeFunctor F).map ((baseChangeIdIso C).hom.app M) := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeCompIso_hom_app,
-    DescentDatum.baseChangeCompIso_hom_toLinearMap,
-    baseChangeFunctor_map, DescentDatum.Hom.baseChange_toLinearMap,
-    baseChangeIdIso_hom_toLinearMap]
+  simp only [baseChangeCompIso_hom_app, baseChangeFunctor_map,
+    DescentDatum.Hom.baseChange_toLinearMap, baseChangeIdIso_hom_toLinearMap]
   let h : F.f₁.comp (RingHom.id C.R₁) = F.f₁ := by ext; rfl
-  change (baseChange_assoc_eq (RingHom.id C.R₁) F.f₁ h M.M).toLinearMap =
+  change (baseChangeAssocOfEq (RingHom.id C.R₁) F.f₁ h M.M).toLinearMap =
     baseChangeMap F.f₁ (baseChangeIdLinearEquivOfEq rfl M.M).toLinearMap
   exact baseChange_assoc_eq_left_id F.f₁ h M.M
 
@@ -336,9 +337,7 @@ lemma baseChangeCompIso_assoc
         eqToHom (congrArg (fun L => M.baseChange L)
           (CosimplicialRingHom.comp_assoc F G K)) := by
   apply DescentDatum.hom_ext
-  simp only [DescentDatum.comp_toLinearMap, baseChangeFunctor_map,
-    DescentDatum.Hom.baseChange_toLinearMap, baseChangeCompIso_hom_app,
-    DescentDatum.baseChangeCompIso_hom_toLinearMap]
+  simp only [DescentDatum.comp_toLinearMap, baseChangeCompIso_hom_app]
   exact baseChange_assoc_tetrahedron F.f₁ G.f₁ K.f₁
 
 end Novikov.Descent.Abstract

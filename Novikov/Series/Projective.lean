@@ -1,12 +1,15 @@
-import Novikov.Miscellany.Split
-import Novikov.Miscellany.Topology
-import Novikov.Series.Module
-import Novikov.Series.OneVar
-import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.RingTheory.Finiteness.Projective
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.Algebra.Module.Projective
-import Mathlib.Algebra.Module.FinitePresentation
+module
+
+public import Novikov.Miscellany.Split
+public import Novikov.Miscellany.Topology
+public import Novikov.Series.Module
+public import Novikov.Series.OneVar
+public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Finiteness.Projective
+public import Mathlib.RingTheory.Finiteness.Cardinality
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.FinitePresentation
+import Mathlib.Tactic.Linarith
 
 /-! # Descent of finite projectivity along Novikov series
 
@@ -23,6 +26,8 @@ This file shows two things:
    `RealNovikovSeries A`-linear functional on `RealNovikovSeries M` is continuous
    (`realNovikovSeries_functional_continuous`).
 -/
+
+@[expose] public section
 
 open scoped Topology
 
@@ -46,7 +51,7 @@ private lemma novikovSMul_apply_mem_span_below
   simp only [novikovSeriesMulFun]
   apply Submodule.sum_mem
   rintro p hp
-  simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at hp
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
   obtain ⟨h_sum, ha_nz, _hx_nz⟩ := hp
   change (_root_.smulAddHom A M) (a p.1) (x p.2) ∈ _
   rw [_root_.smulAddHom_apply]
@@ -97,7 +102,8 @@ lemma module_finite_of_realNovikovSeries
       have h_at : ContinuousAt (σi i) 0 := (hσi_cont i).continuousAt
       have h_nhd : (filtration (⊤ : AddSubgroup ℝ) A 0 : Set _) ∈ nhds (0 : R) :=
         hbasis_A.mem_of_mem ⟨0, rfl⟩
-      have h_pre : (σi i) ⁻¹' (filtration (⊤ : AddSubgroup ℝ) A 0 : Set _) ∈ nhds (0 : RealNovikovSeries M) := by
+      have h_pre : (σi i) ⁻¹' (filtration (⊤ : AddSubgroup ℝ) A 0 : Set _) ∈
+          nhds (0 : RealNovikovSeries M) := by
         have := h_at.preimage_mem_nhds (by rw [h0]; exact h_nhd)
         exact this
       obtain ⟨V, ⟨D, rfl⟩, hVsub⟩ := hbasis_M.mem_iff.mp h_pre
@@ -131,7 +137,7 @@ lemma module_finite_of_realNovikovSeries
       have h_d_eq : (d () : ℝ) = N := by rw [h_eq]
       linarith
     change (if d = dN then m₀ else 0) = 0
-    rw [if_neg h_ne]
+    rw [ite_eq_right h_ne]
   -- Step 9: For each generator, the support below `N` is finite.
   have h_supp_finite : ∀ i : Fin n,
       {q : Unit → ↥(⊤ : AddSubgroup ℝ) |
@@ -169,7 +175,7 @@ lemma module_finite_of_realNovikovSeries
       (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN := by
     have h_y_dN : (y : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN = m₀ := by
       change (if dN = dN then m₀ else 0) = m₀
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
     have h_apply : (y : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN =
         (∑ i, σi i y • xi i : RealNovikovSeries M).val dN :=
       congr_arg (fun z : RealNovikovSeries M => (z : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN)
@@ -208,7 +214,7 @@ lemma module_finitePresentation_of_realNovikovSeries
     (h_canonical : ∀ (f : RealNovikovSeries M →ₗ[RealNovikovSeries A]
         RealNovikovSeries A), Continuous f) :
     Module.FinitePresentation A M := by
-  haveI hM_fin : Module.Finite A M := module_finite_of_realNovikovSeries h_canonical
+  have hM_fin : Module.Finite A M := module_finite_of_realNovikovSeries h_canonical
   -- Choose a finite set of generators of `M`, packaged as a surjection
   -- `π_M : (Fin m → A) →ₗ[A] M`.
   obtain ⟨m, π_M, hπ_M_surj⟩ := Module.Finite.exists_fin' A M
@@ -255,11 +261,11 @@ lemma module_finitePresentation_of_realNovikovSeries
     change x - σ' (π_M_seq x) = x
     rw [hx', map_zero, sub_zero]
   -- `K_seq` is finite projective over `R` as a direct summand of the free `R^m`.
-  haveI : Module.Free R (Fin m → R) := Module.Free.of_basis (Pi.basisFun R (Fin m))
-  haveI : Module.Finite R (Fin m → R) := Module.Finite.of_basis (Pi.basisFun R (Fin m))
-  haveI hKseq_proj : Module.Projective R K_seq :=
+  have : Module.Free R (Fin m → R) := Module.Free.of_basis (Pi.basisFun R (Fin m))
+  have : Module.Finite R (Fin m → R) := Module.Finite.of_basis (Pi.basisFun R (Fin m))
+  have hKseq_proj : Module.Projective R K_seq :=
     Module.Projective.of_split i_seq s' h_split
-  haveI hKseq_fin : Module.Finite R K_seq := by
+  have hKseq_fin : Module.Finite R K_seq := by
     have hs'_surj : Function.Surjective s' := by
       rintro ⟨y, hy⟩
       refine ⟨y, ?_⟩
@@ -326,9 +332,9 @@ lemma module_finitePresentation_of_realNovikovSeries
   let φ_K_equiv : RealNovikovSeries K ≃ₗ[R] K_seq :=
     LinearEquiv.ofBijective φ_K ⟨h_φ_K_inj, h_φ_K_surj⟩
   -- Transfer Module.Finite and Module.Projective from K_seq to K⟦t⟧.
-  haveI : Module.Finite R (RealNovikovSeries K) :=
+  have : Module.Finite R (RealNovikovSeries K) :=
     Module.Finite.equiv φ_K_equiv.symm
-  haveI : Module.Projective R (RealNovikovSeries K) :=
+  have : Module.Projective R (RealNovikovSeries K) :=
     Module.Projective.of_equiv φ_K_equiv.symm
   -- Canonical-topology hypothesis on K⟦t⟧, derived from the splitting.
   have h_canonical_K : ∀ (f : RealNovikovSeries K →ₗ[R] R), Continuous f := by
@@ -346,13 +352,15 @@ lemma module_finitePresentation_of_realNovikovSeries
           _ = ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i := by
             refine Finset.sum_congr rfl (fun i _ => ?_)
             exact mul_comm (v i) _
-      have h_eq : (g_ext : (Fin m → R) → R) = (fun (v : Fin m → R) => ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i) := by
+      have h_eq : (g_ext : (Fin m → R) → R) =
+          (fun (v : Fin m → R) => ∑ i, (g_ext (Pi.basisFun R (Fin m) i)) * v i) := by
         funext v; exact h_formula v
       rw [h_eq]
       refine continuous_finsetSum (M := R) Finset.univ (fun i _ => ?_)
       exact (continuous_const.mul (continuous_apply i))
     -- Lemma B.1: lmap is continuous (preserves filtration)
-    have h_lmap_cont : Continuous (lmap (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (K.subtype : K →ₗ[A] (Fin m → A))) := by
+    have h_lmap_cont : Continuous
+        (lmap (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (K.subtype : K →ₗ[A] (Fin m → A))) := by
       apply continuous_of_continuousAt_zero
       let FB_K := filtrationBasis (⊤ : AddSubgroup ℝ) K
       let FB_Am := filtrationBasis (⊤ : AddSubgroup ℝ) (Fin m → A)
@@ -395,7 +403,7 @@ lemma module_finitePresentation_of_realNovikovSeries
     rw [h_eq]
     exact h_g_ext_cont.comp h_φ_fwd_cont
   -- Apply the finitely-generated lemma to `K`.
-  haveI hK_fin : Module.Finite A K :=
+  have hK_fin : Module.Finite A K :=
     module_finite_of_realNovikovSeries h_canonical_K
   exact (Submodule.fg_top K).mp hK_fin.fg_top
 
@@ -502,14 +510,16 @@ theorem projective_of_realNovikovSeries
     (h_canonical : ∀ (f : RealNovikovSeries M →ₗ[RealNovikovSeries A]
         RealNovikovSeries A), Continuous f) :
     Module.Finite A M ∧ Module.Projective A M := by
-  haveI : Module.FinitePresentation A M := module_finitePresentation_of_realNovikovSeries h_canonical
+  have : Module.FinitePresentation A M := module_finitePresentation_of_realNovikovSeries h_canonical
   have h_bij := novikovBaseChangeMap_bijective (A := A) (ι := Unit) (M := M) (⊤ : AddSubgroup ℝ)
   let iso := LinearEquiv.ofBijective (novikovBaseChangeMap (⊤ : AddSubgroup ℝ)) h_bij
-  haveI : Module.Finite (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) := by
+  have : Module.Finite (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) := by
     exact Module.Finite.equiv iso.symm
-  haveI h_proj : Module.Projective (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) := by
+  have h_proj : Module.Projective (RealNovikovSeries A)
+      (TensorProduct A (RealNovikovSeries A) M) := by
     exact Module.Projective.of_equiv iso.symm
-  exact @Novikov.Miscellany.finite_projective_of_split_baseChange A _ M _ _ (RealNovikovSeries A) _ _ realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap ‹_› ‹_›
+  exact @Novikov.Miscellany.finite_projective_of_split_baseChange A _ M _ _
+    (RealNovikovSeries A) _ _ realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap ‹_› ‹_›
 
 /-- Canonical topology agreement (Lem:FiniteProjTopology, paper.tex:513).
 If `M` is a finite projective `A`-module, then the canonical `RealNovikovSeries A`-module

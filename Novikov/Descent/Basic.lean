@@ -1,8 +1,10 @@
-import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.FullFaithful
-import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
-import Novikov.Series.Substitute
-import Mathlib.CategoryTheory.Functor.FullyFaithful
+module
+
+public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.FullFaithful
+public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Series.Substitute
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
 # Novikov descent data
@@ -10,6 +12,8 @@ import Mathlib.CategoryTheory.Functor.FullyFaithful
 A Novikov descent datum is a descent datum for the cosimplicial ring
 of Novikov series in 1, 2, and 3 variables.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -347,9 +351,9 @@ lemma novikovEqualizerRingEquiv_apply (Γ : S) (A : Type*) [CommRing A] (a : A) 
 
 /-- The constant-descent functor from finite projective `A`-modules to Novikov
 descent data is fully faithful. -/
-noncomputable def vectToNovikovDescent_fullyFaithful (Γ : S) (A : Type*) [CommRing A] :
+noncomputable def vectToNovikovDescentFullyFaithful (Γ : S) (A : Type*) [CommRing A] :
     (vectToNovikovDescent Γ A).FullyFaithful :=
-  constantDescentDatumFunctor_fullyFaithful
+  constantDescentDatumFunctorFullyFaithful
     (novikovExtendedCosimplicialRing Γ A)
     (novikovExtendedCosimplicialRing_equalizer_bijective Γ A)
 

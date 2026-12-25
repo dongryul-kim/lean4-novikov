@@ -1,18 +1,18 @@
-import Novikov.Series.Finite
-import Mathlib.Algebra.Group.Defs
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Algebra.Ring.Defs
-import Mathlib.Algebra.Group.Basic
-import Mathlib.Algebra.Order.Group.Defs
-import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.Algebra.Group.Submonoid.Basic
-import Mathlib.Algebra.Group.Submonoid.Defs
-import Mathlib.Data.Real.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.Module.LinearMap.Defs
-import Mathlib.Algebra.Module.Pi
+module
+
+public import Novikov.Series.Finite
+public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Finite.Lattice
+public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Module.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
+public import Mathlib.Algebra.Module.Pi
 
 /-!
 # Additive Novikov series
@@ -31,6 +31,8 @@ packages the series as an additive subgroup, and constructs monomials.
 * `novikovMonomial`: the series supported at one exponent vector.
 -/
 
+@[expose] public section
+
 open Finset
 
 namespace Novikov
@@ -38,14 +40,9 @@ namespace Novikov
 variable {ι A : Type*} [Fintype ι] [AddCommGroup A]
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
 
-section WithAddSubmonoid
-variable [AddSubmonoidClass S ℝ]
-
 /-- A function `f : (ι → Γ) → A` is a Novikov series iff its support has the
 Novikov finiteness property. -/
 def isNovikovSeries (f : (ι → Γ) → A) : Prop := hasNovikovFiniteness (fnSupport f)
-
-end WithAddSubmonoid
 
 /-- The Novikov finiteness condition for a scalar multiple of a monomial.
 Its support is a singleton, which is finite below any cutoff. -/
@@ -54,7 +51,8 @@ lemma is_novikov_series_monomial (a : A) (d0 : ι → Γ) :
   intro s hs C
   have h_sub : {d | (if d = d0 then a else 0) ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} ⊆ {d0} := by
     intro d hd
-    simp_all only [ne_eq, ite_eq_right_iff, Classical.not_imp, Set.mem_setOf_eq, Set.mem_singleton_iff]
+    simp_all only [ne_eq, ite_eq_right_iff, Classical.not_imp, Set.mem_ofPred_eq,
+      Set.mem_singleton_iff]
   exact Set.Finite.subset (Set.finite_singleton d0) h_sub
 
 lemma is_novikov_series_of_subset {B : Type*} [AddCommGroup B]
@@ -68,7 +66,7 @@ lemma is_novikov_series_zero : isNovikovSeries (0 : (ι → Γ) → A) :=
 lemma is_novikov_series_add {f g : (ι → Γ) → A} (hf : isNovikovSeries f) (hg : isNovikovSeries g) :
     isNovikovSeries (f + g) := by
   refine (hf.union hg).subset (fun d hd => ?_)
-  simp only [Set.mem_union, Set.mem_setOf_eq, ne_eq] at hd ⊢
+  simp only [Set.mem_union, Set.mem_ofPred_eq, ne_eq] at hd ⊢
   by_cases hf0 : f d = 0
   · right; intro h; apply hd; rw [Pi.add_apply, hf0, h]; simp
   · left; exact hf0
@@ -95,7 +93,8 @@ lemma is_novikov_series_pi_inv {ι' : Type*} [Fintype ι'] {M : ι' → Type*}
   intro s hs C
   let S_j (j : ι') := {d | f j d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C}
   have h_fin : ∀ j, (S_j j).Finite := fun j => hf j s hs C
-  have h_sub : {d | (fun d j => f j d) d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} ⊆ ⋃ j ∈ Set.univ, S_j j := by
+  have h_sub : {d | (fun d j => f j d) d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} ⊆
+      ⋃ j ∈ Set.univ, S_j j := by
     rintro d ⟨hd, hlt⟩
     simp only [Set.mem_iUnion, Set.mem_univ, true_and, exists_prop]
     have hex : ∃ j, f j d ≠ 0 := by
@@ -110,15 +109,16 @@ lemma is_novikov_series_smul {R : Type*} [Semiring R] [Module R A] (r : R) {f : 
     (hf : isNovikovSeries f) : isNovikovSeries (r • f) :=
   is_novikov_series_of_subset hf (fun d hd h_zero => hd (by simp [h_zero]))
 
-section WithAddSubmonoid
-variable [AddSubmonoidClass S ℝ]
-
-def novikovSeriesAddSubgroup {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (ι A : Type*) [Fintype ι] [AddCommGroup A] : AddSubgroup ((ι → Γ) → A) where
+/-- The additive subgroup of coefficient functions whose supports satisfy Novikov finiteness.
+Addition is coefficientwise, so the exponent set need not be closed under addition. -/
+def novikovSeriesAddSubgroup (Γ : S) (ι A : Type*) [Fintype ι] [AddCommGroup A] :
+    AddSubgroup ((ι → Γ) → A) where
   carrier := {f | isNovikovSeries f}
   zero_mem' := is_novikov_series_zero
   add_mem' hf hg := is_novikov_series_add hf hg
   neg_mem' hf := is_novikov_series_neg hf
 
+/-- Novikov series with coefficients in `A` and exponent vectors in `ι → Γ`. -/
 abbrev NovikovSeries (Γ : S) (ι A : Type*)
     [Fintype ι] [AddCommGroup A] : Type _ :=
   novikovSeriesAddSubgroup Γ (ι := ι) (A := A)
@@ -131,6 +131,7 @@ instance : Coe (NovikovSeries Γ ι A) ((ι → Γ) → A) := ⟨fun f => f.val�
 lemma NovikovSeries.ext {f g : NovikovSeries Γ ι A} (h : ∀ d, f.val d = g.val d) : f = g :=
   Subtype.ext (funext h)
 
+/-- The set of exponent vectors at which `f` has a nonzero coefficient. -/
 def NovikovSeries.support (f : NovikovSeries Γ ι A) : Set (ι → Γ) :=
   {d | f d ≠ 0}
 
@@ -183,7 +184,5 @@ noncomputable def novikovMonomial (a : A) (d0 : ι → Γ) : NovikovSeries Γ ι
 lemma novikovMonomial_apply (a : A) (d₀ d : ι → Γ) :
     novikovMonomial a d₀ d = if d = d₀ then a else 0 :=
   rfl
-
-end WithAddSubmonoid
 
 end Novikov

@@ -1,45 +1,56 @@
-name: Compile blueprint
+name: Check project and publish documentation
 
 on:
+  pull_request:
   push:
-    branches:
-      - main # Trigger on pushes to the default branch
-  workflow_dispatch:        # Allow manual triggering of the workflow from the GitHub Actions interface
+    branches: [main]
+  workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  build_project:
+  checks:
+    name: Project checks
     runs-on: ubuntu-latest
-    name: Build project
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
-          fetch-depth: 0 # Fetch all history for all branches and tags
+          persist-credentials: false
 
-      - name: Check direct-import policy
-        run: python3 scripts/check_imports.py
-
-      - name: Lint blueprint and collect Lean declarations
-        run: python3 blueprint/lint.py
-
-      - name: Build and lint project
-        uses: leanprover/lean-action@v1
+      # Cache the complete build for subsequent runs and the documentation job.
+      # The shared check script enforces --wfail on the incremental build.
+      - uses: leanprover/lean-action@v1
         with:
+          auto-config: false
           build: true
-          build-args: "--wfail"
-          lint: true
+          build-args: Novikov.All
 
-      - name: Check declarations referenced by the blueprint
-        run: lake exe checkdecls blueprint/lean_decls
+      - name: Run the same checks as a local checkout
+        run: ./scripts/check.sh
 
-      - name: Compile blueprint and homepage
-        uses: leanprover-community/docgen-action@main
+  documentation:
+    name: Build blueprint and API documentation
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          build-args: --wfail
+
+      - uses: leanprover-community/docgen-action@main
         with:
           api-docs: true
           blueprint: true

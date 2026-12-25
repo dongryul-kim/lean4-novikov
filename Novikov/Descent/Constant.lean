@@ -1,5 +1,7 @@
-import Novikov.Descent.Isocrystal
-import Novikov.Isocrystal.Constant
+module
+
+public import Novikov.Descent.Isocrystal
+public import Novikov.Isocrystal.Constant
 
 /-!
 # Constant descent data recover constant isocrystals
@@ -26,6 +28,8 @@ non-instance abbreviation: this matters because **any class-typed local binder
 (`let`/`have`/`letI`) is treated as a local instance and would shadow the global
 `novikovAlgebra`**, breaking the codomain `ConstIsocrystal` tensor.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -113,15 +117,7 @@ noncomputable def cmpEquiv (P : FiniteProjectiveModule A) :
       left_inv := ?_
       right_inv := ?_ }
   · intro r x
-    induction x using TensorProduct.induction_on with
-    | zero =>
-        rw [RingHom.id_apply]
-        erw [show (r • (0 : ((descentToIsocrystal (Λ := Λ) A).obj
-          ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M)) = 0 from smul_zero r,
-          map_zero,
-          show (r • (0 : ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M)) = 0
-            from smul_zero r]
-        rfl
+    induction x using TensorProduct.inductionOn with
     | tmul s p =>
         erw [idTensorAEquiv_tmul, idTensorAEquiv_tmul, RingHom.id_apply,
           TensorProduct.smul_tmul']
@@ -175,7 +171,7 @@ lemma descentFrobeniusToFun_constant_tmul
     ((@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _ cmpMod _
       (frobeniusRingHom (Λ := Λ) (A := A) r) p) : Mdd.M) := by
   intro Mdd
-  letI : Module (RealNovikovSeries A) Mdd.M := by
+  let : Module (RealNovikovSeries A) Mdd.M := by
     dsimp [RealNovikovSeries, OneVarNovikovSeries, realC]
     exact Mdd.instModule
   let m1 : Mdd.M :=
@@ -201,7 +197,7 @@ lemma descentFrobeniusToFun_constant_tmul
 
 lemma ConstIsocrystal_F_tmul
     (P : FiniteProjectiveModule A) (r : RealNovikovSeries A) (p : P.M) :
-    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M (r ⊗ₜ[A] p) =
+    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv (r ⊗ₜ[A] p) =
       (frobeniusRingHom (Λ := Λ) (A := A) r) ⊗ₜ[A] p := by
   dsimp [NovikovIsocrystal.vectToNovIsoc, NovikovIsocrystal.ConstIsocrystal]
   change TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id
@@ -212,25 +208,14 @@ lemma ConstIsocrystal_F_tmul
 lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
     (x : ((descentToIsocrystal (Λ := Λ) A).obj
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) :
-      ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
+      ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv
         ((cmpEquiv (Λ := Λ) P).toLinearMap x) =
       (cmpEquiv (Λ := Λ) P).toLinearMap
         (((descentToIsocrystal (Λ := Λ) A).obj
-          ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M x) := by
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      let e := cmpEquiv (Λ := Λ) P
-      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
-          (e.toLinearMap 0) =
-        e.toLinearMap
-          (((descentToIsocrystal (Λ := Λ) A).obj
-            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M 0)
-      rw [e.toLinearMap.map_zero]
-      rw [map_zero]
-      rw [map_zero]
-      rw [e.toLinearMap.map_zero]
+          ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv x) := by
+  induction x using TensorProduct.inductionOn with
   | tmul r p =>
-      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
+      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv
           ((cmpEquiv (Λ := Λ) P).toLinearMap
             ((@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _ cmpMod _
               (r : RealNovikovSeries A) p) :
@@ -259,30 +244,31 @@ lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
                 ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) =
           (frobeniusRingHom (Λ := Λ) (A := A) (r : RealNovikovSeries A) ⊗ₜ[A] p :
             ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) by
-        exact idTensorAEquiv_tmul P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq (frobeniusRingHom (Λ := Λ) (A := A) r) p]
+        exact idTensorAEquiv_tmul P cmpMod Novikov.novikovAlgebra.toModule cmpMod_eq
+          (frobeniusRingHom (Λ := Λ) (A := A) r) p]
       exact ConstIsocrystal_F_tmul (Λ := Λ) P r p
   | add x y hx hy =>
       let e := cmpEquiv (Λ := Λ) P
-      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
+      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv
           (e.toLinearMap (x + y)) =
         e.toLinearMap
           (((descentToIsocrystal (Λ := Λ) A).obj
-            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M (x + y))
+            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv (x + y))
       erw [e.toLinearMap.map_add]
       rw [map_add]
       rw [show (((descentToIsocrystal (Λ := Λ) A).obj
-            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M (x + y)) =
+            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv (x + y)) =
           (((descentToIsocrystal (Λ := Λ) A).obj
-            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M x) +
+            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv x) +
           (((descentToIsocrystal (Λ := Λ) A).obj
-            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M y) from
+            ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv y) from
         map_add _ x y]
       erw [e.toLinearMap.map_add]
       rw [hx, hy]
 
 /-- Objectwise compatibility iso: `descentToIsocrystal` of the constant descent
 datum is the constant isocrystal. -/
-noncomputable def descentToIsocrystal_vectToNovikovDescent_obj_iso
+noncomputable def descentToIsocrystalVectToNovikovDescentObjIso
     (P : FiniteProjectiveModule A) :
     (descentToIsocrystal (Λ := Λ) A).obj
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P) ≅
@@ -298,15 +284,15 @@ noncomputable def descentToIsocrystal_vectToNovikovDescent_obj_iso
         apply e.injective
         change e.toLinearMap
             ((((descentToIsocrystal (Λ := Λ) A).obj
-              ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).F_M
+              ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).frobeniusEquiv
               (e.symm.toLinearMap y))) =
           e.toLinearMap (e.symm.toLinearMap
-            (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M y))
+            (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv y))
         rw [← cmpEquiv_commute_frobenius (Λ := Λ) P (e.symm.toLinearMap y)]
-        change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M
+        change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv
             (e.toLinearMap (e.symm.toLinearMap y)) =
           e.toLinearMap (e.symm.toLinearMap
-            (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).F_M y))
+            (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv y))
         erw [e.apply_symm_apply, e.apply_symm_apply] }
   hom_inv_id := by
     apply NovikovIsocrystal.hom_ext
@@ -319,11 +305,11 @@ noncomputable def descentToIsocrystal_vectToNovikovDescent_obj_iso
 
 lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
     (P Q : FiniteProjectiveModule A) (f : P ⟶ Q) :
-    (descentToIsocrystal_vectToNovikovDescent_obj_iso (Λ := Λ) P).hom ≫
+    (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P).hom ≫
         (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f =
       (((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
           (descentToIsocrystal (Λ := Λ) A)).map f ≫
-        (descentToIsocrystal_vectToNovikovDescent_obj_iso (Λ := Λ) Q).hom) := by
+        (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) Q).hom) := by
   apply NovikovIsocrystal.hom_ext
   ext x
   change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f).toLinearMap
@@ -331,17 +317,7 @@ lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
     (cmpEquiv (Λ := Λ) Q).toLinearMap
       ((((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
           (descentToIsocrystal (Λ := Λ) A)).map f).toLinearMap x)
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      let eP := cmpEquiv (Λ := Λ) P
-      let eQ := cmpEquiv (Λ := Λ) Q
-      change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f).toLinearMap
-          (eP.toLinearMap 0) =
-        eQ.toLinearMap
-          ((((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
-            (descentToIsocrystal (Λ := Λ) A)).map f).toLinearMap 0)
-      rw [eP.toLinearMap.map_zero, map_zero, map_zero]
-      exact (eQ.toLinearMap.map_zero).symm
+  induction x using TensorProduct.inductionOn with
   | tmul r p =>
       change ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f).toLinearMap
           ((cmpEquiv (Λ := Λ) P).toLinearMap
@@ -389,7 +365,7 @@ lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
         dsimp [descentToIsocrystal, descentToIsocrystalMap, vectToNovikovDescent,
           constantDescentDatumFunctor]
         let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        letI : Algebra A E.R₁ := E.π₀.toAlgebra
+        let : Algebra A E.R₁ := E.π₀.toAlgebra
         exact LinearMap.baseChange_tmul (A := E.R₁) f r p]
       rw [show (cmpEquiv (Λ := Λ) Q).toLinearMap
             ((@TensorProduct.tmul A _ (RealNovikovSeries A) Q.M _ _ cmpMod _
@@ -420,12 +396,14 @@ lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
       erw [eQ.toLinearMap.map_add]
       rw [hx, hy]
 
-noncomputable def descentToIsocrystal_comp_vectToNovikovDescent_iso :
+/-- The isocrystal associated to a constant descent datum is naturally isomorphic to the
+constant isocrystal of the same finite projective module. -/
+noncomputable def descentToIsocrystalCompVectToNovikovDescentIso :
     (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
         (descentToIsocrystal (Λ := Λ) A) ≅
       NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A) :=
   NatIso.ofComponents
-    (fun P => descentToIsocrystal_vectToNovikovDescent_obj_iso (Λ := Λ) P)
+    (fun P => descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P)
     (by
       intro P Q f
       exact (descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality

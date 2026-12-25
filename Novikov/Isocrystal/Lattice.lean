@@ -1,7 +1,9 @@
-import Novikov.Isocrystal.Lattice.Contraction
-import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
-import Novikov.Series.Projective -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Isocrystal.Lattice.Contraction
+public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
+public import Novikov.Series.Projective -- shake: keep (direct API dependency)
 
 /-!
 # Constant Novikov isocrystals from lattices
@@ -16,6 +18,8 @@ Frobenius-fixed lattice generators. Its kernel is coefficientwise constant by
 The resulting coefficient quotient base-changes back to the isocrystal; split
 base-change descent makes it finite projective and yields the final isomorphism.
 -/
+
+@[expose] public section
 
 open Filter Topology
 open Novikov.Miscellany
@@ -38,16 +42,16 @@ private noncomputable def fixedGeneratorMap {n : ℕ} (m : Fin n → M.M) :
       (⊤ : AddSubgroup ℝ)).toLinearMap
 
 private lemma fixedGeneratorMap_frobenius {n : ℕ} (m : Fin n → M.M)
-    (hm : ∀ i, M.F_M (m i) = m i) (x : RealNovikovSeries (Fin n → A)) :
-    fixedGeneratorMap m (frobenius Λ x) = M.F_M (fixedGeneratorMap m x) := by
+    (hm : ∀ i, M.frobeniusEquiv (m i) = m i) (x : RealNovikovSeries (Fin n → A)) :
+    fixedGeneratorMap m (frobenius Λ x) = M.frobeniusEquiv (fixedGeneratorMap m x) := by
   classical
   let e := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n) (⊤ : AddSubgroup ℝ)
   change Fintype.linearCombination (RealNovikovSeries A) m (e (frobenius Λ x)) =
-    M.F_M (Fintype.linearCombination (RealNovikovSeries A) m (e x))
+    M.frobeniusEquiv (Fintype.linearCombination (RealNovikovSeries A) m (e x))
   simp only [Fintype.linearCombination_apply, map_sum]
   apply Finset.sum_congr rfl
   intro i _
-  rw [M.F_M.map_smulₛₗ, hm i]
+  rw [M.frobeniusEquiv.map_smulₛₗ, hm i]
   congr 1
 
 private lemma fixedGeneratorMap_surjective {n : ℕ} (L : M.Lattice)
@@ -82,14 +86,14 @@ private noncomputable def fixedGeneratorKernel {n : ℕ} (m : Fin n → M.M) :
 
 private noncomputable def fixedGeneratorKernelZero {n : ℕ} (m : Fin n → M.M) :
     Submodule A (Fin n → A) :=
-  S_zero_submodule (fixedGeneratorKernel m)
+  constantTermSubmodule (fixedGeneratorKernel m)
 
 private lemma fixedGeneratorKernel_eq {n : ℕ} (L : M.Lattice)
-    (m : Fin n → M.M) (hm : ∀ i, M.F_M (m i) = m i) :
+    (m : Fin n → M.M) (hm : ∀ i, M.frobeniusEquiv (m i) = m i) :
     fixedGeneratorKernel m = submoduleSeries (fixedGeneratorKernelZero m) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : T2Space M.M := L.canonicalTopology_t2
+  let : T2Space M.M := L.canonicalTopology_t2
   let q := fixedGeneratorMap m
   have hq_cont : Continuous q := by
     have h := canonicalTopology.continuous_linearMap
@@ -118,7 +122,7 @@ private lemma fixedGeneratorKernel_eq {n : ℕ} (L : M.Lattice)
 
 private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     (L : M.Lattice) (m : Fin n → L.carrier)
-    (hm_fixed : ∀ i, M.F_M (m i : M.M) = m i)
+    (hm_fixed : ∀ i, M.frobeniusEquiv (m i : M.M) = m i)
     (hm_span : Submodule.span (RealNovikovPowerSeries A)
       (Set.range fun i => (m i : M.M)) = L.carrier) :
     Module.Finite A (fixedGeneratorKernelZero (fun i => (m i : M.M))) ∧
@@ -187,18 +191,18 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     have hx : qPi (x : Fin n → R) = 0 := x.property
     change (x : Fin n → R) - sPi (qPi x) = x
     rw [hx, map_zero, sub_zero]
-  haveI : Module.Free R (Fin n → R) :=
+  have : Module.Free R (Fin n → R) :=
     Module.Free.of_basis (Pi.basisFun R (Fin n))
-  haveI : Module.Finite R (Fin n → R) :=
+  have : Module.Finite R (Fin n → R) :=
     Module.Finite.of_basis (Pi.basisFun R (Fin n))
-  haveI : Module.Projective R (Fin n → R) := inferInstance
-  haveI : Module.Projective R KPi :=
+  have : Module.Projective R (Fin n → R) := inferInstance
+  have : Module.Projective R KPi :=
     Module.Projective.of_split KPi.subtype pKPi hpPi_split
   have hpKPi_surj : Function.Surjective pKPi := by
     intro y
     refine ⟨(y : Fin n → R), ?_⟩
     exact LinearMap.congr_fun hpPi_split y
-  haveI : Module.Finite R KPi :=
+  have : Module.Finite R KPi :=
     Module.Finite.of_surjective pKPi hpKPi_surj
   let toKPi : KR →ₗ[R] KPi :=
     LinearMap.codRestrict KPi (π.toLinearMap.comp KR.subtype) (by
@@ -229,9 +233,9 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     exact π.apply_symm_apply y
   let kernelEquiv : KR ≃ₗ[R] KPi :=
     LinearEquiv.ofBijective toKPi ⟨htoKPi_inj, htoKPi_surj⟩
-  haveI : Module.Finite R KR :=
+  have : Module.Finite R KR :=
     Module.Finite.equiv kernelEquiv.symm
-  haveI : Module.Projective R KR :=
+  have : Module.Projective R KR :=
     Module.Projective.of_equiv kernelEquiv.symm
   have hK_eq : KA = submoduleSeries K0 := by
     simpa [KA, K0, mM] using fixedGeneratorKernel_eq L mM (by
@@ -272,9 +276,9 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     rfl
   let φKEquiv : RealNovikovSeries K0 ≃ₗ[R] KR :=
     LinearEquiv.ofBijective φK ⟨hφK_inj, hφK_surj⟩
-  haveI : Module.Finite R (RealNovikovSeries K0) :=
+  have : Module.Finite R (RealNovikovSeries K0) :=
     Module.Finite.equiv φKEquiv.symm
-  haveI : Module.Projective R (RealNovikovSeries K0) :=
+  have : Module.Projective R (RealNovikovSeries K0) :=
     Module.Projective.of_equiv φKEquiv.symm
   have hcanonical : ∀ f : RealNovikovSeries K0 →ₗ[R] R, Continuous f := by
     intro f
@@ -313,7 +317,7 @@ private noncomputable def seriesQuotientMap {n : ℕ} (m : Fin n → M.M) :
     (coefficientQuotientMap m)
 
 private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
-    (m : Fin n → M.M) (hm : ∀ i, M.F_M (m i) = m i) :
+    (m : Fin n → M.M) (hm : ∀ i, M.frobeniusEquiv (m i) = m i) :
     LinearMap.ker (seriesQuotientMap m) =
       LinearMap.ker (fixedGeneratorMap m) := by
   let K0 := fixedGeneratorKernelZero m
@@ -359,7 +363,7 @@ private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
 
 private noncomputable def fixedGeneratorSeriesEquiv {n : ℕ}
     (L : M.Lattice) (m : Fin n → L.carrier)
-    (hm_fixed : ∀ i, M.F_M (m i : M.M) = m i)
+    (hm_fixed : ∀ i, M.frobeniusEquiv (m i : M.M) = m i)
     (hm_span : Submodule.span (RealNovikovPowerSeries A)
       (Set.range fun i => (m i : M.M)) = L.carrier) :
     RealNovikovSeries
@@ -382,7 +386,7 @@ private noncomputable def fixedGeneratorSeriesEquiv {n : ℕ}
 
 private lemma fixedGeneratorSeriesEquiv_apply {n : ℕ}
     (L : M.Lattice) (m : Fin n → L.carrier)
-    (hm_fixed : ∀ i, M.F_M (m i : M.M) = m i)
+    (hm_fixed : ∀ i, M.frobeniusEquiv (m i : M.M) = m i)
     (hm_span : Submodule.span (RealNovikovPowerSeries A)
       (Set.range fun i => (m i : M.M)) = L.carrier)
     (x : RealNovikovSeries (Fin n → A)) :
@@ -403,13 +407,13 @@ private lemma seriesQuotientMap_frobenius {n : ℕ} (m : Fin n → M.M)
 
 private lemma fixedGeneratorSeriesEquiv_frobenius {n : ℕ}
     (L : M.Lattice) (m : Fin n → L.carrier)
-    (hm_fixed : ∀ i, M.F_M (m i : M.M) = m i)
+    (hm_fixed : ∀ i, M.frobeniusEquiv (m i : M.M) = m i)
     (hm_span : Submodule.span (RealNovikovPowerSeries A)
       (Set.range fun i => (m i : M.M)) = L.carrier)
     (x : RealNovikovSeries
       (coefficientQuotient (fun i => (m i : M.M)))) :
     fixedGeneratorSeriesEquiv L m hm_fixed hm_span (frobenius Λ x) =
-      M.F_M (fixedGeneratorSeriesEquiv L m hm_fixed hm_span x) := by
+      M.frobeniusEquiv (fixedGeneratorSeriesEquiv L m hm_fixed hm_span x) := by
   let mM : Fin n → M.M := fun i => (m i : M.M)
   let q0 := coefficientQuotientMap mM
   let qSeries := seriesQuotientMap mM
@@ -426,9 +430,9 @@ private lemma fixedGeneratorSeriesEquiv_frobenius {n : ℕ}
     _ = fixedGeneratorMap mM (frobenius Λ y) := by
       simpa [mM, qSeries] using
         fixedGeneratorSeriesEquiv_apply L m hm_fixed hm_span (frobenius Λ y)
-    _ = M.F_M (fixedGeneratorMap mM y) :=
+    _ = M.frobeniusEquiv (fixedGeneratorMap mM y) :=
       fixedGeneratorMap_frobenius mM (by simpa [mM] using hm_fixed) y
-    _ = M.F_M
+    _ = M.frobeniusEquiv
         (fixedGeneratorSeriesEquiv L m hm_fixed hm_span (qSeries y)) := by
       rw [fixedGeneratorSeriesEquiv_apply L m hm_fixed hm_span y]
 
@@ -442,12 +446,12 @@ theorem lattice_isocrystal
     (M : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     (L : M.Lattice)
     (hF : ∀ m : L.carrier, ∃ ε : ℝ, 0 < ε ∧
-      M.F_M (m : M.M) - (m : M.M) ∈ L.shift ε) :
+      M.frobeniusEquiv (m : M.M) - (m : M.M) ∈ L.shift ε) :
     ∃ M0 : FiniteProjectiveModule A,
       Nonempty (M ≅ NovikovIsocrystal.ConstIsocrystal M0) := by
   classical
   have hF' : ∀ m : M.M, m ∈ L.carrier →
-      ∃ ε : ℝ, 0 < ε ∧ M.F_M m - m ∈ L.shift ε := by
+      ∃ ε : ℝ, 0 < ε ∧ M.frobeniusEquiv m - m ∈ L.shift ε := by
     intro m hm
     simpa using hF ⟨m, hm⟩
   obtain ⟨n, m, hm_fixed, hm_span⟩ := L.exists_fixed_generators hF'
@@ -457,8 +461,8 @@ theorem lattice_isocrystal
   have hK0 : Module.Finite A K0 ∧ Module.Projective A K0 := by
     simpa [K0, mM] using
       fixedGeneratorKernelZero_finite_projective L m hm_fixed hm_span
-  letI : Module.Finite A K0 := hK0.1
-  letI : Module.Projective A K0 := hK0.2
+  let : Module.Finite A K0 := hK0.1
+  let : Module.Projective A K0 := hK0.2
   let q0 : (Fin n → A) →ₗ[A] N0 := coefficientQuotientMap mM
   have hq0_surj : Function.Surjective q0 := by
     simpa [q0, K0, N0, coefficientQuotientMap] using
@@ -468,45 +472,45 @@ theorem lattice_isocrystal
   have hq0_ker_fg : (LinearMap.ker q0).FG := by
     rw [hq0_ker]
     exact (Submodule.fg_top K0).mp Module.Finite.fg_top
-  letI : Module.Free A (Fin n → A) :=
+  let : Module.Free A (Fin n → A) :=
     Module.Free.of_basis (Pi.basisFun A (Fin n))
-  letI : Module.Finite A (Fin n → A) :=
+  let : Module.Finite A (Fin n → A) :=
     Module.Finite.of_basis (Pi.basisFun A (Fin n))
-  letI : Module.FinitePresentation A N0 :=
+  let : Module.FinitePresentation A N0 :=
     Module.finitePresentation_of_free_of_surjective q0 hq0_surj hq0_ker_fg
   let eSeries : RealNovikovSeries N0 ≃ₗ[RealNovikovSeries A] M.M :=
     fixedGeneratorSeriesEquiv L m hm_fixed hm_span
   let baseEquiv :
       TensorProduct A (RealNovikovSeries A) N0 ≃ₗ[RealNovikovSeries A]
         RealNovikovSeries N0 :=
-    novikovModule_base_change_equiv (⊤ : AddSubgroup ℝ)
+    novikovModuleBaseChangeEquiv (⊤ : AddSubgroup ℝ)
   let eTensor :
       TensorProduct A (RealNovikovSeries A) N0 ≃ₗ[RealNovikovSeries A] M.M :=
     baseEquiv.trans eSeries
-  letI : Module.Finite (RealNovikovSeries A)
+  let : Module.Finite (RealNovikovSeries A)
       (TensorProduct A (RealNovikovSeries A) N0) :=
     Module.Finite.equiv eTensor.symm
-  letI : Module.Projective (RealNovikovSeries A)
+  let : Module.Projective (RealNovikovSeries A)
       (TensorProduct A (RealNovikovSeries A) N0) :=
     Module.Projective.of_equiv eTensor.symm
   have hN0 : Module.Finite A N0 ∧ Module.Projective A N0 :=
     Novikov.Miscellany.finite_projective_of_split_baseChange
       (M := N0) (B := RealNovikovSeries A)
       realNovikovSeriesSplit realNovikovSeriesSplit_comp_algebraMap
-  letI : Module.Finite A N0 := hN0.1
-  letI : Module.Projective A N0 := hN0.2
+  let : Module.Finite A N0 := hN0.1
+  let : Module.Projective A N0 := hN0.2
   let M0 : FiniteProjectiveModule A := { M := N0 }
   let c := NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) M0
   let e : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).M ≃ₗ[
       RealNovikovSeries A] M.M := c.trans eSeries
   have he_frobenius
       (x : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).M) :
-      M.F_M (e x) =
-        e ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).F_M x) := by
-    change M.F_M (eSeries (c x)) =
-      eSeries (c ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).F_M x))
+      M.frobeniusEquiv (e x) =
+        e ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).frobeniusEquiv x) := by
+    change M.frobeniusEquiv (eSeries (c x)) =
+      eSeries (c ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).frobeniusEquiv x))
     rw [← fixedGeneratorSeriesEquiv_frobenius L m hm_fixed hm_span]
-    have hc : c ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).F_M x) =
+    have hc : c ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) M0).frobeniusEquiv x) =
         frobenius Λ (c x) := by
       simpa [c] using
         NovikovIsocrystal.constIsocrystalToRealSeries_frobenius (Λ := Λ) M0 x
@@ -519,10 +523,10 @@ theorem lattice_isocrystal
             apply e.injective
             rw [← he_frobenius]
             calc
-              M.F_M (e (e.symm x)) = M.F_M x :=
-                congrArg M.F_M (e.apply_symm_apply x)
-              _ = e (e.symm (M.F_M x)) :=
-                (e.apply_symm_apply (M.F_M x)).symm }
+              M.frobeniusEquiv (e (e.symm x)) = M.frobeniusEquiv x :=
+                congrArg M.frobeniusEquiv (e.apply_symm_apply x)
+              _ = e (e.symm (M.frobeniusEquiv x)) :=
+                (e.apply_symm_apply (M.frobeniusEquiv x)).symm }
       inv :=
         { toLinearMap := e.toLinearMap
           commute_frobenius := he_frobenius }
@@ -543,7 +547,7 @@ theorem lattice_isocrystal_isConstant
     (M : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     (L : M.Lattice)
     (hF : ∀ m : L.carrier, ∃ ε : ℝ, 0 < ε ∧
-      M.F_M (m : M.M) - (m : M.M) ∈ L.shift ε) :
+      M.frobeniusEquiv (m : M.M) - (m : M.M) ∈ L.shift ε) :
     M.IsConstant :=
   lattice_isocrystal M L hF
 

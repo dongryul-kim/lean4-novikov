@@ -1,4 +1,6 @@
-import Novikov.Miscellany.Semilinear
+module
+
+public import Novikov.Miscellany.Semilinear
 
 /-!
 # Coherence for semilinear scalar extension
@@ -6,6 +8,8 @@ import Novikov.Miscellany.Semilinear
 This file isolates identity and composition coherence for semilinear scalar
 extension from the foundational semilinear constructions.
 -/
+
+public section
 
 namespace Novikov.Miscellany
 
@@ -17,14 +21,13 @@ lemma baseChangeSemilinearMapEquiv_baseChangeIdLinearEquivOfEq
     {R : Type*} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R)
     (σ : R ≃+* R) (hσ : RingEquivIntertwines σ σ f)
     (M : Type*) [AddCommGroup M] [Module R M]
-    (φ : M ≃ₛₗ[σ.toRingHom] M) (x : baseChange_along f M) :
+    (φ : M ≃ₛₗ[σ.toRingHom] M) (x : baseChangeAlong f M) :
     φ (baseChangeIdLinearEquivOfEq hf M x) =
       baseChangeIdLinearEquivOfEq hf M
         (baseChangeSemilinearMapEquiv f σ σ hσ M M φ x) := by
   subst f
-  letI : Algebra R R := (RingHom.id R).toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  let : Algebra R R := (RingHom.id R).toAlgebra
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r m =>
       rw [baseChangeIdLinearEquivOfEq_tmul (R := R),
@@ -44,23 +47,21 @@ lemma baseChangeSemilinearMapEquiv_baseChange_assoc_eq
     (hρ : RingEquivIntertwines σR σT ρ)
     (M : Type*) [AddCommGroup M] [Module R M]
     (φ : M ≃ₛₗ[σR.toRingHom] M)
-    (z : baseChange_along g (baseChange_along f M)) :
+    (z : baseChangeAlong g (baseChangeAlong f M)) :
     baseChangeSemilinearMapEquiv ρ σR σT hρ M M φ
-        (baseChange_assoc_eq f g h M z) =
-      baseChange_assoc_eq f g h M
+        (baseChangeAssocOfEq f g h M z) =
+      baseChangeAssocOfEq f g h M
         (baseChangeSemilinearMapEquiv g σS σT hg
-          (baseChange_along f M) (baseChange_along f M)
+          (baseChangeAlong f M) (baseChangeAlong f M)
           (baseChangeSemilinearMapEquiv f σR σS hf M M φ) z) := by
   subst ρ
-  letI : Algebra R S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra R T := (g.comp f).toAlgebra
-  induction z using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  let : Algebra R S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra R T := (g.comp f).toAlgebra
+  induction z using TensorProduct.inductionOn with
   | add z₁ z₂ hz₁ hz₂ => simp only [map_add, hz₁, hz₂]
   | tmul t y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y₁ y₂ hy₁ hy₂ =>
           simp only [TensorProduct.tmul_add, map_add, hy₁, hy₂]
       | tmul s m =>

@@ -1,7 +1,9 @@
-import Novikov.Descent.Abstract.Transport
-import Novikov.Descent.Basic
-import Novikov.Descent.Normalization.EndBaseChange
-import Novikov.Isocrystal.Basic
+module
+
+public import Novikov.Descent.Abstract.Transport
+public import Novikov.Descent.Basic
+public import Novikov.Descent.Normalization.EndBaseChange
+public import Novikov.Isocrystal.Basic
 
 /-!
 # Normalized descent endomorphisms
@@ -12,12 +14,15 @@ endomorphism and transports its cocycle identity through the level-three
 comparisons.
 -/
 
+@[expose] public section
+
 namespace Novikov.Descent
 
 open Novikov Novikov.Miscellany TensorProduct
 open Abstract
 
-private noncomputable def constantCancelHom
+/-- Cancel an intermediate Novikov scalar extension along a map preserving constants. -/
+noncomputable def constantCancelHom
     {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]
     (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
       NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
@@ -27,7 +32,7 @@ private noncomputable def constantCancelHom
     let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
     letI : Algebra A R := algebraMapNovikov.toAlgebra
     letI : Algebra R S := f.toAlgebra
-    (S ⊗[R] baseChange_along
+    (S ⊗[R] baseChangeAlong
       (algebraMapNovikov : A →+* R) P.M) ≃ₗ[S] S ⊗[A] P.M := by
   let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
@@ -57,7 +62,7 @@ noncomputable def realConstantPullbackπ₁Equiv
     letI : Algebra A R₁ := algebraMapNovikov.toAlgebra
     letI : Algebra R₁ R₂ :=
       (substituteRingHom (fun _ : Unit => (0 : Fin 2))).toAlgebra
-    (R₂ ⊗[R₁] baseChange_along
+    (R₂ ⊗[R₁] baseChangeAlong
       (algebraMapNovikov : A →+* R₁) P.M) ≃ₗ[R₂] R₂ ⊗[A] P.M := by
   let f := substituteRingHom (Γ := (⊤ : AddSubgroup ℝ))
     (A := A) (fun _ : Unit => (0 : Fin 2))
@@ -76,7 +81,7 @@ noncomputable def realConstantPullbackπ₂Equiv
     letI : Algebra A R₁ := algebraMapNovikov.toAlgebra
     letI : Algebra R₁ R₂ :=
       (substituteRingHom (fun _ : Unit => (1 : Fin 2))).toAlgebra
-    (R₂ ⊗[R₁] baseChange_along
+    (R₂ ⊗[R₁] baseChangeAlong
       (algebraMapNovikov : A →+* R₁) P.M) ≃ₗ[R₂] R₂ ⊗[A] P.M := by
   let f := substituteRingHom (Γ := (⊤ : AddSubgroup ℝ))
     (A := A) (fun _ : Unit => (1 : Fin 2))
@@ -161,49 +166,47 @@ private theorem constantCancelHom_tetrahedron
     (P : FiniteProjectiveModule A) :
     let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
     letI : Algebra A R := algebraMapNovikov.toAlgebra
-    let X := baseChange_along (algebraMapNovikov : A →+* R) P.M
+    let X := baseChangeAlong (algebraMapNovikov : A →+* R) P.M
     let xMod : Module R X := inferInstance
     letI : Module R X := xMod
     let a := constantCancelHom f hf P
     let b := constantCancelHom fg hfg P
     let c := normalizedCancelHom g hg P
-    let d := baseChange_assoc_eq f g hcomp X
+    let d := baseChangeAssocOfEq f g hcomp X
     c.toLinearMap ∘ₗ baseChangeMap g a.toLinearMap ∘ₗ d.symm.toLinearMap =
       b.toLinearMap := by
   let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
   let T := NovikovSeries (⊤ : AddSubgroup ℝ) ν A
   let aRAlg : Algebra A R := algebraMapNovikov.toAlgebra
-  letI : Algebra A R := aRAlg
-  letI : SMul A R := aRAlg.toSMul
-  letI : Module A R := aRAlg.toModule
+  let : Algebra A R := aRAlg
+  let : SMul A R := aRAlg.toSMul
+  let : Module A R := aRAlg.toModule
   let rSAlg : Algebra R S := f.toAlgebra
-  letI : Algebra R S := rSAlg
-  letI : SMul R S := rSAlg.toSMul
-  letI : Module R S := rSAlg.toModule
+  let : Algebra R S := rSAlg
+  let : SMul R S := rSAlg.toSMul
+  let : Module R S := rSAlg.toModule
   let sTAlg : Algebra S T := g.toAlgebra
-  letI : Algebra S T := sTAlg
-  letI : SMul S T := sTAlg.toSMul
-  letI : Module S T := sTAlg.toModule
+  let : Algebra S T := sTAlg
+  let : SMul S T := sTAlg.toSMul
+  let : Module S T := sTAlg.toModule
   let rTAlg : Algebra R T := fg.toAlgebra
-  letI : Algebra R T := rTAlg
-  letI : SMul R T := rTAlg.toSMul
-  letI : Module R T := rTAlg.toModule
-  let X := baseChange_along (algebraMapNovikov : A →+* R) P.M
+  let : Algebra R T := rTAlg
+  let : SMul R T := rTAlg.toSMul
+  let : Module R T := rTAlg.toModule
+  let X := baseChangeAlong (algebraMapNovikov : A →+* R) P.M
   let xMod : Module R X := inferInstance
-  letI : Module R X := xMod
+  let : Module R X := xMod
   let a := constantCancelHom f hf P
   let b := constantCancelHom fg hfg P
   let c := normalizedCancelHom g hg P
-  let d := baseChange_assoc_eq f g hcomp X
+  let d := baseChangeAssocOfEq f g hcomp X
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
           simp only [TensorProduct.tmul_add, map_add, hy, hz]
       | tmul s p =>
@@ -252,8 +255,8 @@ private theorem normalized_pullback
       let X := K.M
       letI : AddCommGroup X := K.instAddCommGroup
       letI : Module (RealNovikovSeries A) X := K.instModule
-      baseChange_along f₁ X ≃ₗ[NovikovSeries (⊤ : AddSubgroup ℝ) κ A]
-        baseChange_along f₂ X) :
+      baseChangeAlong f₁ X ≃ₗ[NovikovSeries (⊤ : AddSubgroup ℝ) κ A]
+        baseChangeAlong f₂ X) :
     let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
     let X := K.M
     letI : AddCommGroup X := K.instAddCommGroup
@@ -272,26 +275,26 @@ private theorem normalized_pullback
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
   let T := NovikovSeries (⊤ : AddSubgroup ℝ) ν A
   let aRAlg : Algebra A R := algebraMapNovikov.toAlgebra
-  letI : Algebra A R := aRAlg
-  letI : SMul A R := aRAlg.toSMul
-  letI : Module A R := aRAlg.toModule
+  let : Algebra A R := aRAlg
+  let : SMul A R := aRAlg.toSMul
+  let : Module A R := aRAlg.toModule
   let gAlg : Algebra S T := g.toAlgebra
-  letI : Algebra S T := gAlg
-  letI : SMul S T := gAlg.toSMul
-  letI : Module S T := gAlg.toModule
+  let : Algebra S T := gAlg
+  let : SMul S T := gAlg.toSMul
+  let : Module S T := gAlg.toModule
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let X := K.M
   let xAdd : AddCommGroup X := K.instAddCommGroup
   let xMod : Module R X := K.instModule
-  letI : AddCommGroup X := xAdd
-  letI : Module R X := xMod
+  let : AddCommGroup X := xAdd
+  let : Module R X := xMod
   let a₁ := constantCancelHom f₁ hf₁ P
   let a₂ := constantCancelHom f₂ hf₂ P
   let b₁ := constantCancelHom gf₁ hgf₁ P
   let b₂ := constantCancelHom gf₂ hgf₂ P
   let c := normalizedCancelHom g hg P
-  let d₁ := baseChange_assoc_eq f₁ g hcomp₁ X
-  let d₂ := baseChange_assoc_eq f₂ g hcomp₂ X
+  let d₁ := baseChangeAssocOfEq f₁ g hcomp₁ X
+  let d₂ := baseChangeAssocOfEq f₂ g hcomp₂ X
   let a₁D := LinearEquiv.baseChange S T _ _ a₁
   let a₂D := LinearEquiv.baseChange S T _ _ a₂
   let φD := LinearEquiv.baseChange S T _ _ φ
@@ -379,21 +382,21 @@ theorem realConstantModuleEquiv_pullbackπ₁
   let Y := R ⊗[A] P.M
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R Y := inferInstance
-  letI : AddCommGroup Y := yAdd
-  letI : Module R Y := yMod
+  let : AddCommGroup Y := yAdd
+  let : Module R Y := yMod
   let yModC : Module (realC A).R₁ Y := yMod
-  letI : Module (realC A).R₁ Y := yModC
+  let : Module (realC A).R₁ Y := yModC
   let Z := π₁s (realC A) Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module (realC A).R₂ Z := by
     letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module (realC A).R₂ Z := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module (realC A).R₂ Z := zMod
   let zModR : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
       (π₁s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zMod
-  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₁s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
   let b := realConstantModuleEquiv P
@@ -410,7 +413,7 @@ theorem realConstantModuleEquiv_pullbackπ₁
   | tmul r y =>
       induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
-          letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+          let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
           let u : Z := r ⊗ₜ[(realC A).R₁] y
           let v : Z := r ⊗ₜ[(realC A).R₁] z
           erw [TensorProduct.tmul_add]
@@ -422,12 +425,12 @@ theorem realConstantModuleEquiv_pullbackπ₁
             exact (realConstantModuleEquiv_tmul P s p).symm
           let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
             (realC A).π₁.toAlgebra
-          letI : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
-          letI : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
-          letI : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
+          let : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
+          let : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
+          let : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
           let faceModR : Module (realC A).R₁
               (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceAlg.toModule
-          letI : Module (realC A).R₁
+          let : Module (realC A).R₁
             (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceModR
           have hbc := LinearEquiv.baseChange_symm_tmul
             (realC A).R₁ (realC A).R₂ K.M Y
@@ -457,7 +460,7 @@ theorem realConstantPullbackπ₁Equiv_tmul_right
     letI : Module D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := Algebra.toModule
     letI : Module D.R₁
-      (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
+      (baseChangeAlong (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
     realConstantPullbackπ₁Equiv P
         ((show D.R₂ from s) ⊗ₜ[D.R₁] x) =
       s • TensorProduct.map
@@ -472,23 +475,23 @@ theorem realConstantPullbackπ₁Equiv_tmul_right
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R₁ Y := inferInstance
   let yModC : Module D.R₁ Y := yMod
-  letI : AddCommGroup Y := yAdd
-  letI : Module R₁ Y := yMod
-  letI : Module D.R₁ Y := yModC
+  let : AddCommGroup Y := yAdd
+  let : Module R₁ Y := yMod
+  let : Module D.R₁ Y := yModC
   let Z := π₁s D Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module D.R₂ Z := by
     letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module D.R₂ Z := zMod
-  letI : Module D.R₂ (π₁s D Y) := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module D.R₂ Z := zMod
+  let : Module D.R₂ (π₁s D Y) := zMod
   let zModR : Module R₂ (π₁s D Y) := zMod
-  letI : Module R₂ (π₁s D Y) := zModR
-  letI : Module R₁ K.M := K.instModule
-  letI : Algebra R₁ R₂ := D.π₁.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-  letI : Module D.R₁ D.R₂ := Algebra.toModule
+  let : Module R₂ (π₁s D Y) := zModR
+  let : Module R₁ K.M := K.instModule
+  let : Algebra R₁ R₂ := D.π₁.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+  let : Module D.R₁ D.R₂ := Algebra.toModule
   let b := realConstantModuleEquiv P
   let B := K.transportπ₁Equiv b
   let a := realConstantPullbackπ₁Equiv P
@@ -548,21 +551,21 @@ theorem realConstantModuleEquiv_pullbackπ₂
   let Y := R ⊗[A] P.M
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R Y := inferInstance
-  letI : AddCommGroup Y := yAdd
-  letI : Module R Y := yMod
+  let : AddCommGroup Y := yAdd
+  let : Module R Y := yMod
   let yModC : Module (realC A).R₁ Y := yMod
-  letI : Module (realC A).R₁ Y := yModC
+  let : Module (realC A).R₁ Y := yModC
   let Z := π₂s (realC A) Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module (realC A).R₂ Z := by
     letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module (realC A).R₂ Z := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module (realC A).R₂ Z := zMod
   let zModR : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
       (π₂s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zMod
-  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₂s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
   let b := realConstantModuleEquiv P
@@ -579,7 +582,7 @@ theorem realConstantModuleEquiv_pullbackπ₂
   | tmul r y =>
       induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
-          letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
+          let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
           let u : Z := r ⊗ₜ[(realC A).R₁] y
           let v : Z := r ⊗ₜ[(realC A).R₁] z
           erw [TensorProduct.tmul_add]
@@ -591,12 +594,12 @@ theorem realConstantModuleEquiv_pullbackπ₂
             exact (realConstantModuleEquiv_tmul P s p).symm
           let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
             (realC A).π₂.toAlgebra
-          letI : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
-          letI : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
-          letI : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
+          let : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
+          let : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
+          let : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
           let faceModR : Module (realC A).R₁
               (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceAlg.toModule
-          letI : Module (realC A).R₁
+          let : Module (realC A).R₁
             (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceModR
           have hbc := LinearEquiv.baseChange_symm_tmul
             (realC A).R₁ (realC A).R₂ K.M Y
@@ -626,7 +629,7 @@ theorem realConstantPullbackπ₂Equiv_tmul_right
     letI : Module D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := Algebra.toModule
     letI : Module D.R₁
-      (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
+      (baseChangeAlong (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
     realConstantPullbackπ₂Equiv P
         ((show D.R₂ from s) ⊗ₜ[D.R₁] x) =
       s • TensorProduct.map
@@ -641,23 +644,23 @@ theorem realConstantPullbackπ₂Equiv_tmul_right
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R₁ Y := inferInstance
   let yModC : Module D.R₁ Y := yMod
-  letI : AddCommGroup Y := yAdd
-  letI : Module R₁ Y := yMod
-  letI : Module D.R₁ Y := yModC
+  let : AddCommGroup Y := yAdd
+  let : Module R₁ Y := yMod
+  let : Module D.R₁ Y := yModC
   let Z := π₂s D Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module D.R₂ Z := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module D.R₂ Z := zMod
-  letI : Module D.R₂ (π₂s D Y) := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module D.R₂ Z := zMod
+  let : Module D.R₂ (π₂s D Y) := zMod
   let zModR : Module R₂ (π₂s D Y) := zMod
-  letI : Module R₂ (π₂s D Y) := zModR
-  letI : Module R₁ K.M := K.instModule
-  letI : Algebra R₁ R₂ := D.π₂.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-  letI : Module D.R₁ D.R₂ := Algebra.toModule
+  let : Module R₂ (π₂s D Y) := zModR
+  let : Module R₁ K.M := K.instModule
+  let : Algebra R₁ R₂ := D.π₂.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+  let : Module D.R₁ D.R₂ := Algebra.toModule
   let b := realConstantModuleEquiv P
   let B := K.transportπ₂Equiv b
   let a := realConstantPullbackπ₂Equiv P
@@ -700,33 +703,33 @@ theorem π₁End_eq_conj
   let Y := R ⊗[A] P.M
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R Y := inferInstance
-  letI : AddCommGroup Y := yAdd
-  letI : Module R Y := yMod
+  let : AddCommGroup Y := yAdd
+  let : Module R Y := yMod
   let yModC : Module (realC A).R₁ Y := yMod
-  letI : Module (realC A).R₁ Y := yModC
+  let : Module (realC A).R₁ Y := yModC
   let Z := π₁s (realC A) Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module (realC A).R₂ Z := by
     letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module (realC A).R₂ Z := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module (realC A).R₂ Z := zMod
   let zModR : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
       (π₁s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zMod
-  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₁s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
   let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
     (realC A).π₁.toAlgebra
-  letI : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
-  letI : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
-  letI : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
+  let : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
+  let : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
+  let : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
   let faceModR : Module (realC A).R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceAlg.toModule
-  letI : Module (realC A).R₁
+  let : Module (realC A).R₁
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceModR
-  letI : RingHomInvPair
+  let : RingHomInvPair
       (RingHom.id (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A).R₂)
       (RingHom.id (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A).R₂) :=
     RingHomInvPair.ids
@@ -749,8 +752,7 @@ theorem π₁End_eq_conj
     exact (e.apply_symm_apply x).symm
   have hK_apply (x) :
       (K.transportπ₁Equiv ξK) x = B.symm (X (B x)) := by
-    induction x using TensorProduct.induction_on with
-    | zero => simp
+    induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul r x =>
         simp [ξK, B, X, DescentDatum.transportπ₁Equiv]
@@ -781,33 +783,33 @@ theorem π₂End_eq_conj
   let Y := R ⊗[A] P.M
   let yAdd : AddCommGroup Y := inferInstance
   let yMod : Module R Y := inferInstance
-  letI : AddCommGroup Y := yAdd
-  letI : Module R Y := yMod
+  let : AddCommGroup Y := yAdd
+  let : Module R Y := yMod
   let yModC : Module (realC A).R₁ Y := yMod
-  letI : Module (realC A).R₁ Y := yModC
+  let : Module (realC A).R₁ Y := yModC
   let Z := π₂s (realC A) Y
   let zAdd : AddCommGroup Z := inferInstance
   let zMod : Module (realC A).R₂ Z := by
     letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
     exact inferInstance
-  letI : AddCommGroup Z := zAdd
-  letI : Module (realC A).R₂ Z := zMod
+  let : AddCommGroup Z := zAdd
+  let : Module (realC A).R₂ Z := zMod
   let zModR : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
       (π₂s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zMod
-  letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
+  let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A)
     (π₂s (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M)) := zModR
   let faceAlg : Algebra (realC A).R₁ (realC A).R₂ :=
     (realC A).π₂.toAlgebra
-  letI : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
-  letI : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
-  letI : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
+  let : Algebra (realC A).R₁ (realC A).R₂ := faceAlg
+  let : SMul (realC A).R₁ (realC A).R₂ := faceAlg.toSMul
+  let : Module (realC A).R₁ (realC A).R₂ := faceAlg.toModule
   let faceModR : Module (realC A).R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceAlg.toModule
-  letI : Module (realC A).R₁
+  let : Module (realC A).R₁
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := faceModR
-  letI : RingHomInvPair
+  let : RingHomInvPair
       (RingHom.id (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A).R₂)
       (RingHom.id (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A).R₂) :=
     RingHomInvPair.ids
@@ -830,8 +832,7 @@ theorem π₂End_eq_conj
     exact (e.apply_symm_apply x).symm
   have hK_apply (x) :
       (K.transportπ₂Equiv ξK) x = B.symm (X (B x)) := by
-    induction x using TensorProduct.induction_on with
-    | zero => simp
+    induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul r x =>
         simp [ξK, B, X, DescentDatum.transportπ₂Equiv]
@@ -900,12 +901,12 @@ private theorem normalizedPhi_pullback_12
     let b₂ := constantCancelHom C.ρ₂
       realC_ρ₂_preserves_constants P
     π₁₂End P (normalizedPhi P φ) =
-      b₂.toLinearMap ∘ₗ (pullbackMap_12 C _ φ).toLinearMap ∘ₗ
+      b₂.toLinearMap ∘ₗ (pullbackMap₁₂ C _ φ).toLinearMap ∘ₗ
         b₁.symm.toLinearMap := by
   let C := realC A
   change π₁₂End P (normalizedPhi P φ) =
     (constantCancelHom C.ρ₂ realC_ρ₂_preserves_constants P).toLinearMap ∘ₗ
-      (pullbackMap_12 C _ φ).toLinearMap ∘ₗ
+      (pullbackMap₁₂ C _ φ).toLinearMap ∘ₗ
         (constantCancelHom C.ρ₁ realC_ρ₁_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₁₂ C.ρ₁ C.ρ₂
     C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
@@ -917,7 +918,7 @@ private theorem normalizedPhi_pullback_12
   let vMod : Module C.R₂ V := by
     change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
     infer_instance
-  letI : Module C.R₂ V := vMod
+  let : Module C.R₂ V := vMod
   let c := normalizedCancelHom g realC_π₁₂_preserves_constants P
   let ψ :=
     (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
@@ -930,7 +931,7 @@ private theorem normalizedPhi_pullback_12
         c.symm.toLinearMap := by
     rfl
   rw [hnorm, hφ]
-  simp only [Module.End, g, c, ψ, pullbackMap_12]
+  simp only [Module.End, g, c, ψ, pullbackMap₁₂]
   convert hn using 1 <;> rfl
 
 private theorem normalizedPhi_pullback_13
@@ -945,12 +946,12 @@ private theorem normalizedPhi_pullback_13
     let b₃ := constantCancelHom C.ρ₃
       realC_ρ₃_preserves_constants P
     π₁₃End P (normalizedPhi P φ) =
-      b₃.toLinearMap ∘ₗ (pullbackMap_13 C _ φ).toLinearMap ∘ₗ
+      b₃.toLinearMap ∘ₗ (pullbackMap₁₃ C _ φ).toLinearMap ∘ₗ
         b₁.symm.toLinearMap := by
   let C := realC A
   change π₁₃End P (normalizedPhi P φ) =
     (constantCancelHom C.ρ₃ realC_ρ₃_preserves_constants P).toLinearMap ∘ₗ
-      (pullbackMap_13 C _ φ).toLinearMap ∘ₗ
+      (pullbackMap₁₃ C _ φ).toLinearMap ∘ₗ
         (constantCancelHom C.ρ₁ realC_ρ₁_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₁₃ C.ρ₁ C.ρ₃
     C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
@@ -962,7 +963,7 @@ private theorem normalizedPhi_pullback_13
   let vMod : Module C.R₂ V := by
     change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
     infer_instance
-  letI : Module C.R₂ V := vMod
+  let : Module C.R₂ V := vMod
   let c := normalizedCancelHom g realC_π₁₃_preserves_constants P
   let ψ :=
     (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
@@ -975,7 +976,7 @@ private theorem normalizedPhi_pullback_13
         c.symm.toLinearMap := by
     rfl
   rw [hnorm, hφ]
-  simp only [Module.End, g, c, ψ, pullbackMap_13]
+  simp only [Module.End, g, c, ψ, pullbackMap₁₃]
   convert hn using 1 <;> rfl
 
 private theorem normalizedPhi_pullback_23
@@ -990,12 +991,12 @@ private theorem normalizedPhi_pullback_23
     let b₃ := constantCancelHom C.ρ₃
       realC_ρ₃_preserves_constants P
     π₂₃End P (normalizedPhi P φ) =
-      b₃.toLinearMap ∘ₗ (pullbackMap_23 C _ φ).toLinearMap ∘ₗ
+      b₃.toLinearMap ∘ₗ (pullbackMap₂₃ C _ φ).toLinearMap ∘ₗ
         b₂.symm.toLinearMap := by
   let C := realC A
   change π₂₃End P (normalizedPhi P φ) =
     (constantCancelHom C.ρ₃ realC_ρ₃_preserves_constants P).toLinearMap ∘ₗ
-      (pullbackMap_23 C _ φ).toLinearMap ∘ₗ
+      (pullbackMap₂₃ C _ φ).toLinearMap ∘ₗ
         (constantCancelHom C.ρ₂ realC_ρ₂_preserves_constants P).symm.toLinearMap
   have hn := normalized_pullback C.π₁ C.π₂ C.π₂₃ C.ρ₂ C.ρ₃
     rfl rfl realC_π₁_preserves_constants
@@ -1006,7 +1007,7 @@ private theorem normalizedPhi_pullback_23
   let vMod : Module C.R₂ V := by
     change Module (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) V
     infer_instance
-  letI : Module C.R₂ V := vMod
+  let : Module C.R₂ V := vMod
   let c := normalizedCancelHom g realC_π₂₃_preserves_constants P
   let ψ :=
     (constantCancelHom C.π₂ realC_π₂_preserves_constants P).toLinearMap ∘ₗ
@@ -1019,7 +1020,7 @@ private theorem normalizedPhi_pullback_23
         c.symm.toLinearMap := by
     rfl
   rw [hnorm, hφ]
-  simp only [Module.End, g, c, ψ, pullbackMap_23]
+  simp only [Module.End, g, c, ψ, pullbackMap₂₃]
   convert hn using 1 <;> rfl
 
 private theorem conjugated_cocycle
@@ -1052,9 +1053,9 @@ theorem normalizedPhi_cocycle
       π₂s (realC A)
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M)
     (hφ :
-      (pullbackMap_23 (realC A) _ φ).toLinearMap ∘
-          (pullbackMap_12 (realC A) _ φ).toLinearMap =
-        (pullbackMap_13 (realC A) _ φ).toLinearMap) :
+      (pullbackMap₂₃ (realC A) _ φ).toLinearMap ∘
+          (pullbackMap₁₂ (realC A) _ φ).toLinearMap =
+        (pullbackMap₁₃ (realC A) _ φ).toLinearMap) :
     π₂₃End P (normalizedPhi P φ) ∘ₗ
         π₁₂End P (normalizedPhi P φ) =
       π₁₃End P (normalizedPhi P φ) := by
@@ -1063,11 +1064,11 @@ theorem normalizedPhi_cocycle
   let C := realC A
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let R₃ := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) A
-  letI : Module R₃ (ρ₁s C K.M) :=
+  let : Module R₃ (ρ₁s C K.M) :=
     (inferInstance : Module C.R₃ (ρ₁s C K.M))
-  letI : Module R₃ (ρ₂s C K.M) :=
+  let : Module R₃ (ρ₂s C K.M) :=
     (inferInstance : Module C.R₃ (ρ₂s C K.M))
-  letI : Module R₃ (ρ₃s C K.M) :=
+  let : Module R₃ (ρ₃s C K.M) :=
     (inferInstance : Module C.R₃ (ρ₃s C K.M))
   exact conjugated_cocycle _ _ _ _ _ _ hφ
 

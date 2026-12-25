@@ -1,4 +1,6 @@
-import Novikov.Miscellany.ProdModule.Projector
+module
+
+public import Novikov.Miscellany.ProdModule.Projector
 
 /-!
 # Products of uniformly bounded finite-dimensional modules

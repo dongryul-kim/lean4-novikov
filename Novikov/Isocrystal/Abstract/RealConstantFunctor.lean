@@ -1,5 +1,7 @@
-import Novikov.Isocrystal.Abstract.RealConstant
-import Novikov.Isocrystal.Abstract.ConstantFullFaithful
+module
+
+public import Novikov.Isocrystal.Abstract.RealConstant
+public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
 
 /-!
 # Constant-functor comparison for real Novikov series
@@ -19,6 +21,8 @@ theorem back to the existing concrete constant-isocrystal functor.
   proof-owning structure by
   `NovikovIsocrystal.vectToNovIsoc_fullyFaithfulViaSemilinear_eq`.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -65,8 +69,8 @@ noncomputable def vectToNovIsocToSemilinearModuleIso
         (realNovikovExtendedRingWithAut (Λ := Λ) A) P
       let NQ := Isocrystal.Abstract.constantSemilinearModule
         (realNovikovExtendedRingWithAut (Λ := Λ) A) Q
-      letI : Module C.R NP.M := NP.instModule
-      letI : Module C.R NQ.M := NQ.instModule
+      let : Module C.R NP.M := NP.instModule
+      let : Module C.R NQ.M := NQ.instModule
       let eP := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) P
       let eQ := constIsocrystalToSemilinearModuleLinearEquiv (Λ := Λ) Q
       let b := LinearMap.baseChange (RealNovikovSeries A)
@@ -82,8 +86,7 @@ noncomputable def vectToNovIsocToSemilinearModuleIso
       apply Isocrystal.Abstract.SemilinearModule.Hom.ext
       intro x
       change lhs x = rhs x
-      induction x using TensorProduct.induction_on with
-      | zero => exact lhs.map_zero.trans rhs.map_zero.symm
+      induction x using TensorProduct.inductionOn with
       | add x y hx hy => rw [lhs.map_add, rhs.map_add, hx, hy]
       | tmul r p =>
           change eQ (b (r ⊗ₜ[A] p)) = g (eP (r ⊗ₜ[A] p))

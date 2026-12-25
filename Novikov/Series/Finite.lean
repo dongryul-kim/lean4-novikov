@@ -1,10 +1,12 @@
-import Mathlib.Algebra.Group.Defs
-import Mathlib.Algebra.Group.Pi.Basic
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Algebra.Group.Submonoid.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Real.Basic
+module
+
+public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Algebra.Group.Pi.Basic
+public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Finite.Lattice
+public import Mathlib.Algebra.Group.Submonoid.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -15,6 +17,8 @@ finiteness condition that the support of a Novikov series is required to
 satisfy and proves stability properties (subsets, finite unions, and the
 convolution-style closure properties needed for the multiplication of
 Novikov series). -/
+
+@[expose] public section
 
 namespace Novikov
 
@@ -36,7 +40,8 @@ variable [AddSubmonoidClass S ℝ]
 
 /-- Extract the degree-coordinate equality `(d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ)` from
 a Pi addition equality `d1 + d2 = d`. -/
-lemma coe_add_apply {d1 d2 d : ι → Γ} (h : d1 + d2 = d) (i : ι) : (d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ) := by
+lemma coe_add_apply {d1 d2 d : ι → Γ} (h : d1 + d2 = d) (i : ι) :
+    (d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ) := by
   simpa [Pi.add_apply] using congrArg (fun f : ι → Γ => (f i : ℝ)) h
 
 /-- Variant with an offset: `(d0 i : ℝ) + (d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ)` from
@@ -111,7 +116,7 @@ lemma finite_pair_lt {T1 T2 : Set (ι → Γ)}
       (h1 s hs (L - ∑ i, s i * (d2 i : ℝ))).image _)
   refine Set.Finite.subset (hU1.union hU2) (fun ⟨d1, d2⟩ ⟨hT1, hT2, hlt⟩ => ?_)
   dsimp only [U1, U2, B1, B2]
-  simp only [Set.mem_union, Set.mem_iUnion, Set.mem_image, Set.mem_setOf_eq, exists_prop]
+  simp only [Set.mem_union, Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, exists_prop]
   have h_val (i : ι) : (d1 i + d2 i : ℝ) = (d1 i : ℝ) + (d2 i : ℝ) := by simp
   have hlt' : ∑ i, s i * (d1 i : ℝ) + ∑ i, s i * (d2 i : ℝ) < L := by
     have h_eq : ∑ i, s i * (d1 i + d2 i : ℝ)
@@ -144,7 +149,7 @@ lemma finite_pair_sum_eq {T1 T2 : Set (ι → Γ)}
   have hs : ∀ i, 0 < s i := fun _ => zero_lt_one
   let L := ∑ i, s i * (d i : ℝ)
   refine Set.Finite.subset (finite_pair_lt h1 h2 s hs (L + 1)) (fun p hp => ?_)
-  simp only [Set.mem_setOf_eq] at hp ⊢
+  simp only [Set.mem_ofPred_eq] at hp ⊢
   refine ⟨hp.2.1, hp.2.2, ?_⟩
   have h_sum_i (i : ι) : (p.1 i : ℝ) + (p.2 i : ℝ) = (d i : ℝ) :=
     coe_add_apply hp.1 i
@@ -160,7 +165,7 @@ lemma finite_pair_sum_eq_offset {T1 T2 : Set (ι → Γ)}
   have hs : ∀ i, 0 < s i := fun _ => zero_lt_one
   let L : ℝ := ∑ i, s i * (d i : ℝ) - ∑ i, s i * (d0 i : ℝ)
   refine Set.Finite.subset (finite_pair_lt h1 h2 s hs (L + 1)) (fun p hp => ?_)
-  simp only [Set.mem_setOf_eq] at hp ⊢
+  simp only [Set.mem_ofPred_eq] at hp ⊢
   refine ⟨hp.2.1, hp.2.2, ?_⟩
   have h_sum_i (i : ι) : (p.1 i : ℝ) + (p.2 i : ℝ) = (d i : ℝ) - (d0 i : ℝ) := by
     have h_eq : (d0 i : ℝ) + (p.1 i : ℝ) + (p.2 i : ℝ) = (d i : ℝ) :=
@@ -198,10 +203,10 @@ lemma finite_triple_sum_eq {T1 T2 T3 : Set (ι → Γ)}
   let S3 := {t ∈ S | t.2.2 ∈ B3}
   have h_sub : S ⊆ S1 ∪ S2 ∪ S3 := by
     rintro ⟨d1, d2, d3⟩ ⟨hsum, hT1, hT2, hT3⟩
-    by_contra! hbad
+    by_contra hbad
     have ht : ((d1, d2, d3) : (ι → ↥Γ) × (ι → ↥Γ) × (ι → ↥Γ)) ∈ S :=
       ⟨hsum, hT1, hT2, hT3⟩
-    simp only [Set.mem_setOf_eq, Set.sep_and, Set.mem_union, Set.mem_inter_iff, ht,
+    simp only [Set.mem_ofPred_eq, Set.sep_and, Set.mem_union, Set.mem_inter_iff, ht,
       hT1, and_self, true_and, hT2, hT3, not_or, not_lt,
       S1, B1, S2, B2, S3, B3] at hbad
     have h_sum_i (i : ι) : (d i : ℝ) = (d1 i : ℝ) + (d2 i : ℝ) + (d3 i : ℝ) :=

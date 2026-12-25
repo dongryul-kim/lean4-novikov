@@ -1,5 +1,7 @@
-import Novikov.Descent.Exponent.Restrict
-import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Descent.Exponent.Restrict
+public import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
 
 /-!
 # Duality for exponent restriction
@@ -8,6 +10,8 @@ This file applies exponent restriction to the dual descent datum.  The resulting
 map on duals is used to construct a right inverse to the restricted real
 trivialization, proving that the latter is an isomorphism.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 open Novikov.Miscellany Novikov.Descent.Abstract
@@ -51,11 +55,12 @@ noncomputable def novikovConstantDualIso
     infer_instance
   change constantDescentDatum E (P.M →ₗ[A] A) ≅
     (constantDescentDatum E P.M).dual
-  exact constantDescentDatum_dual E P.M
+  exact constantDescentDatumDual E P.M
 
 /-- The real trivialization induced on the dual datum.  Its final comparison is
 chosen through the base change of `novikovConstantDualIso`; this makes the
 restricted primal and dual maps formally adjoint after exponent base change. -/
+@[no_expose]
 noncomputable def realDualTrivialization
     (M : NovikovDescentDatum Γ A)
     (P : FiniteProjectiveModule.{u, u} A)
@@ -104,7 +109,7 @@ private lemma restrictRealDualTrivialization_comp_dual
   let g := restrictRealTrivialization M P e
   let h := restrictRealDualTrivialization Γ M P e
   let c := novikovConstantDualIso Γ P
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   apply linearMap_eq_of_baseChange_eq_of_injective
     (exponentInclusionCHom_f₁_injective Γ A)
   rw [LinearMap.baseChange_comp]
@@ -119,7 +124,7 @@ private lemma restrictRealDualTrivialization_comp_dual
   let kDe : (B.baseChange F).M ≃ₗ[D.R₁]
       ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj
         (FiniteProjectiveModule.dual A P)).M :=
-    LinearEquiv.ofLinear kD.hom.toLinearMap kD.inv.toLinearMap
+    LinearEquiv.ofLinearMap kD.hom.toLinearMap kD.inv.toLinearMap
       (congrArg DescentDatum.Hom.toLinearMap kD.inv_hom_id)
       (congrArg DescentDatum.Hom.toLinearMap kD.hom_inv_id)
   apply kDe.injective
@@ -142,7 +147,7 @@ private lemma restrictRealDualTrivialization_comp_dual
       change kDe (b.inv.toLinearMap z) = kDe (cInvR x)
       apply congrArg kDe
       let bE : (B.baseChange F).M ≃ₗ[D.R₁] (K.baseChange F).dual.M :=
-        LinearEquiv.ofLinear b.hom.toLinearMap b.inv.toLinearMap
+        LinearEquiv.ofLinearMap b.hom.toLinearMap b.inv.toLinearMap
           (congrArg DescentDatum.Hom.toLinearMap b.inv_hom_id)
           (congrArg DescentDatum.Hom.toLinearMap b.hom_inv_id)
       apply bE.injective
@@ -179,7 +184,7 @@ private lemma restrictRealDualTrivialization_comp_dual
       change kP.hom.toLinearMap (gR qM) = e.hom.toLinearMap qM at hg
       let kPe : (K.baseChange F).M ≃ₗ[D.R₁]
           ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M :=
-        LinearEquiv.ofLinear kP.hom.toLinearMap kP.inv.toLinearMap
+        LinearEquiv.ofLinearMap kP.hom.toLinearMap kP.inv.toLinearMap
           (congrArg DescentDatum.Hom.toLinearMap kP.inv_hom_id)
           (congrArg DescentDatum.Hom.toLinearMap kP.hom_inv_id)
       have hgq : gR qM = q := by
@@ -212,6 +217,7 @@ private noncomputable def restrictedDualToDoubleDual
 
 /-- The map from the constant object back to `M`, obtained by dualizing the
 restricted dual trivialization and applying double-dual evaluation. -/
+@[no_expose]
 noncomputable def fromRestrictedDual
     (M : NovikovDescentDatum Γ A)
     (P : FiniteProjectiveModule.{u, u} A)

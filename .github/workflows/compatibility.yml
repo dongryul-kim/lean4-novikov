@@ -1,0 +1,80 @@
+name: Stable Mathlib compatibility
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Select a newer stable Mathlib and its Lean toolchain in this checkout only
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tomllib
+
+          def api(endpoint, *options):
+              cmd = ["gh", "api", f"repos/leanprover-community/mathlib4/{endpoint}", *options]
+              return subprocess.check_output(cmd, text=True).strip()
+
+          stable = r"v[0-9]+\.[0-9]+\.[0-9]+"
+
+          def version(tag):
+              if not re.fullmatch(stable, tag):
+                  raise SystemExit(f"Expected a stable Mathlib tag, got {tag!r}")
+              return tuple(map(int, tag[1:].split(".")))
+
+          lakefile = Path("lakefile.toml")
+          source = lakefile.read_text()
+          config = tomllib.loads(source)
+          mathlib, = (dep for dep in config["require"] if dep["name"] == "mathlib")
+          pinned = mathlib["rev"]
+          latest = api("releases/latest", "--jq", ".tag_name")
+          if version(latest) <= version(pinned):
+              print(f"::notice::No newer stable Mathlib (pinned {pinned}, latest {latest}); skipping.")
+              raise SystemExit(0)
+
+          toolchain = api(f"contents/lean-toolchain?ref={latest}",
+                          "-H", "Accept: application/vnd.github.raw+json")
+          if not re.fullmatch("leanprover/lean4:" + stable, toolchain):
+              raise SystemExit(f"Expected a stable Lean toolchain, got {toolchain!r}")
+
+          updated = source.replace(f'rev = "{pinned}"', f'rev = "{latest}"')
+          mathlib["rev"] = latest
+          if tomllib.loads(updated) != config:
+              raise SystemExit("Could not change just the Mathlib revision in lakefile.toml")
+          lakefile.write_text(updated)
+          Path("lean-toolchain").write_text(toolchain + "\n")
+          print(f"Checking Mathlib {latest} with {toolchain}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"mathlib={latest}", file=output)
+
+      - name: Install Lean without sharing build caches with pinned CI
+        if: steps.select.outputs.mathlib != ''
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+
+      - name: Update only Mathlib and run project checks
+        if: steps.select.outputs.mathlib != ''
+        run: |
+          MATHLIB_NO_CACHE_ON_UPDATE=1 ./scripts/with_lean_lock.sh lake --keep-toolchain update mathlib
+          ./scripts/with_lean_lock.sh lake exe cache get
+          ./scripts/check.sh

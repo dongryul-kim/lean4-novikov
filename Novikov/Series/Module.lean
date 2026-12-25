@@ -1,18 +1,22 @@
-import Novikov.Series.Ring
-import Novikov.Series.Exact -- shake: keep (direct API dependency)
-import Mathlib.Algebra.Module.BigOperators
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.Algebra.Module.FinitePresentation
-import Mathlib.Algebra.Module.Presentation.Basic
-import Mathlib.Algebra.Module.Presentation.Finite
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.LinearAlgebra.TensorProduct.Pi
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.LinearAlgebra.StdBasis
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.LinearAlgebra.Finsupp.Defs
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+module
+
+public import Novikov.Series.Ring
+public import Novikov.Series.Exact -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.Algebra.Module.Presentation.Basic
+public import Mathlib.Algebra.Module.Presentation.Finite
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.StdBasis
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.LinearAlgebra.Finsupp.Defs
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+
+@[expose] public section
 
 namespace Novikov
 
@@ -38,7 +42,8 @@ noncomputable instance : SMul (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) wh
 lemma novikovSMul_val (f : NovikovSeries Γ ι A) (m : NovikovSeries Γ ι M) (d : ι → Γ) :
     (f • m) d = novikovSeriesMulFun f m smulAddHom d := rfl
 
-noncomputable instance moduleNovikovSeries : Module (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
+noncomputable instance moduleNovikovSeries :
+    Module (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
   smul_add f m1 m2 := by
     exact novikovSeriesMul_left_distrib f m1 m2 smulAddHom
   add_smul f1 f2 m := by
@@ -83,10 +88,10 @@ lemma novikovSeriesMulFun_pi_apply {ι' : Type*} {N : ι' → Type*}
   symm
   apply Finset.sum_subset
   · rintro p hp
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at hp ⊢
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp ⊢
     exact ⟨hp.1, hp.2.1, fun h => hp.2.2 (congr_fun h j)⟩
   · rintro p hp hnot
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq, ne_eq] at hp hnot
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp hnot
     rw [not_and, not_and] at hnot
     have : s.val p.2 j = 0 := by
       have := hnot hp.1 hp.2.1
@@ -129,7 +134,8 @@ lemma novikovPiEquiv_symm_apply {ι' : Type*} [Fintype ι']
     ((novikovPiEquiv (A := A) (M := M) Γ).symm s) d j = s j d :=
   rfl
 
-/-- The natural $A$-linear map $M \to \text{NovikovSeries } \Gamma \ \iota \ M$ sending $m$ to the constant series. -/
+/-- The natural $A$-linear map $M \to \text{NovikovSeries } \Gamma \ \iota \ M$
+sending $m$ to the constant series. -/
 noncomputable def toNovikovSeriesLinear : M →ₗ[A] NovikovSeries Γ ι M where
   toFun m := novikovMonomial m 0
   map_add' m1 m2 := by
@@ -194,8 +200,7 @@ lemma novikovBaseChangeMap_naturality {N : Type*} [AddCommGroup N] [Module A N]
     lmap f ((novikovBaseChangeMap Γ : _ →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι M) z)
       = (novikovBaseChangeMap Γ : _ →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι N)
           ((LinearMap.lTensor (NovikovSeries Γ ι A) f) z) := by
-  induction z using TensorProduct.induction_on with
-  | zero => simp
+  induction z using TensorProduct.inductionOn with
   | tmul x m =>
     simp only [LinearMap.lTensor_tmul, novikovBaseChangeMap_tmul]
     rw [lmap_smul_novikovSeries]
@@ -268,9 +273,11 @@ lemma novikovBaseChangeMap_bijective_finsupp {ι' : Type*} [Finite ι'] :
   let v2 := novikovBaseChangeMap (A := A) (Γ := Γ) (ι := ι) (M := ι' → A)
   let Le := lmapNovikov (Γ := Γ) (ι := ι) (M := ι' →₀ A) (N := ι' → A) e.toLinearMap
   have hv2 : Function.Bijective v2 := novikovBaseChangeMap_bijective_pi Γ
-  have hTe : Function.Bijective (LinearMap.lTensor R e.toLinearMap) := (LinearEquiv.lTensor R e).bijective
+  have hTe : Function.Bijective (LinearMap.lTensor R e.toLinearMap) :=
+    (LinearEquiv.lTensor R e).bijective
   have hLe : Function.Bijective Le := ⟨lmap_injective _ e.injective, lmap_surjective _ e.surjective⟩
-  have h_eq (x : NovikovSeries Γ ι A ⊗[A] (ι' →₀ A)) : Le (v1 x) = v2 (LinearMap.lTensor R e.toLinearMap x) := by
+  have h_eq (x : NovikovSeries Γ ι A ⊗[A] (ι' →₀ A)) : Le (v1 x) =
+      v2 (LinearMap.lTensor R e.toLinearMap x) := by
     change lmap e.toLinearMap (v1 x) = v2 (LinearMap.lTensor R e.toLinearMap x)
     exact novikovBaseChangeMap_naturality Γ e.toLinearMap x
   constructor
@@ -303,7 +310,8 @@ lemma novikovBaseChangeMap_bijective [hM : Module.FinitePresentation A M] :
   have h_surj_bot : Function.Surjective Le_g := lmap_surjective g h_surj
   have h_exact_top : Function.Exact (LinearMap.lTensor R f) (LinearMap.lTensor R g) :=
     lTensor_exact R h_exact h_surj
-  have h_surj_top : Function.Surjective (LinearMap.lTensor R g) := LinearMap.lTensor_surjective R h_surj
+  have h_surj_top : Function.Surjective (LinearMap.lTensor R g) :=
+    LinearMap.lTensor_surjective R h_surj
   constructor
   · intro x1 x2 h; obtain ⟨y1, rfl⟩ := h_surj_top x1; obtain ⟨y2, rfl⟩ := h_surj_top x2
     have h_eq : Le_g (v2 y1) = Le_g (v2 y2) := by
@@ -328,7 +336,7 @@ lemma novikovBaseChangeMap_bijective [hM : Module.FinitePresentation A M] :
 
 /-- The natural map from $A\dparenmult \otimes_A M$ to
 $M\dparenmult$ is a linear isomorphism when $M$ is finitely presented. -/
-noncomputable def novikovModule_base_change_equiv [Module.FinitePresentation A M] :
+noncomputable def novikovModuleBaseChangeEquiv [Module.FinitePresentation A M] :
     (NovikovSeries Γ ι A ⊗[A] M) ≃ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι M :=
   LinearEquiv.ofBijective (novikovBaseChangeMap Γ) (novikovBaseChangeMap_bijective Γ)
 

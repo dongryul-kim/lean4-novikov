@@ -1,4 +1,6 @@
-import Novikov.Series.Substitute
+module
+
+public import Novikov.Series.Substitute
 
 /-! # Coefficientwise product maps for Novikov series
 
@@ -16,6 +18,8 @@ individual `K i` need not satisfy a uniform Novikov finiteness condition.  The
 injection is the basic tool for descent over a product of fields, where
 `A((t))` is embedded into `∏ K_i((t))`.
 -/
+
+@[expose] public section
 
 namespace Novikov
 

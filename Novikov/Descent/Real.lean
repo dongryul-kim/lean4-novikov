@@ -1,7 +1,10 @@
-import Novikov.Descent.Nilpotent
-import Novikov.Descent.Reduced
-import Novikov.Isocrystal.Lattice
-import Mathlib.RingTheory.Noetherian.Nilpotent
+module
+
+public import Novikov.Descent.Nilpotent
+public import Novikov.Descent.Reduced
+public import Novikov.Isocrystal.Lattice
+public import Mathlib.RingTheory.Noetherian.Nilpotent
+import Mathlib.Tactic.Linarith
 
 /-!
 # Real Novikov descent over arbitrary commutative rings
@@ -12,6 +15,8 @@ nonpositive coefficients of finitely many Frobenius errors, applies the lattice
 criterion for isocrystals, and then lifts constancy through the nilpotent
 thickening.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -32,8 +37,7 @@ private lemma one_tmul_span_eq_top
   apply top_unique
   intro x hx
   clear hx
-  induction x using TensorProduct.induction_on with
-  | zero => exact Submodule.zero_mem _
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => exact Submodule.add_mem _ hx hy
   | tmul s m =>
       have hm : m ∈ Submodule.span R (Set.range v) := by
@@ -64,7 +68,7 @@ private lemma exists_generators_reduction_frobenius_error_zero
       Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤ ∧
       ∀ i, reductionMap
         (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q) I.M
-          (I.F_M (g i) - g i) = 0 := by
+          (I.frobeniusEquiv (g i) - g i) = 0 := by
   classical
   let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q
   have hqR : Function.Surjective qR := mapRingHom_surjective q hq
@@ -144,8 +148,8 @@ private lemma exists_generators_reduction_frobenius_error_zero
           _ = 0 := by rw [← hb]; exact sub_self _
       _ = e.hom.toLinearMap 0 := e.hom.toLinearMap.map_zero.symm
   have hFRed (x : I.M) :
-      reductionMap qR I.M (I.F_M x) =
-        (Novikov.baseChange q I).F_M (reductionMap qR I.M x) := by
+      reductionMap qR I.M (I.frobeniusEquiv x) =
+        (Novikov.baseChange q I).frobeniusEquiv (reductionMap qR I.M x) := by
     rw [reductionMap_apply, reductionMap_apply, Novikov.baseChange_F_tmul]
     simp only [map_one]
   refine ⟨n, k, g, ?_, ?_⟩
@@ -165,13 +169,13 @@ private lemma exists_generators_reduction_frobenius_error_zero
     exact Submodule.add_mem _ hh_mem hm_mem
   · intro i
     rcases i with i | j
-    · change reductionMap qR I.M (I.F_M (m i) - m i) = 0
+    · change reductionMap qR I.M (I.frobeniusEquiv (m i) - m i) = 0
       rw [map_sub, hFRed, hm]
-      change (Novikov.baseChange q I).F_M
+      change (Novikov.baseChange q I).frobeniusEquiv
           (e.inv.toLinearMap (vB i)) - e.inv.toLinearMap (vB i) = 0
       rw [e.inv.commute_frobenius]
       have hvB_fixed :
-          (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).F_M (vB i) =
+          (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).frobeniusEquiv (vB i) =
             vB i := by
         change TensorProduct.map
             (frobeniusAlgHom (Λ := Λ) (A := B)).toLinearMap
@@ -184,9 +188,9 @@ private lemma exists_generators_reduction_frobenius_error_zero
           (1 : RealNovikovSeries B) ⊗ₜ[B] v i
         rw [map_one]
       rw [hvB_fixed, sub_self]
-    · change reductionMap qR I.M (I.F_M (h j) - h j) = 0
+    · change reductionMap qR I.M (I.frobeniusEquiv (h j) - h j) = 0
       rw [map_sub, hFRed, hh]
-      exact sub_eq_zero.mpr (Novikov.baseChange q I).F_M.map_zero
+      exact sub_eq_zero.mpr (Novikov.baseChange q I).frobeniusEquiv.map_zero
 
 private lemma exists_frobenius_error_coefficients
     {Λ : ℝ} [Fact (Λ > 1)]
@@ -198,29 +202,29 @@ private lemma exists_frobenius_error_coefficients
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤)
     (hzero : ∀ i, reductionMap
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q) I.M
-        (I.F_M (g i) - g i) = 0) :
+        (I.frobeniusEquiv (g i) - g i) = 0) :
     ∃ c : ι → ι → RealNovikovSeries A,
-      (∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j) ∧
+      (∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j) ∧
       ∀ i j, c i j ∈ RingHom.ker
         (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q) := by
   classical
   let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q
   have hqR : Function.Surjective qR := mapRingHom_surjective q hq
-  have herr (i : ι) : I.F_M (g i) - g i ∈
+  have herr (i : ι) : I.frobeniusEquiv (g i) - g i ∈
       RingHom.ker qR •
         Submodule.span (RealNovikovSeries A) (Set.range g) := by
-    have hi : I.F_M (g i) - g i ∈ LinearMap.ker (reductionMap qR I.M) := by
+    have hi : I.frobeniusEquiv (g i) - g i ∈ LinearMap.ker (reductionMap qR I.M) := by
       exact hzero i
     rw [reductionMap_ker qR hqR] at hi
     rw [hg]
     exact hi
   choose c hc_mem hc_sum using fun i =>
     (Submodule.mem_ideal_smul_span_iff_exists_sum
-      (RingHom.ker qR) g (I.F_M (g i) - g i)).mp (herr i)
+      (RingHom.ker qR) g (I.frobeniusEquiv (g i) - g i)).mp (herr i)
   refine ⟨fun i j => c i j, ?_, ?_⟩
   · intro i
     calc
-      I.F_M (g i) - g i = (c i).sum (fun j a => a • g j) :=
+      I.frobeniusEquiv (g i) - g i = (c i).sum (fun j a => a • g j) :=
         (hc_sum i).symm
       _ = ∑ j, c i j • g j :=
         Finsupp.sum_fintype (c i) (fun j a => a • g j) (by
@@ -230,7 +234,7 @@ private lemma exists_frobenius_error_coefficients
     exact hc_mem i j
 
 private def nonpositiveCoefficients
-    {A : Type u} {ι : Type v} [CommRing A] [Fintype ι]
+    {A : Type u} {ι : Type v} [CommRing A]
     (c : ι → ι → RealNovikovSeries A) : Set A :=
   ⋃ i, ⋃ j, (fun d => (c i j).val d) ''
     {d : Unit → (⊤ : AddSubgroup ℝ) |
@@ -308,7 +312,7 @@ private lemma baseChangeGenerator_span_eq_top
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤) :
     Submodule.span (RealNovikovSeries B)
       (Set.range (baseChangeGenerator q I g)) = ⊤ := by
-  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
     Novikov.realNovikovSeriesAlgebra q
   change Submodule.span (RealNovikovSeries B)
     (Set.range fun i => (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] g i) = ⊤
@@ -335,22 +339,22 @@ private lemma baseChangeGenerator_frobenius_error
     {A B : Type u} {ι : Type v} [CommRing A] [CommRing B] [Fintype ι]
     (q : A →+* B) (I : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     (g : ι → I.M) (c : ι → ι → RealNovikovSeries A)
-    (herror : ∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j)
+    (herror : ∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j)
     (i : ι) :
-    (Novikov.baseChange q I).F_M (baseChangeGenerator q I g i) -
+    (Novikov.baseChange q I).frobeniusEquiv (baseChangeGenerator q I g i) -
         baseChangeGenerator q I g i =
       ∑ j, mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q (c i j) •
         baseChangeGenerator q I g j := by
   let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q
-  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := qR.toAlgebra
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := qR.toAlgebra
   dsimp only [baseChangeGenerator]
   rw [Novikov.baseChange_F_tmul, map_one]
   let T := TensorProduct.mk (RealNovikovSeries A)
     (RealNovikovSeries B) I.M (1 : RealNovikovSeries B)
-  change T (I.F_M (g i)) - T (g i) =
+  change T (I.frobeniusEquiv (g i)) - T (g i) =
     ∑ j, qR (c i j) • T (g j)
   calc
-    T (I.F_M (g i)) - T (g i) = T (I.F_M (g i) - g i) :=
+    T (I.frobeniusEquiv (g i)) - T (g i) = T (I.frobeniusEquiv (g i) - g i) :=
       (T.map_sub _ _).symm
     _ = T (∑ j, c i j • g j) := congrArg T (herror i)
     _ = ∑ j, T (c i j • g j) :=
@@ -375,7 +379,7 @@ private lemma generatorLattice_generator_error_mem
     (g : ι → I.M)
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤)
     (c : ι → ι → RealNovikovSeries A)
-    (herror : ∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j)
+    (herror : ∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j)
     (J : Ideal A)
     (hcpos : ∀ i j, IsPositive
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
@@ -383,7 +387,7 @@ private lemma generatorLattice_generator_error_mem
     let qJ := Ideal.Quotient.mk J
     let IC := Novikov.baseChange qJ I
     let L := generatorLattice qJ I g hg
-    IC.F_M (baseChangeGenerator qJ I g i) -
+    IC.frobeniusEquiv (baseChangeGenerator qJ I g i) -
         baseChangeGenerator qJ I g i ∈
       RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier := by
   classical
@@ -410,7 +414,7 @@ private lemma generatorLattice_error_mem
     (g : ι → I.M)
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤)
     (c : ι → ι → RealNovikovSeries A)
-    (herror : ∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j)
+    (herror : ∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j)
     (J : Ideal A)
     (hcpos : ∀ i j, IsPositive
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
@@ -420,28 +424,28 @@ private lemma generatorLattice_error_mem
       (Ideal.Quotient.mk J) I g hg).carrier) :
     let IC := Novikov.baseChange (Ideal.Quotient.mk J) I
     let L := generatorLattice (Ideal.Quotient.mk J) I g hg
-    IC.F_M x - x ∈
+    IC.frobeniusEquiv x - x ∈
       RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier := by
   classical
   dsimp only
   let qJ := Ideal.Quotient.mk J
   let IC := Novikov.baseChange qJ I
   let L := generatorLattice qJ I g hg
-  change IC.F_M x - x ∈
+  change IC.frobeniusEquiv x - x ∈
     RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier
   induction hx using Submodule.span_induction with
   | mem y hy =>
       obtain ⟨i, rfl⟩ := hy
       exact generatorLattice_generator_error_mem I g hg c herror J hcpos i
   | zero =>
-      rw [IC.F_M.map_zero, sub_self]
+      rw [IC.frobeniusEquiv.map_zero, sub_self]
       exact Submodule.zero_mem _
   | add y z hy hz ihy ihz =>
       have hadd := Submodule.add_mem
         (RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier) ihy ihz
       rw [map_add]
-      have heq : IC.F_M y + IC.F_M z - (y + z) =
-          (IC.F_M y - y) + (IC.F_M z - z) := by abel
+      have heq : IC.frobeniusEquiv y + IC.frobeniusEquiv z - (y + z) =
+          (IC.frobeniusEquiv y - y) + (IC.frobeniusEquiv z - z) := by abel
       rw [heq]
       exact hadd
   | smul a y hy ih =>
@@ -454,7 +458,7 @@ private lemma generatorLattice_error_mem
         ⟨frobenius Λ (a : RealNovikovSeries (A ⧸ J)) - a,
           (filtration (⊤ : AddSubgroup ℝ) (A ⧸ J) 0).sub_mem
             Fa.property a.property⟩
-      have hfirst : Fa • (IC.F_M y - y) ∈
+      have hfirst : Fa • (IC.frobeniusEquiv y - y) ∈
           RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier :=
         (RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) •
           L.carrier).smul_mem Fa ih
@@ -468,19 +472,19 @@ private lemma generatorLattice_error_mem
       have hsum := Submodule.add_mem
         (RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier)
         hfirst hsecond
-      change IC.F_M ((a : RealNovikovSeries (A ⧸ J)) • y) -
+      change IC.frobeniusEquiv ((a : RealNovikovSeries (A ⧸ J)) • y) -
           (a : RealNovikovSeries (A ⧸ J)) • y ∈ _
       rw [map_smulₛₗ]
-      change frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • IC.F_M y -
+      change frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • IC.frobeniusEquiv y -
           (a : RealNovikovSeries (A ⧸ J)) • y ∈ _
       dsimp only [Fa, δa] at hsum
       change frobenius Λ (a : RealNovikovSeries (A ⧸ J)) •
-          (IC.F_M y - y) +
+          (IC.frobeniusEquiv y - y) +
         (frobenius Λ (a : RealNovikovSeries (A ⧸ J)) - a) • y ∈ _ at hsum
       have heq :
-          frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • IC.F_M y -
+          frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • IC.frobeniusEquiv y -
               (a : RealNovikovSeries (A ⧸ J)) • y =
-            frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • (IC.F_M y - y) +
+            frobenius Λ (a : RealNovikovSeries (A ⧸ J)) • (IC.frobeniusEquiv y - y) +
               (frobenius Λ (a : RealNovikovSeries (A ⧸ J)) - a) • y := by
         module
       rw [heq]
@@ -495,7 +499,7 @@ lemma exists_lattice_frobenius_error_positive
     (g : ι → I.M)
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤)
     (c : ι → ι → RealNovikovSeries A)
-    (herror : ∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j)
+    (herror : ∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j)
     (J : Ideal A)
     (hcpos : ∀ i j, IsPositive
       (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
@@ -504,7 +508,7 @@ lemma exists_lattice_frobenius_error_positive
     let IC := Novikov.baseChange qJ I
     ∃ L : IC.Lattice,
       ∀ x : L.carrier,
-        IC.F_M (x : IC.M) - (x : IC.M) ∈
+        IC.frobeniusEquiv (x : IC.M) - (x : IC.M) ∈
           RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier := by
   dsimp only
   let L := generatorLattice (Ideal.Quotient.mk J) I g hg
@@ -532,7 +536,7 @@ private theorem baseChange_nilradical_isocrystal_const
   let Ired := nilradical A
   let B := A ⧸ Ired
   let q : A →+* B := Ideal.Quotient.mk Ired
-  letI : IsReduced B :=
+  let : IsReduced B :=
     (Ideal.isRadical_iff_quotient_reduced Ired).mp
       (nilradical_isRadical A)
   let IA := (descentToIsocrystal.{u, u} (Λ := Λ) A).obj M
@@ -540,7 +544,7 @@ private theorem baseChange_nilradical_isocrystal_const
   obtain ⟨N₀, ⟨eB⟩⟩ :=
     descentToIsocrystal_obj_is_const_of_reduced (Λ := Λ) B MB
   refine ⟨N₀, ⟨?_⟩⟩
-  exact descentToIsocrystal_baseChangeIso (Λ := Λ) q M ≪≫ eB
+  exact descentToIsocrystalBaseChangeIso (Λ := Λ) q M ≪≫ eB
 
 private structure GeneratorData
     {Λ : ℝ} [Fact (Λ > 1)]
@@ -552,7 +556,7 @@ private structure GeneratorData
   span_eq_top : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤
   error_zero : ∀ i, reductionMap
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q) I.M
-      (I.F_M (g i) - g i) = 0
+      (I.frobeniusEquiv (g i) - g i) = 0
 
 private noncomputable def generatorData
     {Λ : ℝ} [Fact (Λ > 1)]
@@ -574,7 +578,7 @@ private structure CoefficientData
     (q : A →+* B) (I : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     (G : GeneratorData q I) where
   c : (Fin G.n ⊕ Fin G.k) → (Fin G.n ⊕ Fin G.k) → RealNovikovSeries A
-  error_eq : ∀ i, I.F_M (G.g i) - G.g i = ∑ j, c i j • G.g j
+  error_eq : ∀ i, I.frobeniusEquiv (G.g i) - G.g i = ∑ j, c i j • G.g j
   mem_ker : ∀ i j, c i j ∈ RingHom.ker
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) q)
 
@@ -618,7 +622,7 @@ private structure LatticeData
     (J : Ideal A) where
   L : (Novikov.baseChange (Ideal.Quotient.mk J) I).Lattice
   error_positive : ∀ x : L.carrier,
-    (Novikov.baseChange (Ideal.Quotient.mk J) I).F_M
+    (Novikov.baseChange (Ideal.Quotient.mk J) I).frobeniusEquiv
         (x : (Novikov.baseChange (Ideal.Quotient.mk J) I).M) - x ∈
       RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier
 
@@ -629,7 +633,7 @@ private noncomputable def latticeData
     (g : ι → I.M)
     (hg : Submodule.span (RealNovikovSeries A) (Set.range g) = ⊤)
     (c : ι → ι → RealNovikovSeries A)
-    (herror : ∀ i, I.F_M (g i) - g i = ∑ j, c i j • g j)
+    (herror : ∀ i, I.frobeniusEquiv (g i) - g i = ∑ j, c i j • g j)
     (D : IdealData c) : LatticeData I D.J := by
   apply Classical.choice
   obtain ⟨L, hL⟩ := exists_lattice_frobenius_error_positive
@@ -645,7 +649,7 @@ theorem isocrystal_const_of_positive_lattice
     (J : Ideal A)
     (L : (Novikov.baseChange (Ideal.Quotient.mk J) I).Lattice)
     (hL : ∀ x : L.carrier,
-      (Novikov.baseChange (Ideal.Quotient.mk J) I).F_M
+      (Novikov.baseChange (Ideal.Quotient.mk J) I).frobeniusEquiv
           (x : (Novikov.baseChange (Ideal.Quotient.mk J) I).M) - x ∈
         RealNovikovPowerSeries.positiveIdeal (A := A ⧸ J) • L.carrier) :
     ∃ P : FiniteProjectiveModule.{u, u} (A ⧸ J),
@@ -657,7 +661,7 @@ theorem isocrystal_const_of_positive_lattice
   simpa only [NovikovIsocrystal.Lattice.shift] using
     (Submodule.mem_positiveIdeal_smul_iff_exists_realNovikovShift
       L.carrier
-      ((Novikov.baseChange (Ideal.Quotient.mk J) I).F_M
+      ((Novikov.baseChange (Ideal.Quotient.mk J) I).frobeniusEquiv
         (x : (Novikov.baseChange (Ideal.Quotient.mk J) I).M) - x)).mp (hL x)
 
 private theorem exists_nilpotent_ideal_isocrystal_const
@@ -703,10 +707,10 @@ private noncomputable def descentConstIsoOfBaseChangeIsocrystalConst
       M.baseChange (realCCoeffHom (Ideal.Quotient.mk J)) := by
   let qJ := Ideal.Quotient.mk J
   let MC := M.baseChange (realCCoeffHom qJ)
-  let α := descentToIsocrystal_comp_vectToNovikovDescent_iso.{u, u}
+  let α := descentToIsocrystalCompVectToNovikovDescentIso.{u, u}
     (Λ := Λ) (A := A ⧸ J)
-  let β := descentToIsocrystal_baseChangeIso (Λ := Λ) qJ M
-  exact (descentToIsocrystal_fullyFaithful.{u, u}
+  let β := descentToIsocrystalBaseChangeIso (Λ := Λ) qJ M
+  exact (descentToIsocrystalFullyFaithful.{u, u}
     (Λ := Λ) (A := A ⧸ J)).preimageIso
       (α.app P ≪≫ e.symm ≪≫ β)
 
@@ -736,7 +740,7 @@ theorem exists_nilpotent_ideal_descent_const
           ((vectToNovikovDescent.{0, u, u}
               (⊤ : AddSubgroup ℝ) (A ⧸ J)).obj P ≅
             M.baseChange (realCCoeffHom (Ideal.Quotient.mk J))) := by
-  letI : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
+  let : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
   exact exists_nilpotent_ideal_descent_const_aux (Λ := (2 : ℝ)) A M
 
 /-- Constant real Novikov descent is an equivalence over every commutative
@@ -747,10 +751,10 @@ theorem vectToNovikovDescent_isEquivalence_real
       (⊤ : AddSubgroup ℝ) A).IsEquivalence := by
   let F := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) A
   have hFF : F.FullyFaithful :=
-    vectToNovikovDescent_fullyFaithful (⊤ : AddSubgroup ℝ) A
-  letI : F.Faithful := hFF.faithful
-  letI : F.Full := hFF.full
-  letI : F.EssSurj := by
+    vectToNovikovDescentFullyFaithful (⊤ : AddSubgroup ℝ) A
+  let : F.Faithful := hFF.faithful
+  let : F.Full := hFF.full
+  let : F.EssSurj := by
     constructor
     intro M
     obtain ⟨J, hJ, P, e⟩ :=
@@ -760,7 +764,7 @@ theorem vectToNovikovDescent_isEquivalence_real
 
 /-- The bundled equivalence for constant real Novikov descent over an arbitrary
 commutative ring. -/
-noncomputable def vectToNovikovDescent_equivalence_real
+noncomputable def vectToNovikovDescentEquivalenceReal
     (A : Type u) [CommRing A] :
     FiniteProjectiveModule.{u, u} A ≌
       NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A := by

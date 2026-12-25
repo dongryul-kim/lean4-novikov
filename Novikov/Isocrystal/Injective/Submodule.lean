@@ -1,7 +1,12 @@
-import Novikov.Isocrystal.Basic
-import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
-import Novikov.Series.Module
-import Mathlib.Analysis.SpecificLimits.Basic
+module
+
+public import Novikov.Isocrystal.Basic
+public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
+public import Novikov.Series.Module
+public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Frobenius-limit submodule lemma (Lemma 3.6)
@@ -10,6 +15,8 @@ Formalizes the result from paper.tex:710-722. A closed `A`-submodule of
 `M₀⟪t⟫` stable under Frobenius and `t^d`-shifts has the form `S₀⟪t⟫`
 for some `A`-submodule `S₀ ⊆ M₀`.
 -/
+
+@[expose] public section
 
 namespace Novikov
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
@@ -41,7 +48,8 @@ structure FrobeniusLimitHyp (S : Submodule A (RealNovikovSeries M₀)) : Prop wh
   stable_F : ∀ s ∈ S, frobenius Λ s ∈ S
   stable_shift : ∀ (d : ℝ) (s : RealNovikovSeries M₀),
     s ∈ S →
-    (novikovMonomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) : RealNovikovSeries A) • s ∈ S
+    (novikovMonomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) : RealNovikovSeries A) •
+      s ∈ S
 
 /-- Iteration of the Frobenius map: `(F^k s).val d = s.val (d / Λ^k)`. -/
 lemma frobenius_iterate_val (s : RealNovikovSeries M₀) (k : ℕ)
@@ -76,7 +84,8 @@ lemma frobenius_iterate_tendsto_const (s : RealNovikovSeries M₀)
   rw [(filtrationBasis (⊤ : AddSubgroup ℝ) M₀).nhds_zero_hasBasis.tendsto_right_iff]
   rintro V ⟨D, rfl⟩
   -- The Novikov property: only finitely many supports of `s` with value below `D`.
-  have h_supp_finite : { d' : Unit → (⊤ : AddSubgroup ℝ) | s.val d' ≠ 0 ∧ (d' () : ℝ) < D }.Finite :=
+  have h_supp_finite :
+      { d' : Unit → (⊤ : AddSubgroup ℝ) | s.val d' ≠ 0 ∧ (d' () : ℝ) < D }.Finite :=
     finite_support_below s D
   -- Positive supports below `D`.
   set PosSupp : Set (Unit → (⊤ : AddSubgroup ℝ)) :=
@@ -259,7 +268,7 @@ private lemma coeff_mem_S_aux (n : ℕ)
     obtain ⟨d_min, hd_min_in_fset, hd_min_min⟩ :=
       (finite_support_below s (d () : ℝ)).toFinset.exists_min_image
         (fun d' : Unit → (⊤ : AddSubgroup ℝ) => (d' () : ℝ))
-        (Finset.nonempty_iff_ne_empty.mpr h_empty_supp)
+        (Finset.ne_empty_iff_nonempty.mp h_empty_supp)
     -- Unpack `d_min ∈ supp_below s (d ())`.
     have hd_min_mem : s.val d_min ≠ 0 ∧ (d_min () : ℝ) < (d () : ℝ) := by
       have : d_min ∈ ({ d' : Unit → (⊤ : AddSubgroup ℝ)
@@ -392,7 +401,7 @@ lemma coeff_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusLimi
 
 /-- The projection submodule `S₀ ⊆ M₀` from `S ⊆ RealNovikovSeries M₀`:
 all `m : M₀` such that the constant series `m` belongs to `S`. -/
-def S_zero_submodule (S : Submodule A (RealNovikovSeries M₀)) : Submodule A M₀ where
+def constantTermSubmodule (S : Submodule A (RealNovikovSeries M₀)) : Submodule A M₀ where
   carrier := { m | (novikovMonomial m (0 : Unit → (⊤ : AddSubgroup ℝ))
     : RealNovikovSeries M₀) ∈ S }
   zero_mem' := by
@@ -425,13 +434,15 @@ def S_zero_submodule (S : Submodule A (RealNovikovSeries M₀)) : Submodule A M�
     rw [h_eq]
     exact S.smul_mem a hm
 
-/-- Every monomial `(s.val d) • t^d` of a series `s` lying in `submoduleSeries (S_zero_submodule S)`
+/-- Every monomial `(s.val d) • t^d` of a series `s` lying in
+`submoduleSeries (constantTermSubmodule S)`
 is itself in `S`. -/
 lemma monomial_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusLimitHyp (Λ := Λ) S)
-    (s : RealNovikovSeries M₀) (hs : s ∈ submoduleSeries (S_zero_submodule S))
+    (s : RealNovikovSeries M₀) (hs : s ∈ submoduleSeries (constantTermSubmodule S))
     (d : Unit → (⊤ : AddSubgroup ℝ)) :
     (novikovMonomial (s.val d) d : RealNovikovSeries M₀) ∈ S := by
-  -- The constant series `novikovMonomial (s.val d) 0` is in `S` since `s.val d ∈ S_zero_submodule S`.
+  -- The constant series `novikovMonomial (s.val d) 0` is in `S` since
+  -- `s.val d ∈ constantTermSubmodule S`.
   have h0 : (novikovMonomial (s.val d) (0 : Unit → (⊤ : AddSubgroup ℝ))
       : RealNovikovSeries M₀) ∈ S := hs d
   -- Shift by `t^(d ())` using `stable_shift`.
@@ -454,16 +465,16 @@ lemma monomial_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusL
 
 /--
 Lemma 3.6 (`Lem:FrobeniusLimit`): If `S ⊆ M₀⟪t⟫` is a closed `A`-submodule
-stable under `F` and under `t^d`-shifts, then `S = (S_zero_submodule S)⟪t⟫`.
+stable under `F` and under `t^d`-shifts, then `S = (constantTermSubmodule S)⟪t⟫`.
 -/
 lemma frobenius_limit (S : Submodule A (RealNovikovSeries M₀))
     (hS : FrobeniusLimitHyp (Λ := Λ) S) :
-    S = submoduleSeries (S_zero_submodule S) := by
+    S = submoduleSeries (constantTermSubmodule S) := by
   apply le_antisymm
-  · -- s ∈ S → every coefficient of s lies in S_zero_submodule S
+  · -- s ∈ S → every coefficient of s lies in constantTermSubmodule S
     intro s hs d
     exact coeff_mem_S (Λ := Λ) S hS s hs d
-  · -- s ∈ submoduleSeries (S_zero_submodule S) → s ∈ S.
+  · -- s ∈ submoduleSeries (constantTermSubmodule S) → s ∈ S.
     intro s hs
     -- Partial sums of monomials over supports `d'` with `d' () < D`.
     let s_partial : ℝ → RealNovikovSeries M₀ := fun D =>

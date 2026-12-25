@@ -1,4 +1,6 @@
-import Novikov.Descent.CoefficientMap
+module
+
+public import Novikov.Descent.CoefficientMap
 
 /-!
 # Product cosimplicial rings for products of coefficient rings
@@ -9,23 +11,13 @@ map from the real Novikov cosimplicial ring over the product ring and the
 projection maps back to the factors.
 -/
 
+@[expose] public section
+
 open Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
-universe u v w
-
-/-- Componentwise ring homomorphism between dependent products of semirings. -/
-private def componentwiseRingHom {I : Type u} {A : I → Type v} {B : I → Type w}
-    [∀ i, Semiring (A i)] [∀ i, Semiring (B i)] (f : ∀ i, A i →+* B i) :
-    ((i : I) → A i) →+* ((i : I) → B i) :=
-  RingHom.pi fun i => (f i).comp (Pi.evalRingHom A i)
-
-@[simp]
-private lemma componentwiseRingHom_apply {I : Type u} {A : I → Type v} {B : I → Type w}
-    [∀ i, Semiring (A i)] [∀ i, Semiring (B i)] (f : ∀ i, A i →+* B i)
-    (x : (i : I) → A i) (i : I) :
-    componentwiseRingHom f x i = f i (x i) := rfl
+universe u v
 
 /-- Product, level by level, of the real Novikov cosimplicial rings attached to a
 family of coefficient rings. -/
@@ -34,11 +26,11 @@ noncomputable def prodRealC {I : Type u} (K : I → Type v) [∀ i, CommRing (K 
   R₁ := ∀ i, (realC (K i)).R₁
   R₂ := ∀ i, (realC (K i)).R₂
   R₃ := ∀ i, (realC (K i)).R₃
-  π₁ := componentwiseRingHom fun i => (realC (K i)).π₁
-  π₂ := componentwiseRingHom fun i => (realC (K i)).π₂
-  π₁₂ := componentwiseRingHom fun i => (realC (K i)).π₁₂
-  π₁₃ := componentwiseRingHom fun i => (realC (K i)).π₁₃
-  π₂₃ := componentwiseRingHom fun i => (realC (K i)).π₂₃
+  π₁ := RingHom.pi fun i => (realC (K i)).π₁.comp (Pi.evalRingHom (fun j => (realC (K j)).R₁) i)
+  π₂ := RingHom.pi fun i => (realC (K i)).π₂.comp (Pi.evalRingHom (fun j => (realC (K j)).R₁) i)
+  π₁₂ := RingHom.pi fun i => (realC (K i)).π₁₂.comp (Pi.evalRingHom (fun j => (realC (K j)).R₂) i)
+  π₁₃ := RingHom.pi fun i => (realC (K i)).π₁₃.comp (Pi.evalRingHom (fun j => (realC (K j)).R₂) i)
+  π₂₃ := RingHom.pi fun i => (realC (K i)).π₂₃.comp (Pi.evalRingHom (fun j => (realC (K j)).R₂) i)
   π₁₃_π₁_eq_π₁₂_π₁ := by
     ext x i
     exact RingHom.congr_fun (realC (K i)).π₁₃_π₁_eq_π₁₂_π₁ (x i)
@@ -160,25 +152,43 @@ lemma evalProdRealCHom_f₃_apply {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) (x : (prodRealC K).R₃) :
     (evalProdRealCHom K i).f₃ x = x i := rfl
 
-@[simp]
 lemma eval_comp_coeffwiseRealCHom_f₁ {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) :
     ((evalProdRealCHom K i).comp (coeffwiseRealCHom K)).f₁ =
       coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K i := by
   rfl
 
-@[simp]
 lemma eval_comp_coeffwiseRealCHom_f₂ {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) :
     ((evalProdRealCHom K i).comp (coeffwiseRealCHom K)).f₂ =
       coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i := by
   rfl
 
-@[simp]
 lemma eval_comp_coeffwiseRealCHom_f₃ {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) :
     ((evalProdRealCHom K i).comp (coeffwiseRealCHom K)).f₃ =
       coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) K i := by
   rfl
+
+@[simp]
+lemma evalProdRealCHom_f₁_comp_coeffwiseRealCHom_f₁ {I : Type u} (K : I → Type v)
+    [∀ i, CommRing (K i)] (i : I) :
+    (evalProdRealCHom K i).f₁.comp (coeffwiseRealCHom K).f₁ =
+      coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K i :=
+  eval_comp_coeffwiseRealCHom_f₁ K i
+
+@[simp]
+lemma evalProdRealCHom_f₂_comp_coeffwiseRealCHom_f₂ {I : Type u} (K : I → Type v)
+    [∀ i, CommRing (K i)] (i : I) :
+    (evalProdRealCHom K i).f₂.comp (coeffwiseRealCHom K).f₂ =
+      coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i :=
+  eval_comp_coeffwiseRealCHom_f₂ K i
+
+@[simp]
+lemma evalProdRealCHom_f₃_comp_coeffwiseRealCHom_f₃ {I : Type u} (K : I → Type v)
+    [∀ i, CommRing (K i)] (i : I) :
+    (evalProdRealCHom K i).f₃.comp (coeffwiseRealCHom K).f₃ =
+      coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) K i :=
+  eval_comp_coeffwiseRealCHom_f₃ K i
 
 end Novikov.Descent

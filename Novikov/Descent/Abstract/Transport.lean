@@ -1,5 +1,7 @@
-import Novikov.Descent.Abstract.BaseChange
-import Mathlib.CategoryTheory.Iso
+module
+
+public import Novikov.Descent.Abstract.BaseChange
+public import Mathlib.CategoryTheory.Iso
 
 /-!
 # Transport of descent data
@@ -8,6 +10,8 @@ This file transports a descent datum across a linear equivalence of its
 underlying finite projective module.  The transported descent isomorphism is
 obtained by conjugating with the two pullbacks of the equivalence.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -35,13 +39,13 @@ lemma transportπ₁Equiv_trans (e₁ : M.M ≃ₗ[C.R₁] M.M)
     (e₂ : M.M ≃ₗ[C.R₁] N) :
     transportπ₁Equiv M (e₁.trans e₂) =
       (transportπ₁Equiv M e₁).trans (transportπ₁Equiv M e₂) := by
-  letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
   exact LinearEquiv.baseChange_trans C.R₁ C.R₂ M.M M.M e₁ e₂
 
 /-- Transport of an inverse equivalence is the inverse of the transport. -/
 lemma transportπ₁Equiv_symm (e : M.M ≃ₗ[C.R₁] M.M) :
     transportπ₁Equiv M e.symm = (transportπ₁Equiv M e).symm := by
-  letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
   exact LinearEquiv.baseChange_symm C.R₁ C.R₂ M.M M.M e
 
 /-- Pullback along `π₂` of an equivalence used to transport a descent datum. -/
@@ -57,13 +61,13 @@ lemma transportπ₂Equiv_trans (e₁ : M.M ≃ₗ[C.R₁] M.M)
     (e₂ : M.M ≃ₗ[C.R₁] N) :
     transportπ₂Equiv M (e₁.trans e₂) =
       (transportπ₂Equiv M e₁).trans (transportπ₂Equiv M e₂) := by
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
   exact LinearEquiv.baseChange_trans C.R₁ C.R₂ M.M M.M e₁ e₂
 
 /-- Transport of an inverse equivalence is the inverse of the transport. -/
 lemma transportπ₂Equiv_symm (e : M.M ≃ₗ[C.R₁] M.M) :
     transportπ₂Equiv M e.symm = (transportπ₂Equiv M e).symm := by
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
   exact LinearEquiv.baseChange_symm C.R₁ C.R₂ M.M M.M e
 
 /-- The descent isomorphism obtained by conjugating `M.φ` across `e`. -/
@@ -87,25 +91,25 @@ noncomputable def transport (e : M.M ≃ₗ[C.R₁] N) : DescentDatum C := by
       (transportπ₂Equiv M e) (M.φ x)
     simp
   have h12 :
-      (pullbackMap_12 C N φN).toLinearMap ∘ₗ
+      (pullbackMap₁₂ C N φN).toLinearMap ∘ₗ
           baseChangeMap C.ρ₁ e.toLinearMap =
         baseChangeMap C.ρ₂ e.toLinearMap ∘ₗ
-          (pullbackMap_12 C M.M M.φ).toLinearMap :=
+          (pullbackMap₁₂ C M.M M.φ).toLinearMap :=
     pullbackMap_naturality C.π₁ C.π₂ C.π₁₂
       C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
       M.M M.M N N M.φ φN e.toLinearMap e.toLinearMap hφ
   have h23 :
-      (pullbackMap_23 C N φN).toLinearMap ∘ₗ
+      (pullbackMap₂₃ C N φN).toLinearMap ∘ₗ
           baseChangeMap C.ρ₂ e.toLinearMap =
         baseChangeMap C.ρ₃ e.toLinearMap ∘ₗ
-          (pullbackMap_23 C M.M M.φ).toLinearMap :=
+          (pullbackMap₂₃ C M.M M.φ).toLinearMap :=
     pullbackMap_naturality C.π₁ C.π₂ C.π₂₃ rfl rfl
       M.M M.M N N M.φ φN e.toLinearMap e.toLinearMap hφ
   have h13 :
-      (pullbackMap_13 C N φN).toLinearMap ∘ₗ
+      (pullbackMap₁₃ C N φN).toLinearMap ∘ₗ
           baseChangeMap C.ρ₁ e.toLinearMap =
         baseChangeMap C.ρ₃ e.toLinearMap ∘ₗ
-          (pullbackMap_13 C M.M M.φ).toLinearMap :=
+          (pullbackMap₁₃ C M.M M.φ).toLinearMap :=
     pullbackMap_naturality C.π₁ C.π₂ C.π₁₃
       C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
       M.M M.M N N M.φ φN e.toLinearMap e.toLinearMap hφ
@@ -114,18 +118,18 @@ noncomputable def transport (e : M.M ≃ₗ[C.R₁] N) : DescentDatum C := by
     exact LinearEquiv.baseChange C.R₁ C.R₃ M.M N e
   funext x
   obtain ⟨y, rfl⟩ := eρ₁.surjective x
-  simp only [Function.comp_apply, LinearEquiv.coe_coe]
+  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
   have h12y := LinearMap.congr_fun h12 y
-  have h23y := LinearMap.congr_fun h23 ((pullbackMap_12 C M.M M.φ) y)
+  have h23y := LinearMap.congr_fun h23 ((pullbackMap₁₂ C M.M M.φ) y)
   have h13y := LinearMap.congr_fun h13 y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h12y h23y h13y
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h12y h23y h13y
   have heρ₁ (z : ρ₁s C M.M) :
       baseChangeMap C.ρ₁ e.toLinearMap z = eρ₁ z := rfl
   rw [heρ₁] at h12y h13y
   rw [h12y, h23y]
-  rw [show (pullbackMap_23 C M.M M.φ)
-      ((pullbackMap_12 C M.M M.φ) y) =
-      (pullbackMap_13 C M.M M.φ) y by
+  rw [show (pullbackMap₂₃ C M.M M.φ)
+      ((pullbackMap₁₂ C M.M M.φ) y) =
+      (pullbackMap₁₃ C M.M M.φ) y by
         exact congrFun M.cocycle y]
   exact h13y.symm
 
@@ -191,7 +195,7 @@ private theorem baseChangeMap_iso_hom_surjective
     {C : CosimplicialRing} {M N : DescentDatum C}
     (i : M ≅ N) {S : Type*} [CommRing S] (q : C.R₁ →+* S) :
     Function.Surjective (baseChangeMap q i.hom.toLinearMap) := by
-  letI : Algebra C.R₁ S := q.toAlgebra
+  let : Algebra C.R₁ S := q.toAlgebra
   let e := isoLinearEquiv i
   change Function.Surjective (LinearMap.baseChange S e.toLinearMap)
   exact (LinearEquiv.baseChange C.R₁ S M.M N.M e).surjective

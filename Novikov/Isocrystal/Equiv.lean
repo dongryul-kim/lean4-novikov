@@ -1,4 +1,6 @@
-import Novikov.Isocrystal.Basic
+module
+
+public import Novikov.Isocrystal.Basic
 
 /-!
 # Isomorphism conversions for Novikov isocrystals
@@ -14,6 +16,8 @@ Frobenius-compatible linear equivalences of their underlying modules.
   carrier linear equivalence and one forward Frobenius-compatibility equation.
 -/
 
+@[expose] public section
+
 open CategoryTheory
 
 namespace Novikov
@@ -28,7 +32,7 @@ isocrystals. -/
 noncomputable def isoToLinearEquiv
     {M N : NovikovIsocrystal (Λ := Λ) A} (e : M ≅ N) :
     M.M ≃ₗ[RealNovikovSeries A] N.M :=
-  LinearEquiv.ofLinear e.hom.toLinearMap e.inv.toLinearMap
+  LinearEquiv.ofLinearMap e.hom.toLinearMap e.inv.toLinearMap
     (congrArg Hom.toLinearMap e.inv_hom_id)
     (congrArg Hom.toLinearMap e.hom_inv_id)
 
@@ -60,7 +64,7 @@ lemma isoToLinearEquiv_symm_apply
 Frobenius. -/
 lemma isoToLinearEquiv_commute_frobenius
     {M N : NovikovIsocrystal (Λ := Λ) A} (e : M ≅ N) (x : M.M) :
-    N.F_M (isoToLinearEquiv e x) = isoToLinearEquiv e (M.F_M x) :=
+    N.frobeniusEquiv (isoToLinearEquiv e x) = isoToLinearEquiv e (M.frobeniusEquiv x) :=
   e.hom.commute_frobenius x
 
 /-- Bundle a Frobenius-compatible linear equivalence as an isomorphism of
@@ -68,7 +72,7 @@ Novikov isocrystals. Inverse compatibility follows from the forward equation. -/
 noncomputable def isoOfLinearEquiv
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) : M ≅ N where
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) : M ≅ N where
   hom :=
     { toLinearMap := e.toLinearMap
       commute_frobenius := h }
@@ -78,10 +82,10 @@ noncomputable def isoOfLinearEquiv
         intro y
         apply e.injective
         calc
-          e (M.F_M (e.symm y)) = N.F_M (e (e.symm y)) :=
+          e (M.frobeniusEquiv (e.symm y)) = N.frobeniusEquiv (e (e.symm y)) :=
             (h (e.symm y)).symm
-          _ = N.F_M y := congrArg N.F_M (e.apply_symm_apply y)
-          _ = e (e.symm (N.F_M y)) := (e.apply_symm_apply _).symm }
+          _ = N.frobeniusEquiv y := congrArg N.frobeniusEquiv (e.apply_symm_apply y)
+          _ = e (e.symm (N.frobeniusEquiv y)) := (e.apply_symm_apply _).symm }
   hom_inv_id := by
     apply Hom.ext
     exact e.symm_apply_apply
@@ -93,7 +97,7 @@ noncomputable def isoOfLinearEquiv
 lemma isoOfLinearEquiv_hom_toLinearMap
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) :
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) :
     (isoOfLinearEquiv e h).hom.toLinearMap = e.toLinearMap :=
   rfl
 
@@ -101,7 +105,7 @@ lemma isoOfLinearEquiv_hom_toLinearMap
 lemma isoOfLinearEquiv_inv_toLinearMap
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) :
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) :
     (isoOfLinearEquiv e h).inv.toLinearMap = e.symm.toLinearMap :=
   rfl
 
@@ -109,7 +113,7 @@ lemma isoOfLinearEquiv_inv_toLinearMap
 lemma isoOfLinearEquiv_hom_apply
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) (x : M.M) :
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) (x : M.M) :
     (isoOfLinearEquiv e h).hom x = e x :=
   rfl
 
@@ -117,7 +121,7 @@ lemma isoOfLinearEquiv_hom_apply
 lemma isoOfLinearEquiv_inv_apply
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) (x : N.M) :
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) (x : N.M) :
     (isoOfLinearEquiv e h).inv x = e.symm x :=
   rfl
 
@@ -125,7 +129,7 @@ lemma isoOfLinearEquiv_inv_apply
 lemma isoToLinearEquiv_isoOfLinearEquiv
     {M N : NovikovIsocrystal (Λ := Λ) A}
     (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
-    (h : ∀ x, N.F_M (e x) = e (M.F_M x)) :
+    (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) :
     isoToLinearEquiv (isoOfLinearEquiv e h) = e := by
   ext x
   rfl

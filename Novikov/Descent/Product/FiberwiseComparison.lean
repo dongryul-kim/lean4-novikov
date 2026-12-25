@@ -1,4 +1,6 @@
-import Novikov.Descent.Product.FromConstant
+module
+
+public import Novikov.Descent.Product.FromConstant
 
 /-!
 # Fiberwise comparison for product descent
@@ -6,6 +8,8 @@ import Novikov.Descent.Product.FromConstant
 This file develops base-change extensionality, the explicit constant-fiber model,
 and the fiberwise description of the forward comparison `toConstant`.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -51,7 +55,7 @@ private lemma coeffwise_one_tmul_injective
     Function.Injective (fun m : M.M =>
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m :
         (prodRealC K).R₁ ⊗[(realC (∀ i, K i)).R₁] M.M)) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
   exact Novikov.Miscellany.one_tmul_injective_of_injective
     (R := (realC (∀ i, K i)).R₁) (S := (prodRealC K).R₁) (M := M.M)
     (by
@@ -70,7 +74,7 @@ private lemma hom_ext_of_coeffwise_baseChange_toLinearMap_eq
   apply LinearMap.ext
   intro m
   apply coeffwise_one_tmul_injective K N
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
   change LinearMap.baseChange (prodRealC K).R₁ f.toLinearMap =
     LinearMap.baseChange (prodRealC K).R₁ g.toLinearMap at hfg
   have h := LinearMap.congr_fun hfg
@@ -89,8 +93,8 @@ private lemma prodBaseChangeFiberEquiv_hom_baseChange_apply
   let R := (realC (∀ i, K i)).R₁
   let T := (prodRealC K).R₁
   let S : I → Type u := fun i => (realC (K i)).R₁
-  letI : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
-  letI : ∀ i, Algebra R (S i) := fun i => (fiberRealCHom K i).f₁.toAlgebra
+  let : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : ∀ i, Algebra R (S i) := fun i => (fiberRealCHom K i).f₁.toAlgebra
   have h := LinearMap.congr_fun
     (piBaseChangeMap_comp_tensorProductPiLeftHom S f.toLinearMap) x
   exact (congrFun h i).symm
@@ -131,9 +135,9 @@ private lemma fromConstantSourceIsoProductConstModuleCompatible_inv_tmul
           R ⊗[E.R₀] (fromConstantModule K M).M)) := by
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
   let R := E.R₁
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
-  letI : Algebra E.R₀ R := E.π₀.toAlgebra
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Module E.R₀ (fromConstantModule K M).M := (fromConstantModule K M).instModule
+  let : Algebra E.R₀ R := E.π₀.toAlgebra
   change (LinearMap.baseChange R
       (show (productConstModule K M).M →ₗ[E.R₀] (fromConstantModule K M).M from
         (fromConstantModuleIsoProductConstModuleCompatible K M).inv))
@@ -145,14 +149,13 @@ private lemma fromConstantSourceIsoProductConstModuleCompatible_inv_tmul
 
 /-- Underlying linear maps of base-changed composites are the composites of the
 base-changed underlying linear maps. -/
-@[simp]
 private lemma descentHom_baseChange_comp_toLinearMap {C D : CosimplicialRing}
     (F : CosimplicialRingHom C D) {A B E : DescentDatum C}
     (f : A ⟶ B) (g : B ⟶ E) :
     (DescentDatum.Hom.baseChange F (f ≫ g)).toLinearMap =
       (DescentDatum.Hom.baseChange F g).toLinearMap.comp
         (DescentDatum.Hom.baseChange F f).toLinearMap := by
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   change LinearMap.baseChange D.R₁ (g.toLinearMap.comp f.toLinearMap) =
     (LinearMap.baseChange D.R₁ g.toLinearMap).comp
       (LinearMap.baseChange D.R₁ f.toLinearMap)
@@ -190,7 +193,8 @@ lemma fromConstant_baseChange_one_tmul_source
   rw [fromConstant]
   rw [descentHom_baseChange_comp_toLinearMap]
   change (DescentDatum.Hom.baseChange (fiberRealCHom K i) (fromConstantFromDual K M)).toLinearMap
-    ((LinearMap.baseChange S (fromConstantSourceIsoProductConstModuleCompatible K M).inv.toLinearMap)
+    ((LinearMap.baseChange S
+      (fromConstantSourceIsoProductConstModuleCompatible K M).inv.toLinearMap)
       ((1 : S) ⊗ₜ[(realC (∀ i, K i)).R₁]
         ((1 : R) ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M))) = _
   erw [LinearMap.baseChange_tmul]
@@ -239,12 +243,12 @@ lemma toConstant_injective
   let R := (realC (∀ i, K i)).R₁
   let T := (prodRealC K).R₁
   let A := ∀ i, K i
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
-  letI : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
+  let : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀).toAlgebra
-  letI : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  let : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   apply toConstantLinearMap_prod_cancel_injective K M
   simp [LinearMap.baseChange_tmul, h]
 
@@ -302,13 +306,13 @@ lemma productConstFiberBaseChangeLinearEquiv_tmul_tmul
   let A := ∀ i, K i
   let R := (realC A).R₁
   let S := (realC (K i)).R₁
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A).π₀.toAlgebra
-  letI : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  letI : Algebra (K i) S :=
+  let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
+  let : Algebra (K i) S :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  letI : Algebra A S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
-  letI : IsScalarTower A R S := IsScalarTower.of_algebraMap_eq (by
+  let : Algebra A S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
+  let : IsScalarTower A R S := IsScalarTower.of_algebraMap_eq (by
     intro a
     exact fiberRealCHom_f₁_π₀_apply K i a)
   change (productConstFiberBaseChangeLinearEquiv K M i)
@@ -364,18 +368,18 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
   let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
   let : Algebra E.R₀ R := E.π₀.toAlgebra
   let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  letI : Algebra (K i) S :=
+  let : Algebra (K i) S :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  letI : Algebra E.R₀ S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
-  letI : IsScalarTower E.R₀ R S := IsScalarTower.of_algebraMap_eq (by
+  let : Algebra E.R₀ S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
+  let : IsScalarTower E.R₀ R S := IsScalarTower.of_algebraMap_eq (by
     intro a
     exact fiberRealCHom_f₁_π₀_apply K i a)
   let Ei := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
   let Qi := fiberConstModule K M.dual i
-  letI : Module Ei.R₀ Qi.M := Qi.instModule
-  letI : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
-  letI : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
-  letI : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
+  let : Module Ei.R₀ Qi.M := Qi.instModule
+  let : Algebra Ei.R₀ Ei.R₁ := Ei.π₀.toAlgebra
+  let : Algebra (K i) Ei.R₁ := Ei.π₀.toAlgebra
+  let : Algebra Ei.R₀ S := Ei.π₀.toAlgebra
   let η := fiberConstRepresentedFunctional K M i t q
   let l := fiberConstCoefficientFunctional K M i q
   change η ((productConstFiberBaseChangeLinearEquiv K M i)
@@ -385,7 +389,8 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
   have hprod : (productConstFiberBaseChangeLinearEquiv K M i)
         (s ⊗ₜ[R] (r ⊗ₜ[E.R₀] p : R ⊗[E.R₀] (productConstModule K M).M)) =
       ((algebraMap R S r * s) ⊗ₜ[K i] p i : S ⊗[K i] (fiberConstModule K M i).M) := by
-    convert productConstFiberBaseChangeLinearEquiv_tmul_tmul K M i s r p using 1 <;> rfl
+    convert productConstFiberBaseChangeLinearEquiv_tmul_tmul K M i s r p using 1
+    rfl
   rw [hprod]
   have hη1 : η ((1 : S) ⊗ₜ[K i] p i) =
       (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i))) := by
@@ -404,7 +409,8 @@ lemma productConstFiberBaseChangeLinearEquiv_pairing_of_dual_tmul_tmul
       exact e.symm_apply_apply _
     have h := fiberConstModuleDualIsoOf_pairing_of_tmul_tmul K M i
       (fiberDescentDatumDualIso K M i) η t q (p i) hθ
-    convert h.symm using 1 <;> rfl
+    convert h.symm using 1
+    rfl
   · have hsmul := map_smul η (algebraMap R S r * s) ((1 : S) ⊗ₜ[K i] p i)
     calc
       η (((algebraMap R S r * s) ⊗ₜ[K i] p i : S ⊗[K i] (fiberConstModule K M i).M))
@@ -434,9 +440,9 @@ private lemma fiberConstIso_inv_tmul_coord
       s * trivializedCoordFamily K M m c i) := by
   let S := (realC (K i)).R₁
   let R := (realC (∀ i, K i)).R₁
-  letI : Algebra (K i) S :=
+  let : Algebra (K i) S :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  letI : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
+  let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
   let coord := FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
         (productFiberRankBoundN K M) i S
   change coord ((fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m)) c =
@@ -485,20 +491,20 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
   let N := productFiberRankBoundN K M
   let hN := fiberConstModule_finrank_le K M
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
-  letI : Module A (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Algebra (∀ i, K i) R :=
+  let : Module A (productConstModule K M).M := (productConstModule K M).instModule
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Algebra (∀ i, K i) R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  letI : Algebra (K i) S :=
+  let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
+  let : Algebra (K i) S :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  letI : Algebra (∀ i, K i) S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
-  letI : IsScalarTower (∀ i, K i) R S := IsScalarTower.of_algebraMap_eq (by
+  let : Algebra (∀ i, K i) S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
+  let : IsScalarTower (∀ i, K i) R S := IsScalarTower.of_algebraMap_eq (by
     intro a
     exact fiberRealCHom_f₁_π₀_apply K i a)
-  letI : Algebra A R := inferInstanceAs (Algebra (∀ i, K i) R)
-  letI : Algebra A S := inferInstanceAs (Algebra (∀ i, K i) S)
-  letI : IsScalarTower A R S := inferInstanceAs (IsScalarTower (∀ i, K i) R S)
+  let : Algebra A R := inferInstanceAs (Algebra (∀ i, K i) R)
+  let : Algebra A S := inferInstanceAs (Algebra (∀ i, K i) S)
+  let : IsScalarTower A R S := inferInstanceAs (IsScalarTower (∀ i, K i) R S)
   apply FiniteProjectiveModule.fiberBaseChangeCoord_injective K P N hN i S
   ext c
   rw [LinearMap.baseChange_tmul]
@@ -560,10 +566,10 @@ lemma productConstFiberBaseChangeLinearEquiv_toConstant_toLinearMap
     (fiberConstIso K M i).inv.toLinearMap := by
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (K i)).R₁
-  letI : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  letI : Module R (fiberConstDescentDatum K M i).M :=
+  let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
+  let : Module R (fiberConstDescentDatum K M i).M :=
     RestrictScalars.module R S (fiberConstDescentDatum K M i).M
-  letI : IsScalarTower R S (fiberConstDescentDatum K M i).M :=
+  let : IsScalarTower R S (fiberConstDescentDatum K M i).M :=
     RestrictScalars.isScalarTower R S (fiberConstDescentDatum K M i).M
   apply TensorProduct.AlgebraTensorModule.ext
   intro s m

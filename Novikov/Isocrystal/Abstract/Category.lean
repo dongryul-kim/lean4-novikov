@@ -1,4 +1,6 @@
-import Novikov.Isocrystal.Abstract.Basic
+module
+
+public import Novikov.Isocrystal.Abstract.Basic
 
 /-!
 # The category of abstract semilinear modules
@@ -8,6 +10,8 @@ preadditive structures. The object, raw Hom, and raw function interface remain
 in `Novikov.Isocrystal.Abstract.Basic` so coefficient and constant constructions
 can use them without importing categorical instance elaboration.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 

@@ -1,6 +1,8 @@
-import Novikov.Descent.Basic
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
-import Novikov.Series.FrobeniusSubstitute
+module
+
+public import Novikov.Descent.Basic
+public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.Series.FrobeniusSubstitute
 
 /-!
 # Frobenius on the real Novikov face rings
@@ -9,6 +11,8 @@ This file defines the coordinate Frobenius equivalences on the two- and
 three-variable real Novikov face rings and records their compatibility with the
 cosimplicial structure maps.
 -/
+
+@[expose] public section
 
 open Novikov.Miscellany
 

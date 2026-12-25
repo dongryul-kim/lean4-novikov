@@ -1,5 +1,7 @@
-import Novikov.Isocrystal.Abstract.BaseChange
-import Novikov.Isocrystal.Abstract.Dual
+module
+
+public import Novikov.Isocrystal.Abstract.BaseChange
+public import Novikov.Isocrystal.Abstract.Dual
 
 /-!
 # Duality and internal Hom under semilinear scalar extension
@@ -14,6 +16,8 @@ generic finite-projective Hom/base-change equivalence.
   internal Hom.
 * `SemilinearModule.baseChangeDualIso`: scalar extension commutes with duality.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -36,7 +40,7 @@ private lemma baseChange_semilinearAut_symm_tmul
        s ⊗ₜ[C.R] m) =
       (letI : Algebra C.R D.R := F.toRingHom.toAlgebra
        D.σ.symm s ⊗ₜ[C.R] M.semilinearAut.symm m) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   apply (baseChange.{u, w, max u (max v w)} F M).semilinearAut.injective
   erw [LinearEquiv.apply_symm_apply]
 
@@ -67,7 +71,7 @@ lemma baseChangeInternalHomLinearEquiv_tmul_apply
        t ⊗ₜ[C.R] m) =
       (letI : Algebra C.R D.R := F.toRingHom.toAlgebra
        (s * t) ⊗ₜ[C.R] f m) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   let H := homBaseChangeEquiv (R := C.R) (M := M.M) (N := N.M) D.R
   change H (s ⊗ₜ[C.R] f) (t ⊗ₜ[C.R] m) =
     (s * t) ⊗ₜ[C.R] f m
@@ -92,7 +96,7 @@ private lemma baseChangeInternalHomLinearEquiv_commute
       baseChangeInternalHomLinearEquiv.{u, v, w} F M N
         ((baseChange.{u, w, max u (max v w)} F
           (internalHom.{u, max u (max v w), max u (max v w)} M N)).semilinearAut z) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   let X := baseChange.{u, w, max u (max v w)} F
     (internalHom.{u, max u (max v w), max u (max v w)} M N)
   let BM := baseChange.{u, w, max u (max v w)} F M
@@ -119,8 +123,7 @@ private lemma baseChangeInternalHomLinearEquiv_commute
     H.toLinearMap.toAddMonoidHom.comp sourceF
   let y : TensorProduct C.R D.R (M.M →ₗ[C.R] N.M) := z
   change lhs y = rhs y
-  induction y using TensorProduct.induction_on with
-  | zero => exact lhs.map_zero.trans rhs.map_zero.symm
+  induction y using TensorProduct.inductionOn with
   | add y₁ y₂ hy₁ hy₂ => rw [lhs.map_add, rhs.map_add, hy₁, hy₂]
   | tmul s f =>
       let hY : Y.M := by
@@ -138,8 +141,7 @@ private lemma baseChangeInternalHomLinearEquiv_commute
       change L = K
       apply LinearMap.ext
       intro x
-      induction x using TensorProduct.induction_on with
-      | zero => rfl
+      induction x using TensorProduct.inductionOn with
       | add x₁ x₂ hx₁ hx₂ => rw [map_add, map_add, hx₁, hx₂]
       | tmul t m =>
           dsimp only [L, K]
@@ -186,8 +188,9 @@ noncomputable def baseChangeInternalHomIso
         (baseChange.{u, w, max u (max v w)} F M)
         (baseChange.{u, w, max u (max v w)} F N) :=
   let e := baseChangeInternalHomLinearEquiv.{u, v, w} F M N
-  let h := baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N
-  { hom := { toLinearMap := e.toLinearMap, commute := h }
+  { hom :=
+      { toLinearMap := e.toLinearMap
+        commute := by exact baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N }
     inv :=
       { toLinearMap := e.symm.toLinearMap
         commute := by
@@ -196,7 +199,8 @@ noncomputable def baseChangeInternalHomIso
           calc
             e ((baseChange F (internalHom M N)).semilinearAut (e.symm y)) =
                 (internalHom (baseChange F M) (baseChange F N)).semilinearAut
-                  (e (e.symm y)) := (h (e.symm y)).symm
+                  (e (e.symm y)) :=
+              (baseChangeInternalHomLinearEquiv_commute.{u, v, w} F M N (e.symm y)).symm
             _ = (internalHom (baseChange F M) (baseChange F N)).semilinearAut y :=
               congrArg _ (e.apply_symm_apply y)
             _ = e (e.symm
@@ -239,7 +243,7 @@ lemma baseChangeInternalHomIso_naturality
         (baseChangeInternalHomIso.{u, v, w} F M' N').hom =
       (baseChangeInternalHomIso.{u, v, w} F M N).hom ≫
         Hom.internalHomMap (Hom.baseChange F f) (Hom.baseChange F g) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   apply hom_ext
   apply LinearMap.ext
   intro z
@@ -285,7 +289,7 @@ lemma baseChangeDualLinearEquiv_tmul_apply
          s ⊗ₜ[C.R] (show M.dual.M from f)))
       (letI : Algebra C.R D.R := F.toRingHom.toAlgebra
        t ⊗ₜ[C.R] m) = F.toRingHom (f m) * (s * t) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   let H := homBaseChangeEquiv
     (R := C.R) (M := M.M) (N := C.R) D.R
   let e := TensorProduct.AlgebraTensorModule.rid C.R D.R D.R
@@ -310,7 +314,7 @@ private lemma baseChangeDualLinearEquiv_commute
         (baseChangeDualLinearEquiv.{u, v, w} F M z) =
       baseChangeDualLinearEquiv.{u, v, w} F M
         ((baseChange.{u, w, max u (max v w)} F M.dual).semilinearAut z) := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   let X := baseChange.{u, w, max u (max v w)} F M.dual
   let BM := baseChange.{u, w, max u (max v w)} F M
   let Y := BM.dual
@@ -331,8 +335,7 @@ private lemma baseChangeDualLinearEquiv_commute
     E.toLinearMap.toAddMonoidHom.comp sourceF
   let y : TensorProduct C.R D.R (Module.Dual C.R M.M) := z
   change lhs y = rhs y
-  induction y using TensorProduct.induction_on with
-  | zero => exact lhs.map_zero.trans rhs.map_zero.symm
+  induction y using TensorProduct.inductionOn with
   | add y₁ y₂ hy₁ hy₂ => rw [lhs.map_add, rhs.map_add, hy₁, hy₂]
   | tmul s f =>
       let fD : M.dual.M := by
@@ -355,8 +358,7 @@ private lemma baseChangeDualLinearEquiv_commute
       change L = K
       apply LinearMap.ext
       intro x
-      induction x using TensorProduct.induction_on with
-      | zero => rw [map_zero, map_zero]
+      induction x using TensorProduct.inductionOn with
       | add x₁ x₂ hx₁ hx₂ => rw [map_add, map_add, hx₁, hx₂]
       | tmul t m =>
           dsimp only [L, K]
@@ -406,8 +408,9 @@ noncomputable def baseChangeDualIso
     baseChange.{u, w, max u (max v w)} F M.dual ≅
       (baseChange.{u, w, max u (max v w)} F M).dual :=
   let e := baseChangeDualLinearEquiv.{u, v, w} F M
-  let h := baseChangeDualLinearEquiv_commute.{u, v, w} F M
-  { hom := { toLinearMap := e.toLinearMap, commute := h }
+  { hom :=
+      { toLinearMap := e.toLinearMap
+        commute := by exact baseChangeDualLinearEquiv_commute.{u, v, w} F M }
     inv :=
       { toLinearMap := e.symm.toLinearMap
         commute := by
@@ -416,7 +419,7 @@ noncomputable def baseChangeDualIso
           calc
             e ((baseChange F M.dual).semilinearAut (e.symm y)) =
                 (baseChange F M).dual.semilinearAut (e (e.symm y)) :=
-              (h (e.symm y)).symm
+              (baseChangeDualLinearEquiv_commute.{u, v, w} F M (e.symm y)).symm
             _ = (baseChange F M).dual.semilinearAut y :=
               congrArg _ (e.apply_symm_apply y)
             _ = e (e.symm ((baseChange F M).dual.semilinearAut y)) :=
@@ -456,7 +459,7 @@ lemma baseChangeDualIso_naturality
     Hom.baseChange F f.dual ≫ (baseChangeDualIso.{u, v, w} F M).hom =
       (baseChangeDualIso.{u, v, w} F N).hom ≫
         (Hom.baseChange F f).dual := by
-  letI : Algebra C.R D.R := F.toRingHom.toAlgebra
+  let : Algebra C.R D.R := F.toRingHom.toAlgebra
   apply hom_ext
   apply LinearMap.ext
   intro z

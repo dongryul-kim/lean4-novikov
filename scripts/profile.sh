@@ -5,16 +5,21 @@ repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository"
 
 clean_build=false
+files=()
+baseline=""
 output_dir=""
 threshold="${PROFILER_THRESHOLD_MS:-500}"
 
 usage() {
   cat <<'EOF'
-Usage: scripts/profile.sh [--clean-build] [--output DIR]
+Usage: scripts/profile.sh [--file PATH]... [--clean-build] [--output DIR] [--baseline DIR]
 
-Re-elaborate the main hotspot files with Lean's profiler. With --clean-build,
-first clean only the Novikov package and time a complete project build.
-Generated logs are written below .profiles/ by default.
+Re-elaborate the default hotspots or just the selected Novikov/*.lean files
+with Lean's profiler. Repeat --file for a subset. With --clean-build, first
+clean only the Novikov package and time a complete project build.
+
+Logs, summary.md and timings.tsv go below .profiles/ by default. Use a fresh
+output directory. Only --baseline compares against a previous matching run.
 
 Set PROFILER_THRESHOLD_MS to change the profiler reporting threshold (default:
 500 ms).
@@ -23,6 +28,19 @@ EOF
 
 while (($#)); do
   case "$1" in
+    --file)
+      [[ $# -ge 2 ]] || { echo "--file requires a path" >&2; exit 2; }
+      files+=("${2#./}")
+      shift 2
+      ;;
+    --baseline)
+      [[ $# -ge 2 && -s "$2/metadata.txt" && -s "$2/timings.tsv" ]] || {
+        echo "--baseline requires a run directory with metadata.txt and timings.tsv" >&2
+        exit 2
+      }
+      baseline="$2"
+      shift 2
+      ;;
     --clean-build)
       clean_build=true
       shift
@@ -44,17 +62,41 @@ while (($#)); do
   esac
 done
 
+if ((${#files[@]} == 0)); then
+  files=(
+    Novikov/Descent/Isocrystal/PullbackFrobenius.lean
+    Novikov/Descent/RecoverDDFromIsoc.lean
+    Novikov/Descent/Product/FiberCoordinateTransitions.lean
+    Novikov/Descent/FullFaithful.lean
+    Novikov/Descent/Product/ToConstant.lean
+  )
+fi
+
+declare -A seen=()
+for file in "${files[@]}"; do
+  if [[ ! "$file" =~ ^Novikov(/[[:alnum:]_]+)*\.lean$ || ! -f "$file" ]]; then
+    echo "expected a repository-relative Novikov source file: $file" >&2
+    exit 2
+  fi
+  if [[ -n "${seen[$file]:-}" ]]; then
+    echo "duplicate file: $file" >&2
+    exit 2
+  fi
+  seen[$file]=1
+done
+
+source "$repository/scripts/with_lean_lock.sh"
+novikov_acquire_lean_lock
+
 if [[ -z "$output_dir" ]]; then
   output_dir=".profiles/$(date -u +%Y%m%dT%H%M%SZ)"
 fi
-mkdir -p "$output_dir"
-
-files=(
-  Novikov/Descent/Abstract/Dual.lean
-  Novikov/Descent/Abstract/BaseChange.lean
-  Novikov/Descent/Normalization.lean
-  Novikov/Miscellany/ProdModule.lean
-)
+mkdir -p -- "$output_dir"
+timings="$output_dir/timings.tsv"
+if [[ -e "$timings" ]]; then
+  echo "refusing to overwrite $timings; use a fresh output directory" >&2
+  exit 2
+fi
 
 {
   printf 'timestamp_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -66,6 +108,9 @@ files=(
   fi
   printf 'lean=%s\n' "$(lean --version | head -1)"
   printf 'lake=%s\n' "$(lake --version | head -1)"
+  printf 'manifest=%s\n' "$(git hash-object lake-manifest.json)"
+  printf 'lakefile=%s\n' "$(git hash-object lakefile.toml)"
+  printf 'host=%s\n' "$(uname -n)"
   printf 'kernel=%s\n' "$(uname -srmo)"
   printf 'processors=%s\n' "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo unknown)"
   printf 'profiler_threshold_ms=%s\n' "$threshold"
@@ -95,10 +140,13 @@ if [[ "$clean_build" == true ]]; then
 fi
 
 for file in "${files[@]}"; do
-  name="${file%.lean}"
-  name="${name//\//__}"
+  module="${file%.lean}"
+  name="${module//\//__}"
+  # Bring imports up to date outside the timed run. Use Lake's project options
+  # for the measured elaboration, not the standalone compiler defaults.
+  lake build "+${module//\//.}:deps"
   run_timed "$output_dir/$name.log" \
-    lake env lean -Dprofiler=true -Dprofiler.threshold="$threshold" "$file"
+    lake lean "$file" -- -Dprofiler=true -Dprofiler.threshold="$threshold"
 done
 
 metric() {
@@ -110,6 +158,7 @@ metric() {
 }
 
 summary="$output_dir/summary.md"
+printf 'file\twall_seconds\ttactic_execution\ttype_checking\ttypeclass_inference\n' > "$timings"
 {
   echo "# Lean profile summary"
   echo
@@ -117,6 +166,7 @@ summary="$output_dir/summary.md"
   echo
   if [[ "$clean_build" == true ]]; then
     clean_wall="$(grep '^wall_seconds=' "$output_dir/clean-build.log" | tail -1 | cut -d= -f2)"
+    printf 'clean-build\t%s\t\t\t\n' "${clean_wall/,/.}" >> "$timings"
     printf -- '- Clean project build: **%s s** wall time.\n\n' "$clean_wall"
   fi
   echo '| File | Wall time | Tactic execution | Type checking | Typeclass inference |'
@@ -129,6 +179,8 @@ summary="$output_dir/summary.md"
     tactic="$(metric $'\ttactic execution ' "$log")"
     checking="$(metric $'\ttype checking ' "$log")"
     typeclass="$(metric $'\ttypeclass inference ' "$log")"
+    printf '%s\t%s\t%s\t%s\t%s\n' \
+      "$file" "${wall/,/.}" "$tactic" "$checking" "$typeclass" >> "$timings"
     printf '| `%s` | %s s | %s | %s | %s |\n' \
       "$file" "$wall" "$tactic" "$checking" "$typeclass"
   done
@@ -136,3 +188,7 @@ summary="$output_dir/summary.md"
 
 printf '\nProfile run complete: %s\n' "$output_dir"
 cat "$summary"
+
+if [[ -n "$baseline" ]]; then
+  python3 scripts/compare_profiles.py -- "$baseline" "$output_dir"
+fi

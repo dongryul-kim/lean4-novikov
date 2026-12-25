@@ -1,6 +1,8 @@
-import Novikov.Descent.Basic
-import Novikov.Descent.Abstract.ConstantBaseChange
-import Novikov.Series.Exponent
+module
+
+public import Novikov.Descent.Basic
+public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Series.Exponent
 
 /-!
 # Inclusion of Novikov exponent rings
@@ -10,6 +12,8 @@ This file packages extension by zero from exponents in an additive submonoid
 cosimplicial rings.  It also defines the resulting base-change functor on
 descent data.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -47,15 +51,15 @@ lemma extendExponents_substitute_of_injective {ι ι' M : Type*}
         exact Subtype.ext
           (congrArg (fun z : (⊤ : AddSubgroup ℝ) => (z : ℝ)) (h j hj))
     by_cases hzero : ∀ j, (∀ i, φ i ≠ j) → dΓ j = 0
-    · rw [if_pos hzero, if_pos (hcond.mp hzero)]
+    · rw [ite_eq_left hzero, ite_eq_left (hcond.mp hzero)]
       have harg : (fun i => includeExponent Γ dΓ (φ i)) =
           includeExponent Γ (fun i => dΓ (φ i)) := rfl
       rw [harg, extendExponents_apply_include]
-    · rw [if_neg hzero, if_neg (fun h => hzero (hcond.mpr h))]
+    · rw [ite_eq_right hzero, ite_eq_right (fun h => hzero (hcond.mpr h))]
   · rw [extendExponents_apply_of_not_mem Γ _ d hmem]
     rw [substitute_apply_of_injective hφ]
     by_cases hzero : ∀ j, (∀ i, φ i ≠ j) → d j = 0
-    · rw [if_pos hzero]
+    · rw [ite_eq_left hzero]
       symm
       apply extendExponents_apply_of_not_mem Γ
       intro hpull
@@ -69,7 +73,7 @@ lemma extendExponents_substitute_of_injective {ι ι' M : Type*}
           exact hj ⟨i, hij⟩
         rw [hzero j hj']
         exact zero_mem Γ
-    · rw [if_neg hzero]
+    · rw [ite_eq_right hzero]
 
 /-- The inclusion of `Γ`-exponent Novikov rings into real-exponent Novikov
 rings as a homomorphism of cosimplicial rings. -/
@@ -153,7 +157,7 @@ noncomputable def exponentConstantBaseChangeIso
         (exponentInclusionCHom Γ A) ≅
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P := by
   let F := exponentInclusionExtendedCHom Γ A
-  exact (constantDescentDatum_baseChangeIso F P).trans
+  exact (constantDescentDatumBaseChangeIso F P).trans
     ((constantDescentDatumFunctor
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)).mapIso
         ((FiniteProjectiveModule.baseChangeIdIso A).app P))
@@ -236,8 +240,8 @@ lemma exponentConstantBaseChangeIso_hom_tmul
         exact (extendExponents Γ t * s) ⊗ₜ[D.R₀] p) := by
   dsimp only [exponentConstantBaseChangeIso, Iso.trans_hom]
   let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-  letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-  letI : Algebra A D.R₁ := by
+  let : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
+  let : Algebra A D.R₁ := by
     change Algebra D.R₀ D.R₁
     infer_instance
   change (LinearMap.baseChange D.R₁

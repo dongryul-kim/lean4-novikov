@@ -1,7 +1,9 @@
-import Novikov.Isocrystal.Abstract.Real
-import Novikov.Isocrystal.Abstract.DoubleDual
-import Novikov.Isocrystal.Equiv
-import Mathlib.CategoryTheory.Preadditive.Opposite
+module
+
+public import Novikov.Isocrystal.Abstract.Real
+public import Novikov.Isocrystal.Abstract.DoubleDual
+public import Novikov.Isocrystal.Equiv
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Duality and internal Hom for Novikov isocrystals
@@ -17,6 +19,8 @@ semilinear-module API through the exact comparison in `Abstract.Real`.
 * `NovikovIsocrystal.dualFunctor`: additive contravariant duality.
 * `NovikovIsocrystal.doubleDualIso`: canonical double-dual reflexivity.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -40,16 +44,16 @@ lemma dual_M (M : NovikovIsocrystal.{u, v} (Λ := Λ) A) :
 Frobenius. -/
 lemma dual_F_apply (M : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : Module.Dual (RealNovikovSeries A) M.M) (x : M.M) :
-    (show Module.Dual (RealNovikovSeries A) M.M from M.dual.F_M f) x =
-      frobeniusRingHom (Λ := Λ) (f (M.F_M.symm x)) :=
+    (show Module.Dual (RealNovikovSeries A) M.M from M.dual.frobeniusEquiv f) x =
+      frobeniusRingHom (Λ := Λ) (f (M.frobeniusEquiv.symm x)) :=
   SemilinearModule.dual_semilinearAut_apply M.toSemilinearModule f x
 
 /-- Inverse Frobenius on the dual acts by forward conjugation and inverse
 coefficient Frobenius. -/
 lemma dual_F_symm_apply (M : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : Module.Dual (RealNovikovSeries A) M.M) (x : M.M) :
-    (show Module.Dual (RealNovikovSeries A) M.M from M.dual.F_M.symm f) x =
-      frobeniusRingHomInv (Λ := Λ) (f (M.F_M x)) :=
+    (show Module.Dual (RealNovikovSeries A) M.M from M.dual.frobeniusEquiv.symm f) x =
+      frobeniusRingHomInv (Λ := Λ) (f (M.frobeniusEquiv x)) :=
   SemilinearModule.dual_semilinearAut_symm_apply M.toSemilinearModule f x
 
 /-- The carrier of the internal Hom is the module of linear maps. -/
@@ -61,8 +65,8 @@ lemma internalHom_M (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A) :
 source Frobenius. -/
 lemma internalHom_F_apply (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : M.M →ₗ[RealNovikovSeries A] N.M) (x : M.M) :
-    (show M.M →ₗ[RealNovikovSeries A] N.M from (M.internalHom N).F_M f) x =
-      N.F_M (f (M.F_M.symm x)) :=
+    (show M.M →ₗ[RealNovikovSeries A] N.M from (M.internalHom N).frobeniusEquiv f) x =
+      N.frobeniusEquiv (f (M.frobeniusEquiv.symm x)) :=
   SemilinearModule.internalHom_semilinearAut_apply
     M.toSemilinearModule N.toSemilinearModule f x
 
@@ -71,8 +75,8 @@ forward source Frobenius. -/
 lemma internalHom_F_symm_apply (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
     (f : M.M →ₗ[RealNovikovSeries A] N.M) (x : M.M) :
     (show M.M →ₗ[RealNovikovSeries A] N.M from
-      (M.internalHom N).F_M.symm f) x =
-      N.F_M.symm (f (M.F_M x)) :=
+      (M.internalHom N).frobeniusEquiv.symm f) x =
+      N.frobeniusEquiv.symm (f (M.frobeniusEquiv x)) :=
   SemilinearModule.internalHom_semilinearAut_symm_apply
     M.toSemilinearModule N.toSemilinearModule f x
 

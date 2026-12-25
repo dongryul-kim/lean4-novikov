@@ -1,6 +1,9 @@
-import Novikov.Descent.Isocrystal.PullbackFrobenius
-import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
-import Novikov.Series.Restrict -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Descent.Isocrystal.PullbackFrobenius
+public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
+import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Equalizer lemma for recovering descent data from an isocrystal
@@ -9,6 +12,8 @@ This file begins the formalization of `paper.tex`, Lemma `RecoverDDFromIsoc`.
 It sets up the basic maps appearing in the two-row diagram; the equalizer
 universal properties will be added in subsequent steps.
 -/
+
+@[expose] public section
 
 open TensorProduct
 open Novikov.Miscellany Novikov.Descent.Abstract
@@ -24,7 +29,7 @@ variable (C : CosimplicialRing)
 Novikov face maps when the real-exponent specialization is checked. -/
 noncomputable def recoverBottomMapGeneric (M : DescentDatum C)
     (x : π₂s C M.M) : ρ₃s C M.M :=
-  pullbackMap_23 C M.M M.φ
+  pullbackMap₂₃ C M.M M.φ
     (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x)
 
 /-- Generic universal-property core for the bottom row: if `e.symm y` is in the
@@ -32,7 +37,7 @@ image of the natural extension along `π₁₂`, and that natural extension is
 injective, then `y` has a unique preimage under `recoverBottomMapGeneric`. -/
 lemma recoverBottomMapGeneric_equalizer_of_natExt (M : DescentDatum C) (y : ρ₃s C M.M)
     (hexists : ∃ x : π₂s C M.M,
-      (pullbackMap_23 C M.M M.φ).symm y =
+      (pullbackMap₂₃ C M.M M.φ).symm y =
         natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M x)
     (hinj : Function.Injective (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M)) :
     ∃! x : π₂s C M.M, recoverBottomMapGeneric C M x = y := by
@@ -46,7 +51,7 @@ lemma recoverBottomMapGeneric_equalizer_of_natExt (M : DescentDatum C) (y : ρ�
   have hmaps : recoverBottomMapGeneric C M x' = recoverBottomMapGeneric C M x := by
     rw [hx', hxy]
   unfold recoverBottomMapGeneric at hmaps
-  exact (pullbackMap_23 C M.M M.φ).injective hmaps
+  exact (pullbackMap₂₃ C M.M M.φ).injective hmaps
 
 /-- Generic left-square commutativity core for the recovery diagram.  The only
 input beyond the cocycle is that the chosen element of `π₁^* M` has the same
@@ -58,22 +63,22 @@ lemma recoverLeftSquareGeneric (M : DescentDatum C) (p : π₁s C M.M)
       recoverBottomMapGeneric C M (M.φ p) := by
   calc
     natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M (M.φ p)
-        = pullbackMap_13 C M.M M.φ
+        = pullbackMap₁₃ C M.M M.φ
             (natExt C.π₁ C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm M.M p) := by
             exact (pullbackMap_natExt C.π₁ C.π₂ C.π₁₃
               C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm M.M M.φ p).symm
-    _ = pullbackMap_13 C M.M M.φ
+    _ = pullbackMap₁₃ C M.M M.φ
             (natExt C.π₁ C.π₁₂ C.ρ₁_eq_π₁₂_π₁.symm M.M p) := by
             rw [hp]
-    _ = pullbackMap_23 C M.M M.φ
-          (pullbackMap_12 C M.M M.φ
+    _ = pullbackMap₂₃ C M.M M.φ
+          (pullbackMap₁₂ C M.M M.φ
             (natExt C.π₁ C.π₁₂ C.ρ₁_eq_π₁₂_π₁.symm M.M p)) := by
             have hc := congrFun M.cocycle
               (natExt C.π₁ C.π₁₂ C.ρ₁_eq_π₁₂_π₁.symm M.M p)
             simpa only [Function.comp_apply, LinearEquiv.coe_toLinearMap] using hc.symm
-    _ = pullbackMap_23 C M.M M.φ
+    _ = pullbackMap₂₃ C M.M M.φ
           (natExt C.π₂ C.π₁₂ C.ρ₂_eq_π₁₂_π₂.symm M.M (M.φ p)) := by
-            exact congrArg (pullbackMap_23 C M.M M.φ)
+            exact congrArg (pullbackMap₂₃ C M.M M.φ)
               (pullbackMap_natExt C.π₁ C.π₂ C.π₁₂
                 C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm M.M M.φ p)
     _ = recoverBottomMapGeneric C M (M.φ p) := rfl
@@ -92,7 +97,9 @@ section RingFrobeniusEqualizer
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+/-- The `R₁`-algebra structure on `R₂` via `π₁`, whose image is fixed by `F2`. -/
+noncomputable local instance instAlgebraRealCπ₁ : Algebra (realC A).R₁ (realC A).R₂ :=
+  (realC A).π₁.toAlgebra
 
 /-- Ring-level fixed-point equalizer: a Frobenius-fixed element of `R₂` lies in
 the image of `π₁`.  This is the equalizer of `id` and `F2` for the
@@ -210,6 +217,7 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁₂ (x : (realC A).R₃)
         exact Fin.castSucc_ne_last i hi
   · exact (hvanish d hd2).trans (ite_eq_right hd2).symm
 
+/-- The `R₂`-algebra structure on `R₃` via `π₁₂`, whose image is fixed by `F3`. -/
 noncomputable local instance : Algebra (realC A).R₂ (realC A).R₃ := (realC A).π₁₂.toAlgebra
 
 /-- The face map `π₁₂ : R₂ → R₃` as an `R₂`-linear map (with `R₃` an `R₂`-module
@@ -302,7 +310,7 @@ section ModuleFrobeniusEqualizer
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
+attribute [local instance] instAlgebraRealCπ₁
 
 /-- Top-row module-level equalizer: an element of `π₁^* M` fixed by `F2 ⊗ id`
 is `1 ⊗ m`.  Specialises the generic equalizer at `π₁`/`F2`, using flatness of
@@ -341,13 +349,14 @@ noncomputable def π₁RetractLinear : (realC A).R₂ →ₗ[(realC A).R₁] (re
       (realC A).R₂ →ₐ[(realC A).R₁] (realC A).R₁)
 
 @[simp]
+lemma π₁RetractLinear_apply (x : (realC A).R₂) :
+    π₁RetractLinear A x = π₂Retract (A := A) x := rfl
+
 lemma π₁RetractLinear_rTensor_oneTmulπ₁ (M : Type*) [AddCommGroup M]
     [Module (realC A).R₁ M] (m : M) :
     (TensorProduct.lid (realC A).R₁ M)
       ((π₁RetractLinear A).rTensor M (oneTmulπ₁ A M m)) = m := by
-  rw [oneTmulπ₁_apply, LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
-  have h1 : π₁RetractLinear A (1 : (realC A).R₂) = 1 := (π₂Retract (A := A)).map_one
-  rw [h1, one_smul]
+  simp
 
 lemma oneTmulπ₁_injective (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
     Function.Injective (oneTmulπ₁ A M) := by
@@ -407,8 +416,11 @@ section ModuleFrobeniusEqualizerBottom
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₂.toAlgebra
+attribute [local instance] instAlgebraR₁RealCR₂
+
+/-- The `R₁`-algebra structure via `ρ₂ = π₁₂ ∘ π₂` on the target of `π₁₂LinearR₁`. -/
+noncomputable local instance instAlgebraRealCρ₂ : Algebra (realC A).R₁ (realC A).R₃ :=
+  (realC A).ρ₂.toAlgebra
 
 /-- `π₁₂ : R₂ → R₃` as an `R₁`-linear map, with `R₂` an `R₁`-module via `π₂`
 and `R₃` via `ρ₂`.  The underlying function is `π₁₂`, so it shares the
@@ -464,7 +476,8 @@ theorem rho2_module_frobenius_equalizer_natExt
     fun w => natExt_eq_rTensor (realC A).π₂ (realC A).π₁₂
       (realC A).ρ₂_eq_π₁₂_π₂.symm M (π₁₂LinearR₁ A) (fun _ => rfl) w
   have hdelta : (idSubF3LinearR₁ (Λ := Λ) A).rTensor M y = 0 := by
-    have e : (idSubF3LinearR₁ (Λ := Λ) A).rTensor M y = y - (F3LinearR₁ (Λ := Λ) A).rTensor M y := by
+    have e : (idSubF3LinearR₁ (Λ := Λ) A).rTensor M y =
+        y - (F3LinearR₁ (Λ := Λ) A).rTensor M y := by
       rw [show idSubF3LinearR₁ (Λ := Λ) A =
           (LinearMap.id : (realC A).R₃ →ₗ[(realC A).R₁] (realC A).R₃) - F3LinearR₁ (Λ := Λ) A
             from rfl,
@@ -480,7 +493,7 @@ section RecoverBottomEqualizer
 
 /-- Bundled generic form of the bottom-row "lands in the equalizer" fact.
 For an automorphism `σ` of `R₃` fixing `π₁₂` and `ρ₂`, the Frobenius on
-`ρ₃^* M` conjugated through `pullbackMap_23` fixes every element in the image of
+`ρ₃^* M` conjugated through `pullbackMap₂₃` fixes every element in the image of
 `recoverBottomMapGeneric`. Proved over an abstract cosimplicial ring `C` so the
 concrete `realC` machinery never enters the kernel reduction (which otherwise
 triggers a deterministic timeout). -/
@@ -488,9 +501,9 @@ lemma recoverBottomMapGeneric_mem_equalizer_genericEquiv {C : CosimplicialRing}
     (σ : C.R₃ ≃+* C.R₃)
     (hσπ₁₂ : RingEquivFixes σ C.π₁₂) (hσρ₂ : RingEquivFixes σ C.ρ₂)
     (M : DescentDatum C) (x : π₂s C M.M) :
-    pullbackMap_23 C M.M M.φ
+    pullbackMap₂₃ C M.M M.φ
         (baseChangeSemilinearSelfEquiv C.ρ₂ σ hσρ₂ M.M
-          ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
+          ((pullbackMap₂₃ C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
       recoverBottomMapGeneric C M x := by
   -- `σ` fixes the image of `natExt π₂ π₁₂`, since `σ ∘ π₁₂ = π₁₂`.
   have hfix : baseChangeSemilinearSelfEquiv C.ρ₂ σ hσρ₂ M.M
@@ -521,14 +534,14 @@ lemma recoverBottomMapGeneric_mem_equalizer_generic {C : CosimplicialRing}
     (hσπ₁₂ : σ.comp C.π₁₂ = C.π₁₂)
     (hσρ₂ : σ.comp C.ρ₂ = C.ρ₂) (hσρ₂i : σinv.comp C.ρ₂ = C.ρ₂)
     (M : DescentDatum C) (x : π₂s C M.M) :
-    pullbackMap_23 C M.M M.φ
+    pullbackMap₂₃ C M.M M.φ
         (baseChangeSemilinearSelf C.ρ₂ σ σinv hσρ₂ hσρ₂i M.M
-          ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
+          ((pullbackMap₂₃ C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
       recoverBottomMapGeneric C M x := by
   let e := RingHomInvPair.toRingEquiv σ σinv
-  change pullbackMap_23 C M.M M.φ
+  change pullbackMap₂₃ C M.M M.φ
       (baseChangeSemilinearSelfEquiv C.ρ₂ e ⟨hσρ₂⟩ M.M
-        ((pullbackMap_23 C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
+        ((pullbackMap₂₃ C M.M M.φ).symm (recoverBottomMapGeneric C M x))) =
     recoverBottomMapGeneric C M x
   exact recoverBottomMapGeneric_mem_equalizer_genericEquiv e
     ⟨hσπ₁₂⟩ ⟨hσρ₂⟩ M x
@@ -586,8 +599,7 @@ lemma π₁₂Retract_comp_ρ₂ :
   rw [(realC A).ρ₂_eq_π₁₂_π₂, ← RingHom.comp_assoc, π₁₂Retract_comp_π₁₂,
     RingHom.id_comp]
 
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₂.toAlgebra
+attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraRealCρ₂
 
 /-- The retraction `π₁₂Retract` as an `R₁`-linear map, where `R₂` is an
 `R₁`-module via `π₂` and `R₃` via `ρ₂`. -/
@@ -604,13 +616,14 @@ lemma π₁₂RetractLinearR₁_rTensor_natExt (M : Type*) [AddCommGroup M]
     [Module (realC A).R₁ M] (x : π₂s (realC A) M) :
     (π₁₂RetractLinearR₁ A).rTensor M
         (natExt (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M x) = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s m =>
-      rw [natExt_tmul, LinearMap.rTensor_tmul]
-      have hs : π₁₂RetractLinearR₁ A ((realC A).π₁₂ s) = s :=
-        congr_fun (congr_arg DFunLike.coe (π₁₂Retract_comp_π₁₂ (A := A))) s
-      rw [hs]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have hcomp : (π₁₂RetractLinearR₁ A).comp (π₁₂LinearR₁ A) = LinearMap.id := by
+    ext s
+    exact DFunLike.congr_fun (π₁₂Retract_comp_π₁₂ (A := A)) s
+  have hnat : natExt (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M x =
+      (π₁₂LinearR₁ A).rTensor M x :=
+    natExt_eq_rTensor (realC A).π₂ (realC A).π₁₂ (realC A).ρ₂_eq_π₁₂_π₂.symm M
+      (π₁₂LinearR₁ A) (fun _ => rfl) x
+  rw [hnat, ← LinearMap.rTensor_comp_apply, hcomp, LinearMap.rTensor_id, LinearMap.id_apply]
 
 /-- The natural extension map along `π₁₂` is injective after tensoring with any
 `R₁`-module, because `π₁₂` admits the retraction `π₁₂Retract`. -/
@@ -647,7 +660,7 @@ section RecoverBottomUniversalProperty
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-attribute [local irreducible] baseChangeSemilinearSelfEquiv pullbackMap_23
+attribute [local irreducible] baseChangeSemilinearSelfEquiv pullbackMap₂₃
 
 /-- Bottom-row equalizer universal property: every `FM3`-fixed element of
 `ρ₃^* M` is `recoverBottomMap x` for a unique `x : π₂^* M`. -/
@@ -656,8 +669,8 @@ theorem recoverBottomMap_equalizer (M : NovikovDescentDatum (⊤ : AddSubgroup �
     ∃! x : π₂s (realC A) M.M, recoverBottomMap A M x = y := by
   -- Keep the projections on the same cosimplicial ring as the generic equalizer lemma.
   change DescentDatum (realC A) at M
-  let e := pullbackMap_23 (realC A) M.M M.φ
-  have hy23 : FM3_23 (Λ := Λ) A M y = y :=
+  let e := pullbackMap₂₃ (realC A) M.M M.φ
+  have hy23 : fm3Face23 (Λ := Λ) A M y = y :=
     (DFunLike.congr_fun (FM3_13_eq_FM3_23 (Λ := Λ) A M) y).symm.trans hy
   have hfix : baseChangeSemilinearSelfEquiv (realC A).ρ₂ (F3Equiv (Λ := Λ) A)
       (F3Equiv_fixes_ρ₂ (Λ := Λ) A) M.M (e.symm y) = e.symm y := by
@@ -681,9 +694,8 @@ routes `M → ρ₃^* M` agree, namely `π₁₃^* ∘ (φ ∘ π₁^*) = (π₂
 lemma recoverLeftSquare (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
     natExt (realC A).π₂ (realC A).π₁₃ (realC A).ρ₃_eq_π₁₃_π₂.symm M.M
         (recoverTopMap A M m) =
-      recoverBottomMap A M (recoverTopMap A M m) := by
-  rw [recoverBottomMap_apply, recoverTopMap_apply]
-  exact recoverLeftSquareGeneric (realC A) M (oneTmulπ₁ A M.M m)
+      recoverBottomMap A M (recoverTopMap A M m) :=
+  recoverLeftSquareGeneric (realC A) M (oneTmulπ₁ A M.M m)
     (natExt_π₁₂_oneTmulπ₁_eq_natExt_π₁₃_oneTmulπ₁ A M.M m).symm
 
 /-- Bundled conclusion of Lemma `RecoverDDFromIsoc`: the two-row recovery diagram

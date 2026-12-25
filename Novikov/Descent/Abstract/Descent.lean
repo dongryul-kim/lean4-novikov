@@ -1,8 +1,12 @@
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Projective
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.CategoryTheory.Iso
-import Mathlib.CategoryTheory.Preadditive.Basic
+module
+
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.Preadditive.Basic
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -45,14 +49,13 @@ namespace Novikov.Descent.Abstract
 open Novikov.Miscellany
 
 -- The three ring universes appear together in the structure type but separately in its fields.
-set_option linter.checkUnivs false in
 /-- A cosimplicial ring truncated to levels 1–3.
 
 This is a face-only truncation: it contains exactly the listed coface maps, not
 all maps of a truncated simplex category and no degeneracy maps. The composites
 `ρ_i : R₁ → R₃` are *defined* by specific compositions of the face maps, with
 three propositional identifications among the alternate compositions (one per
-`ρ_i`). Choosing definitions rather than fields lets `pullbackMap_23` be a
+`ρ_i`). Choosing definitions rather than fields lets `pullbackMap₂₃` be a
 clean term-mode definition (no `rw`). -/
 structure CosimplicialRing where
   /-- The level-one coefficient ring. -/
@@ -109,27 +112,27 @@ for the pullbacks along the face maps. -/
 /-- Pullback along `π₁`. -/
 @[reducible]
 def π₁s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
-  baseChange_along C.π₁ M
+  baseChangeAlong C.π₁ M
 
 /-- Pullback along `π₂`. -/
 @[reducible]
 def π₂s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
-  baseChange_along C.π₂ M
+  baseChangeAlong C.π₂ M
 
 /-- Pullback along `ρ₁`. -/
 @[reducible]
 def ρ₁s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
-  baseChange_along C.ρ₁ M
+  baseChangeAlong C.ρ₁ M
 
 /-- Pullback along `ρ₂`. -/
 @[reducible]
 def ρ₂s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
-  baseChange_along C.ρ₂ M
+  baseChangeAlong C.ρ₂ M
 
 /-- Pullback along `ρ₃`. -/
 @[reducible]
 def ρ₃s (M : Type*) [AddCommGroup M] [Module C.R₁ M] : Type _ :=
-  baseChange_along C.ρ₃ M
+  baseChangeAlong C.ρ₃ M
 
 /-! ### Abstract pullback along a ring map
 
@@ -142,7 +145,7 @@ base-changes along `g` to an `R₃`-linear equivalence
 
   `R₃ ⊗[R₁, h₁] M₁ ≃ R₃ ⊗[R₁, h₂] M₂`.
 
-This subsumes `pullbackMap_12`, `pullbackMap_13`, `pullbackMap_23`. -/
+This subsumes `pullbackMap₁₂`, `pullbackMap₁₃`, `pullbackMap₂₃`. -/
 
 section AbstractPullback
 
@@ -158,20 +161,20 @@ noncomputable def pullbackMap (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃
     {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂) :
-    baseChange_along h₁ M₁ ≃ₗ[R₃] baseChange_along h₂ M₂ := by
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂) :
+    baseChangeAlong h₁ M₁ ≃ₗ[R₃] baseChangeAlong h₂ M₂ := by
   subst hh₁; subst hh₂
   exact
     letI : Algebra R₂ R₃ := g.toAlgebra
-    (Novikov.Miscellany.baseChange_assoc f₁ g M₁).symm.trans
-      ((LinearEquiv.baseChange R₂ R₃ (baseChange_along f₁ M₁) (baseChange_along f₂ M₂) φ).trans
-        (Novikov.Miscellany.baseChange_assoc f₂ g M₂))
+    (Novikov.Miscellany.baseChangeAssoc f₁ g M₁).symm.trans
+      ((LinearEquiv.baseChange R₂ R₃ (baseChangeAlong f₁ M₁) (baseChangeAlong f₂ M₂) φ).trans
+        (Novikov.Miscellany.baseChangeAssoc f₂ g M₂))
 
 lemma pullbackMap_tmul_eq_tmul (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁)
     {h₂ : R₁ →+* R₃} (hh₂ : g.comp f₂ = h₂)
     (M₁ M₂ : Type*) [AddCommGroup M₁] [Module R₁ M₁] [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
     (r : R₃) (m : M₁) (r' : R₃) (m' : M₂)
     (h : (pullbackMap f₁ f₂ g rfl rfl M₁ M₂ φ)
           (letI : Algebra R₁ R₃ := (g.comp f₁).toAlgebra; r ⊗ₜ[R₁] m) =
@@ -190,21 +193,21 @@ noncomputable def homConj (f₁ f₂ : R₁ →+* R₂)
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
     [Module.Finite R₁ N] [Module.Projective R₁ N]
-    (φM : baseChange_along f₁ M ≃ₗ[R₂] baseChange_along f₂ M)
-    (φN : baseChange_along f₁ N ≃ₗ[R₂] baseChange_along f₂ N) :
-    baseChange_along f₁ (M →ₗ[R₁] N) ≃ₗ[R₂] baseChange_along f₂ (M →ₗ[R₁] N) :=
-  let H1 : baseChange_along f₁ (M →ₗ[R₁] N) ≃ₗ[R₂]
-           (baseChange_along f₁ M →ₗ[R₂] baseChange_along f₁ N) :=
+    (φM : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
+    (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N) :
+    baseChangeAlong f₁ (M →ₗ[R₁] N) ≃ₗ[R₂] baseChangeAlong f₂ (M →ₗ[R₁] N) :=
+  let H1 : baseChangeAlong f₁ (M →ₗ[R₁] N) ≃ₗ[R₂]
+           (baseChangeAlong f₁ M →ₗ[R₂] baseChangeAlong f₁ N) :=
     letI : Algebra R₁ R₂ := f₁.toAlgebra
     Novikov.Miscellany.homBaseChangeEquiv (R := R₁) R₂
-  let H2 : baseChange_along f₂ (M →ₗ[R₁] N) ≃ₗ[R₂]
-           (baseChange_along f₂ M →ₗ[R₂] baseChange_along f₂ N) :=
+  let H2 : baseChangeAlong f₂ (M →ₗ[R₁] N) ≃ₗ[R₂]
+           (baseChangeAlong f₂ M →ₗ[R₂] baseChangeAlong f₂ N) :=
     letI : Algebra R₁ R₂ := f₂.toAlgebra
     Novikov.Miscellany.homBaseChangeEquiv (R := R₁) R₂
   H1.trans ((φM.arrowCongr φN).trans H2.symm)
 
 /-- Naturality helper: `homBaseChangeEquiv` at the composed algebra
-`(g ∘ f)`, applied to a `baseChange_assoc`-image of `r ⊗ v`, agrees with
+`(g ∘ f)`, applied to a `baseChangeAssoc`-image of `r ⊗ v`, agrees with
 `r • s ⊗ (H_f v)(1 ⊗ m)` after applying to a tensor `(s, m)`. -/
 private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     (f : R₁ →+* R₂) (g : R₂ →+* R₃)
@@ -219,15 +222,15 @@ private lemma homBaseChangeEquiv_baseChange_assoc_apply_tmul
     letI : Algebra R₂ R₃ := g.toAlgebra
     letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
     ((Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
-      ((Novikov.Miscellany.baseChange_assoc f g (M →ₗ[R₁] N))
+      ((Novikov.Miscellany.baseChangeAssoc f g (M →ₗ[R₁] N))
         (r ⊗ₜ[R₂] v))) (s ⊗ₜ[R₁] m) =
-    r • ((Novikov.Miscellany.baseChange_assoc f g N)
+    r • ((Novikov.Miscellany.baseChangeAssoc f g N)
       (s ⊗ₜ[R₂] ((Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₂) v
         (1 ⊗ₜ[R₁] m)))) := by
-  letI : Algebra R₁ R₂ := f.toAlgebra
-  letI : Algebra R₂ R₃ := g.toAlgebra
-  letI : Algebra R₁ R₃ := (g.comp f).toAlgebra
-  haveI : IsScalarTower R₁ R₂ R₃ :=
+  let : Algebra R₁ R₂ := f.toAlgebra
+  let : Algebra R₂ R₃ := g.toAlgebra
+  let : Algebra R₁ R₃ := (g.comp f).toAlgebra
+  have : IsScalarTower R₁ R₂ R₃ :=
     IsScalarTower.of_algebraMap_eq (R := R₁) (S := R₂) (A := R₃) (fun _ => rfl)
   induction v using TensorProduct.inductionOn with
   | tmul a u =>
@@ -252,9 +255,9 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     [Module.Finite R₁ M] [Module.Projective R₁ M]
     [AddCommGroup N] [Module R₁ N]
     [Module.Finite R₁ N] [Module.Projective R₁ N]
-    (φM : baseChange_along f₁ M ≃ₗ[R₂] baseChange_along f₂ M)
-    (φN : baseChange_along f₁ N ≃ₗ[R₂] baseChange_along f₂ N)
-    (x : baseChange_along h₁ (M →ₗ[R₁] N)) :
+    (φM : baseChangeAlong f₁ M ≃ₗ[R₂] baseChangeAlong f₂ M)
+    (φN : baseChangeAlong f₁ N ≃ₗ[R₂] baseChangeAlong f₂ N)
+    (x : baseChangeAlong h₁ (M →ₗ[R₁] N)) :
     (letI : Algebra R₁ R₃ := h₂.toAlgebra
      Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃)
         (pullbackMap f₁ f₂ g hh₁ hh₂ (M →ₗ[R₁] N) (M →ₗ[R₁] N)
@@ -264,10 +267,10 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
           Novikov.Miscellany.homBaseChangeEquiv (R := R₁) (M := M) (N := N) R₃) x) ∘ₗ
         (pullbackMap f₁ f₂ g hh₁ hh₂ M M φM).symm.toLinearMap := by
   subst hh₁; subst hh₂
-  letI : Algebra R₁ R₃ := (g.comp f₁).toAlgebra
+  let : Algebra R₁ R₃ := (g.comp f₁).toAlgebra
   induction x using TensorProduct.inductionOn with
   | tmul r f =>
-    letI A2 : Algebra R₁ R₃ := (g.comp f₂).toAlgebra
+    let A2 : Algebra R₁ R₃ := (g.comp f₂).toAlgebra
     apply LinearMap.ext
     intro y
     induction y using TensorProduct.inductionOn with
@@ -275,13 +278,13 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
       -- Reduce both sides to a common form using the naturality helper and
       -- `baseChange_assoc_naturality`.
       simp only [pullbackMap, homConj, LinearEquiv.trans_apply,
-                LinearEquiv.coe_coe, LinearMap.coe_comp,
+                LinearEquiv.coe_toLinearMap, LinearMap.coe_comp,
                 Function.comp_apply, baseChange_assoc_symm_tmul,
                 LinearEquiv.baseChange_tmul, homBaseChangeEquiv_tmul]
       -- LHS: apply naturality helper.
       rw [homBaseChangeEquiv_baseChange_assoc_apply_tmul,
           LinearEquiv.apply_symm_apply]
-      -- LHS = r • baseChange_assoc f₂ g N (s ⊗ L(1 ⊗ m)) where L is the conj
+      -- LHS = r • baseChangeAssoc f₂ g N (s ⊗ L(1 ⊗ m)) where L is the conj
       -- RHS: simplify via baseChange_assoc_naturality.
       have hnat := Novikov.Miscellany.baseChange_assoc_naturality
         (M := M) (N := N) f₁ g f
@@ -290,9 +293,10 @@ lemma conj_lemma (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
           letI : Algebra R₂ R₃ := g.toAlgebra
           s ⊗ₜ[R₂] φM.symm (letI : Algebra R₁ R₂ := f₂.toAlgebra; 1 ⊗ₜ[R₁] m)))
       simp only [LinearMap.coe_comp, Function.comp_apply,
-                LinearEquiv.coe_coe] at hnat_apply
+                LinearEquiv.coe_toLinearMap] at hnat_apply
       dsimp
-      simp only [baseChange_assoc_symm_tmul, ← LinearEquiv.baseChange_symm, LinearEquiv.baseChange_tmul]
+      simp only [baseChange_assoc_symm_tmul, ← LinearEquiv.baseChange_symm,
+        LinearEquiv.baseChange_tmul]
       rw [hnat_apply]
       simp
     | add a b ha hb =>
@@ -316,7 +320,7 @@ codomain composition matches the chosen definition of `ρ₂`/`ρ₃`. -/
 Instance of `pullbackMap` with `(g, f₁, f₂) = (π₁₂, π₁, π₂)`,
 codomains `(h₁, h₂) = (ρ₁, ρ₂)`, and propositional witnesses
 `ρ₁_eq_π₁₂_π₁.symm` (definitional `rfl`) and `ρ₂_eq_π₁₂_π₂.symm`. -/
-noncomputable def pullbackMap_12 (M : Type*) [AddCommGroup M] [Module C.R₁ M]
+noncomputable def pullbackMap₁₂ (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M) :
     ρ₁s C M ≃ₗ[C.R₃] ρ₂s C M :=
   Novikov.Descent.Abstract.pullbackMap C.π₁ C.π₂ C.π₁₂
@@ -327,7 +331,7 @@ noncomputable def pullbackMap_12 (M : Type*) [AddCommGroup M] [Module C.R₁ M]
 Instance of `pullbackMap` with `(g, f₁, f₂) = (π₁₃, π₁, π₂)`,
 codomains `(h₁, h₂) = (ρ₁, ρ₃)`, and propositional witnesses
 `ρ₁_eq_π₁₃_π₁.symm` and `ρ₃_eq_π₁₃_π₂.symm`. -/
-noncomputable def pullbackMap_13 (M : Type*) [AddCommGroup M] [Module C.R₁ M]
+noncomputable def pullbackMap₁₃ (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M) :
     ρ₁s C M ≃ₗ[C.R₃] ρ₃s C M :=
   Novikov.Descent.Abstract.pullbackMap C.π₁ C.π₂ C.π₁₃
@@ -337,7 +341,7 @@ noncomputable def pullbackMap_13 (M : Type*) [AddCommGroup M] [Module C.R₁ M]
 
 Instance of `pullbackMap`; the witnesses are both `rfl` since
 `ρ₂ = π₂₃.comp π₁` and `ρ₃ = π₂₃.comp π₂` are definitional. -/
-noncomputable def pullbackMap_23 (M : Type*) [AddCommGroup M] [Module C.R₁ M]
+noncomputable def pullbackMap₂₃ (M : Type*) [AddCommGroup M] [Module C.R₁ M]
     (φ : π₁s C M ≃ₗ[C.R₂] π₂s C M) :
     ρ₂s C M ≃ₗ[C.R₃] ρ₃s C M :=
   Novikov.Descent.Abstract.pullbackMap C.π₁ C.π₂ C.π₂₃ rfl rfl M M φ
@@ -358,8 +362,8 @@ structure DescentDatum where
   φ : π₁s C M ≃ₗ[C.R₂] π₂s C M
   /-- The cocycle condition. -/
   cocycle :
-    (pullbackMap_23 C M φ).toLinearMap ∘ (pullbackMap_12 C M φ).toLinearMap =
-    (pullbackMap_13 C M φ).toLinearMap
+    (pullbackMap₂₃ C M φ).toLinearMap ∘ (pullbackMap₁₂ C M φ).toLinearMap =
+    (pullbackMap₁₃ C M φ).toLinearMap
 
 attribute [instance] DescentDatum.instAddCommGroup DescentDatum.instModule
   DescentDatum.instFinite DescentDatum.instProjective
@@ -437,15 +441,15 @@ noncomputable instance : Category (DescentDatum C) where
   id M := {
     toLinearMap := LinearMap.id
     commute_φ := by
-      letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
       simp [LinearMap.baseChange_id]
   }
   comp f g := {
     toLinearMap := g.toLinearMap ∘ₗ f.toLinearMap
     commute_φ := by
-      letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-      letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
       simp only [LinearMap.baseChange_comp]
       rw [← LinearMap.comp_assoc, g.commute_φ, LinearMap.comp_assoc,
           f.commute_φ, ← LinearMap.comp_assoc]
@@ -479,8 +483,8 @@ noncomputable instance (M N : DescentDatum C) : Zero (M ⟶ N) where
   zero :=
     { toLinearMap := 0
       commute_φ := by
-        letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         simp only [LinearMap.baseChange_zero, LinearMap.comp_zero,
           LinearMap.zero_comp] }
 
@@ -488,8 +492,8 @@ noncomputable instance (M N : DescentDatum C) : Add (M ⟶ N) where
   add f g :=
     { toLinearMap := f.toLinearMap + g.toLinearMap
       commute_φ := by
-        letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         simp only [LinearMap.baseChange_add, LinearMap.comp_add,
           LinearMap.add_comp, f.commute_φ, g.commute_φ] }
 
@@ -497,8 +501,8 @@ noncomputable instance (M N : DescentDatum C) : Neg (M ⟶ N) where
   neg f :=
     { toLinearMap := -f.toLinearMap
       commute_φ := by
-        letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         simp only [LinearMap.baseChange_neg, LinearMap.comp_neg,
           LinearMap.neg_comp, f.commute_φ] }
 
@@ -506,8 +510,8 @@ noncomputable instance (M N : DescentDatum C) : Sub (M ⟶ N) where
   sub f g :=
     { toLinearMap := f.toLinearMap - g.toLinearMap
       commute_φ := by
-        letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         simp only [LinearMap.baseChange_sub, LinearMap.comp_sub,
           LinearMap.sub_comp, f.commute_φ, g.commute_φ] }
 
@@ -535,8 +539,8 @@ noncomputable instance (M N : DescentDatum C) : SMul ℕ (M ⟶ N) where
   smul n f :=
     { toLinearMap := n • f.toLinearMap
       commute_φ := by
-        letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-        letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+        let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
         induction n with
         | zero =>
             simp only [zero_nsmul, LinearMap.baseChange_zero,
@@ -641,7 +645,7 @@ lemma isoOfLinearEquiv_inv_apply {M N : DescentDatum C}
 /-- The underlying linear equivalence of an isomorphism of descent data. -/
 noncomputable def isoToLinearEquiv {M N : DescentDatum C} (e : M ≅ N) :
     M.M ≃ₗ[C.R₁] N.M :=
-  LinearEquiv.ofLinear e.hom.toLinearMap e.inv.toLinearMap
+  LinearEquiv.ofLinearMap e.hom.toLinearMap e.inv.toLinearMap
     (congrArg Hom.toLinearMap e.inv_hom_id)
     (congrArg Hom.toLinearMap e.hom_inv_id)
 
@@ -777,15 +781,15 @@ lemma isoOfLinearEquivWithCommute_isoToLinearEquiv
 /-- The cocycle identity dualised: pulling back the inverse of `φ` along
 `π₁₂.symm` and `π₂₃.symm` agrees with pulling back along `π₁₃.symm`. -/
 lemma cocycle_symm (M : DescentDatum C) (y : ρ₃s C M.M) :
-    (pullbackMap_12 C M.M M.φ).symm ((pullbackMap_23 C M.M M.φ).symm y) =
-    (pullbackMap_13 C M.M M.φ).symm y := by
+    (pullbackMap₁₂ C M.M M.φ).symm ((pullbackMap₂₃ C M.M M.φ).symm y) =
+    (pullbackMap₁₃ C M.M M.φ).symm y := by
   have hM := M.cocycle
   have hM_y := congrFun hM
-  simp only [Function.comp_apply, LinearEquiv.coe_coe] at hM_y
-  apply (pullbackMap_13 C M.M M.φ).injective
-  rw [(pullbackMap_13 C M.M M.φ).apply_symm_apply, ← hM_y,
-      (pullbackMap_12 C M.M M.φ).apply_symm_apply,
-      (pullbackMap_23 C M.M M.φ).apply_symm_apply]
+  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap] at hM_y
+  apply (pullbackMap₁₃ C M.M M.φ).injective
+  rw [(pullbackMap₁₃ C M.M M.φ).apply_symm_apply, ← hM_y,
+      (pullbackMap₁₂ C M.M M.φ).apply_symm_apply,
+      (pullbackMap₂₃ C M.M M.φ).apply_symm_apply]
 
 /-- The internal Hom of two descent data.
 As an underlying module it is the `R₁`-linear maps, and `φ` is conjugation
@@ -816,35 +820,35 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
           (M := M.M) (N := N.M) C.R₃
       -- Key conjugation lemma for the 23 case. Direct instance of the
       -- abstract `Novikov.Descent.Abstract.conj_lemma` at `(π₁, π₂, π₂₃)`: the
-      -- output types `ρ₂s/ρ₃s` are defeq to `baseChange_along (π₂₃∘π₁)/(π₂₃∘π₂)`
+      -- output types `ρ₂s/ρ₃s` are defeq to `baseChangeAlong (π₂₃∘π₁)/(π₂₃∘π₂)`
       -- since `ρ₂ = π₂₃.comp π₁` and `ρ₃ = π₂₃.comp π₂` by definition.
       have conj_lemma (x : ρ₂s C (M.M →ₗ[C.R₁] N.M)) :
-          H₃ (pullbackMap_23 C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap_23 C N.M N.φ).toLinearMap ∘ₗ H₂ x ∘ₗ
-            (pullbackMap_23 C M.M M.φ).symm.toLinearMap :=
+          H₃ (pullbackMap₂₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
+          (pullbackMap₂₃ C N.M N.φ).toLinearMap ∘ₗ H₂ x ∘ₗ
+            (pullbackMap₂₃ C M.M M.φ).symm.toLinearMap :=
         Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₂₃ rfl rfl M.M N.M M.φ N.φ x
       -- Conjugation lemma for π₁₂.  Direct instance of `conj_lemma` at
       -- `(π₁, π₂, π₁₂)` with codomain compositions `h₁ = ρ₁`, `h₂ = ρ₂`
       -- and propositional witnesses from the cosimplicial structure.
-      -- Since `pullbackMap_12 = pullbackMap` by definition, this matches.
+      -- Since `pullbackMap₁₂ = pullbackMap` by definition, this matches.
       have conj_lemma_12 (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
-          H₂ (pullbackMap_12 C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap_12 C N.M N.φ).toLinearMap ∘ₗ
+          H₂ (pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ' x) =
+          (pullbackMap₁₂ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
              Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
-            (pullbackMap_12 C M.M M.φ).symm.toLinearMap :=
+            (pullbackMap₁₂ C M.M M.φ).symm.toLinearMap :=
         Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₁₂
           C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm M.M N.M M.φ N.φ x
       -- Conjugation lemma for π₁₃.  Direct instance of `conj_lemma` at
       -- `(π₁, π₂, π₁₃)` with codomain compositions `h₁ = ρ₁`, `h₂ = ρ₃`.
       have conj_lemma_13 (x : ρ₁s C (M.M →ₗ[C.R₁] N.M)) :
-          H₃ (pullbackMap_13 C (M.M →ₗ[C.R₁] N.M) φ' x) =
-          (pullbackMap_13 C N.M N.φ).toLinearMap ∘ₗ
+          H₃ (pullbackMap₁₃ C (M.M →ₗ[C.R₁] N.M) φ' x) =
+          (pullbackMap₁₃ C N.M N.φ).toLinearMap ∘ₗ
             (letI : Algebra C.R₁ C.R₃ := C.ρ₁.toAlgebra
              Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁)
                (M := M.M) (N := N.M) C.R₃) x ∘ₗ
-            (pullbackMap_13 C M.M M.φ).symm.toLinearMap :=
+            (pullbackMap₁₃ C M.M M.φ).symm.toLinearMap :=
         Novikov.Descent.Abstract.conj_lemma C.π₁ C.π₂ C.π₁₃
           C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm M.M N.M M.φ N.φ x
       -- N's cocycle (M's is folded into `cocycle_symm`).
@@ -853,8 +857,8 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
       -- M/N cocycles.
       funext x
       apply H₃.injective
-      simp only [Function.comp_apply, LinearEquiv.coe_coe]
-      rw [conj_lemma ((pullbackMap_12 C (M.M →ₗ[C.R₁] N.M) φ') x), conj_lemma_12 x,
+      simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap]
+      rw [conj_lemma ((pullbackMap₁₂ C (M.M →ₗ[C.R₁] N.M) φ') x), conj_lemma_12 x,
           conj_lemma_13 x]
       apply LinearMap.ext
       intro y
@@ -862,7 +866,7 @@ noncomputable def internalHom (M N : DescentDatum C) : DescentDatum C :=
       have hN_y := congrFun hN
       simp only [Function.comp_apply] at hN_y
       rw [hN_y]
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [cocycle_symm M y]
   }
 
@@ -872,7 +876,8 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
          LinearMap.baseChange C.R₂ f) =
       (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
        LinearMap.baseChange C.R₂ f) ∘ₗ M.φ.toLinearMap ↔
-    (DescentDatum.internalHom M N).φ (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) =
+    (DescentDatum.internalHom M N).φ
+      (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) =
       (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) := by
   let F1 := letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; LinearMap.baseChange C.R₂ f
   let F2 := letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; LinearMap.baseChange C.R₂ f
@@ -883,8 +888,8 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
     letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
     Novikov.Miscellany.homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := N.M) C.R₂
   let conj :
-      (baseChange_along C.π₁ M.M →ₗ[C.R₂] baseChange_along C.π₁ N.M) ≃ₗ[C.R₂]
-      (baseChange_along C.π₂ M.M →ₗ[C.R₂] baseChange_along C.π₂ N.M) :=
+      (baseChangeAlong C.π₁ M.M →ₗ[C.R₂] baseChangeAlong C.π₁ N.M) ≃ₗ[C.R₂]
+      (baseChangeAlong C.π₂ M.M →ₗ[C.R₂] baseChangeAlong C.π₂ N.M) :=
     { toFun := fun u => N.φ.toLinearMap ∘ₗ u ∘ₗ M.φ.symm.toLinearMap
       invFun := fun u => N.φ.symm.toLinearMap ∘ₗ u ∘ₗ M.φ.toLinearMap
       left_inv := by intro u; ext x; simp
@@ -898,12 +903,14 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
   have h_H2 : H2 ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) = F2 := by
     dsimp [H2, F2]; rw [Novikov.Miscellany.homBaseChangeEquiv_tmul]; simp only [one_smul]
   change N.φ.toLinearMap ∘ₗ F1 = F2 ∘ₗ M.φ.toLinearMap ↔
-    (DescentDatum.internalHom M N).φ ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) =
+    (DescentDatum.internalHom M N).φ
+      ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)) =
       ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))
   constructor
   · intro h
     rw [h_internal_phi]
-    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) = (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)
+    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) =
+      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f)
     rw [h_H1, LinearEquiv.symm_apply_eq, h_H2]
     apply LinearMap.ext
     intro x
@@ -914,7 +921,8 @@ lemma hom_iff_eq_φ {M N : DescentDatum C} (f : M.M →ₗ[C.R₁] N.M) :
     exact h_eval
   · intro h
     rw [h_internal_phi] at h
-    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) = (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) at h
+    change H2.symm (conj (H1 (letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f))) =
+      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] f) at h
     rw [h_H1, LinearEquiv.symm_apply_eq, h_H2] at h
     apply LinearMap.ext
     intro x

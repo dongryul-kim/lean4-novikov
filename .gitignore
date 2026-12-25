@@ -6,3 +6,7 @@
 /blueprint/src/*.paux
 /blueprint/web/
 
+# Keep the project tests visible even when test/ is locally excluded.
+!/test/
+/test/__pycache__/
+/scripts/__pycache__/

@@ -1,9 +1,11 @@
-import Novikov.Series.Frobenius
-import Novikov.Series.Ring -- shake: keep (direct API dependency)
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.CategoryTheory.Preadditive.Basic
-import Novikov.Miscellany.Projective
+module
+
+public import Novikov.Series.Frobenius
+public import Novikov.Series.Ring -- shake: keep (direct API dependency)
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.CategoryTheory.Preadditive.Basic
+public import Novikov.Miscellany.Projective
 
 /-!
 # Novikov isocrystals
@@ -29,6 +31,8 @@ A Novikov isocrystal over a ring `A` is a finite projective module over
   points of the internal Hom.
 -/
 
+@[expose] public section
+
 open CategoryTheory
 open TensorProduct
 
@@ -41,12 +45,14 @@ variable {A : Type*} [CommRing A]
 /-- A Novikov isocrystal over a ring `A` is a finite projective module over
     `RealNovikovSeries A` together with a Frobenius-semilinear bijection. -/
 structure NovikovIsocrystal (A : Type*) [CommRing A] where
+  /-- The underlying finite projective module over `RealNovikovSeries A`. -/
   M : Type*
   [instAddCommGroup : AddCommGroup M]
   [instModule : Module (RealNovikovSeries A) M]
   [instFinite : Module.Finite (RealNovikovSeries A) M]
   [instProjective : Module.Projective (RealNovikovSeries A) M]
-  F_M : M ≃ₛₗ[@Novikov.frobeniusRingHom Λ hΛ A _] M
+  /-- The Frobenius-semilinear automorphism of `M`. -/
+  frobeniusEquiv : M ≃ₛₗ[@Novikov.frobeniusRingHom Λ hΛ A _] M
 
 attribute [instance] NovikovIsocrystal.instAddCommGroup NovikovIsocrystal.instModule
   NovikovIsocrystal.instFinite NovikovIsocrystal.instProjective
@@ -54,8 +60,9 @@ attribute [instance] NovikovIsocrystal.instAddCommGroup NovikovIsocrystal.instMo
 /-- A morphism between Novikov isocrystals is an $A((t))$-linear map that
     commutes with the Frobenius. -/
 structure NovikovIsocrystal.Hom (M N : NovikovIsocrystal (Λ := Λ) A) where
+  /-- The underlying `RealNovikovSeries A`-linear map. -/
   toLinearMap : M.M →ₗ[RealNovikovSeries A] N.M
-  commute_frobenius : ∀ x : M.M, N.F_M (toLinearMap x) = toLinearMap (M.F_M x)
+  commute_frobenius : ∀ x : M.M, N.frobeniusEquiv (toLinearMap x) = toLinearMap (M.frobeniusEquiv x)
 
 namespace NovikovIsocrystal
 
@@ -71,7 +78,8 @@ lemma toFiniteProjectiveModule_M (M : NovikovIsocrystal (Λ := Λ) A) :
 
 /-- Helper to show equality of morphisms. -/
 @[ext]
-lemma hom_ext {M N : NovikovIsocrystal (Λ := Λ) A} (f g : Hom M N) (h : f.toLinearMap = g.toLinearMap) : f = g := by
+lemma hom_ext {M N : NovikovIsocrystal (Λ := Λ) A} (f g : Hom M N)
+    (h : f.toLinearMap = g.toLinearMap) : f = g := by
   cases f; cases g; congr
 
 namespace Hom
@@ -97,7 +105,7 @@ lemma ext {M N : NovikovIsocrystal (Λ := Λ) A} {f g : Hom M N}
 @[simp]
 lemma commute_frobenius_apply {M N : NovikovIsocrystal (Λ := Λ) A}
     (f : Hom M N) (x : M.M) :
-    N.F_M (f x) = f (M.F_M x) :=
+    N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x) :=
   f.commute_frobenius x
 
 end Hom
@@ -143,22 +151,42 @@ lemma comp_toLinearMap {M N P : NovikovIsocrystal (Λ := Λ) A}
   rfl
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : Zero (M ⟶ N) where
-  zero := { toLinearMap := 0, commute_frobenius := by intro x; simp only [LinearMap.zero_apply, map_zero] }
+  zero :=
+    { toLinearMap := 0,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.zero_apply, map_zero] }
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : Add (M ⟶ N) where
-  add f g := { toLinearMap := f.toLinearMap + g.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.add_apply, map_add, f.commute_frobenius, g.commute_frobenius] }
+  add f g :=
+    { toLinearMap := f.toLinearMap + g.toLinearMap,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.add_apply, map_add,
+          f.commute_frobenius, g.commute_frobenius] }
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : Neg (M ⟶ N) where
-  neg f := { toLinearMap := -f.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.neg_apply, map_neg, f.commute_frobenius] }
+  neg f :=
+    { toLinearMap := -f.toLinearMap,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.neg_apply, map_neg, f.commute_frobenius] }
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : Sub (M ⟶ N) where
-  sub f g := { toLinearMap := f.toLinearMap - g.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.sub_apply, map_sub, f.commute_frobenius, g.commute_frobenius] }
+  sub f g :=
+    { toLinearMap := f.toLinearMap - g.toLinearMap,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.sub_apply, map_sub,
+          f.commute_frobenius, g.commute_frobenius] }
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : SMul ℕ (M ⟶ N) where
-  smul n f := { toLinearMap := n • f.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.smul_apply, map_nsmul, f.commute_frobenius] }
+  smul n f :=
+    { toLinearMap := n • f.toLinearMap,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.smul_apply, map_nsmul, f.commute_frobenius] }
 
 noncomputable instance (M N : NovikovIsocrystal (Λ := Λ) A) : SMul ℤ (M ⟶ N) where
-  smul n f := { toLinearMap := n • f.toLinearMap, commute_frobenius := by intro x; simp only [LinearMap.smul_apply, map_zsmul, f.commute_frobenius] }
+  smul n f :=
+    { toLinearMap := n • f.toLinearMap,
+      commute_frobenius := by
+        intro x; simp only [LinearMap.smul_apply, map_zsmul, f.commute_frobenius] }
 
 @[simp]
 lemma zero_toLinearMap (M N : NovikovIsocrystal (Λ := Λ) A) :
@@ -211,9 +239,9 @@ noncomputable def dual (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal 
   { M := Module.Dual (RealNovikovSeries A) M.M
     instFinite := inferInstance
     instProjective := inferInstance
-    F_M := {
+    frobeniusEquiv := {
       toFun := fun f => {
-        toFun := fun x => (frobeniusRingHom (Λ := Λ) (A := A)) (f (M.F_M.symm x))
+        toFun := fun x => (frobeniusRingHom (Λ := Λ) (A := A)) (f (M.frobeniusEquiv.symm x))
         map_add' := by intro x y; rw [map_add, map_add, map_add]
         map_smul' := by
           intro r x
@@ -222,7 +250,7 @@ noncomputable def dual (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal 
           simp only [smul_eq_mul, RingHom.map_mul, RingHomInvPair.comp_apply_eq₂]
       }
       invFun := fun g => {
-        toFun := fun x => (frobeniusRingHomInv (Λ := Λ) (A := A)) (g (M.F_M x))
+        toFun := fun x => (frobeniusRingHomInv (Λ := Λ) (A := A)) (g (M.frobeniusEquiv x))
         map_add' := by intro x y; rw [map_add, map_add, map_add]
         map_smul' := by
           intro r x
@@ -265,23 +293,23 @@ noncomputable def internalHom (M N : NovikovIsocrystal (Λ := Λ) A) : NovikovIs
   { M := M.M →ₗ[R] N.M
     instFinite := inferInstance
     instProjective := inferInstance
-    F_M := {
+    frobeniusEquiv := {
       toFun := fun f => {
-        toFun := fun x => N.F_M (f (M.F_M.symm x))
+        toFun := fun x => N.frobeniusEquiv (f (M.frobeniusEquiv.symm x))
         map_add' := by intro x y; simp only [map_add]
         map_smul' := by
           intro r x
           dsimp
-          rw [M.F_M.symm.map_smulₛₗ, f.map_smul, N.F_M.map_smulₛₗ]
+          rw [M.frobeniusEquiv.symm.map_smulₛₗ, f.map_smul, N.frobeniusEquiv.map_smulₛₗ]
           simp only [RingHomInvPair.comp_apply_eq₂]
       }
       invFun := fun g => {
-        toFun := fun x => N.F_M.symm (g (M.F_M x))
+        toFun := fun x => N.frobeniusEquiv.symm (g (M.frobeniusEquiv x))
         map_add' := by intro x y; simp only [map_add]
         map_smul' := by
           intro r x
           dsimp
-          rw [M.F_M.map_smulₛₗ, g.map_smul, N.F_M.symm.map_smulₛₗ]
+          rw [M.frobeniusEquiv.map_smulₛₗ, g.map_smul, N.frobeniusEquiv.symm.map_smulₛₗ]
           simp only [RingHomInvPair.comp_apply_eq]
       }
       left_inv := by
@@ -295,24 +323,27 @@ noncomputable def internalHom (M N : NovikovIsocrystal (Λ := Λ) A) : NovikovIs
         simp only [map_add]
       map_smul' := by
         intro r f; ext x; dsimp
-        simp only [N.F_M.map_smulₛₗ]
+        simp only [N.frobeniusEquiv.map_smulₛₗ]
     }
   }
 
 /-- A map between Novikov isocrystals commutes with Frobenius if and only if it is a
     Frobenius fixed point of the internal Hom isocrystal. -/
-lemma frobenius_fixed_points (M N : NovikovIsocrystal (Λ := Λ) A) (f : M.M →ₗ[RealNovikovSeries A] N.M) :
-    (∀ x, N.F_M (f x) = f (M.F_M x)) ↔ (internalHom M N).F_M f = f := by
+lemma frobenius_fixed_points (M N : NovikovIsocrystal (Λ := Λ) A)
+    (f : M.M →ₗ[RealNovikovSeries A] N.M) :
+    (∀ x, N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x)) ↔
+      (internalHom M N).frobeniusEquiv f = f := by
   constructor
   · intro h
     refine LinearMap.ext fun x => ?_
-    have h1 := h (M.F_M.symm x)
+    have h1 := h (M.frobeniusEquiv.symm x)
     rw [LinearEquiv.apply_symm_apply] at h1
-    change N.F_M (f (M.F_M.symm x)) = f x
+    change N.frobeniusEquiv (f (M.frobeniusEquiv.symm x)) = f x
     exact h1
   · intro h x
-    have h' := LinearMap.ext_iff.mp h (M.F_M x)
-    change N.F_M (f (M.F_M.symm (M.F_M x))) = f (M.F_M x) at h'
+    have h' := LinearMap.ext_iff.mp h (M.frobeniusEquiv x)
+    change N.frobeniusEquiv (f (M.frobeniusEquiv.symm (M.frobeniusEquiv x))) =
+        f (M.frobeniusEquiv x) at h'
     rw [LinearEquiv.symm_apply_apply] at h'
     exact h'
 

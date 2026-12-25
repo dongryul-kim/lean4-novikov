@@ -1,9 +1,12 @@
-import Novikov.Series.Field
-import Novikov.Series.Frobenius
-import Novikov.Series.Module
-import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.RingTheory.Ideal.Operations
-import Mathlib.Topology.Algebra.OpenSubgroup
+module
+
+public import Novikov.Series.Field
+public import Novikov.Series.Frobenius
+public import Novikov.Series.Module
+public import Mathlib.RingTheory.Jacobson.Ideal
+public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Tactic.Linarith
 
 /-!
 # Real Novikov power series
@@ -13,6 +16,8 @@ shifts of its submodules, and the ideal of series supported in strictly positive
 degrees. The positive ideal lies in the Jacobson radical by the geometric-series
 inverse.
 -/
+
+@[expose] public section
 
 open Finset Topology
 
@@ -27,7 +32,7 @@ def RealNovikovPowerSeries (A : Type*) [CommRing A] : Subring (RealNovikovSeries
   one_mem' := by
     intro d hd
     change (if d = 0 then (1 : A) else 0) = 0
-    rw [if_neg]
+    rw [ite_eq_right]
     intro h
     subst d
     norm_num at hd
@@ -88,7 +93,7 @@ noncomputable def monomial (d : ℝ) (hd : 0 ≤ d) : RealNovikovPowerSeries A :
   ⟨realNovikovMonomial A d, by
     intro e he
     change (if e = (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) then (1 : A) else 0) = 0
-    rw [if_neg]
+    rw [ite_eq_right]
     intro h
     subst e
     simp at he
@@ -155,7 +160,8 @@ lemma mem_filtration_iff_exists_realNovikovMonomial_smul
 
 variable {N : Type*} [AddCommGroup N] [Module (RealNovikovSeries A) N]
 
-private noncomputable def realNovikovMonomialLinearMap (d : ℝ) :
+/-- Multiplication by `t^d` as a linear endomorphism over the power series ring. -/
+noncomputable def realNovikovMonomialLinearMap (d : ℝ) :
     N →ₗ[RealNovikovPowerSeries A] N where
   toFun x := realNovikovMonomial A d • x
   map_add' := smul_add _
@@ -346,7 +352,7 @@ lemma monomial_mem_positiveIdeal (d : ℝ) (hd : 0 < d) :
   intro e he
   change (if e = (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) then
     (1 : A) else 0) = 0
-  rw [if_neg]
+  rw [ite_eq_right]
   intro h
   subst e
   simp at he
@@ -372,7 +378,7 @@ theorem positiveIdeal_le_jacobson :
     positiveIdeal (A := A) ≤
       (⊥ : Ideal (RealNovikovPowerSeries A)).jacobson := by
   intro x hx
-  rw [Ideal.mem_jacobson_bot]
+  rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
   intro y
   rcases hx with ⟨ε, hε, hx⟩
   let z : RealNovikovSeries A := (x : RealNovikovSeries A) * y

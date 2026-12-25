@@ -1,6 +1,8 @@
-import Novikov.Miscellany.Projective
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Mathlib.LinearAlgebra.TensorProduct.Pi
+module
+
+public import Novikov.Miscellany.Projective
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 
 /-!
 # Tensor products and products of modules
@@ -8,6 +10,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Pi
 This file constructs evaluation and product/tensor comparison equivalences,
 first for finite free modules and then for finite projective modules.
 -/
+
+@[expose] public section
 
 open LinearMap TensorProduct
 
@@ -108,7 +112,7 @@ noncomputable def evalTensorPiEquiv (i : I) (S : Type*) [CommRing S] [Algebra (K
             s • (t ⊗ₜ[A] (Pi.single i p : ∀ i, P i))
           rw [TensorProduct.smul_tmul']
           rfl }
-  refine LinearEquiv.ofLinear forward backward ?_ ?_
+  refine LinearEquiv.ofLinearMap forward backward ?_ ?_
   · apply TensorProduct.AlgebraTensorModule.ext
     intro s p
     change forward (backward (s ⊗ₜ[K i] p)) = s ⊗ₜ[K i] p
@@ -203,9 +207,7 @@ lemma tensorProductPiLeftHom_cancelBaseChange_apply
         ((1 : T i) ⊗ₜ[S i] ((tensorProductPiLeftHom S M x : ∀ i, S i ⊗[R] M) i)) := by
   classical
   intro B₁ B₂
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       rw [TensorProduct.tmul_add]
       rw [map_add (TensorProduct.AlgebraTensorModule.cancelBaseChange R B₁ B₂ B₂ M)]
@@ -337,7 +339,7 @@ noncomputable def tensorProductPiLeftOfFiniteProjective (M : Type*) [AddCommGrou
   let forward : A ⊗[R] M →ₗ[A] ∀ i, S i ⊗[R] M := tensorProductPiLeftHom S M
   let inverse : (∀ i, S i ⊗[R] M) →ₗ[A] A ⊗[R] M :=
     (LinearMap.baseChange A f).comp (freeEquiv.symm.toLinearMap.comp (piBaseChangeMap S g))
-  refine LinearEquiv.ofLinear forward inverse ?_ ?_
+  refine LinearEquiv.ofLinearMap forward inverse ?_ ?_
   · apply LinearMap.ext
     intro y
     change forward (inverse y) = y

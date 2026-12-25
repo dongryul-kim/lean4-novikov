@@ -1,5 +1,7 @@
-import Novikov.Miscellany.Projective
-import Novikov.Miscellany.Semilinear
+module
+
+public import Novikov.Miscellany.Projective
+public import Novikov.Miscellany.Semilinear
 
 /-!
 # Abstract isocrystal coefficients
@@ -8,6 +10,8 @@ This file defines commutative rings with a distinguished ring automorphism and
 compatible morphisms between them. They are the coefficient objects and maps
 for abstract semilinear modules.
 -/
+
+@[expose] public section
 
 namespace Novikov.Isocrystal.Abstract
 

@@ -1,6 +1,10 @@
-import Novikov.Isocrystal.Basic
-import Novikov.Series.Field
-import Mathlib.FieldTheory.IsAlgClosed.Basic
+module
+
+public import Novikov.Isocrystal.Basic
+public import Novikov.Series.Field
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Contraction operator and B-sequence for the Frobenius eigenvector theorem
@@ -9,6 +13,8 @@ Defines the contraction operator `g` and the auxiliary `bSeq` used in the
 proof that every nonzero Novikov isocrystal over an algebraically closed field
 admits a Frobenius eigenvector.
 -/
+
+@[expose] public section
 
 open scoped BigOperators
 open Filter Topology
@@ -45,7 +51,8 @@ lemma frobeniusRingHom_iter_filt0 (f : RealNovikovSeries K)
   simpa [mul_zero] using h
 
 /-- The `algebraMap` of any field element lies in the 0-th filtration. -/
-lemma algMap_filt0 (a : K) : algebraMap K (RealNovikovSeries K) a ∈ filtration (⊤ : AddSubgroup ℝ) K 0 := by
+lemma algMap_filt0 (a : K) : algebraMap K (RealNovikovSeries K) a ∈
+    filtration (⊤ : AddSubgroup ℝ) K 0 := by
   intro d hd
   have hd_ne_zero : d ≠ 0 := by
     intro hzero; subst hzero; simp at hd
@@ -160,8 +167,10 @@ lemma contractionOperator_estimate (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*)
       calc
         ((Λ : ℝ) ^ p * D) + (0 : ℝ) = (Λ : ℝ) ^ p * D := by simp
         _ ≥ (Λ : ℝ) ^ p * D := le_rfl
-    have h_term1 : cinv ^ p * (F^[p] (x - y)) ∈ filtration (⊤ : AddSubgroup ℝ) K ((Λ : ℝ) ^ p * D) :=
-      filtration_mul_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_add1 (algMap_pow_filt0 ((c : K)⁻¹) p)
+    have h_term1 : cinv ^ p * (F^[p] (x - y)) ∈
+        filtration (⊤ : AddSubgroup ℝ) K ((Λ : ℝ) ^ p * D) :=
+      filtration_mul_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_add1
+        (algMap_pow_filt0 ((c : K)⁻¹) p)
         (hF_iter_filt (x - y) D hxy p)
     have h_term2 : (cinv ^ p * (F^[p] (x - y))) * (F^[q] (a i)) ∈
         filtration (⊤ : AddSubgroup ℝ) K ((Λ : ℝ) ^ p * D) :=
@@ -171,16 +180,12 @@ lemma contractionOperator_estimate (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*)
     exact filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) hΛpow_ineq h_term2
   exact AddSubgroup.sum_mem _ (fun i _ => h_term i)
 
-/-- If all `a_i` lie in the `0`-filtration, `g(1)` is in the `0`-filtration,
-and `g(1)` has constant term `1`, then there exists a fixed point `b` of `g`
-with constant term `1`.
-
-This is the iterative argument from the proof of Proposition 2.16. -/
-lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
+/-- Iterating the contraction operator from `1` gives a Cauchy sequence. -/
+private lemma cauchySeq_contractionOperator_iterate (n : ℕ) (a : Fin n → RealNovikovSeries K)
     (ha : ∀ i, a i ∈ filtration (⊤ : AddSubgroup ℝ) K 0) (c : Kˣ) :
-    let g := contractionOperator Λ K n a c;
+    let g := contractionOperator Λ K n a c
     g 1 ∈ filtration (⊤ : AddSubgroup ℝ) K 0 → (g 1) 0 = 1 →
-    ∃ b : RealNovikovSeries K, g b = b ∧ b 0 = 1 := by
+    CauchySeq (fun j : ℕ => g^[j] 1) := by
   intro g hg1_filt0 hg1_const
   have h_diff_pos : IsPositive (g 1 - 1) := by
     intro d hd_le
@@ -257,14 +262,29 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
         (Λ : ℝ) ^ n * ε ≥ (D / ε) * ε := mul_le_mul_of_nonneg_right h_chain hε_pos.le
         _ = D := by field_simp [hε_pos.ne']
     exact filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_bound (h_step n)
+  exact cauchySeq_of_succ_diff_filtration b_seq h_succ
+
+/-- If all `a_i` lie in the `0`-filtration, `g(1)` is in the `0`-filtration,
+and `g(1)` has constant term `1`, then there exists a fixed point `b` of `g`
+with constant term `1`.
+
+This is the iterative argument from the proof of Proposition 2.16. -/
+lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
+    (ha : ∀ i, a i ∈ filtration (⊤ : AddSubgroup ℝ) K 0) (c : Kˣ) :
+    let g := contractionOperator Λ K n a c;
+    g 1 ∈ filtration (⊤ : AddSubgroup ℝ) K 0 → (g 1) 0 = 1 →
+    ∃ b : RealNovikovSeries K, g b = b ∧ b 0 = 1 := by
+  intro g hg1_filt0 hg1_const
+  let b_seq : ℕ → RealNovikovSeries K := fun j => g^[j] 1
   have h_cauchySeq : CauchySeq b_seq :=
-    cauchySeq_of_succ_diff_filtration b_seq h_succ
+    cauchySeq_contractionOperator_iterate (Λ := Λ) n a ha c hg1_filt0 hg1_const
   have h_exists_limit : ∃ (b : RealNovikovSeries K),
       Filter.Tendsto b_seq Filter.atTop (nhds b) :=
     cauchySeq_tendsto_of_complete h_cauchySeq
   rcases h_exists_limit with ⟨b, hb_tendsto⟩
   -- At degree 0, g scales by a constant: (g x)₀ = x₀ · (g 1)₀
-  have h_g_val (x : RealNovikovSeries K) (hx : x ∈ filtration (⊤ : AddSubgroup ℝ) K 0) : (g x) 0 = x 0 * (g 1) 0 := by
+  have h_g_val (x : RealNovikovSeries K) (hx : x ∈ filtration (⊤ : AddSubgroup ℝ) K 0) :
+      (g x) 0 = x 0 * (g 1) 0 := by
     have hΛpos : 0 < Λ := by linarith [hΛ1.out]
     let F : RealNovikovSeries K →+* RealNovikovSeries K :=
       Novikov.frobeniusRingHom (Λ := Λ) (A := K)
@@ -405,7 +425,8 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
         apply contractionOperator_estimate Λ K n a ha c (b_seq N) b D hD_pos h_diff
       have h_g_eq : g (b_seq N) = b_seq (N + 1) := (Function.iterate_succ_apply' g N 1).symm
       rw [h_g_eq] at h_g_diff
-      have h_diff_next : b_seq (N + 1) - b ∈ filtration (⊤ : AddSubgroup ℝ) K D := hN (N + 1) (by omega)
+      have h_diff_next : b_seq (N + 1) - b ∈ filtration (⊤ : AddSubgroup ℝ) K D :=
+        hN (N + 1) (by omega)
       have hΛD_ge_D : D ≤ Λ * D := by
         have hΛ : 1 ≤ Λ := hΛ1.out.le
         calc
@@ -494,22 +515,28 @@ lemma bSeq_eq_formula (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*) [Field K] (n
     rw [bSeq_succ Λ K n a c b k hk1n, ih hk_n]
     rw [mul_add, map_sum F, Finset.mul_sum]
     have h_split : (∑ j : Fin (k + 2),
-        cinv ^ (k + 2 - j.val) * ((F : RealNovikovSeries K → RealNovikovSeries K))^[k + 2 - j.val] b *
+        cinv ^ (k + 2 - j.val) *
+          ((F : RealNovikovSeries K → RealNovikovSeries K))^[k + 2 - j.val] b *
         ((F : RealNovikovSeries K → RealNovikovSeries K))^[(k + 1) - j.val]
           (a ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hk1n)⟩)) =
       (∑ j : Fin (k + 1),
-        cinv ^ (k + 2 - j.val) * ((F : RealNovikovSeries K → RealNovikovSeries K))^[k + 2 - j.val] b *
+        cinv ^ (k + 2 - j.val) *
+          ((F : RealNovikovSeries K → RealNovikovSeries K))^[k + 2 - j.val] b *
         ((F : RealNovikovSeries K → RealNovikovSeries K))^[(k + 1) - j.val]
           (a ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hk_n)⟩)) +
       cinv * (F b) * (a ⟨k + 1, hk1n⟩) := by
       rw [Fin.sum_univ_castSucc]
       simp [cinv, F]
     rw [h_split]
-    change (∑ i : Fin (k+1), cinv * F (cinv ^ (k + 1 - i.val) * (F^[k + 1 - i.val] b) * F^[k - i.val] (a ⟨i.val, lt_of_lt_of_le i.is_lt (Nat.succ_le_of_lt hk_n)⟩))) + cinv * (F b * a ⟨k + 1, hk1n⟩) = _
+    change (∑ i : Fin (k+1), cinv * F (cinv ^ (k + 1 - i.val) * (F^[k + 1 - i.val] b) *
+        F^[k - i.val] (a ⟨i.val, lt_of_lt_of_le i.is_lt (Nat.succ_le_of_lt hk_n)⟩))) +
+        cinv * (F b * a ⟨k + 1, hk1n⟩) = _
     have hsum : (∑ i : Fin (k+1),
-        cinv * F (cinv ^ (k + 1 - i.val) * (F^[k + 1 - i.val] b) * F^[k - i.val] (a ⟨i.val, lt_of_lt_of_le i.is_lt (Nat.succ_le_of_lt hk_n)⟩))) =
+        cinv * F (cinv ^ (k + 1 - i.val) * (F^[k + 1 - i.val] b) *
+          F^[k - i.val] (a ⟨i.val, lt_of_lt_of_le i.is_lt (Nat.succ_le_of_lt hk_n)⟩))) =
       (∑ j : Fin (k+1),
-        cinv ^ (k + 2 - j.val) * (F^[k + 2 - j.val] b) * F^[k + 1 - j.val] (a ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hk_n)⟩)) := by
+        cinv ^ (k + 2 - j.val) * (F^[k + 2 - j.val] b) *
+          F^[k + 1 - j.val] (a ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hk_n)⟩)) := by
       apply Finset.sum_congr rfl
       intro i _
       rw [F.map_mul, F.map_mul, F.map_pow, hF_cinv]
@@ -524,13 +551,14 @@ lemma bSeq_eq_formula (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*) [Field K] (n
     rw [← mul_assoc]
 
 lemma bSeq_last_eq_contractionOperator (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*) [Field K]
-    [IsAlgClosed K] (n : ℕ) (hn : 1 ≤ n) (a : Fin n → RealNovikovSeries K) (c : Kˣ)
+    (n : ℕ) (hn : 1 ≤ n) (a : Fin n → RealNovikovSeries K) (c : Kˣ)
     (b : RealNovikovSeries K) (h_gb : contractionOperator Λ K n a c b = b) :
     bSeq Λ K n a c b (n - 1) = b := by
   have hn0 : n - 1 < n := by omega
   rw [bSeq_eq_formula Λ K n a c b (n - 1) hn0]
   have hn_eq : n - 1 + 1 = n := by omega
-  -- Reindex formula sum to Fin n using the map j ↦ ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hn0)⟩
+  -- Reindex formula sum to Fin n using the map j ↦ ⟨j.val, lt_of_lt_of_le j.is_lt
+  -- (Nat.succ_le_of_lt hn0)⟩
   -- This map is a bijection Fin (n-1+1) ≃ Fin n
   let φ : Fin (n-1+1) → Fin n := fun j =>
     ⟨j.val, lt_of_lt_of_le j.is_lt (Nat.succ_le_of_lt hn0)⟩
@@ -586,11 +614,13 @@ lemma bSeq_last_eq_contractionOperator (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Ty
 
 /-- Sum over `Fin n` minus the last element equals sum over `Fin (n-1)` via
 natural embedding. Used to reindex sums in the Frobenius eigenvector proof. -/
-private lemma fin_erase_last_sum {α : Type*} [AddCommMonoid α] (n : ℕ) (hn : 1 ≤ n) (f : Fin n → α) :
+private lemma fin_erase_last_sum {α : Type*} [AddCommMonoid α] (n : ℕ)
+    (hn : 1 ≤ n) (f : Fin n → α) :
     ∑ i ∈ ((Finset.univ : Finset (Fin n)).erase ⟨n-1, by omega⟩), f i =
     ∑ k : Fin (n-1), f ⟨k.val, by omega⟩ := by
   let embed (k : Fin (n-1)) : Fin n := ⟨k.val, by omega⟩
-  refine (Finset.sum_bij (fun k _ => embed k) (fun k hk => ?_) (fun a ha b hb h => ?_) (fun i hi => ?_) (fun k _ => rfl)).symm
+  refine (Finset.sum_bij (fun k _ => embed k) (fun k hk => ?_)
+    (fun a ha b hb h => ?_) (fun i hi => ?_) (fun k _ => rfl)).symm
   · rw [Finset.mem_erase]
     refine ⟨?_, Finset.mem_univ _⟩
     intro h_eq
@@ -613,13 +643,14 @@ private lemma fin_erase_last_sum {α : Type*} [AddCommMonoid α] (n : ℕ) (hn :
     ext; rfl
 
 lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*)
-    [Field K] [IsAlgClosed K] (M : NovikovIsocrystal (Λ := Λ) K) (m : M.M) (_hm : m ≠ 0)
+    [Field K] (M : NovikovIsocrystal (Λ := Λ) K) (m : M.M) (_hm : m ≠ 0)
     (n : ℕ) (hn : 1 ≤ n) (a : Fin n → RealNovikovSeries K) (c : Kˣ) (b : RealNovikovSeries K)
-    (h_linrel : (M.F_M^[n] m) = ∑ i : Fin n, a i • (M.F_M^[i] m))
-    (h_indep : LinearIndependent (RealNovikovSeries K) (fun (i : Fin n) => (M.F_M^[i] m)))
+    (h_linrel : (M.frobeniusEquiv^[n] m) = ∑ i : Fin n, a i • (M.frobeniusEquiv^[i] m))
+    (h_indep : LinearIndependent (RealNovikovSeries K)
+      (fun (i : Fin n) => (M.frobeniusEquiv^[i] m)))
     (h_gb : contractionOperator Λ K n a c b = b) (hb : b ≠ 0) :
     ∃ (m' : M.M) (_hm' : m' ≠ 0),
-      M.F_M m' = (algebraMap K (RealNovikovSeries K) (c : K)) • m' := by
+      M.frobeniusEquiv m' = (algebraMap K (RealNovikovSeries K) (c : K)) • m' := by
   have hn_pos : 0 < n := by omega
   -- Shorthand for Frobenius, constant scalar, its inverse, and the b_i sequence
   let F : RealNovikovSeries K →+* RealNovikovSeries K :=
@@ -652,7 +683,7 @@ lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 
   have h_b_last : b_i ⟨n - 1, by omega⟩ = b :=
     bSeq_last_eq_contractionOperator Λ K n hn a c b h_gb
   -- Define candidate eigenvector
-  let m' : M.M := ∑ i : Fin n, b_i i • (M.F_M^[i] m)
+  let m' : M.M := ∑ i : Fin n, b_i i • (M.frobeniusEquiv^[i] m)
   have hm'_ne_zero : m' ≠ 0 := by
     intro hm'_zero
     have h_all_zero : ∀ i : Fin n, b_i i = 0 := by
@@ -663,25 +694,25 @@ lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 
         mem_support_toFun := fun i => by simp
       }
       have h_lc0 : Finsupp.linearCombination (RealNovikovSeries K)
-          (fun (i : Fin n) => (M.F_M^[i] m)) l = 0 := by
+          (fun (i : Fin n) => (M.frobeniusEquiv^[i] m)) l = 0 := by
         dsimp [Finsupp.linearCombination, Finsupp.sum, l]
         calc
           ((Finset.univ : Finset (Fin n)).filter (fun i => b_i i ≠ 0)).sum
-              (fun x => b_i x • (M.F_M^[x] m))
+              (fun x => b_i x • (M.frobeniusEquiv^[x] m))
               = (Finset.univ : Finset (Fin n)).sum (fun x =>
-                (if b_i x ≠ 0 then b_i x • (M.F_M^[x] m) else 0)) := by
+                (if b_i x ≠ 0 then b_i x • (M.frobeniusEquiv^[x] m) else 0)) := by
             rw [Finset.sum_filter]
-          _ = (Finset.univ : Finset (Fin n)).sum (fun x => b_i x • (M.F_M^[x] m)) := by
+          _ = (Finset.univ : Finset (Fin n)).sum (fun x => b_i x • (M.frobeniusEquiv^[x] m)) := by
             refine Finset.sum_congr rfl (fun x _ => ?_)
             by_cases hx : b_i x = 0
             · simp [hx]
             · simp [hx]
-          _ = (∑ x : Fin n, b_i x • (M.F_M^[x] m)) := by simp
+          _ = (∑ x : Fin n, b_i x • (M.frobeniusEquiv^[x] m)) := by simp
           _ = m' := rfl
           _ = 0 := hm'_zero
       have h_l0 : l = 0 := by
         have h_inj : Function.Injective (Finsupp.linearCombination (RealNovikovSeries K)
-            (fun (i : Fin n) => (M.F_M^[i] m))) := h_indep
+            (fun (i : Fin n) => (M.frobeniusEquiv^[i] m))) := h_indep
         apply h_inj
         rw [h_lc0, map_zero]
       intro i
@@ -690,71 +721,75 @@ lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 
     have hlast := h_all_zero ⟨n - 1, by omega⟩
     rw [h_b_last] at hlast
     exact hb hlast
-  have hm'_eq : M.F_M m' = c' • m' := by
+  have hm'_eq : M.frobeniusEquiv m' = c' • m' := by
     dsimp [m']
-    have hLHS : M.F_M (∑ i : Fin n, b_i i • (M.F_M^[i] m)) =
-        ∑ i : Fin n, F (b_i i) • (M.F_M^[i.val + 1] m) := by
+    have hLHS : M.frobeniusEquiv (∑ i : Fin n, b_i i • (M.frobeniusEquiv^[i] m)) =
+        ∑ i : Fin n, F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m) := by
       calc
-        M.F_M (∑ i : Fin n, b_i i • (M.F_M^[i] m)) =
-            ∑ i : Fin n, M.F_M (b_i i • (M.F_M^[i] m)) := map_sum M.F_M _ _
-        _ = ∑ i : Fin n, F (b_i i) • M.F_M (M.F_M^[i] m) := by
+        M.frobeniusEquiv (∑ i : Fin n, b_i i • (M.frobeniusEquiv^[i] m)) =
+            ∑ i : Fin n, M.frobeniusEquiv (b_i i • (M.frobeniusEquiv^[i] m)) :=
+              map_sum M.frobeniusEquiv _ _
+        _ = ∑ i : Fin n, F (b_i i) • M.frobeniusEquiv (M.frobeniusEquiv^[i] m) := by
           refine Finset.sum_congr rfl (fun i _ => ?_)
-          rw [M.F_M.map_smulₛₗ]
-        _ = ∑ i : Fin n, F (b_i i) • (M.F_M^[i.val + 1] m) := by
+          rw [M.frobeniusEquiv.map_smulₛₗ]
+        _ = ∑ i : Fin n, F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m) := by
           refine Finset.sum_congr rfl (fun i _ => ?_)
-          rw [← Function.iterate_succ_apply' M.F_M i.val]
-    have hRHS : c' • (∑ i : Fin n, b_i i • (M.F_M^[i] m)) =
-        ∑ i : Fin n, (c' * b_i i) • (M.F_M^[i] m) := by
+          rw [← Function.iterate_succ_apply' M.frobeniusEquiv i.val]
+    have hRHS : c' • (∑ i : Fin n, b_i i • (M.frobeniusEquiv^[i] m)) =
+        ∑ i : Fin n, (c' * b_i i) • (M.frobeniusEquiv^[i] m) := by
       simp [Finset.smul_sum, smul_smul]
     rw [hLHS, hRHS]
     -- Show LHS sum equals RHS sum
-    have h_diff_eq : (∑ i : Fin n, F (b_i i) • (M.F_M^[i.val + 1] m)) -
-        (∑ i : Fin n, (c' * b_i i) • (M.F_M^[i] m)) = 0 := by
-      -- We prove the equality by expressing both sides as linear combinations of F_M^[j] m,
+    have h_diff_eq : (∑ i : Fin n, F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) -
+        (∑ i : Fin n, (c' * b_i i) • (M.frobeniusEquiv^[i] m)) = 0 := by
+      -- We prove the equality by expressing both sides as linear combinations of
+      -- frobeniusEquiv^[j] m,
       -- then showing each coefficient equals c' * b_j by the recurrence relations.
-      -- Use the identity: F_M^{i.val+1} m = M.F_M (F_M^{i.val} m) for i < n-1,
-      -- and F_M^n m = Σ a_j • F_M^j m for the last term.
+      -- Use the identity: frobeniusEquiv^{i.val+1} m = M.frobeniusEquiv (frobeniusEquiv^{i.val}
+      -- m) for i < n-1,
+      -- and frobeniusEquiv^n m = Σ a_j • frobeniusEquiv^j m for the last term.
       --
       -- Strategy: split LHS into (i = last) + rest, expand last using h_linrel,
-      -- then reorganize terms by the index of F_M^[j] m.
+      -- then reorganize terms by the index of frobeniusEquiv^[j] m.
       let last_idx : Fin n := ⟨n-1, by omega⟩
       have h_last_val : last_idx.val + 1 = n := by
         dsimp [last_idx]
         omega
-      have h_sum_split : (∑ i : Fin n, F (b_i i) • (M.F_M^[i.val + 1] m)) =
-          (F b • (M.F_M^[n] m)) +
+      have h_sum_split : (∑ i : Fin n, F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) =
+          (F b • (M.frobeniusEquiv^[n] m)) +
           ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-            F (b_i i) • (M.F_M^[i.val + 1] m)) := by
+            F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) := by
         calc
-          (∑ i : Fin n, F (b_i i) • (M.F_M^[i.val + 1] m))
+          (∑ i : Fin n, F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m))
               = ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-                F (b_i i) • (M.F_M^[i.val + 1] m)) +
-                F (b_i last_idx) • (M.F_M^[last_idx.val + 1] m) := by
+                F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) +
+                F (b_i last_idx) • (M.frobeniusEquiv^[last_idx.val + 1] m) := by
             have htemp := (Finset.univ : Finset (Fin n)).sum_erase_add
-              (fun i => F (b_i i) • (M.F_M^[i.val + 1] m))
+              (fun i => F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m))
               (Finset.mem_univ last_idx)
             rw [← htemp]
           _ = ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-                F (b_i i) • (M.F_M^[i.val + 1] m)) +
-                (F b • (M.F_M^[n] m)) := by
+                F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) +
+                (F b • (M.frobeniusEquiv^[n] m)) := by
             simp [last_idx, h_b_last, h_last_val]
-          _ = (F b • (M.F_M^[n] m)) +
+          _ = (F b • (M.frobeniusEquiv^[n] m)) +
               ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-                F (b_i i) • (M.F_M^[i.val + 1] m)) := by rw [add_comm]
+                F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) := by rw [add_comm]
       rw [h_sum_split, h_linrel]
       simp_rw [Finset.smul_sum, smul_smul]
       -- Now the expression is:
-      --   (∑ j:Fin n, (F b * a j) • F_M^[j] m)                                          [call this SB]
-      -- + (∑ i in univ.erase last_idx, F (b_i i) • F_M^[i.val+1] m)                    [call this SA]
-      -- - (∑ i:Fin n, (c' * b_i i) • F_M^[i] m)                                         [call this SC]
+      --   (∑ j:Fin n, (F b * a j) • frobeniusEquiv^[j] m)                          [call this SB]
+      -- + (∑ i in univ.erase last_idx, F (b_i i) • frobeniusEquiv^[i.val+1] m)     [call this SA]
+      -- - (∑ i:Fin n, (c' * b_i i) • frobeniusEquiv^[i] m)                         [call this SC]
       -- = 0
-      -- Note: SA sums over i ≠ last_idx, with F_M^[i.val+1] where i.val ∈ {0,...,n-2}.
-      -- So F_M indices in SA are {1,...,n-1}.
-      -- Reindex SA: replace i with Fin.pred (or use a bijection from Fin (n-1) to Fin n \ {last_idx})
+      -- Note: SA sums over i ≠ last_idx, with frobeniusEquiv^[i.val+1] where i.val ∈ {0,...,n-2}.
+      -- So frobeniusEquiv indices in SA are {1,...,n-1}.
+      -- Reindex SA: replace i with Fin.pred (or use a bijection from Fin (n-1) to Fin
+      -- n \ {last_idx})
       -- Specifically, for each k : Fin (n-1), Fin.castSucc k is in Fin n and not last_idx.
       -- Also, (Fin.castSucc k).val + 1 = (Fin.succ k).val.
-      -- So SA = ∑_{k:Fin (n-1)} F (b_i (Fin.castSucc k)) • F_M^[Fin.succ k] m
-      -- Then the total coefficient of F_M^[j] m for j ≠ 0 is:
+      -- So SA = ∑_{k:Fin (n-1)} F (b_i (Fin.castSucc k)) • frobeniusEquiv^[Fin.succ k] m
+      -- Then the total coefficient of frobeniusEquiv^[j] m for j ≠ 0 is:
       --   (F b * a j) + F (b_i (Fin.castSucc (j.pred ...))) - (c' * b_i j)
       -- which equals 0 by h_rec_succ.
       -- And for j = 0, coefficient is (F b * a 0) - (c' * b_i 0) = 0 by h_rec0.
@@ -762,36 +797,42 @@ lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 
       -- To formalize, we write everything as a sum over Fin n, gathering coefficients.
       -- This is a purely algebraic identity; we use abel/ring to simplify.
       have h_expr_eq_zero : (
-          (∑ j : Fin n, (F b * a j) • (M.F_M^[j] m)) +
+          (∑ j : Fin n, (F b * a j) • (M.frobeniusEquiv^[j] m)) +
           ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-            F (b_i i) • (M.F_M^[i.val + 1] m)) -
-          (∑ i : Fin n, (c' * b_i i) • (M.F_M^[i] m))) = 0 := by
-        have h_split (g : Fin n → M.M) : (∑ j : Fin n, g j) = g ⟨0, hn_pos⟩ + ∑ j : Fin (n-1), g ⟨j.val + 1, by omega⟩ := by
+            F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) -
+          (∑ i : Fin n, (c' * b_i i) • (M.frobeniusEquiv^[i] m))) = 0 := by
+        have h_split (g : Fin n → M.M) : (∑ j : Fin n, g j) = g ⟨0, hn_pos⟩ +
+            ∑ j : Fin (n-1), g ⟨j.val + 1, by omega⟩ := by
           rcases Nat.exists_eq_succ_of_ne_zero hn_pos.ne' with ⟨m, hm⟩
           subst hm; exact Fin.sum_univ_succ _
-        have h1 := h_split (fun j => (F b * a j) • (M.F_M^[j.val] m))
-        have h2 := h_split (fun j => (c' * b_i j) • (M.F_M^[j.val] m))
+        have h1 := h_split (fun j => (F b * a j) • (M.frobeniusEquiv^[j.val] m))
+        have h2 := h_split (fun j => (c' * b_i j) • (M.frobeniusEquiv^[j.val] m))
         rw [h1, h2]
         --
         -- Now we need to relate SA to a sum over Fin (n-1)
         have h_SA_eq : ((Finset.univ : Finset (Fin n)).erase last_idx).sum (fun i =>
-            F (b_i i) • (M.F_M^[i.val + 1] m)) =
-            (∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.F_M^[k.val + 1] m)) :=
-          fin_erase_last_sum n hn (fun i => F (b_i i) • (M.F_M^[i.val + 1] m))
+            F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m)) =
+            (∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.frobeniusEquiv^[k.val + 1] m)) :=
+          fin_erase_last_sum n hn (fun i => F (b_i i) • (M.frobeniusEquiv^[i.val + 1] m))
         rw [h_SA_eq]
-        have h_zero_term : ((F b * a ⟨0, hn_pos⟩) • (M.F_M^[0] m) - (c' * b_i ⟨0, hn_pos⟩) • (M.F_M^[0] m)) = 0 := by
+        have h_zero_term : ((F b * a ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m) -
+            (c' * b_i ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m)) = 0 := by
           have h_eq_m : (F b * a ⟨0, hn_pos⟩) = c' * (b_i ⟨0, hn_pos⟩) := by
             rw [h_rec0]
           rw [h_eq_m, sub_self]
-        have h_sum_zero : (∑ k : Fin (n-1), (F b * a ⟨k.val + 1, by omega⟩) • (M.F_M^[k.val + 1] m)) +
-                          (∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.F_M^[k.val + 1] m)) -
-                          (∑ k : Fin (n-1), (c' * b_i ⟨k.val + 1, by omega⟩) • (M.F_M^[k.val + 1] m)) = 0 := by
+        have h_sum_zero :
+            (∑ k : Fin (n-1), (F b * a ⟨k.val + 1, by omega⟩) • (M.frobeniusEquiv^[k.val + 1] m)) +
+                          (∑ k : Fin (n-1),
+                            F (b_i ⟨k.val, by omega⟩) • (M.frobeniusEquiv^[k.val + 1] m)) -
+                          (∑ k : Fin (n-1), (c' * b_i ⟨k.val + 1, by omega⟩) •
+                            (M.frobeniusEquiv^[k.val + 1] m)) = 0 := by
           rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
           refine Finset.sum_eq_zero (fun k _ => ?_)
           have hk_lt : k.val + 1 < n := by
             have hk' := k.is_lt
             omega
-          have hrec : c' * b_i ⟨k.val + 1, by omega⟩ = F (b_i ⟨k.val, by omega⟩) + F b * a ⟨k.val + 1, by omega⟩ :=
+          have hrec : c' * b_i ⟨k.val + 1, by omega⟩ =
+              F (b_i ⟨k.val, by omega⟩) + F b * a ⟨k.val + 1, by omega⟩ :=
             h_rec_succ k.val hk_lt
           dsimp [b_i] at hrec ⊢
           rw [← add_smul, ← sub_smul, hrec]
@@ -800,13 +841,18 @@ lemma exists_frobenius_eigenvector_of_fixed_point (Λ : ℝ) [hΛ1 : Fact (Λ > 
           rw [h_eq_zero, zero_smul]
         -- We just need to rearrange the terms to match h_zero_term + h_sum_zero
         calc
-          (F b * a ⟨0, hn_pos⟩) • (M.F_M^[0] m) + ∑ j : Fin (n-1), (F b * a ⟨j.val + 1, by omega⟩) • (M.F_M^[j.val + 1] m) +
-              ∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.F_M^[k.val + 1] m) -
-            ((c' * b_i ⟨0, hn_pos⟩) • (M.F_M^[0] m) + ∑ j : Fin (n-1), (c' * b_i ⟨j.val + 1, by omega⟩) • (M.F_M^[j.val + 1] m))
-          _ = ((F b * a ⟨0, hn_pos⟩) • (M.F_M^[0] m) - (c' * b_i ⟨0, hn_pos⟩) • (M.F_M^[0] m)) +
-              ((∑ j : Fin (n-1), (F b * a ⟨j.val + 1, by omega⟩) • (M.F_M^[j.val + 1] m)) +
-               (∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.F_M^[k.val + 1] m)) -
-               (∑ j : Fin (n-1), (c' * b_i ⟨j.val + 1, by omega⟩) • (M.F_M^[j.val + 1] m))) := by abel
+          (F b * a ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m) +
+            ∑ j : Fin (n-1), (F b * a ⟨j.val + 1, by omega⟩) • (M.frobeniusEquiv^[j.val + 1] m) +
+              ∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.frobeniusEquiv^[k.val + 1] m) -
+            ((c' * b_i ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m) +
+              ∑ j : Fin (n-1), (c' * b_i ⟨j.val + 1, by omega⟩) • (M.frobeniusEquiv^[j.val + 1] m))
+          _ = ((F b * a ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m) -
+              (c' * b_i ⟨0, hn_pos⟩) • (M.frobeniusEquiv^[0] m)) +
+              ((∑ j : Fin (n-1), (F b * a ⟨j.val + 1, by omega⟩) •
+                (M.frobeniusEquiv^[j.val + 1] m)) +
+               (∑ k : Fin (n-1), F (b_i ⟨k.val, by omega⟩) • (M.frobeniusEquiv^[k.val + 1] m)) -
+               (∑ j : Fin (n-1), (c' * b_i ⟨j.val + 1, by omega⟩) •
+                 (M.frobeniusEquiv^[j.val + 1] m))) := by abel
           _ = 0 + 0 := by rw [h_zero_term, h_sum_zero]
           _ = 0 := add_zero 0
       rw [h_expr_eq_zero]

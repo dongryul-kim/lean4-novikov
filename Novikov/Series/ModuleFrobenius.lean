@@ -1,5 +1,7 @@
-import Novikov.Series.Frobenius
-import Novikov.Series.Module
+module
+
+public import Novikov.Series.Frobenius
+public import Novikov.Series.Module
 
 /-!
 # Frobenius compatibility for Novikov module base change
@@ -13,6 +15,8 @@ with coefficientwise Frobenius.
 * `novikovModule_base_change_equiv_frobenius`: Frobenius compatibility for the
   Novikov-module base-change equivalence.
 -/
+
+public section
 
 open TensorProduct
 
@@ -29,22 +33,20 @@ variable {M : Type v} [AddCommGroup M] [Module A M]
 series factor with coefficientwise Frobenius on module-valued series. -/
 lemma novikovModule_base_change_equiv_frobenius
     (x : RealNovikovSeries A ⊗[A] M) :
-    novikovModule_base_change_equiv (A := A) (M := M) (ι := Unit)
+    novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
         (⊤ : AddSubgroup ℝ)
         (TensorProduct.map
           (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x) =
       frobenius Λ
-        (novikovModule_base_change_equiv (A := A) (M := M) (ι := Unit)
+        (novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
           (⊤ : AddSubgroup ℝ) x) := by
-  let e := novikovModule_base_change_equiv
+  let e := novikovModuleBaseChangeEquiv
     (A := A) (M := M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   let F := TensorProduct.map
     (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap
       (LinearMap.id (R := A) (M := M))
   change e (F x) = frobenius Λ (e x)
-  induction x using TensorProduct.induction_on with
-  | zero =>
-    rw [F.map_zero, e.map_zero, map_zero]
+  induction x using TensorProduct.inductionOn with
   | tmul r m =>
     rw [TensorProduct.map_tmul, LinearMap.id_apply]
     change novikovSeriesMul (frobenius Λ r) (novikovMonomial m 0)

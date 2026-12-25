@@ -1,6 +1,8 @@
-import Novikov.Isocrystal.BaseChange
-import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
-import Novikov.Miscellany.SemilinearCoherence -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Isocrystal.BaseChange
+public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.SemilinearCoherence -- shake: keep (direct API dependency)
 
 /-!
 # Coherence for coefficient base change of Novikov isocrystals
@@ -14,6 +16,8 @@ the generic scalar-extension API in `Novikov.Miscellany`.
 * `NovikovIsocrystal.baseChangeIdIso`: identity-base-change coherence.
 * `NovikovIsocrystal.baseChangeCompIso`: composition-base-change coherence.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -38,7 +42,7 @@ noncomputable def baseChangeIdLinearEquiv
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     (baseChange (RingHom.id A) M).M ≃ₗ[RealNovikovSeries A] M.M :=
   Novikov.Miscellany.baseChangeIdLinearEquivOfEq
-    (realNovikovSeriesMap_id A) M.M
+    (by exact realNovikovSeriesMap_id A) M.M
 
 /-- The identity-base-change carrier equivalence on a pure tensor. -/
 @[simp]
@@ -71,14 +75,14 @@ private lemma baseChangeIdLinearEquiv_commute
     (A : Type u) [CommRing A]
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
     (x : (baseChange (RingHom.id A) M).M) :
-    M.F_M (baseChangeIdLinearEquiv A M x) =
+    M.frobeniusEquiv (baseChangeIdLinearEquiv A M x) =
       baseChangeIdLinearEquiv A M
-        ((baseChange (RingHom.id A) M).F_M x) :=
+        ((baseChange (RingHom.id A) M).frobeniusEquiv x) :=
   Novikov.Miscellany.baseChangeSemilinearMapEquiv_baseChangeIdLinearEquivOfEq
     (realNovikovSeriesMap_id A)
     (frobeniusRingEquiv (Λ := Λ) (A := A))
     ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) (RingHom.id A)⟩
-    M.M M.F_M x
+    M.M M.frobeniusEquiv x
 
 private noncomputable def baseChangeIdIsoApp
     (A : Type u) [CommRing A]
@@ -89,6 +93,7 @@ private noncomputable def baseChangeIdIsoApp
 
 /-- Coefficient base change along the identity map is naturally isomorphic to
 the identity functor. -/
+@[no_expose]
 noncomputable def baseChangeIdIso
     (A : Type u) [CommRing A] :
     baseChangeFunctor (Λ := Λ) (RingHom.id A) ≅
@@ -107,7 +112,7 @@ lemma baseChangeIdIso_hom_toLinearMap
     (A : Type u) [CommRing A]
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     ((baseChangeIdIso (Λ := Λ) A).hom.app M).toLinearMap =
-      (baseChangeIdLinearEquiv A M).toLinearMap :=
+      (baseChangeIdLinearEquiv A M).toLinearMap := by
   rfl
 
 @[simp]
@@ -115,7 +120,7 @@ lemma baseChangeIdIso_inv_toLinearMap
     (A : Type u) [CommRing A]
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :
     ((baseChangeIdIso (Λ := Λ) A).inv.app M).toLinearMap =
-      (baseChangeIdLinearEquiv A M).symm.toLinearMap :=
+      (baseChangeIdLinearEquiv A M).symm.toLinearMap := by
   rfl
 
 private lemma realNovikovSeriesMap_comp
@@ -136,10 +141,10 @@ noncomputable def baseChangeCompLinearEquiv
     (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A) :
     (baseChange g (baseChange f M)).M ≃ₗ[RealNovikovSeries C]
       (baseChange (g.comp f) M).M :=
-  Novikov.Miscellany.baseChange_assoc_eq
+  Novikov.Miscellany.baseChangeAssocOfEq
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f)
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) g)
-    (realNovikovSeriesMap_comp f g) M.M
+    (by exact realNovikovSeriesMap_comp f g) M.M
 
 /-- The iterated coefficient-base-change equivalence on a nested pure tensor. -/
 @[simp]
@@ -191,10 +196,10 @@ private lemma baseChangeCompLinearEquiv_commute
     (f : A →+* B) (g : B →+* C)
     (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A)
     (z : (baseChange g (baseChange f M)).M) :
-    (baseChange (g.comp f) M).F_M
+    (baseChange (g.comp f) M).frobeniusEquiv
         (baseChangeCompLinearEquiv f g M z) =
       baseChangeCompLinearEquiv f g M
-        ((baseChange g (baseChange f M)).F_M z) :=
+        ((baseChange g (baseChange f M)).frobeniusEquiv z) :=
   Novikov.Miscellany.baseChangeSemilinearMapEquiv_baseChange_assoc_eq
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f)
     (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) g)
@@ -205,7 +210,7 @@ private lemma baseChangeCompLinearEquiv_commute
     ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) f⟩
     ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) g⟩
     ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) (g.comp f)⟩
-    M.M M.F_M z
+    M.M M.frobeniusEquiv z
 
 private noncomputable def baseChangeCompIsoApp
     {A : Type u} {B : Type v} {C : Type w}
@@ -218,6 +223,7 @@ private noncomputable def baseChangeCompIsoApp
 
 /-- Successive coefficient base change is naturally isomorphic to coefficient
 base change along the composite map. -/
+@[no_expose]
 noncomputable def baseChangeCompIso
     {A : Type u} {B : Type v} {C : Type w}
     [CommRing A] [CommRing B] [CommRing C]
@@ -251,7 +257,7 @@ lemma baseChangeCompIso_hom_toLinearMap
     (f : A →+* B) (g : B →+* C)
     (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A) :
     ((baseChangeCompIso f g).hom.app M).toLinearMap =
-      (baseChangeCompLinearEquiv f g M).toLinearMap :=
+      (baseChangeCompLinearEquiv f g M).toLinearMap := by
   rfl
 
 @[simp]
@@ -261,7 +267,7 @@ lemma baseChangeCompIso_inv_toLinearMap
     (f : A →+* B) (g : B →+* C)
     (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A) :
     ((baseChangeCompIso f g).inv.app M).toLinearMap =
-      (baseChangeCompLinearEquiv f g M).symm.toLinearMap :=
+      (baseChangeCompLinearEquiv f g M).symm.toLinearMap := by
   rfl
 
 

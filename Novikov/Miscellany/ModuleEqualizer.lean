@@ -1,4 +1,6 @@
-import Mathlib.RingTheory.Flat.Basic
+module
+
+public import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Equalizers and flat base change
@@ -7,6 +9,8 @@ Generic helpers for transporting an equalizer whose incoming map is an algebra
 map through tensoring with a flat module, including the fixed-point case of an
 algebra endomorphism.
 -/
+
+public section
 
 open TensorProduct
 
@@ -29,8 +33,7 @@ theorem module_equalizer_oneTmul_of_exact
   refine ⟨(TensorProduct.lid R N) z, ?_⟩
   rw [← hz]
   clear hz h
-  induction z using TensorProduct.induction_on with
-  | zero => simp
+  induction z using TensorProduct.inductionOn with
   | tmul r n =>
       rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul]
       change (algebraMap R S r) ⊗ₜ[R] n = (1 : S) ⊗ₜ[R] (r • n)

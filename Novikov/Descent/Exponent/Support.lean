@@ -1,5 +1,7 @@
-import Novikov.Descent.Exponent.Ring
-import Novikov.Descent.Real
+module
+
+public import Novikov.Descent.Exponent.Ring
+public import Novikov.Descent.Real
 
 /-!
 # Exponent support of a real trivialization
@@ -9,6 +11,8 @@ additive exponent submonoid.  It associates a real-exponent, module-valued
 Novikov series to each element of the original descent datum and records its
 basic algebraic properties.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -34,7 +38,7 @@ noncomputable def realTrivializedSeries
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   letI : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
-  exact novikovModule_base_change_equiv
+  exact novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
     (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)))
 
@@ -47,13 +51,13 @@ lemma realTrivializedSeries_zero
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  haveI : Module.FinitePresentation A P.M :=
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   change N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] (0 : M.M)))) = 0
   erw [TensorProduct.tmul_zero, e.hom.toLinearMap.map_zero, b.map_zero, N.map_zero]
@@ -69,13 +73,13 @@ lemma realTrivializedSeries_add
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  haveI : Module.FinitePresentation A P.M :=
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   change N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] (m + n)))) =
     N (b (e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m))) +
@@ -93,26 +97,26 @@ lemma realTrivializedSeries_smul
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   have htmul : (1 : D.R₁) ⊗ₜ[C.R₁] (a • m) =
       F.f₁ a • ((1 : D.R₁) ⊗ₜ[C.R₁] m) := by
     rw [TensorProduct.tmul_smul]
     change F.f₁ a • ((1 : D.R₁) ⊗ₜ[C.R₁] m) =
       F.f₁ a • ((1 : D.R₁) ⊗ₜ[C.R₁] m)
     rfl
-  haveI : Module.FinitePresentation A P.M :=
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
   let : Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) K.M := K.instModule
   let b := realConstantModuleEquiv P
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   let targetMod : Module D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M) := by
     change Module (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A)
       (NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M)
     infer_instance
-  letI : Module D.R₁ (NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M) := targetMod
+  let : Module D.R₁ (NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M) := targetMod
   rw [htmul]
   change N (b (e.hom.toLinearMap (F.f₁ a • _))) =
     F.f₁ a • N (b (e.hom.toLinearMap _))
@@ -131,11 +135,11 @@ lemma realTrivializedSeries_injective
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  haveI : Module.FinitePresentation A P.M :=
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   let b := realConstantModuleEquiv P
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   intro m n h
   apply one_tmul_injective_of_injective (exponentInclusionCHom_f₁_injective Γ A)
@@ -149,7 +153,7 @@ private noncomputable def realConstantPullbackSeriesEquiv₁
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   exact (realConstantPullbackπ₁Equiv P).trans
-    (novikovModule_base_change_equiv
+    (novikovModuleBaseChangeEquiv
       (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ))
 
 private noncomputable def realConstantPullbackSeriesEquiv₂
@@ -157,7 +161,7 @@ private noncomputable def realConstantPullbackSeriesEquiv₂
   haveI : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   exact (realConstantPullbackπ₂Equiv P).trans
-    (novikovModule_base_change_equiv
+    (novikovModuleBaseChangeEquiv
       (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ))
 
 private lemma realConstantPullbackSeriesEquiv_commute_φ
@@ -167,9 +171,9 @@ private lemma realConstantPullbackSeriesEquiv_commute_φ
     realConstantPullbackSeriesEquiv₂ P
         (((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ z) =
       realConstantPullbackSeriesEquiv₁ P z := by
-  haveI : Module.FinitePresentation A P.M :=
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   have h := realConstantPullbackEquiv_commute_φ P z
   exact congrArg N h
@@ -205,9 +209,9 @@ private lemma realizationInputs_commute_φ
   let C := novikovCosimplicialRing Γ A
   let D := realC A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+  let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
   change F.baseChangePhi M
       ((F.pullbackBaseChangeπ₁ M.M).symm
         ((1 : D.R₂) ⊗ₜ[C.R₂] z)) =
@@ -249,7 +253,7 @@ private lemma realTrivializationIso_commute_φ_apply
       (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
        LinearMap.baseChange (realC A).R₂ e.hom.toLinearMap) (M.φ u) := by
   have h := LinearMap.congr_fun e.hom.commute_φ u
-  convert h using 1 <;> rfl
+  convert h using 1
 
 private lemma realizationCoordinates_commute_φ
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
@@ -294,6 +298,7 @@ private lemma firstRealizationFun_eq_coordinate
 
 /-- Realize the first pullback of `M` as a two-variable, real-exponent,
 `P`-valued Novikov series. -/
+@[no_expose]
 noncomputable def firstRealization
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
@@ -337,15 +342,15 @@ lemma firstRealization_tmul
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-  letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-  letI : Algebra D.R₁
+  let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+  let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+  let : Algebra D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := D.π₁.toAlgebra
-  letI : Module D.R₁
+  let : Module D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := Algebra.toModule
-  haveI : Module.FinitePresentation A P.M :=
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   have hinner : (a ⊗ₜ[C.R₁] m : C.R₂ ⊗[C.R₁] M.M) =
       a • ((1 : C.R₂) ⊗ₜ[C.R₁] m) := by
@@ -370,11 +375,11 @@ lemma firstRealization_tmul
   erw [Novikov.Miscellany.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₁
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  letI : Module D.R₁
-      (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
+  let : Module D.R₁
+      (baseChangeAlong (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
   let s : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A := F.f₂ a
   let x : K.M := e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   change N (realConstantPullbackπ₁Equiv P
     ((show D.R₂ from s) ⊗ₜ[D.R₁] x)) = _
@@ -414,6 +419,7 @@ private lemma secondRealizationFun_eq_coordinate
 
 /-- Realize the second pullback of `M` as a two-variable, real-exponent,
 `P`-valued Novikov series. -/
+@[no_expose]
 noncomputable def secondRealization
     (M : NovikovDescentDatum Γ A) (P : FiniteProjectiveModule A)
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
@@ -457,15 +463,15 @@ lemma secondRealization_tmul
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-  letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-  letI : Algebra D.R₁
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
+  let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+  let : Algebra D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := D.π₂.toAlgebra
-  letI : Module D.R₁
+  let : Module D.R₁
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := Algebra.toModule
-  haveI : Module.FinitePresentation A P.M :=
+  have : Module.FinitePresentation A P.M :=
     Module.finitePresentation_of_projective A P.M
   have hinner : (a ⊗ₜ[C.R₁] m : C.R₂ ⊗[C.R₁] M.M) =
       a • ((1 : C.R₂) ⊗ₜ[C.R₁] m) := by
@@ -490,11 +496,11 @@ lemma secondRealization_tmul
   erw [Novikov.Miscellany.baseChangeMap_tmul]
   unfold realConstantPullbackSeriesEquiv₂
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  letI : Module D.R₁
-      (baseChange_along (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
+  let : Module D.R₁
+      (baseChangeAlong (algebraMapNovikov : A →+* D.R₁) P.M) := K.instModule
   let s : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A := F.f₂ a
   let x : K.M := e.hom.toLinearMap ((1 : D.R₁) ⊗ₜ[C.R₁] m)
-  let N := novikovModule_base_change_equiv
+  let N := novikovModuleBaseChangeEquiv
     (A := A) (M := P.M) (ι := Fin 2) (⊤ : AddSubgroup ℝ)
   change N (realConstantPullbackπ₂Equiv P
     ((show D.R₂ from s) ⊗ₜ[D.R₁] x)) = _
@@ -517,10 +523,10 @@ lemma secondRealization_injective
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
-  letI : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-  letI : Module.Projective C.R₂ (π₂s C M.M) :=
+  let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+  let : Module.Projective C.R₂ (π₂s C M.M) :=
     Novikov.Miscellany.baseChange_projective M.M
   intro x y h
   dsimp only [secondRealization] at h
@@ -535,8 +541,8 @@ lemma secondRealization_injective
   have h₁ := (realConstantPullbackSeriesEquiv₂ P).injective h
   let X := M.baseChange F
   let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
-  letI : Module D.R₁ X.M := X.instModule
-  letI : Module D.R₁ K.M := K.instModule
+  let : Module D.R₁ X.M := X.instModule
+  let : Module D.R₁ K.M := K.instModule
   let X₂ := π₂s D X.M
   let K₂ := π₂s D K.M
   let x₂Mod : Module D.R₂ X₂ := by
@@ -545,8 +551,8 @@ lemma secondRealization_injective
   let k₂Mod : Module D.R₂ K₂ := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     exact inferInstance
-  letI : Module D.R₂ X₂ := x₂Mod
-  letI : Module D.R₂ K₂ := k₂Mod
+  let : Module D.R₂ X₂ := x₂Mod
+  let : Module D.R₂ K₂ := k₂Mod
   let e₂ := LinearEquiv.baseChange D.R₁ D.R₂ X.M K.M
     (DescentDatum.isoLinearEquiv e)
   change e₂ ((F.pullbackBaseChangeπ₂ M.M).symm
@@ -633,12 +639,8 @@ lemma firstRealization_has_second_exponent_support
     (z : π₁s (novikovCosimplicialRing Γ A) M.M) :
     HasSecondExponentSupport (Γ := Γ) (firstRealization M P e z) := by
   let C := novikovCosimplicialRing Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
-  induction z using TensorProduct.induction_on with
-  | zero =>
-      intro d hd
-      rw [map_zero] at hd
-      exact (hd rfl).elim
+  let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+  induction z using TensorProduct.inductionOn with
   | add x y hx hy =>
       intro d hd
       rw [map_add] at hd
@@ -670,7 +672,7 @@ lemma realTrivializedSeries_has_exponent_support
     (m : M.M) :
     HasExponentSupport Γ (realTrivializedSeries M P e m) := by
   let C := novikovCosimplicialRing Γ A
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+  let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
   let w : π₂s C M.M := (1 : C.R₂) ⊗ₜ[C.R₁] m
   let z : π₁s C M.M := M.φ.symm w
   have hsupport := firstRealization_has_second_exponent_support M P e z

@@ -1,5 +1,7 @@
-import Novikov.Descent.Product.Fiber
-import Novikov.Miscellany.ProdModule.Coordinates
+module
+
+public import Novikov.Descent.Product.Fiber
+public import Novikov.Miscellany.ProdModule.Coordinates
 
 /-!
 # Product fiber trivializations
@@ -9,6 +11,8 @@ This file assembles the algebraically closed fiber trivializations chosen in
 packages the finite-free coordinate map obtained from the uniformly bounded
 fiber modules.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -94,6 +98,7 @@ noncomputable def fiberTrivializationLinearEquiv
 
 /-- Product of the inverse fiber trivializations, after identifying base change
 to `prodRealC K` with the product of the fiber base changes. -/
+@[no_expose]
 noncomputable def prodFiberTrivialization
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     letI : Module (prodRealC K).R₁ (∀ i, (fiberDescentDatum K M i).M) := by
@@ -198,7 +203,7 @@ lemma prodTrivializationCoord_apply
     prodTrivializationCoord K M x c i =
       FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
         (productFiberRankBoundN K M) i (realC (K i)).R₁
-          ((fiberConstIso K M i).inv.toLinearMap ((prodBaseChangeFiberEquiv K M x) i)) c :=
+          ((fiberConstIso K M i).inv.toLinearMap ((prodBaseChangeFiberEquiv K M x) i)) c := by
   rfl
 
 end

@@ -1,8 +1,13 @@
-import Novikov.Series.Field
-import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+module
+
+public import Novikov.Series.Field
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Preliminary lemmas for the Frobenius eigenvector theorem
@@ -11,6 +16,8 @@ Linear algebra and coefficient normalization steps used in the proof that
 every nonzero Novikov isocrystal over an algebraically closed field admits
 a Frobenius eigenvector.
 -/
+
+public section
 
 open scoped BigOperators
 
@@ -77,7 +84,7 @@ lemma exists_linear_relation_of_finite_module (φ : V → V) (v : V) (hv : v ≠
     rw [linearIndependent_finSnoc] at hn_dep
     by_cases h_indep_f : LinearIndependent R f
     · have h_span : φ^[n] v ∈ Submodule.span R (Set.range f) := by
-        by_contra! h_not_span
+        by_contra h_not_span
         exact hn_dep ⟨h_indep_f, h_not_span⟩
       rw [Submodule.mem_span_range_iff_exists_fun] at h_span
       rcases h_span with ⟨a, ha⟩

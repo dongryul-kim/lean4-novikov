@@ -1,15 +1,16 @@
-import Novikov.Series.OneVar
-import Novikov.Series.Finite -- shake: keep (direct API dependency)
-import Mathlib.Tactic.Linarith
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import Mathlib.Topology.Algebra.InfiniteSum.Group
-import Mathlib.Topology.Algebra.InfiniteSum.Ring
+module
 
-import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Novikov.Series.OneVar
+public import Novikov.Series.Finite -- shake: keep (direct API dependency)
+import Mathlib.Tactic.Linarith
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Module.Basic
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Algebra.InfiniteSum.Group
+public import Mathlib.Topology.Algebra.InfiniteSum.Ring
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 /-!
 # The field of one-variable Novikov series
@@ -26,6 +27,8 @@ the field structure.
 * `novikovField`: the field instance on one-variable Novikov series.
 -/
 
+@[expose] public section
+
 open Finset Topology Pointwise
 
 namespace Novikov
@@ -35,6 +38,10 @@ variable {S : Type*} [SetLike S ℝ] [AddSubgroupClass S ℝ] {Γ : S}
 section CommRing
 
 variable {A : Type*} [CommRing A]
+
+section Support
+
+omit [AddSubgroupClass S ℝ]
 
 /-- Compatibility name for the vector-valued support of a one-variable
 Novikov series. -/
@@ -53,7 +60,8 @@ lemma support_finite_below (f : OneVarNovikovSeries Γ A) (C : ℝ) :
   have h_sum : ∀ d : Unit → Γ, ∑ i, s i * (d i : ℝ) = (d () : ℝ) := by
     intro d
     simp [s, Finset.sum_singleton]
-  have h_eq : {d | d ∈ support f ∧ (d () : ℝ) < C} = {d | f.val d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
+  have h_eq : {d | d ∈ support f ∧ (d () : ℝ) < C} =
+      {d | f.val d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} := by
     ext d
     simp only [support, NovikovSeries.mem_support, h_sum]
   rw [h_eq]
@@ -90,12 +98,15 @@ lemma support_has_min (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
   · have hd'_Sf : d' ∈ Sf := by
       simp only [Sf, Set.Finite.mem_toFinset]
       exact ⟨hd'_supp, h_le⟩
-    have h_min := Finset.min'_le (Sf.image (fun d => (d () : ℝ))) (d' () : ℝ) (Finset.mem_image_of_mem _ hd'_Sf)
+    have h_min :=
+      Finset.min'_le (Sf.image (fun d => (d () : ℝ))) (d' () : ℝ) (Finset.mem_image_of_mem _ hd'_Sf)
     rwa [hd_eq]
   · have : (d () : ℝ) ≤ (d0 () : ℝ) := by
       simp only [Sf, Set.Finite.mem_toFinset] at hd
       exact hd.2
     linarith
+
+end Support
 
 /-- The minimum degree of a nonzero Novikov series. -/
 noncomputable def minDegree (f : OneVarNovikovSeries Γ A) : Unit → Γ :=
@@ -196,7 +207,8 @@ lemma support_has_min_pos (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) (hpos : 
   simp only [support, NovikovSeries.mem_support] at h_supp
   exact h_supp h_zero
 
-lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0) (ε : ℝ) (hε : (minDegree g () : ℝ) = ε) :
+lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0)
+    (ε : ℝ) (hε : (minDegree g () : ℝ) = ε) :
     ∀ (n : ℕ) d, (g ^ n : NovikovSeries Γ Unit A) d ≠ 0 → n * ε ≤ (d () : ℝ) := by
   intro n
   induction n with
@@ -206,7 +218,7 @@ lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0)
       rw [pow_zero] at hd
       have h1 : (1 : OneVarNovikovSeries Γ A) d = if d = 0 then 1 else 0 := rfl
       rw [h1] at hd
-      by_contra h; rw [if_neg h] at hd; contradiction
+      by_contra h; rw [ite_eq_right h] at hd; contradiction
     subst this; simp
   | succ n ih =>
     intro d hd; rw [pow_succ] at hd
@@ -219,7 +231,8 @@ lemma geometricSeries_pow_supp_le (g : OneVarNovikovSeries Γ A) (hg0 : g ≠ 0)
     · exact ih d1 hd1
     · rw [← hε]; exact minDegree_le g hg0 d2 hd2
 
-lemma positiveTopNilp (g : OneVarNovikovSeries Γ A) (hg : IsPositive g) : IsTopologicallyNilpotent g := by
+lemma positiveTopNilp (g : OneVarNovikovSeries Γ A) (hg : IsPositive g) :
+    IsTopologicallyNilpotent g := by
   refine (Novikov.filtrationBasis Γ A).nhds_zero_hasBasis.tendsto_right_iff.2 ?_
   intro V hV
   rcases hV with ⟨D, rfl⟩
@@ -310,7 +323,7 @@ lemma isPositive_one_sub_norm (f : OneVarNovikovSeries Γ A) (hf : f ≠ 0) :
     have ha : f d = a := rfl
     rw [ha, inv_mul_cancel₀ (leadingCoeff_ne_zero f hf)]
     simp
-  · rw [if_neg heq, zero_sub, neg_eq_zero, mul_eq_zero]
+  · rw [ite_eq_right heq, zero_sub, neg_eq_zero, mul_eq_zero]
     right
     have h_lt : (e () : ℝ) < 0 := by
       apply lt_of_le_of_ne he
@@ -344,7 +357,8 @@ noncomputable instance novikovField : Field (OneVarNovikovSeries Γ A) :=
       let a := leadingCoeff f
       let inv_d_val : Unit → Γ := fun () => ⟨- (d () : ℝ), NegMemClass.neg_mem (Subtype.mem (d ()))⟩
       let g := 1 - (novikovMonomial a⁻¹ inv_d_val * f : OneVarNovikovSeries Γ A)
-      let f_inv := (novikovMonomial a⁻¹ inv_d_val) * geometricSeries g (isPositive_one_sub_norm f hf)
+      let f_inv := (novikovMonomial a⁻¹ inv_d_val) *
+        geometricSeries g (isPositive_one_sub_norm f hf)
       use f_inv
       have h_inv := geometricSeries_mul_inv g (isPositive_one_sub_norm f hf)
       have hg : 1 - g = novikovMonomial a⁻¹ inv_d_val * f := by

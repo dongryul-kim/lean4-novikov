@@ -1,6 +1,9 @@
-import Novikov.Descent.Abstract.BaseChange
-import Novikov.Descent.Abstract.Constant
-import Mathlib.CategoryTheory.Iso
+module
+
+public import Novikov.Descent.Abstract.BaseChange
+public import Novikov.Descent.Abstract.Constant
+public import Mathlib.CategoryTheory.Iso
+import Mathlib.Tactic.Ring
 
 /-!
 # Constant descent and base change
@@ -10,6 +13,8 @@ levels zero through three. This file proves that base-changing a constant
 descent datum along such a morphism agrees with first base-changing its
 underlying finite projective module and then forming constant descent.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -190,7 +195,7 @@ private lemma constantBaseChangeSource_tmul_eq_X
     letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     (show π₂s D.toCosimplicialRing
-        (baseChange_along F.f₁ (constantDescentDatum E P.M).M) from
+        (baseChangeAlong F.f₁ (constantDescentDatum E P.M).M) from
       (r ⊗ₜ[D.R₁]
         ((1 : D.R₁) ⊗ₜ[E.R₁] constantBaseChangeBaseElem P 1 p) :
         D.R₂ ⊗[D.R₁]
@@ -303,8 +308,8 @@ private lemma constantBaseChangeSource_φ
         (F.f₂ (E.π₁ t) * (D.π₁ s * r)) 1 1 p := by
   let G := F.toCosimplicialRingHom
   let M := constantDescentDatum E P.M
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
   dsimp only
   rw [constantBaseChangeSourceXπ₁Elem]
   have hphi := G.baseChangePhi_tmul M r s
@@ -317,18 +322,18 @@ private lemma constantBaseChangeSource_φ
   with_reducible
     erw [hM]
   rw [mul_one]
-  letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
   have hpb := G.pullbackBaseChangeπ₂_symm_tmul' M.M (s • r)
     (E.π₁ t) (constantBaseChangeBaseElem P 1 p)
   rw [constantBaseChangeBaseElem] at hpb
   with_reducible
     erw [hpb]
-  letI : Algebra E.R₂ D.R₂ := F.f₂.toAlgebra
+  let : Algebra E.R₂ D.R₂ := F.f₂.toAlgebra
   simp only [Algebra.smul_def]
   have hf₂ : algebraMap E.R₂ D.R₂ = F.f₂ := rfl
   have hπ₁ : algebraMap D.R₁ D.R₂ = D.π₁ := rfl
   rw [hf₂, hπ₁]
-  letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+  let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
   have hbridge := constantBaseChangeSource_tmul_eq_X F P
     (F.f₂ (E.π₁ t) * (D.π₁ s * r)) p
   dsimp only at hbridge
@@ -467,8 +472,7 @@ private lemma addMonoidHom_ext_tmul
     (h : ∀ m n, f (m ⊗ₜ[R] n) = g (m ⊗ₜ[R] n)) : f = g := by
   apply AddMonoidHom.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => exact f.map_zero.trans g.map_zero.symm
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       calc
         f (x + y) = f x + f y := f.map_add x y
@@ -523,28 +527,28 @@ private lemma constantDescentDatumBaseChangeEquiv_commute
   dsimp only
   let G := F.toCosimplicialRingHom
   let M := constantDescentDatum E P.M
-  letI mAdd : AddCommGroup M.M := M.instAddCommGroup
-  letI mModule : Module E.R₁ M.M := M.instModule
+  let mAdd : AddCommGroup M.M := M.instAddCommGroup
+  let mModule : Module E.R₁ M.M := M.instModule
   let X := M.baseChange G
   let Q := P.baseChange F.f₀
   let Y := constantDescentDatum D Q.M
-  letI xAdd : AddCommGroup X.M := X.instAddCommGroup
-  letI xModule : Module D.R₁ X.M := X.instModule
-  letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-  letI sourceAdd : AddCommGroup (π₁s D.toCosimplicialRing X.M) := inferInstance
-  letI sourceModule : Module D.R₂ (π₁s D.toCosimplicialRing X.M) := inferInstance
-  letI yπ₁Add : AddCommGroup (π₁s D.toCosimplicialRing Y.M) := inferInstance
-  letI yπ₁Module : Module D.R₂ (π₁s D.toCosimplicialRing Y.M) := inferInstance
-  letI xπ₂Add : AddCommGroup (π₂s D.toCosimplicialRing X.M) := by
+  let xAdd : AddCommGroup X.M := X.instAddCommGroup
+  let xModule : Module D.R₁ X.M := X.instModule
+  let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+  let sourceAdd : AddCommGroup (π₁s D.toCosimplicialRing X.M) := inferInstance
+  let sourceModule : Module D.R₂ (π₁s D.toCosimplicialRing X.M) := inferInstance
+  let yπ₁Add : AddCommGroup (π₁s D.toCosimplicialRing Y.M) := inferInstance
+  let yπ₁Module : Module D.R₂ (π₁s D.toCosimplicialRing Y.M) := inferInstance
+  let xπ₂Add : AddCommGroup (π₂s D.toCosimplicialRing X.M) := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     infer_instance
-  letI xπ₂Module : Module D.R₂ (π₂s D.toCosimplicialRing X.M) := by
+  let xπ₂Module : Module D.R₂ (π₂s D.toCosimplicialRing X.M) := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     infer_instance
-  letI targetAdd : AddCommGroup (π₂s D.toCosimplicialRing Y.M) := by
+  let targetAdd : AddCommGroup (π₂s D.toCosimplicialRing Y.M) := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     infer_instance
-  letI targetModule : Module D.R₂ (π₂s D.toCosimplicialRing Y.M) := by
+  let targetModule : Module D.R₂ (π₂s D.toCosimplicialRing Y.M) := by
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     infer_instance
   let L : π₁s D.toCosimplicialRing X.M →ₗ[D.R₂]
@@ -563,13 +567,13 @@ private lemma constantDescentDatumBaseChangeEquiv_commute
     let L₁ := addMonoidHomCompTmul L.toAddMonoidHom r
     let R₁ := addMonoidHomCompTmul R.toAddMonoidHom r
     have hmiddle : L₁ = R₁ := by
-      letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
+      let : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
       apply addMonoidHom_ext_tmul (R := E.R₁) (M := D.R₁) (N := M.M)
       intro s z
       let L₂ := addMonoidHomCompTmul L₁ s
       let R₂ := addMonoidHomCompTmul R₁ s
       have hinner : L₂ = R₂ := by
-        letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+        let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
         apply addMonoidHom_ext_tmul (R := E.R₀) (M := E.R₁) (N := P.M)
         intro t p
         calc
@@ -638,11 +642,11 @@ private lemma constantDescentDatumBaseChangeEquiv_commute_symm
     letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     exact LinearEquiv.baseChange D.R₁ D.R₂ X.M Y.M e
   have he₁ : baseChangeMap D.π₁ e.symm.toLinearMap = e₁.symm.toLinearMap := by
-    letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
+    let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
     exact congrArg LinearEquiv.toLinearMap
       (LinearEquiv.baseChange_symm D.R₁ D.R₂ X.M Y.M e)
   have he₂ : baseChangeMap D.π₂ e.symm.toLinearMap = e₂.symm.toLinearMap := by
-    letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
+    let : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
     exact congrArg LinearEquiv.toLinearMap
       (LinearEquiv.baseChange_symm D.R₁ D.R₂ X.M Y.M e)
   rw [he₁, he₂]
@@ -654,7 +658,7 @@ private lemma constantDescentDatumBaseChangeEquiv_commute_symm
 
 /-- Constant descent data commute with base change along a morphism of extended
 cosimplicial rings. -/
-noncomputable def constantDescentDatum_baseChangeIso
+noncomputable def constantDescentDatumBaseChangeIso
     {E : ExtendedCosimplicialRing.{uE₀, uE₃, uE₂, uE₁}}
     {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
     (F : ExtendedCosimplicialRingHom E D)
@@ -663,10 +667,10 @@ noncomputable def constantDescentDatum_baseChangeIso
       constantDescentDatum D (P.baseChange F.f₀).M where
   hom :=
     { toLinearMap := (constantDescentDatumBaseChangeEquiv F P).toLinearMap
-      commute_φ := constantDescentDatumBaseChangeEquiv_commute F P }
+      commute_φ := by exact constantDescentDatumBaseChangeEquiv_commute F P }
   inv :=
     { toLinearMap := (constantDescentDatumBaseChangeEquiv F P).symm.toLinearMap
-      commute_φ := constantDescentDatumBaseChangeEquiv_commute_symm F P }
+      commute_φ := by exact constantDescentDatumBaseChangeEquiv_commute_symm F P }
   hom_inv_id := by
     apply DescentDatum.hom_ext
     change (constantDescentDatumBaseChangeEquiv F P).symm.toLinearMap.comp
@@ -688,7 +692,7 @@ lemma constantDescentDatum_baseChangeIso_hom_toLinearMap
     {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀) :
-    (constantDescentDatum_baseChangeIso F P).hom.toLinearMap =
+    (constantDescentDatumBaseChangeIso F P).hom.toLinearMap =
       (constantDescentDatumBaseChangeEquiv F P).toLinearMap :=
   rfl
 
@@ -700,7 +704,7 @@ lemma constantDescentDatum_baseChangeIso_inv_toLinearMap
     {D : ExtendedCosimplicialRing.{uD₀, uD₃, uD₂, uD₁}}
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀) :
-    (constantDescentDatum_baseChangeIso F P).inv.toLinearMap =
+    (constantDescentDatumBaseChangeIso F P).inv.toLinearMap =
       (constantDescentDatumBaseChangeEquiv F P).symm.toLinearMap :=
   rfl
 
@@ -712,7 +716,7 @@ lemma constantDescentDatum_baseChangeIso_hom_tmul
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀)
     (s : D.R₁) (t : E.R₁) (p : P.M) :
-    (constantDescentDatum_baseChangeIso F P).hom.toLinearMap
+    (constantDescentDatumBaseChangeIso F P).hom.toLinearMap
       (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
        letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
        (s ⊗ₜ[E.R₁] (t ⊗ₜ[E.R₀] p) :
@@ -731,7 +735,7 @@ lemma constantDescentDatum_baseChangeIso_inv_tmul
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{uE₀, max uE₁ uD₀ uD₁ uP} E.R₀)
     (s : D.R₁) (t : E.R₁) (p : P.M) :
-    (constantDescentDatum_baseChangeIso F P).inv.toLinearMap
+    (constantDescentDatumBaseChangeIso F P).inv.toLinearMap
       (letI : Algebra E.R₀ D.R₀ := F.f₀.toAlgebra
        letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
        ((F.f₁ t * s) ⊗ₜ[D.R₀] ((1 : D.R₀) ⊗ₜ[E.R₀] p) :
@@ -790,7 +794,7 @@ noncomputable def constantDescentDatumBaseChangeNatIso
           FiniteProjectiveModule.{u, u} D.R₀ ⥤
             DescentDatum.{u, u, u, u} D.toCosimplicialRing) :=
   NatIso.ofComponents
-    (fun P => constantDescentDatum_baseChangeIso F P)
+    (fun P => constantDescentDatumBaseChangeIso F P)
     (fun {P Q} f => by
       apply DescentDatum.hom_ext
       change (constantDescentDatumBaseChangeEquiv F Q).toLinearMap ∘ₗ
@@ -811,7 +815,7 @@ lemma constantDescentDatumBaseChangeNatIso_hom_app
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{u, u} E.R₀) :
     (constantDescentDatumBaseChangeNatIso F).hom.app P =
-      (constantDescentDatum_baseChangeIso F P).hom :=
+      (constantDescentDatumBaseChangeIso F P).hom :=
   rfl
 
 /-- The inverse component of the constant-descent base-change natural
@@ -821,7 +825,7 @@ lemma constantDescentDatumBaseChangeNatIso_inv_app
     (F : ExtendedCosimplicialRingHom E D)
     (P : FiniteProjectiveModule.{u, u} E.R₀) :
     (constantDescentDatumBaseChangeNatIso F).inv.app P =
-      (constantDescentDatum_baseChangeIso F P).inv :=
+      (constantDescentDatumBaseChangeIso F P).inv :=
   rfl
 
 end Functoriality

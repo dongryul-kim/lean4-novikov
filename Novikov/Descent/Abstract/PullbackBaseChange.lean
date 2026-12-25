@@ -1,4 +1,7 @@
-import Novikov.Descent.Abstract.Descent
+module
+
+public import Novikov.Descent.Abstract.Descent
+import Mathlib.Tactic.Ring
 
 /-!
 # Pullback and scalar-extension coherence
@@ -19,6 +22,8 @@ associativity and commutative-square scalar-extension equivalences from
   pullback and scalar extension.
 -/
 
+@[expose] public section
+
 namespace Novikov.Descent.Abstract
 
 open Novikov.Miscellany TensorProduct
@@ -33,14 +38,14 @@ lemma pullbackMap_tmul_apply (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     {h₁ h₂ : R₁ →+* R₃} (hh₁ : g.comp f₁ = h₁) (hh₂ : g.comp f₂ = h₂)
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
     (r : R₃) (m : M₁) :
     pullbackMap f₁ f₂ g hh₁ hh₂ M₁ M₂ φ
       (letI : Algebra R₁ R₃ := h₁.toAlgebra; r ⊗ₜ[R₁] m) =
       (letI : Algebra R₁ R₂ := f₂.toAlgebra
        letI : Algebra R₂ R₃ := g.toAlgebra
        letI : Algebra R₁ R₃ := h₂.toAlgebra
-       (baseChange_assoc_eq f₂ g hh₂ M₂)
+       (baseChangeAssocOfEq f₂ g hh₂ M₂)
         (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra
           (1 : R₂) ⊗ₜ[R₁] m))))) := by
   subst hh₁
@@ -50,7 +55,7 @@ lemma pullbackMap_tmul_apply (f₁ f₂ : R₁ →+* R₂) (g : R₂ →+* R₃)
     (letI : Algebra R₁ R₂ := f₂.toAlgebra
      letI : Algebra R₂ R₃ := g.toAlgebra
      letI : Algebra R₁ R₃ := (g.comp f₂).toAlgebra
-     (baseChange_assoc f₂ g M₂)
+     (baseChangeAssoc f₂ g M₂)
       (r ⊗ₜ[R₂] (φ ((letI : Algebra R₁ R₂ := f₁.toAlgebra
         (1 : R₂) ⊗ₜ[R₁] m)))))
   simp [pullbackMap]
@@ -63,8 +68,8 @@ lemma pullbackMap_naturality
     (M₁ M₂ N₁ N₂ : Type*)
     [AddCommGroup M₁] [Module R₁ M₁] [AddCommGroup M₂] [Module R₁ M₂]
     [AddCommGroup N₁] [Module R₁ N₁] [AddCommGroup N₂] [Module R₁ N₂]
-    (φM : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
-    (φN : baseChange_along f₁ N₁ ≃ₗ[R₂] baseChange_along f₂ N₂)
+    (φM : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
+    (φN : baseChangeAlong f₁ N₁ ≃ₗ[R₂] baseChangeAlong f₂ N₂)
     (u₁ : M₁ →ₗ[R₁] N₁) (u₂ : M₂ →ₗ[R₁] N₂)
     (hφ : φN.toLinearMap ∘ₗ baseChangeMap f₁ u₁ =
       baseChangeMap f₂ u₂ ∘ₗ φM.toLinearMap) :
@@ -77,7 +82,7 @@ lemma pullbackMap_naturality
   have h₁nat := baseChange_assoc_baseChangeMap_naturality f₁ g u₁
   have h₁nat' := linearMap_comp_symm_of_comp h₁nat.symm
   have h₂nat := baseChange_assoc_baseChangeMap_naturality f₂ g u₂
-  letI : Algebra R₂ R₃ := g.toAlgebra
+  let : Algebra R₂ R₃ := g.toAlgebra
   have hφg := congrArg (LinearMap.baseChange R₃) hφ
   simp only [LinearMap.baseChange_comp] at hφg
   change baseChangeMap g φN.toLinearMap ∘ₗ
@@ -87,20 +92,20 @@ lemma pullbackMap_naturality
   apply LinearMap.ext
   intro x
   have e₁ := LinearMap.congr_fun h₁nat' x
-  have eφ := LinearMap.congr_fun hφg ((baseChange_assoc f₁ g M₁).symm x)
+  have eφ := LinearMap.congr_fun hφg ((baseChangeAssoc f₁ g M₁).symm x)
   have e₂ := LinearMap.congr_fun h₂nat
-    (baseChangeMap g φM.toLinearMap ((baseChange_assoc f₁ g M₁).symm x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at e₁ eφ e₂
+    (baseChangeMap g φM.toLinearMap ((baseChangeAssoc f₁ g M₁).symm x))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e₁ eφ e₂
   simp only [pullbackMap, LinearEquiv.trans_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [← e₁]
-  change (baseChange_assoc f₂ g N₂)
+  change (baseChangeAssoc f₂ g N₂)
       (baseChangeMap g φN.toLinearMap
         (baseChangeMap g (baseChangeMap f₁ u₁)
-          ((baseChange_assoc f₁ g M₁).symm x))) =
+          ((baseChangeAssoc f₁ g M₁).symm x))) =
     baseChangeMap (g.comp f₂) u₂
-      ((baseChange_assoc f₂ g M₂)
-        (baseChangeMap g φM.toLinearMap ((baseChange_assoc f₁ g M₁).symm x)))
+      ((baseChangeAssoc f₂ g M₂)
+        (baseChangeMap g φM.toLinearMap ((baseChangeAssoc f₁ g M₁).symm x)))
   rw [eφ, e₂]
 
 end PullbackMap
@@ -118,9 +123,9 @@ noncomputable def baseChangeEquivOfCommSquare
     (hf₁ : q₂.comp f₁ = f₁'.comp q₁) (hf₂ : q₂.comp f₂ = f₂'.comp q₁)
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂) :
-    baseChange_along f₁' (baseChange_along q₁ M₁) ≃ₗ[S₂]
-      baseChange_along f₂' (baseChange_along q₁ M₂) := by
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂) :
+    baseChangeAlong f₁' (baseChangeAlong q₁ M₁) ≃ₗ[S₂]
+      baseChangeAlong f₂' (baseChangeAlong q₁ M₂) := by
   letI : Algebra R₂ S₂ := q₂.toAlgebra
   exact (baseChangeSquare q₁ f₁ f₁' q₂ hf₁.symm M₁).trans
     ((LinearEquiv.baseChange R₂ S₂ _ _ φ).trans
@@ -134,7 +139,7 @@ lemma baseChangeEquivOfCommSquare_tmul
     (hf₁ : q₂.comp f₁ = f₁'.comp q₁) (hf₂ : q₂.comp f₂ = f₂'.comp q₁)
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
     (r : S₂) (s : S₁) (m : M₁) :
     baseChangeEquivOfCommSquare q₁ f₁ f₂ f₁' f₂' q₂ hf₁ hf₂ M₁ M₂ φ
       ((letI : Algebra S₁ S₂ := f₁'.toAlgebra
@@ -158,8 +163,8 @@ lemma baseChangeEquivOfCommSquare_naturality
     {M₁ M₂ N₁ N₂ : Type*}
     [AddCommGroup M₁] [Module R₁ M₁] [AddCommGroup M₂] [Module R₁ M₂]
     [AddCommGroup N₁] [Module R₁ N₁] [AddCommGroup N₂] [Module R₁ N₂]
-    (φM : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂)
-    (φN : baseChange_along f₁ N₁ ≃ₗ[R₂] baseChange_along f₂ N₂)
+    (φM : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂)
+    (φN : baseChangeAlong f₁ N₁ ≃ₗ[R₂] baseChangeAlong f₂ N₂)
     (u₁ : M₁ →ₗ[R₁] N₁) (u₂ : M₂ →ₗ[R₁] N₂)
     (hφ : φN.toLinearMap ∘ₗ baseChangeMap f₁ u₁ =
       baseChangeMap f₂ u₂ ∘ₗ φM.toLinearMap) :
@@ -172,7 +177,7 @@ lemma baseChangeEquivOfCommSquare_naturality
   have hsq₁ := baseChangeSquare_naturality q₁ f₁ f₁' q₂ hf₁.symm u₁
   have hsq₂ := baseChangeSquare_naturality q₁ f₂ f₂' q₂ hf₂.symm u₂
   have hsq₂inv := (linearMap_comp_symm_of_comp hsq₂.symm).symm
-  letI : Algebra R₂ S₂ := q₂.toAlgebra
+  let : Algebra R₂ S₂ := q₂.toAlgebra
   have hφq := congrArg (LinearMap.baseChange S₂) hφ
   simp only [LinearMap.baseChange_comp] at hφq
   change baseChangeMap q₂ φN.toLinearMap ∘ₗ
@@ -187,9 +192,9 @@ lemma baseChangeEquivOfCommSquare_naturality
   have e₂ := LinearMap.congr_fun hsq₂inv
     (baseChangeMap q₂ φM.toLinearMap
       ((baseChangeSquare q₁ f₁ f₁' q₂ hf₁.symm M₁) x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at e₁ eφ e₂
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e₁ eφ e₂
   simp only [baseChangeEquivOfCommSquare, LinearEquiv.trans_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [e₁]
   change (baseChangeSquare q₁ f₂ f₂' q₂ hf₂.symm N₂).symm
       (baseChangeMap q₂ φN.toLinearMap
@@ -221,46 +226,43 @@ lemma pullbackMap_baseChangeEquivOfCommSquare
     (hh₁ : h₁'.comp q₁ = q₃.comp h₁) (hh₂ : h₂'.comp q₁ = q₃.comp h₂)
     (M₁ : Type*) [AddCommGroup M₁] [Module R₁ M₁]
     (M₂ : Type*) [AddCommGroup M₂] [Module R₁ M₂]
-    (φ : baseChange_along f₁ M₁ ≃ₗ[R₂] baseChange_along f₂ M₂) :
+    (φ : baseChangeAlong f₁ M₁ ≃ₗ[R₂] baseChangeAlong f₂ M₂) :
     (baseChangeSquare q₁ h₂ h₂' q₃ hh₂ M₂).toLinearMap ∘ₗ
         (pullbackMap f₁' f₂' g' hgf₁' hgf₂'
-          (baseChange_along q₁ M₁) (baseChange_along q₁ M₂)
+          (baseChangeAlong q₁ M₁) (baseChangeAlong q₁ M₂)
           (baseChangeEquivOfCommSquare q₁ f₁ f₂ f₁' f₂' q₂ hf₁ hf₂
             M₁ M₂ φ)).toLinearMap =
       (letI : Algebra R₃ S₃ := q₃.toAlgebra
-       LinearEquiv.baseChange R₃ S₃ (baseChange_along h₁ M₁)
-         (baseChange_along h₂ M₂)
+       LinearEquiv.baseChange R₃ S₃ (baseChangeAlong h₁ M₁)
+         (baseChangeAlong h₂ M₂)
          (pullbackMap f₁ f₂ g hgf₁ hgf₂ M₁ M₂ φ)).toLinearMap ∘ₗ
         (baseChangeSquare q₁ h₁ h₁' q₃ hh₁ M₁).toLinearMap := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add a b ha hb =>
       simp only [map_add, LinearMap.comp_apply] at ha hb ⊢
       rw [ha, hb]
   | tmul r y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp
+      induction y using TensorProduct.inductionOn with
       | add a b ha hb =>
           simp only [TensorProduct.tmul_add, map_add, LinearMap.comp_apply] at ha hb ⊢
           rw [ha, hb]
       | tmul s m =>
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
           rw [pullbackMap_tmul_apply, baseChangeEquivOfCommSquare_tmul,
             baseChangeSquare_tmul, LinearEquiv.baseChange_tmul,
             pullbackMap_tmul_apply]
           generalize φ (letI : Algebra R₁ R₂ := f₁.toAlgebra
             (1 : R₂) ⊗ₜ[R₁] m) = z
-          induction z using TensorProduct.induction_on with
-          | zero => simp only [TensorProduct.tmul_zero, map_zero]
+          induction z using TensorProduct.inductionOn with
           | add a b ha hb =>
               simp only [TensorProduct.tmul_add, map_add]
               rw [ha, hb]
           | tmul c m' =>
-              letI : Algebra R₂ R₃ := g.toAlgebra
-              letI : Algebra R₁ R₃ := h₂.toAlgebra
-              letI : Algebra R₃ S₃ := q₃.toAlgebra
+              let : Algebra R₂ R₃ := g.toAlgebra
+              let : Algebra R₁ R₃ := h₂.toAlgebra
+              let : Algebra R₃ S₃ := q₃.toAlgebra
               rw [baseChangeSquare_symm_tmul, baseChange_assoc_eq_tmul,
                 baseChangeSquare_tmul]
               simp only [baseChange_assoc_eq_tmul, Algebra.smul_def,

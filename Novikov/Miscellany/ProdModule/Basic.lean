@@ -1,7 +1,9 @@
-import Novikov.Miscellany.Projective
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import Mathlib.CategoryTheory.Iso
+module
+
+public import Novikov.Miscellany.Projective
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import Mathlib.CategoryTheory.Iso
 
 /-!
 # Uniformly bounded products of finite projective modules
@@ -10,6 +12,8 @@ This file constructs explicit finite-free splittings for uniformly bounded
 products of finite-dimensional vector spaces and packages those products as
 finite projective modules over the product ring.
 -/
+
+@[expose] public section
 
 open LinearMap CategoryTheory
 
@@ -72,6 +76,7 @@ private lemma fiberFromFree_comp_fiberIntoFree (i : I) :
 
 /-- The split injection from a product of uniformly bounded finite-dimensional
 fibers into a finite free module over the product ring. -/
+@[no_expose]
 noncomputable def prodModuleIntoFree :
     (∀ i, P i) →ₗ[∀ i, K i] (Fin N → ∀ i, K i) where
   toFun p j i := fiberIntoFree K P N i (p i) j
@@ -87,6 +92,7 @@ noncomputable def prodModuleIntoFree :
     rw [map_smul]
 
 /-- A retraction from the finite free module onto the product module. -/
+@[no_expose]
 noncomputable def prodModuleFromFree :
     (Fin N → ∀ i, K i) →ₗ[∀ i, K i] (∀ i, P i) where
   toFun v i := fiberFromFree K P N hN i (fun j => v j i)
@@ -228,6 +234,7 @@ lemma piOfUniformFinrankIso_inv_apply
 
 /-- The chosen split injection of a single fiber into the uniform finite free
 module. -/
+@[no_expose]
 noncomputable def fiberCoordIntoFree (i : I) :
     (P i).M →ₗ[K i] (Fin N → K i) :=
   fiberIntoFree K (fun i => (P i).M) N i
@@ -240,7 +247,7 @@ noncomputable def piUniformIntoFree :
 @[simp]
 lemma piUniformIntoFree_apply
     (p : (piOfUniformFinrank K P N hN).M) (c : Fin N) (i : I) :
-    piUniformIntoFree K P N hN p c i = fiberCoordIntoFree K P N i (p i) c :=
+    piUniformIntoFree K P N hN p c i = fiberCoordIntoFree K P N i (p i) c := by
   rfl
 
 /-- The retraction from the finite free module onto `piOfUniformFinrank`. -/
@@ -254,9 +261,15 @@ lemma piUniformFromFree_comp_piUniformIntoFree :
   prodModuleFromFree_comp_prodModuleIntoFree K (fun i => (P i).M) N hN
 
 /-- The split retraction from the uniform finite free module onto a single fiber. -/
+@[no_expose]
 noncomputable def fiberCoordFromFree (i : I) :
     (Fin N → K i) →ₗ[K i] (P i).M :=
   fiberFromFree K (fun i => (P i).M) N hN i
+
+@[simp]
+lemma piUniformFromFree_apply (v : Fin N → ∀ i, K i) (i : I) :
+    piUniformFromFree K P N hN v i = fiberCoordFromFree K P N hN i (fun j => v j i) := by
+  rfl
 
 /-- The fiber free-module retraction is left inverse to the fiber injection. -/
 lemma fiberCoordFromFree_comp_fiberCoordIntoFree (i : I) :

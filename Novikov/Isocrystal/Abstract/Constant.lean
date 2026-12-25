@@ -1,5 +1,7 @@
-import Novikov.Isocrystal.Abstract.Category
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Extended abstract isocrystal coefficients
@@ -10,6 +12,8 @@ semilinear modules by scalar extension from the fixed base ring. The extension
 data do not assert that the base ring is the entire fixed subring.
 -/
 
+@[expose] public section
+
 open CategoryTheory TensorProduct
 
 namespace Novikov.Isocrystal.Abstract
@@ -18,7 +22,6 @@ open Novikov.Miscellany
 
 universe u v w x u₀ v₀ w₀ x₀
 
-set_option linter.checkUnivs false in
 /-- A ring with automorphism together with a base-ring extension fixed pointwise
 by the distinguished automorphism. -/
 structure ExtendedRingWithAut extends RingWithAut.{u} where
@@ -175,8 +178,8 @@ noncomputable def constantSemilinearModule
     instFinite := Q.instFinite
     instProjective := Q.instProjective
     semilinearAut := by
-      change baseChange_along E.ι P.M ≃ₛₗ[E.σ.toRingHom]
-        baseChange_along E.ι P.M
+      change baseChangeAlong E.ι P.M ≃ₛₗ[E.σ.toRingHom]
+        baseChangeAlong E.ι P.M
       exact baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes P.M }
 
 /-- The carrier of an extended constant semilinear module is scalar extension. -/
@@ -245,7 +248,7 @@ lemma constantSemilinearModuleMap_tmul
          r ⊗ₜ[E.R₀] p) =
       (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
        r ⊗ₜ[E.R₀] (show P.M →ₗ[E.R₀] Q.M from f) p) := by
-  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  let : Algebra E.R₀ E.R := E.ι.toAlgebra
   exact LinearMap.baseChange_tmul
     (show P.M →ₗ[E.R₀] Q.M from f) r p
 
@@ -259,11 +262,11 @@ noncomputable def constantSemilinearModuleFunctor
   map f := constantSemilinearModuleMap E f
   map_id P := by
     apply SemilinearModule.hom_ext
-    letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+    let : Algebra E.R₀ E.R := E.ι.toAlgebra
     exact LinearMap.baseChange_id
   map_comp f g := by
     apply SemilinearModule.hom_ext
-    letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+    let : Algebra E.R₀ E.R := E.ι.toAlgebra
     exact LinearMap.baseChange_comp (A := E.R) f g
 
 lemma constantSemilinearModuleFunctor_obj
@@ -290,7 +293,7 @@ noncomputable instance constantSemilinearModuleFunctorAdditive
   map_add := by
     intro P Q f g
     apply SemilinearModule.hom_ext
-    letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+    let : Algebra E.R₀ E.R := E.ι.toAlgebra
     exact LinearMap.baseChange_add f g
 
 end Novikov.Isocrystal.Abstract

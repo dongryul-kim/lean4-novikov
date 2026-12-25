@@ -3,19 +3,57 @@ set -euo pipefail
 
 repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository"
+source "$repository/scripts/with_lean_lock.sh"
+novikov_acquire_lean_lock
 
 step() {
   printf '\n==> %s\n' "$1"
 }
 
-step "Check direct-import policy"
+step "Check direct imports and environment-linter coverage"
 python3 scripts/check_imports.py
 
-step "Build Lean sources with warnings treated as errors"
-lake build --wfail
+step "Test project audits, the Lean check lock and profile comparisons"
+python3 -m unittest discover -s test
+
+# SUMMARY.md is a local inventory, not part of a fresh checkout.
+if [[ -f SUMMARY.md ]]; then
+  step "Check SUMMARY.md declaration ownership"
+  python3 scripts/check_summary.py
+else
+  step "Skip declaration ownership check (no local SUMMARY.md)"
+fi
 
 step "Lint the blueprint and generate blueprint/lean_decls"
 python3 blueprint/lint.py
+
+step "Build all Lean sources with warnings treated as errors"
+failed=0
+if ! lake build --wfail Novikov Novikov.All; then
+  # Keep the failure, but still report test and lint results if only warnings
+  # blocked the strict build. Never run those checks against stale imports.
+  failed=1
+  step "Check that all imports built successfully before continuing"
+  lake build Novikov.All
+fi
+
+step "Compile the public API smoke tests"
+lake lean test/RootSmoke.lean -- -DwarningAsError=true
+lake lean test/APISmoke.lean -- -DwarningAsError=true
+lake lean test/DescentSmoke.lean -- -DwarningAsError=true
+
+step "Check the main descent results for direct or inherited sorryAx dependencies"
+# Use the lock already held here and keep the audit import out of RootSmoke.
+lake build +Mathlib.Util.AssertNoSorry:elabArts
+lake env lean --stdin <<'LEAN'
+import Mathlib.Util.AssertNoSorry
+import Novikov
+
+assert_no_sorry Novikov.Descent.vectToNovikovDescent_isEquivalence_real
+assert_no_sorry Novikov.Descent.vectToNovikovDescent_essSurj
+assert_no_sorry Novikov.Descent.vectToNovikovDescent_isEquivalence
+assert_no_sorry Novikov.Descent.vectToNovikovDescentEquivalence
+LEAN
 
 step "Check declarations referenced by the blueprint"
 lake exe checkdecls blueprint/lean_decls
@@ -23,4 +61,8 @@ lake exe checkdecls blueprint/lean_decls
 step "Run project environment linters"
 lake lint
 
+if ((failed)); then
+  printf '\nThe warning-as-error build failed.\n' >&2
+  exit 1
+fi
 printf '\nAll project checks passed.\n'

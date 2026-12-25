@@ -3,7 +3,7 @@ version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["Novikov"]
 lintDriver = "batteries/runLinter"
-lintDriverArgs = ["Novikov"]
+lintDriverArgs = ["Novikov.All"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -11,9 +11,8 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 # The header linter only visits direct root imports and requires a project copyright policy.
 weak.linter.style.header = false
-# Initial zero-debt style bounds; lower the line-length limit in reviewed batches.
 weak.linter.style.longLine = true
-linter.style.longLine.maxLineLength = 650
+linter.style.longLine.maxLineLength = 100
 weak.linter.style.longFile = 1500
 linter.unusedFintypeInType = false
 weak.linter.unusedHavesSuffices = true
@@ -25,8 +24,7 @@ maxSynthPendingDepth = 3
 
 [[lean_lib]]
 name = "Novikov"
-# Remove when Novikov switches to Lean's `module` and `public import` syntax.
-allowNonModules = true
+allowNonModules = false
 
 [[require]]
 scope = "PatrickMassot"

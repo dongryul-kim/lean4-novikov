@@ -1,4 +1,6 @@
-import Novikov.Descent.Product.Trivialization
+module
+
+public import Novikov.Descent.Product.Trivialization
 
 /-!
 # Fiber-trivialization compatibility for product descent
@@ -7,6 +9,8 @@ This file isolates the expensive conversion from linear-map descent compatibilit
 to its pointwise form.  Downstream support estimates can reuse the resulting
 opaque theorem without rechecking that conversion.
 -/
+
+public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -39,7 +43,7 @@ lemma fiberTrivializationLinearEquiv_commute_φ_apply
         (fiberTrivializationLinearEquiv K M i).toLinearMap)
       ((fiberDescentDatum K M i).φ x) := by
   have h := LinearMap.congr_fun (fiberTrivializationLinearEquiv_commute_φ K M i) x
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using h
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using h
 
 end
 

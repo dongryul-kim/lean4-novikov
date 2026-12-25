@@ -1,5 +1,7 @@
-import Novikov.Descent.Product.SupportEstimate
-import Novikov.Miscellany.ProdModule.Projector
+module
+
+public import Novikov.Descent.Product.SupportEstimate
+public import Novikov.Miscellany.ProdModule.Projector
 
 /-!
 # Essential-surjectivity construction for products
@@ -11,6 +13,8 @@ the product fiber-trivialized finite-free coordinates, whose coefficientwise
 range was proved in `SupportEstimate.lean`, back to Novikov series over the
 product coefficient ring.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -40,13 +44,20 @@ private lemma coeffwiseRealCHom_f₁_trivializedCoordLift
   exact coeffwiseRangeLift_spec K (trivializedCoordFamily K M m c)
     (trivializedCoordinatesInCoeffwiseRange K M m c)
 
-@[simp]
 lemma coeffwiseRealCHom_f₁_trivializedCoordLift_apply
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (m : M.M) (c : Fin (productFiberRankBoundN K M)) (i : I) :
     (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) i =
       trivializedCoordFamily K M m c i := by
   rw [coeffwiseRealCHom_f₁_trivializedCoordLift]
+
+@[simp]
+lemma coeffwiseEvalRingHom_trivializedCoordLift
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
+    (m : M.M) (c : Fin (productFiberRankBoundN K M)) (i : I) :
+    coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K i
+        (trivializedCoordLift K M m c) = trivializedCoordFamily K M m c i :=
+  coeffwiseRealCHom_f₁_trivializedCoordLift_apply K M m c i
 
 /-- Lifted finite-free coordinate vector of the product fiber trivialization. -/
 private noncomputable def trivializedCoordLiftVector
@@ -81,7 +92,7 @@ private lemma trivializedCoordFamily_add
     (m n : M.M) (c : Fin (productFiberRankBoundN K M)) :
     trivializedCoordFamily K M (m + n) c =
       trivializedCoordFamily K M m c + trivializedCoordFamily K M n c := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
     (coeffwiseRealCHom K).f₁.toAlgebra
   change prodTrivializationCoord K M
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] (m + n)) c =
@@ -101,7 +112,7 @@ private lemma trivializedCoordFamily_smul
     (r : (realC (∀ i, K i)).R₁) (m : M.M) (c : Fin (productFiberRankBoundN K M)) :
     trivializedCoordFamily K M (r • m) c =
       fun i => (coeffwiseRealCHom K).f₁ r i * trivializedCoordFamily K M m c i := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
     (coeffwiseRealCHom K).f₁.toAlgebra
   change prodTrivializationCoord K M
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] (r • m)) c =
@@ -169,6 +180,7 @@ private noncomputable def trivializedCoordLiftLinearMap
     exact trivializedCoordLift_smul K M r m c
 
 /-- The underlying `R₁`-linear map from `M` to the candidate constant object. -/
+@[no_expose]
 noncomputable def toConstantLinearMap
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     M.M →ₗ[(realC (∀ i, K i)).R₁]
@@ -208,7 +220,7 @@ private lemma toConstantModuleElement_coord_projector
       (realC (∀ i, K i)).R₁ (trivializedCoordLiftVector K M m) := by
   let R := (realC (∀ i, K i)).R₁
   let A := ∀ i, K i
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
   change FiniteProjectiveModule.piUniformBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M) R
@@ -240,7 +252,7 @@ private lemma trivializedCoordLiftVector_projector
   let A := ∀ i, K i
   let N := productFiberRankBoundN K M
   let hN := fiberConstModule_finrank_le K M
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
   change FiniteProjectiveModule.piUniformProjectorCoord K (fiberConstModule K M) N hN R
       (trivializedCoordLiftVector K M m) = trivializedCoordLiftVector K M m
@@ -251,7 +263,7 @@ private lemma trivializedCoordLiftVector_projector
         (trivializedCoordLiftVector K M m) d) =
     (coeffwiseRealCHom K).f₁ (trivializedCoordLiftVector K M m d)
   funext i
-  letI : Algebra (K i) (realC (K i)).R₁ :=
+  let : Algebra (K i) (realC (K i)).R₁ :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
   let x : (M.baseChange (coeffwiseRealCHom K)).M :=
     (letI : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ := (coeffwiseRealCHom K).f₁.toAlgebra
@@ -278,12 +290,14 @@ private lemma trivializedCoordLiftVector_projector
           rw [show (∑ c : Fin N,
               (coeffwiseRealCHom K).f₁
                 ((algebraMap A R)
-                    (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c) *
+                    (FiniteProjectiveModule.piUniformProjectorMatrix K
+                      (fiberConstModule K M) N hN d c) *
                   trivializedCoordLiftVector K M m c)) i =
               ∑ c : Fin N,
                 ((coeffwiseRealCHom K).f₁
                   ((algebraMap A R)
-                      (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c) *
+                      (FiniteProjectiveModule.piUniformProjectorMatrix K
+                        (fiberConstModule K M) N hN d c) *
                     trivializedCoordLiftVector K M m c)) i by
             exact Finset.sum_apply i Finset.univ _]
           apply Finset.sum_congr rfl
@@ -291,7 +305,8 @@ private lemma trivializedCoordLiftVector_projector
           rw [map_mul]
           change (coeffwiseRealCHom K).f₁
               ((algebraMap A R)
-                (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c)) i *
+                (FiniteProjectiveModule.piUniformProjectorMatrix K
+                  (fiberConstModule K M) N hN d c)) i *
               (coeffwiseRealCHom K).f₁ (trivializedCoordLiftVector K M m c) i =
             (algebraMap (K i) (realC (K i)).R₁)
                 (FiniteProjectiveModule.fiberProjectorMatrix K (fiberConstModule K M) N hN i d c) *
@@ -299,15 +314,19 @@ private lemma trivializedCoordLiftVector_projector
           congr 1
           · have halg : (coeffwiseRealCHom K).f₁
                 ((algebraMap A R)
-                  (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c)) i =
+                  (FiniteProjectiveModule.piUniformProjectorMatrix K
+                    (fiberConstModule K M) N hN d c)) i =
               (algebraMap (K i) (realC (K i)).R₁)
-                ((FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c) i) := by
+                ((FiniteProjectiveModule.piUniformProjectorMatrix K
+                  (fiberConstModule K M) N hN d c) i) := by
               change coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K i
                   (Novikov.algebraMapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
                     (A := ∀ i, K i)
-                    (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c)) =
+                    (FiniteProjectiveModule.piUniformProjectorMatrix K
+                      (fiberConstModule K M) N hN d c)) =
                 Novikov.algebraMapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K i)
-                  ((FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M) N hN d c) i)
+                  ((FiniteProjectiveModule.piUniformProjectorMatrix K
+                    (fiberConstModule K M) N hN d c) i)
               exact coeffwiseEvalRingHom_algebraMapNovikov
                 (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K i
                 (FiniteProjectiveModule.piUniformProjectorMatrix K (fiberConstModule K M)
@@ -339,7 +358,7 @@ private lemma toConstantModuleElement_coord
     trivializedCoordLiftVector K M m := by
   let R := (realC (∀ i, K i)).R₁
   let A := ∀ i, K i
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
   rw [toConstantModuleElement_coord_projector, trivializedCoordLiftVector_projector]
 
@@ -379,21 +398,23 @@ private lemma toConstantModuleElement_prod_coord
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m) := by
   let R := (realC (∀ i, K i)).R₁
   let T := (prodRealC K).R₁
-  letI : Algebra (∀ i, K i) R :=
+  let : Algebra (∀ i, K i) R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
-  letI : Algebra (∀ i, K i) T := ((coeffwiseRealCHom K).f₁.comp
+  let : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra (∀ i, K i) T := ((coeffwiseRealCHom K).f₁.comp
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀).toAlgebra
-  letI : IsScalarTower (∀ i, K i) R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  let : IsScalarTower (∀ i, K i) R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   change FiniteProjectiveModule.piUniformBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M) T
-      ((TensorProduct.AlgebraTensorModule.cancelBaseChange (∀ i, K i) R T T (productConstModule K M).M)
+      ((TensorProduct.AlgebraTensorModule.cancelBaseChange (∀ i, K i) R T T
+        (productConstModule K M).M)
         ((1 : T) ⊗ₜ[R] toConstantModuleElement K M m)) =
     prodTrivializationCoord K M ((1 : T) ⊗ₜ[R] m)
   calc
     FiniteProjectiveModule.piUniformBaseChangeCoord K (fiberConstModule K M)
       (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M) T
-      ((TensorProduct.AlgebraTensorModule.cancelBaseChange (∀ i, K i) R T T (productConstModule K M).M)
+      ((TensorProduct.AlgebraTensorModule.cancelBaseChange (∀ i, K i) R T T
+        (productConstModule K M).M)
         ((1 : T) ⊗ₜ[R] toConstantModuleElement K M m))
       = fun c => algebraMap R T
           (FiniteProjectiveModule.piUniformBaseChangeCoord K (fiberConstModule K M)
@@ -475,12 +496,12 @@ private lemma toConstantLinearMap_prod_coord_map
   let R := (realC (∀ i, K i)).R₁
   let T := (prodRealC K).R₁
   let A := ∀ i, K i
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
-  letI : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
+  let : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀).toAlgebra
-  letI : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  let : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   let P := fiberConstModule K M
   let N := productFiberRankBoundN K M
   let hN := fiberConstModule_finrank_le K M
@@ -536,7 +557,8 @@ private lemma toConstantLinearMap_prod_coord_map
               ((1 : T) ⊗ₜ[R] toConstantModuleElement K M m)) := by
             rw [LinearMap.baseChange_tmul]
             change FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN T
-              ((TensorProduct.AlgebraTensorModule.cancelBaseChange A R T T (productConstModule K M).M)
+              ((TensorProduct.AlgebraTensorModule.cancelBaseChange A R T T
+                (productConstModule K M).M)
                 (s ⊗ₜ[R] toConstantModuleElement K M m)) = _
             rw [hcancel]
             change FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN T
@@ -563,7 +585,7 @@ private lemma prodFiberConstCoord_injective
     Function.Injective (prodFiberConstCoord K M) := by
   intro y z hyz
   ext i
-  letI : Algebra (K i) (realC (K i)).R₁ :=
+  let : Algebra (K i) (realC (K i)).R₁ :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
   apply FiniteProjectiveModule.fiberBaseChangeCoord_injective K (fiberConstModule K M)
     (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M) i (realC (K i)).R₁
@@ -595,12 +617,12 @@ lemma toConstantLinearMap_prod_cancel_injective
       (TensorProduct.AlgebraTensorModule.cancelBaseChange A R T T (productConstModule K M).M)
         ((LinearMap.baseChange T (toConstantLinearMap K M)) x)) := by
   intro R T A
-  letI : Algebra A R :=
+  let : Algebra A R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
-  letI : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
+  let : Algebra R T := (coeffwiseRealCHom K).f₁.toAlgebra
+  let : Algebra A T := ((coeffwiseRealCHom K).f₁.comp
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀).toAlgebra
-  letI : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  let : IsScalarTower A R T := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
   change Function.Injective (toConstantLinearMapProdCancel K M)
   apply Function.Injective.of_comp
     (f := FiniteProjectiveModule.piUniformBaseChangeCoord K (fiberConstModule K M)

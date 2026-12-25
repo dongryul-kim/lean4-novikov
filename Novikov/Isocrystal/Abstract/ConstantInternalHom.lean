@@ -1,7 +1,9 @@
-import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.Dual -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Abstract.Dual -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
 
 /-!
 # Internal Homs of constant semilinear modules
@@ -10,6 +12,8 @@ This file identifies the constant semilinear module attached to a Hom module
 with the internal Hom of the corresponding constant semilinear modules. The
 comparison is induced by the finite-projective Hom/base-change equivalence.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -42,7 +46,7 @@ lemma constantSemilinearModuleInternalHomLinearEquiv_tmul
          r ⊗ₜ[E.R₀] f) =
       (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
        r • LinearMap.baseChange E.R f) := by
-  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  let : Algebra E.R₀ E.R := E.ι.toAlgebra
   exact homBaseChangeEquiv_tmul E.R r f
 
 private noncomputable def constantSemilinearModuleInternalHomAction
@@ -90,7 +94,7 @@ private lemma constantSemilinearModuleInternalHomLinearEquiv_commute_raw
        homBaseChangeEquiv E.R
         (baseChangeSemilinearSelfEquiv E.ι E.σ E.fixes
           (P.M →ₗ[E.R₀] Q.M) x)) := by
-  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  let : Algebra E.R₀ E.R := E.ι.toAlgebra
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r f =>
@@ -135,7 +139,7 @@ noncomputable def constantSemilinearModuleInternalHomIso
   let e := constantSemilinearModuleInternalHomLinearEquiv E P Q
   { hom :=
       { toLinearMap := e.toLinearMap
-        commute := constantSemilinearModuleInternalHomLinearEquiv_commute E P Q }
+        commute := by exact constantSemilinearModuleInternalHomLinearEquiv_commute E P Q }
     inv :=
       { toLinearMap := e.symm.toLinearMap
         commute := by

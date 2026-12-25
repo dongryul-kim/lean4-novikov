@@ -1,10 +1,12 @@
-import Novikov.Descent.CoefficientBaseChange
-import Novikov.Descent.ProdAlgClosed
-import Novikov.Isocrystal.Injective
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Spectrum.Prime.Basic
-import Mathlib.RingTheory.Nilpotent.Lemmas
+module
+
+public import Novikov.Descent.CoefficientBaseChange
+public import Novikov.Descent.ProdAlgClosed
+public import Novikov.Isocrystal.Injective
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Spectrum.Prime.Basic
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Real Novikov descent over reduced rings
@@ -15,6 +17,8 @@ product-field descent makes every descent datum constant. Isocrystal
 base-change compatibility and injectivity then descend constancy to the
 original ring.
 -/
+
+@[expose] public section
 
 noncomputable section
 
@@ -73,15 +77,15 @@ theorem descentToIsocrystal_obj_is_const_of_reduced
   let f : A →+* B := reducedEmbedding A
   let F_B := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) B
   let M_B := M.baseChange (realCCoeffHom f)
-  haveI : F_B.IsEquivalence :=
+  have : F_B.IsEquivalence :=
     vectToNovikovDescent_isEquivalence_prod_algClosed K
   let P_B : FiniteProjectiveModule.{u, u} B := F_B.objPreimage M_B
   let ε_B : F_B.obj P_B ≅ M_B := F_B.objObjPreimageIso M_B
   let D_A := descentToIsocrystal.{u, u} (Λ := Λ) A
   let D_B := descentToIsocrystal.{u, u} (Λ := Λ) B
-  let α_B := descentToIsocrystal_comp_vectToNovikovDescent_iso.{u, u}
+  let α_B := descentToIsocrystalCompVectToNovikovDescentIso.{u, u}
     (Λ := Λ) (A := B)
-  let β := descentToIsocrystal_baseChangeIso (Λ := Λ) f M
+  let β := descentToIsocrystalBaseChangeIso (Λ := Λ) f M
   let iso_over_B : Novikov.baseChange f (D_A.obj M) ≅
       (NovikovIsocrystal.vectToNovIsoc.{u, u}
         (Λ := Λ) (A := B)).obj P_B :=
@@ -94,27 +98,27 @@ theorem vectToNovikovDescent_isEquivalence_reduced
     (A : Type u) [CommRing A] [IsReduced A] :
     (vectToNovikovDescent.{0, u, u}
       (⊤ : AddSubgroup ℝ) A).IsEquivalence := by
-  letI : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
+  let : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
   let F := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) A
   have hFF : F.FullyFaithful :=
-    vectToNovikovDescent_fullyFaithful (⊤ : AddSubgroup ℝ) A
-  letI : F.Faithful := hFF.faithful
-  letI : F.Full := hFF.full
-  letI : F.EssSurj := by
+    vectToNovikovDescentFullyFaithful (⊤ : AddSubgroup ℝ) A
+  let : F.Faithful := hFF.faithful
+  let : F.Full := hFF.full
+  let : F.EssSurj := by
     constructor
     intro M
     obtain ⟨P, ⟨e⟩⟩ :=
       descentToIsocrystal_obj_is_const_of_reduced (Λ := (2 : ℝ)) A M
     refine ⟨P, ⟨?_⟩⟩
-    let α := descentToIsocrystal_comp_vectToNovikovDescent_iso.{u, u}
+    let α := descentToIsocrystalCompVectToNovikovDescentIso.{u, u}
       (Λ := (2 : ℝ)) (A := A)
-    exact (descentToIsocrystal_fullyFaithful.{u, u}
+    exact (descentToIsocrystalFullyFaithful.{u, u}
       (Λ := (2 : ℝ)) (A := A)).preimageIso ((α.app P).trans e.symm)
   exact ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The bundled equivalence for constant real Novikov descent over a reduced
 ring. -/
-noncomputable def vectToNovikovDescent_equivalence_reduced
+noncomputable def vectToNovikovDescentEquivalenceReduced
     (A : Type u) [CommRing A] [IsReduced A] :
     FiniteProjectiveModule.{u, u} A ≌
       NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A := by

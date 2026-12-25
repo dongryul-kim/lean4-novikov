@@ -1,5 +1,7 @@
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Series.ModuleBaseChange
+module
+
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Series.ModuleBaseChange
 
 /-!
 # Normalized endomorphism base change
@@ -7,6 +9,8 @@ import Novikov.Series.ModuleBaseChange
 This file defines normalized base change of endomorphisms, its coefficient
 naturality, and its specializations to the five Čech face maps.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -38,11 +42,10 @@ theorem homBaseChangeEquiv_normalizedEndBaseChange
         (Novikov.Miscellany.algebraTensorMap f (Module.End A P.M) x) =
       normalizedEndBaseChange f P
         (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) R x) := by
-  letI : Algebra R S := f.toRingHom.toAlgebra
-  letI : IsScalarTower A R S :=
+  let : Algebra R S := f.toRingHom.toAlgebra
+  let : IsScalarTower A R S :=
     IsScalarTower.of_algebraMap_eq (fun a => (f.commutes a).symm)
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r u =>
       simp only [Novikov.Miscellany.algebraTensorMap_tmul, homBaseChangeEquiv_tmul]
@@ -50,8 +53,7 @@ theorem homBaseChangeEquiv_normalizedEndBaseChange
       simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe]
       apply LinearMap.ext
       intro w
-      induction w using TensorProduct.induction_on with
-      | zero => simp
+      induction w using TensorProduct.inductionOn with
       | add w₁ w₂ hw₁ hw₂ => simp only [map_add, hw₁, hw₂]
       | tmul s z =>
           change (f r • LinearMap.baseChange S u) (s ⊗ₜ[A] z) =
@@ -155,6 +157,8 @@ noncomputable def π₂₃End {C : Type*} [CommRing C]
         (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M) :=
   normalizedEndBaseChange (substituteAlgHom Fin.succ) P
 
+/-- For a map `f : R →+* S` of Novikov rings preserving constant series, identify the iterated
+base change `S ⊗[R] (R ⊗[A] P.M)` with the direct base change `S ⊗[A] P.M`. -/
 noncomputable def normalizedCancelHom
     {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]
     (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
@@ -203,10 +207,9 @@ theorem normalizedCancelHom_tmul_right
         LinearMap.id x := by
   let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
-  letI : Algebra R S := f.toAlgebra
+  let : Algebra R S := f.toAlgebra
   dsimp only
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       rw [TensorProduct.tmul_add, map_add, hx, hy, map_add, smul_add]
   | tmul r p =>

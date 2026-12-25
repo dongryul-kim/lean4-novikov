@@ -1,4 +1,6 @@
-import Novikov.Isocrystal.Abstract.Dual
+module
+
+public import Novikov.Isocrystal.Abstract.Dual
 
 /-!
 # Double-dual reflexivity for semilinear modules
@@ -7,6 +9,8 @@ Finite-projective semilinear modules identify canonically with their double
 duals. The evaluation equivalence is compatible with the distinguished
 semilinear automorphisms.
 -/
+
+@[expose] public section
 
 namespace Novikov.Isocrystal.Abstract
 

@@ -1,4 +1,7 @@
-import Novikov.Miscellany.ProdModule.Coordinates
+module
+
+public import Novikov.Miscellany.ProdModule.Coordinates
+import Mathlib.Tactic.Ring
 
 /-!
 # Coordinate projectors for uniformly bounded products
@@ -6,6 +9,8 @@ import Novikov.Miscellany.ProdModule.Coordinates
 This file defines finite-free coordinate projectors and projector matrices for
 uniformly bounded product modules and their individual fibers.
 -/
+
+@[expose] public section
 
 open LinearMap TensorProduct CategoryTheory
 open scoped BigOperators
@@ -55,7 +60,8 @@ lemma piUniformProjectorCoord_baseChangeCoord
       ((LinearMap.baseChange S down) (e.symm (e ((LinearMap.baseChange S into) y))))) =
     e ((LinearMap.baseChange S into) y)
   rw [LinearEquiv.symm_apply_apply]
-  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) = LinearMap.id := by
+  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) =
+      LinearMap.id := by
     rw [← LinearMap.baseChange_comp, piUniformFromFree_comp_piUniformIntoFree,
       LinearMap.baseChange_id]
   change e ((LinearMap.baseChange S into)
@@ -143,7 +149,8 @@ lemma fiberBaseChangeProjectorCoord_baseChangeCoord
       ((LinearMap.baseChange S down) (e.symm (e ((LinearMap.baseChange S into) y))))) =
     e ((LinearMap.baseChange S into) y)
   rw [LinearEquiv.symm_apply_apply]
-  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) = LinearMap.id := by
+  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) =
+      LinearMap.id := by
     rw [← LinearMap.baseChange_comp, fiberCoordFromFree_comp_fiberCoordIntoFree,
       LinearMap.baseChange_id]
   change e ((LinearMap.baseChange S into)
@@ -169,12 +176,8 @@ lemma piUniformProjectorMatrix_apply (d c : Fin N) (i : I) :
     · subst j
       simp
     · simp [Pi.single_eq_of_ne h]
-  change (fiberCoordIntoFree K P N i)
-      ((fiberCoordFromFree K P N hN i)
-        (fun j : Fin N => ((Pi.single c (1 : ∀ i, K i) : Fin N → (∀ i, K i)) j) i)) d =
-    (fiberCoordIntoFree K P N i)
-      ((fiberCoordFromFree K P N hN i) (Pi.single c (1 : K i))) d
-  rw [hsingle]
+  rw [piUniformFromFree_apply, hsingle]
+  rfl
 
 /-- The fiber coordinate projector sends a coordinate basis vector to the
 corresponding column of its matrix. -/

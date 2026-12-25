@@ -1,14 +1,16 @@
-import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Constant
-import Novikov.Isocrystal.BaseChange
-import Novikov.Isocrystal.Injective.Submodule
-import Novikov.Series.Module -- shake: keep (direct API dependency)
-import Novikov.Series.Projective
-import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.RingTheory.Flat.Basic
+module
+
+public import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Constant
+public import Novikov.Isocrystal.BaseChange
+public import Novikov.Isocrystal.Injective.Submodule
+public import Novikov.Series.Module -- shake: keep (direct API dependency)
+public import Novikov.Series.Projective
+public import Novikov.Miscellany.Topology -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Injectivity of Novikov Isocrystals (Proposition 3.7)
@@ -17,6 +19,8 @@ Formalizes paper.tex:744-781. A Novikov isocrystal `M` over `A` whose base
 change to `B` is constant is itself constant, given `A ↪ B` injective.
 The Frobenius-limit submodule input (Lemma 3.6) is in `Injective/Submodule.lean`.
 -/
+
+public section
 
 open CategoryTheory
 open TensorProduct
@@ -27,25 +31,20 @@ variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 
 section NovIsocInjective
 
-universe u
+universe u v
 
 variable {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B)
 
-/-- Compatibility name for the canonical constant-series equivalence. -/
-noncomputable def constIsocrystal_to_realSeries {R : Type u} [CommRing R]
-    (N₀ : FiniteProjectiveModule R) :
-    (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := R) N₀).M ≃ₗ[RealNovikovSeries R]
-      RealNovikovSeries N₀.M :=
-  NovikovIsocrystal.constIsocrystalToRealSeries N₀
+open NovikovIsocrystal (constIsocrystalToRealSeries)
 
 /-- Compatibility name for canonical forward Frobenius compatibility. -/
 lemma constIsocrystal_to_realSeries_commutes_frobenius
     {R : Type u} [CommRing R] (N₀ : FiniteProjectiveModule R)
     (x : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).M) :
-    (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
-        ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).F_M x) =
+    (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
+        ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).frobeniusEquiv x) =
       frobenius Λ
-        ((constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap x) :=
+        ((constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap x) :=
   NovikovIsocrystal.constIsocrystalToRealSeries_frobenius N₀ x
 
 /-- The map `m ↦ 1 ⊗ m` from `M.M` to `R_B ⊗_{R_A} M.M` is injective when `f : A → B`
@@ -57,9 +56,9 @@ lemma one_tensor_injective (M : NovikovIsocrystal (Λ := Λ) A) (hf : Function.I
     Function.Injective (fun m : M.M =>
       ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m
         : (RealNovikovSeries B) ⊗[RealNovikovSeries A] M.M)) := by
-  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-  letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-  haveI : Module.Flat (RealNovikovSeries A) M.M := inferInstance
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+  let : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+  have : Module.Flat (RealNovikovSeries A) M.M := inferInstance
   let φ_lin : (RealNovikovSeries A) →ₗ[RealNovikovSeries A] (RealNovikovSeries B) :=
     Algebra.linearMap _ _
   have hφ_inj : Function.Injective φ_lin := by
@@ -100,35 +99,111 @@ lemma one_tensor_injective (M : NovikovIsocrystal (Λ := Λ) A) (hf : Function.I
     rw [h_sym m1, h_sym m2]; exact h_one_tensor_eq
   exact (TensorProduct.lid (RealNovikovSeries A) M.M).symm.injective h_via_symm
 
-/--
-Proposition 3.7 (`Prop:NovIsocInjective`): If `f : A → B` is an injective
-ring homomorphism and the base change of a Novikov isocrystal `M` to `B`
-is the constant isocrystal of a finite projective `B`-module `N₀`,
-then `M` is itself a constant isocrystal of some finite projective `A`-module.
--/
-lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ := Λ) A)
-    (N₀ : FiniteProjectiveModule B)
+/-- The constant trivialization carries `m ↦ 1 ⊗ m` to a closed embedding into series. -/
+private lemma isClosedEmbedding_baseChange_const (hf : Function.Injective f)
+    (N₀ : FiniteProjectiveModule.{u, v} B) (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
     (iso : baseChange f M ≅ NovikovIsocrystal.ConstIsocrystal N₀) :
-    ∃ (M₀ : FiniteProjectiveModule A), Nonempty (M ≅ NovikovIsocrystal.ConstIsocrystal M₀) := by
-  -- Shared helper: the algebra map R_A → R_B is a closed embedding.
-  -- (Needs `DiscreteTopology B` which is set locally.)
-  have h_alg_closed_emb_lemma : Topology.IsClosedEmbedding
-      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f : RealNovikovSeries A → RealNovikovSeries B) := by
-    letI : TopologicalSpace B := ⊥
-    haveI : DiscreteTopology B := ⟨rfl⟩
+    let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+    let : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+    @Topology.IsClosedEmbedding M.M (RealNovikovSeries N₀.M)
+      (canonicalTopology (RealNovikovSeries A) M.M) inferInstance
+      (fun m => (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
+        (iso.hom.toLinearMap ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m))) := by
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+  let : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+  have h_alg_closed_emb : Topology.IsClosedEmbedding
+      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f :
+        RealNovikovSeries A → RealNovikovSeries B) := by
+    let : TopologicalSpace B := ⊥
+    have : DiscreteTopology B := ⟨rfl⟩
     have h_emb : Topology.IsEmbedding (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) :=
       lmap_isEmbedding (Γ := (⊤ : AddSubgroup ℝ)) (R := ℤ)
         (f.toAddMonoidHom.toIntLinearMap) hf
     have h_cl : IsClosed (Set.range (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f)) :=
       realNovikovSeriesRingHom_closed_range f
     exact Topology.IsClosedEmbedding.mk h_emb h_cl
-  -- Now the main proof.
-  letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-  letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-  letI : Module A N₀.M := Module.compHom N₀.M f
-  letI : Module (RealNovikovSeries A) (baseChange f M).M :=
+  -- Base change is a closed embedding for the canonical topologies.
+  let tM_M : TopologicalSpace M.M :=
+    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
+  let tRB_M : TopologicalSpace ((baseChange f M).M) :=
+    Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
+  have h_ι_cl_emb : @Topology.IsClosedEmbedding M.M ((baseChange f M).M) tM_M tRB_M
+      (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
+        (1 : RealNovikovSeries B)) :=
+    Novikov.Miscellany.isClosedEmbedding_baseChange h_alg_closed_emb M.M
+  let tCI_M : TopologicalSpace ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).M) :=
+    Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
+  -- The isocrystal isomorphism is continuous in both directions.
+  have h_iso_hom_cont : @Continuous _ _ tRB_M tCI_M iso.hom.toLinearMap :=
+    Novikov.Miscellany.canonicalTopology.continuous_linearMap
+      (RealNovikovSeries B) _ _ iso.hom.toLinearMap
+  have h_iso_inv_cont : @Continuous _ _ tCI_M tRB_M iso.inv.toLinearMap :=
+    Novikov.Miscellany.canonicalTopology.continuous_linearMap
+      (RealNovikovSeries B) _ _ iso.inv.toLinearMap
+  -- The canonical topology on series over `N₀.M` is the t-adic topology.
+  have h_canon_eq : Novikov.Miscellany.canonicalTopology
+      (RealNovikovSeries B) (RealNovikovSeries N₀.M) =
+      (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
+    canonicalTopology_realNovikovSeries_eq (A := B) (M := N₀.M)
+  have h_ε_cont :
+      @Continuous _ _ tCI_M (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M))
+        (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap := by
+    rw [← h_canon_eq]
+    exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
+      (RealNovikovSeries B) _ _ (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
+  have h_ε_inv_cont :
+      @Continuous _ _ (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) tCI_M
+        (constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap := by
+    rw [← h_canon_eq]
+    exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
+      (RealNovikovSeries B) _ _ (constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap
+  -- Build the homeomorphism `R_B ⊗ M.M ≃ₜ R(N₀.M)`.
+  let h_homeo :
+      @Homeomorph _ _ tRB_M (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
+    { toFun := fun x => (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
+        (iso.hom.toLinearMap x)
+      invFun := fun y => iso.inv.toLinearMap
+        ((constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap y)
+      left_inv := by
+        intro x
+        change iso.inv.toLinearMap ((constIsocrystalToRealSeries (Λ := Λ) N₀).symm
+            ((constIsocrystalToRealSeries (Λ := Λ) N₀) (iso.hom.toLinearMap x))) = x
+        rw [LinearEquiv.symm_apply_apply]
+        change (iso.inv.toLinearMap.comp iso.hom.toLinearMap) x = x
+        change (iso.hom ≫ iso.inv).toLinearMap x = x
+        rw [iso.hom_inv_id]; rfl
+      right_inv := by
+        intro y
+        change (constIsocrystalToRealSeries (Λ := Λ) N₀)
+          (iso.hom.toLinearMap (iso.inv.toLinearMap
+            ((constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap y))) = y
+        have h : iso.hom.toLinearMap (iso.inv.toLinearMap
+            ((constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap y)) =
+            (constIsocrystalToRealSeries (Λ := Λ) N₀).symm.toLinearMap y := by
+          change (iso.hom.toLinearMap.comp iso.inv.toLinearMap) _ = _
+          change (iso.inv ≫ iso.hom).toLinearMap _ = _
+          rw [iso.inv_hom_id]; rfl
+        rw [h]
+        exact (constIsocrystalToRealSeries (Λ := Λ) N₀).apply_symm_apply y
+      continuous_toFun := h_ε_cont.comp h_iso_hom_cont
+      continuous_invFun := h_iso_inv_cont.comp h_ε_inv_cont }
+  exact h_homeo.isClosedEmbedding.comp h_ι_cl_emb
+
+/-- Embed the isocrystal as a closed, Frobenius-stable submodule of series over `N₀.M`. -/
+private lemma exists_closedEmbedding_baseChange_const (hf : Function.Injective f)
+    (N₀ : FiniteProjectiveModule.{u, v} B) (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
+    (iso : baseChange f M ≅ NovikovIsocrystal.ConstIsocrystal N₀) :
+    let : Module A N₀.M := Module.compHom N₀.M f
+    ∃ ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N₀.M,
+      Function.Injective ψ ∧ (∀ m, frobenius Λ (ψ m) = ψ (M.frobeniusEquiv m)) ∧
+      @Topology.IsClosedEmbedding M.M (RealNovikovSeries N₀.M)
+        (canonicalTopology (RealNovikovSeries A) M.M) inferInstance ψ := by
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
+  let : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
+  let : Module A N₀.M := Module.compHom N₀.M f
+  let : Module (RealNovikovSeries A) (baseChange f M).M :=
     Module.compHom _ (algebraMap (RealNovikovSeries A) (RealNovikovSeries B))
-  letI : Module (RealNovikovSeries A) (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := B) N₀).M :=
+  let : Module (RealNovikovSeries A) (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := B) N₀).M :=
     Module.compHom _ (algebraMap (RealNovikovSeries A) (RealNovikovSeries B))
   -- Key lemma: (algebraMap R_A R_B a) • s = a • s on RealNovikovSeries N₀.M
   have h_smul_algebraMap (a : RealNovikovSeries A) (s : RealNovikovSeries N₀.M) :
@@ -154,13 +229,13 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
   have h_embed : ∃ ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N₀.M,
       Function.Injective ψ ∧
       (∀ m, (frobenius Λ : RealNovikovSeries N₀.M →+ RealNovikovSeries N₀.M) (ψ m) =
-        ψ (M.F_M m)) ∧
-      (∀ m, ψ m = (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+        ψ (M.frobeniusEquiv m)) ∧
+      (∀ m, ψ m = (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
         (iso.hom.toLinearMap
           ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m))) := by
     -- ι : M.M ↪ (baseChange f M).M via 1 ⊗ -
     let ι (m : M.M) : (baseChange f M).M := (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m
-    haveI : IsScalarTower (RealNovikovSeries A) (RealNovikovSeries A) (RealNovikovSeries B) := by
+    have : IsScalarTower (RealNovikovSeries A) (RealNovikovSeries A) (RealNovikovSeries B) := by
       refine ⟨fun x y z => ?_⟩
       calc
         ((x * y) • z) = (algebraMap (RealNovikovSeries A) (RealNovikovSeries B) (x * y)) * z := rfl
@@ -168,9 +243,9 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
         _ = (algebraMap _ _ x) * ((algebraMap _ _ y) * z) := by rw [mul_assoc]
         _ = x • ((algebraMap _ _ y) * z) := by rw [← Algebra.smul_def]
         _ = x • (y • z) := by rw [← Algebra.smul_def]
-    haveI : IsScalarTower (RealNovikovSeries A) (RealNovikovSeries A) M.M :=
+    have : IsScalarTower (RealNovikovSeries A) (RealNovikovSeries A) M.M :=
       ⟨fun x y z => (smul_smul x y z).symm⟩
-    haveI : CompatibleSMul (RealNovikovSeries A) (RealNovikovSeries A) (RealNovikovSeries B) M.M :=
+    have : CompatibleSMul (RealNovikovSeries A) (RealNovikovSeries A) (RealNovikovSeries B) M.M :=
       TensorProduct.CompatibleSMul.isScalarTower (R := RealNovikovSeries A)
         (R' := RealNovikovSeries A) (M := RealNovikovSeries B) (N := M.M)
     have h_ι_smul (a : RealNovikovSeries A) (m : M.M) : ι (a • m) = a • ι m := by
@@ -182,35 +257,37 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
         _ = a • ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m) := by
           rw [← TensorProduct.smul_tmul' (r := a) (m := (1 : RealNovikovSeries B)) (n := m)]
     have h_ι_add (x y : M.M) : ι (x + y) = ι x + ι y := by
-      dsimp [ι]; exact TensorProduct.tmul_add (R := RealNovikovSeries A) (M := RealNovikovSeries B) (N := M.M) (m := 1) (n₁ := x) (n₂ := y)
-    -- ψ as function: ι → iso.hom → constIsocrystal_to_realSeries
+      dsimp [ι]
+      exact TensorProduct.tmul_add (R := RealNovikovSeries A) (M := RealNovikovSeries B)
+        (N := M.M) (m := 1) (n₁ := x) (n₂ := y)
+    -- ψ as function: ι → iso.hom → constIsocrystalToRealSeries
     let ψ_fun (m : M.M) : RealNovikovSeries N₀.M :=
-      (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap (iso.hom.toLinearMap (ι m))
+      (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap (iso.hom.toLinearMap (ι m))
     have h_ψ_smul (a : RealNovikovSeries A) (m : M.M) : ψ_fun (a • m) = a • ψ_fun m := by
       dsimp [ψ_fun]
       rw [h_ι_smul]
       have h1 : iso.hom.toLinearMap (a • ι m) = a • iso.hom.toLinearMap (ι m) := by
         calc
           iso.hom.toLinearMap (a • ι m) =
-              iso.hom.toLinearMap ((algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) • ι m) :=
-            rfl
+              iso.hom.toLinearMap
+                ((algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) • ι m) := rfl
           _ = (algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) •
               iso.hom.toLinearMap (ι m) := by
             rw [iso.hom.toLinearMap.map_smul]
           _ = a • iso.hom.toLinearMap (ι m) := rfl
       rw [h1]
       calc
-        (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+        (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
           (a • iso.hom.toLinearMap (ι m)) =
-          (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+          (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
             ((algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) •
               iso.hom.toLinearMap (ι m)) :=
           rfl
         _ = (algebraMap (RealNovikovSeries A) (RealNovikovSeries B) a) •
-            (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+            (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
               (iso.hom.toLinearMap (ι m)) := by
-          rw [(constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap.map_smul]
-        _ = a • (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+          rw [(constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap.map_smul]
+        _ = a • (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
               (iso.hom.toLinearMap (ι m)) := by
           rw [h_smul_algebraMap]
     let ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N₀.M :=
@@ -247,135 +324,68 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
           _ = iso.inv.toLinearMap (iso.hom.toLinearMap y) := by rw [h]
           _ = y := h_left_inv y
       have hconst_inj : Function.Injective
-          (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap :=
-        (constIsocrystal_to_realSeries (Λ := Λ) N₀).injective
-      -- ψ_fun = constIsocrystal_to_realSeries.toLinearMap ∘ iso.hom.toLinearMap ∘ ι
+          (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap :=
+        (constIsocrystalToRealSeries (Λ := Λ) N₀).injective
+      -- ψ_fun = constIsocrystalToRealSeries.toLinearMap ∘ iso.hom.toLinearMap ∘ ι
       have hψ_inj : Function.Injective ψ_fun :=
         hconst_inj.comp (hiso_inj.comp hι_inj)
       exact hψ_inj
     · -- Frobenius commutativity:
-      --   ψ (M.F_M m) = equiv (iso.hom (1 ⊗ M.F_M m))
-      --              = equiv (iso.hom (φ_B 1 ⊗ M.F_M m))    -- φ_B 1 = 1
-      --              = equiv (iso.hom ((baseChange f M).F_M (1 ⊗ m)))
-      --              = equiv ((ConstIsocrystal N₀).F_M (iso.hom (1 ⊗ m)))
+      --   ψ (M.frobeniusEquiv m) = equiv (iso.hom (1 ⊗ M.frobeniusEquiv m))
+      --              = equiv (iso.hom (φ_B 1 ⊗ M.frobeniusEquiv m))    -- φ_B 1 = 1
+      --              = equiv (iso.hom ((baseChange f M).frobeniusEquiv (1 ⊗ m)))
+      --              = equiv ((ConstIsocrystal N₀).frobeniusEquiv (iso.hom (1 ⊗ m)))
       --              = frobenius Λ (equiv (iso.hom (1 ⊗ m)))
       --              = frobenius Λ (ψ m).
       intro m
-      -- Step: 1 ⊗ M.F_M m = (baseChange f M).F_M (1 ⊗ m).
-      have h_ι_F : ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] (M.F_M m)
+      -- Step: 1 ⊗ M.frobeniusEquiv m = (baseChange f M).frobeniusEquiv (1 ⊗ m).
+      have h_ι_F : ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] (M.frobeniusEquiv m)
           : (baseChange f M).M) =
-          (baseChange f M).F_M ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m) := by
+          (baseChange f M).frobeniusEquiv
+            ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m) := by
         rw [baseChange_F_tmul]
         congr 1
         exact (map_one (frobeniusRingHom (Λ := Λ) (A := B))).symm
-      -- Step: iso.hom intertwines F_M.
+      -- Step: iso.hom intertwines frobeniusEquiv.
       have h_iso_F := iso.hom.commute_frobenius
         ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m)
       -- Assemble.
-      change frobenius Λ ((constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
+      change frobenius Λ ((constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
           (iso.hom.toLinearMap ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m))) =
-        (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
-          (iso.hom.toLinearMap ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] (M.F_M m)))
+        (constIsocrystalToRealSeries (Λ := Λ) N₀).toLinearMap
+          (iso.hom.toLinearMap
+            ((1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] (M.frobeniusEquiv m)))
       rw [h_ι_F, ← h_iso_F, ← constIsocrystal_to_realSeries_commutes_frobenius (Λ := Λ)]
   obtain ⟨ψ, hψ_inj, hψ_frob, hψ_char⟩ := h_embed
+  refine ⟨ψ, hψ_inj, hψ_frob, ?_⟩
+  rw [funext hψ_char]
+  exact isClosedEmbedding_baseChange_const f hf N₀ M iso
+
+/--
+Proposition 3.7 (`Prop:NovIsocInjective`): If `f : A → B` is an injective
+ring homomorphism and the base change of a Novikov isocrystal `M` to `B`
+is the constant isocrystal of a finite projective `B`-module `N₀`,
+then `M` is itself a constant isocrystal of some finite projective `A`-module.
+-/
+lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ := Λ) A)
+    (N₀ : FiniteProjectiveModule B)
+    (iso : baseChange f M ≅ NovikovIsocrystal.ConstIsocrystal N₀) :
+    ∃ (M₀ : FiniteProjectiveModule A), Nonempty (M ≅ NovikovIsocrystal.ConstIsocrystal M₀) := by
+  let : Module A N₀.M := Module.compHom N₀.M f
+  let tM_M : TopologicalSpace M.M :=
+    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
+  -- (1) Embed `M` into series using the constant trivialization after base change.
+  obtain ⟨ψ, hψ_inj, hψ_frob, hψ_closed⟩ := exists_closedEmbedding_baseChange_const f hf N₀ M iso
   -- (2) The image of `ψ` as an `A`-submodule of `RealNovikovSeries N₀.M`.
   let M_img_A : Submodule A (RealNovikovSeries N₀.M) :=
     (LinearMap.range ψ).restrictScalars A
   -- (3) The image satisfies the Frobenius-limit hypothesis (closed + F-stable + shift-stable).
   have h_hyp : FrobeniusLimitHyp (Λ := Λ) M_img_A := {
-    closed := by
-      -- Step 1: `algebraMap R_A R_B` is a closed embedding (factored into lemma above).
-      have h_alg_closed_emb := h_alg_closed_emb_lemma
-      -- Step 2: `isClosedEmbedding_baseChange` → `m ↦ 1 ⊗ m : M.M → R_B ⊗ M.M`
-      -- is a closed embedding (canonical R_A on M.M, canonical R_B on R_B ⊗ M.M).
-      have h_ι_cl_emb_raw := Novikov.Miscellany.isClosedEmbedding_baseChange
-        h_alg_closed_emb M.M
-      -- Activate the canonical topologies needed.
-      letI tM_M : TopologicalSpace M.M :=
-        Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
-      letI tRB_M : TopologicalSpace ((baseChange f M).M) :=
-        Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
-      have h_ι_cl_emb : @Topology.IsClosedEmbedding M.M ((baseChange f M).M) tM_M tRB_M
-          (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
-            (1 : RealNovikovSeries B)) := h_ι_cl_emb_raw
-      letI tCI_M : TopologicalSpace ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).M) :=
-        Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
-      -- Step 3: iso.hom is canonical-R_B continuous (both directions).
-      have h_iso_hom_cont : @Continuous _ _ tRB_M tCI_M iso.hom.toLinearMap :=
-        Novikov.Miscellany.canonicalTopology.continuous_linearMap
-          (RealNovikovSeries B) _ _ iso.hom.toLinearMap
-      have h_iso_inv_cont : @Continuous _ _ tCI_M tRB_M iso.inv.toLinearMap :=
-        Novikov.Miscellany.canonicalTopology.continuous_linearMap
-          (RealNovikovSeries B) _ _ iso.inv.toLinearMap
-      -- Step 4: `constIsocrystal_to_realSeries N₀` is R_B-linear iso (CI N₀).M ≃ R(N₀.M);
-      -- canonical R_B on R(N₀.M) = t-adic (`canonicalTopology_realNovikovSeries_eq`).
-      have h_canon_eq : Novikov.Miscellany.canonicalTopology
-          (RealNovikovSeries B) (RealNovikovSeries N₀.M) =
-          (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
-        canonicalTopology_realNovikovSeries_eq (A := B) (M := N₀.M)
-      have h_ε_cont :
-          @Continuous _ _ tCI_M (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M))
-            (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap := by
-        rw [← h_canon_eq]
-        exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
-          (RealNovikovSeries B) _ _ (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
-      have h_ε_inv_cont :
-          @Continuous _ _ (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) tCI_M
-            (constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap := by
-        rw [← h_canon_eq]
-        exact Novikov.Miscellany.canonicalTopology.continuous_linearMap
-          (RealNovikovSeries B) _ _ (constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap
-      -- Build the homeomorphism `R_B ⊗ M.M ≃ₕ R(N₀.M)` (composing iso.hom ∘ ε).
-      let h_homeo :
-          @Homeomorph _ _ tRB_M (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
-        { toFun := fun x => (constIsocrystal_to_realSeries (Λ := Λ) N₀).toLinearMap
-            (iso.hom.toLinearMap x)
-          invFun := fun y => iso.inv.toLinearMap
-            ((constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap y)
-          left_inv := by
-            intro x
-            change iso.inv.toLinearMap ((constIsocrystal_to_realSeries (Λ := Λ) N₀).symm
-                ((constIsocrystal_to_realSeries (Λ := Λ) N₀) (iso.hom.toLinearMap x))) = x
-            rw [LinearEquiv.symm_apply_apply]
-            change (iso.inv.toLinearMap.comp iso.hom.toLinearMap) x = x
-            change (iso.hom ≫ iso.inv).toLinearMap x = x
-            rw [iso.hom_inv_id]; rfl
-          right_inv := by
-            intro y
-            change (constIsocrystal_to_realSeries (Λ := Λ) N₀)
-              (iso.hom.toLinearMap (iso.inv.toLinearMap
-                ((constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap y))) = y
-            have h : iso.hom.toLinearMap (iso.inv.toLinearMap
-                ((constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap y)) =
-                (constIsocrystal_to_realSeries (Λ := Λ) N₀).symm.toLinearMap y := by
-              change (iso.hom.toLinearMap.comp iso.inv.toLinearMap) _ = _
-              change (iso.inv ≫ iso.hom).toLinearMap _ = _
-              rw [iso.inv_hom_id]; rfl
-            rw [h]
-            exact (constIsocrystal_to_realSeries (Λ := Λ) N₀).apply_symm_apply y
-          continuous_toFun := h_ε_cont.comp h_iso_hom_cont
-          continuous_invFun := h_iso_inv_cont.comp h_ε_inv_cont }
-      -- Range ψ = image of range ι under `h_homeo`.
-      have h_range_eq : (M_img_A : Set (RealNovikovSeries N₀.M)) =
-          h_homeo '' (Set.range (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
-            (1 : RealNovikovSeries B))) := by
-        change (↑ψ.range : Set (RealNovikovSeries N₀.M)) = _
-        ext y
-        constructor
-        · rintro ⟨m, rfl⟩
-          exact ⟨(1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m, ⟨m, rfl⟩, (hψ_char m).symm⟩
-        · rintro ⟨_, ⟨m, rfl⟩, rfl⟩
-          exact ⟨m, hψ_char m⟩
-      rw [h_range_eq]
-      have h_closed_src : @IsClosed ((baseChange f M).M) tRB_M
-          (Set.range (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
-            (1 : RealNovikovSeries B)) : Set ((baseChange f M).M)) := by
-        exact h_ι_cl_emb.isClosed_range
-      exact (Homeomorph.isClosed_image h_homeo).mpr h_closed_src
+    closed := hψ_closed.isClosed_range
     stable_F := by
-      -- For `s = ψ m`, `F s = F (ψ m) = ψ (F_M m) ∈ image`.
+      -- For `s = ψ m`, `F s = F (ψ m) = ψ (frobeniusEquiv m) ∈ image`.
       rintro s ⟨m, hm⟩
-      exact ⟨M.F_M m, by rw [← hψ_frob m, hm]⟩
+      exact ⟨M.frobeniusEquiv m, by rw [← hψ_frob m, hm]⟩
     stable_shift := by
       -- For `s = ψ m`, `t^d • s = t^d • ψ m = ψ (t^d • m) ∈ image`.
       rintro d s ⟨m, hm⟩
@@ -383,11 +393,11 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
         (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) : RealNovikovSeries A) • m,
         by rw [ψ.map_smul, hm]⟩
   }
-  -- (4) Apply `frobenius_limit` to get `M_img_A = submoduleSeries (S_zero_submodule M_img_A)`.
-  have h_decomp : M_img_A = submoduleSeries (S_zero_submodule M_img_A) :=
+  -- (4) Apply `frobenius_limit` to get `M_img_A = submoduleSeries (constantTermSubmodule M_img_A)`.
+  have h_decomp : M_img_A = submoduleSeries (constantTermSubmodule M_img_A) :=
     frobenius_limit (Λ := Λ) M_img_A h_hyp
-  -- (5) `M_zero := S_zero_submodule M_img_A` is a finite projective `A`-submodule of `N₀.M`.
-  let M_zero : Submodule A N₀.M := S_zero_submodule M_img_A
+  -- (5) `M_zero := constantTermSubmodule M_img_A` is a finite projective `A`-submodule of `N₀.M`.
+  let M_zero : Submodule A N₀.M := constantTermSubmodule M_img_A
   -- (5a) The `R_A`-linear lift `RealNovikovSeries M_zero → RealNovikovSeries N₀.M`
   -- induced by the inclusion `M_zero ↪ N₀.M`.
   let liftMap : RealNovikovSeries M_zero →ₗ[RealNovikovSeries A] RealNovikovSeries N₀.M :=
@@ -435,9 +445,9 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
         ((LinearEquiv.ofInjective liftMap h_liftMap_inj) (φ m) : RealNovikovSeries N₀.M) := rfl
     rw [h2, h1]
   -- (5d) Transport finiteness and projectivity through `φ`.
-  haveI : Module.Finite (RealNovikovSeries A) (RealNovikovSeries M_zero) :=
+  have : Module.Finite (RealNovikovSeries A) (RealNovikovSeries M_zero) :=
     Module.Finite.equiv φ
-  haveI : Module.Projective (RealNovikovSeries A) (RealNovikovSeries M_zero) :=
+  have : Module.Projective (RealNovikovSeries A) (RealNovikovSeries M_zero) :=
     Module.Projective.of_equiv φ
   -- (5e) Prove that canonical R_A-topology on R(M_zero) equals the t-adic topology.
   -- Step (II): t-adic topology = subspace topology induced by `liftMap`.
@@ -445,70 +455,16 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
       TopologicalSpace.induced (liftMap : RealNovikovSeries M_zero → RealNovikovSeries N₀.M)
         (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) =
       (inferInstance : TopologicalSpace (RealNovikovSeries M_zero)) := by
-    have h_emb : Topology.IsEmbedding (liftMap : RealNovikovSeries M_zero → RealNovikovSeries N₀.M) :=
+    have h_emb : Topology.IsEmbedding
+        (liftMap : RealNovikovSeries M_zero → RealNovikovSeries N₀.M) :=
       lmap_isEmbedding (Γ := (⊤ : AddSubgroup ℝ)) (M_zero.subtype) M_zero.injective_subtype
     exact ((Topology.isInducing_iff (f := liftMap)).mp h_emb.isInducing).symm
   -- Step (I): canonical R_A-topology on M.M = subspace topology induced by ψ from R(N₀.M).
-  -- This follows because ψ is a closed embedding (composition of ι : closed embedding,
-  -- iso.hom : homeomorphism in canonical R_B, and constIsocrystal_to_realSeries : homeomorphism
-  -- canonical R_B → t-adic via `canonicalTopology_realNovikovSeries_eq` for N₀).
-  -- (a) algebraMap R_A → R_B is a closed embedding (factored into lemma above).
-  have h_alg_closed_emb := h_alg_closed_emb_lemma
-  -- (b) ι : m ↦ 1 ⊗ m is a closed embedding M.M (canonical R_A) → (baseChange f M).M (canonical R_B).
-  have h_ι_cl_emb := Novikov.Miscellany.isClosedEmbedding_baseChange
-    h_alg_closed_emb M.M
-  letI tM_M : TopologicalSpace M.M :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries A) M.M
-  letI tRB_M : TopologicalSpace ((baseChange f M).M) :=
-    Novikov.Miscellany.canonicalTopology (RealNovikovSeries B) _
-  have h_ι_cl_emb' : @Topology.IsClosedEmbedding M.M ((baseChange f M).M) tM_M tRB_M
-      (TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
-        (1 : RealNovikovSeries B)) := h_ι_cl_emb
-  -- Recover the underlying linear equivalence from the isocrystal isomorphism.
-  let iso_equiv : (baseChange f M).M ≃ₗ[RealNovikovSeries B]
-      (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) N₀).M :=
-    NovikovIsocrystal.isoToLinearEquiv iso
-  -- (d) constIsocrystal_to_realSeries : homeomorphism canonical R_B → t-adic on R(N₀.M).
-  have h_canon_eq_N : Novikov.Miscellany.canonicalTopology
-      (RealNovikovSeries B) (RealNovikovSeries N₀.M) =
-      (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
-    canonicalTopology_realNovikovSeries_eq (A := B) (M := N₀.M)
-  -- Step (I): canonical R_A-topology on M.M = subspace topology induced by ψ from R(N₀.M).
-  -- Prove via chain of topology equalities using canonicalTopology_linearEquiv.
-  let ι_map : M.M →ₗ[RealNovikovSeries A] (baseChange f M).M :=
-    TensorProduct.mk (RealNovikovSeries A) (RealNovikovSeries B) M.M
-      (1 : RealNovikovSeries B)
-  -- Compose iso_equiv and constIsocrystal_to_realSeries into a single R_B-linear equiv.
-  let total_equiv : (baseChange f M).M ≃ₗ[RealNovikovSeries B] RealNovikovSeries N₀.M :=
-    iso_equiv.trans (constIsocrystal_to_realSeries (Λ := Λ) N₀)
-  have h_total_equiv : Novikov.Miscellany.canonicalTopology
-      (RealNovikovSeries B) ((baseChange f M).M) =
-      TopologicalSpace.induced (total_equiv : (baseChange f M).M → RealNovikovSeries N₀.M)
-        (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by
-    rw [Novikov.Miscellany.canonicalTopology_linearEquiv total_equiv, h_canon_eq_N]
   have h_canon_M_eq_induced_ψ : tM_M =
       TopologicalSpace.induced (ψ : M.M → RealNovikovSeries N₀.M)
-        (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by
-    calc
-      tM_M = @TopologicalSpace.induced M.M ((baseChange f M).M) ι_map
-          (canonicalTopology (RealNovikovSeries B) ((baseChange f M).M)) :=
-        (Topology.isInducing_iff (f := ι_map)).mp
-          h_ι_cl_emb'.isEmbedding.isInducing
-      _ = @TopologicalSpace.induced M.M (RealNovikovSeries N₀.M)
-          (total_equiv ∘ ι_map)
-          (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by
-        rw [h_total_equiv, induced_compose]
-      _ = TopologicalSpace.induced (ψ : M.M → RealNovikovSeries N₀.M)
-          (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by
-        congr 1
-        ext x d
-        unfold total_equiv iso_equiv ι_map
-        rw [hψ_char x]
-        rfl
+        (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) :=
+    (Topology.isInducing_iff (f := ψ)).mp hψ_closed.isInducing
   -- (I-a) Transfer through φ: canonical R_A on R(M_zero) = induced liftMap (t-adic).
-  --   canonical R_A R(M_zero) = induced φ.symm (canonical R_A M.M)   [by canonicalTopology_linearEquiv]
-  --                         = induced φ.symm (induced ψ τ)            [by h_tM_M_eq_induced_ψ]
-  --                         = induced (ψ ∘ φ.symm) τ                  [induced_compose]
   --   ψ ∘ φ.symm = liftMap  (since ψ = liftMap ∘ φ, and φ.symm inverts φ).
   --   So canonical R_A R(M_zero) = induced liftMap τ = t-adic on R(M_zero) [by h_liftMap_ind_top].
   have h_canon_RMzero_eq_induced_liftMap :
@@ -524,7 +480,8 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
           (tM_M) := rfl
       _ = TopologicalSpace.induced (φ.symm : RealNovikovSeries M_zero → M.M)
           (TopologicalSpace.induced (ψ : M.M → RealNovikovSeries N₀.M)
-            (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M))) := by rw [h_canon_M_eq_induced_ψ]
+            (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M))) := by
+        rw [h_canon_M_eq_induced_ψ]
       _ = TopologicalSpace.induced (ψ ∘ (φ.symm : RealNovikovSeries M_zero → M.M))
           (inferInstance : TopologicalSpace (RealNovikovSeries N₀.M)) := by rw [induced_compose]
       _ = TopologicalSpace.induced (liftMap : RealNovikovSeries M_zero → RealNovikovSeries N₀.M)
@@ -557,8 +514,8 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
     rw [h_canon_eq_tadic, h_canon_self] at h_canon_cont
     exact h_canon_cont
   obtain ⟨h_M_zero_fin, h_M_zero_proj⟩ := projective_of_realNovikovSeries h_canonical
-  haveI := h_M_zero_fin
-  haveI := h_M_zero_proj
+  have := h_M_zero_fin
+  have := h_M_zero_proj
   let M₀ : FiniteProjectiveModule A := ⟨M_zero⟩
   refine ⟨M₀, ⟨?_⟩⟩
   -- (6) Construct iso `M ≅ ConstIsocrystal M₀`.
@@ -567,7 +524,7 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
   -- (6a) R_A-linear iso `(ConstIsocrystal M₀).M = R_A ⊗[A] M_zero ≃ R(M_zero)`.
   let ε : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := A) M₀).M
       ≃ₗ[RealNovikovSeries A] RealNovikovSeries M_zero :=
-    constIsocrystal_to_realSeries (Λ := Λ) M₀
+    constIsocrystalToRealSeries (Λ := Λ) M₀
   -- (6b) Compose to get `Φ : M.M ≃ₗ[R_A] (ConstIsocrystal M₀).M`.
   let Φ : M.M ≃ₗ[RealNovikovSeries A]
       (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := A) M₀).M :=
@@ -581,18 +538,19 @@ lemma nov_isoc_injective (hf : Function.Injective f) (M : NovikovIsocrystal (Λ 
     rw [frobenius_apply_val]
   -- (6d) See `h_liftMap_phi` above.
   -- (6e) `φ` commutes with Frobenius via `liftMap` injectivity.
-  have h_phi_frob : ∀ m : M.M, φ (M.F_M m) = frobenius Λ (φ m) := by
+  have h_phi_frob : ∀ m : M.M, φ (M.frobeniusEquiv m) = frobenius Λ (φ m) := by
     intro m
     apply h_liftMap_inj
     rw [h_liftMap_frob, h_liftMap_phi, h_liftMap_phi, hψ_frob]
-  -- (6f) `Φ` commutes with `F_M`.
+  -- (6f) `Φ` commutes with `frobeniusEquiv`.
   have h_Φ_frob : ∀ m : M.M,
-      (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := A) M₀).F_M (Φ m) = Φ (M.F_M m) := by
+      (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) (A := A) M₀).frobeniusEquiv (Φ m) =
+        Φ (M.frobeniusEquiv m) := by
     intro m
     apply ε.injective
-    change (constIsocrystal_to_realSeries (Λ := Λ) M₀).toLinearMap _ = _
+    change (constIsocrystalToRealSeries (Λ := Λ) M₀).toLinearMap _ = _
     rw [constIsocrystal_to_realSeries_commutes_frobenius]
-    change frobenius Λ (ε (ε.symm (φ m))) = ε (ε.symm (φ (M.F_M m)))
+    change frobenius Λ (ε (ε.symm (φ m))) = ε (ε.symm (φ (M.frobeniusEquiv m)))
     rw [ε.apply_symm_apply, ε.apply_symm_apply, h_phi_frob]
   -- (6g) Assemble the categorical iso; inverse compatibility is automatic.
   exact NovikovIsocrystal.isoOfLinearEquiv Φ h_Φ_frob

@@ -1,13 +1,15 @@
-import Novikov.Descent.Abstract.Transport
-import Novikov.Descent.Basic -- shake: keep (direct API dependency)
-import Novikov.Descent.CoefficientMap
-import Novikov.Descent.Normalization.EndBaseChange
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Miscellany.SquareZero -- shake: keep (direct API dependency)
-import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
-import Novikov.Series.Restrict
-import Novikov.Series.SquareZero -- shake: keep (direct API dependency)
-import Mathlib.Algebra.Algebra.Equiv
+module
+
+public import Novikov.Descent.Abstract.Transport
+public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
+public import Novikov.Descent.CoefficientMap
+public import Novikov.Descent.Normalization.EndBaseChange
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.SquareZero -- shake: keep (direct API dependency)
+public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
+public import Novikov.Series.Restrict
+public import Novikov.Series.SquareZero -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Algebra.Equiv
 
 /-!
 # Square-zero deformations of Novikov descent data
@@ -16,6 +18,8 @@ This file develops the additive Čech calculation and the deformation
 infrastructure used to lift constant Novikov descent data across square-zero
 extensions.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -158,7 +162,7 @@ theorem additive_cocycle_eq_coboundary
   simp only [firstAxis_apply]
   by_cases he0 : e 0 = 0
   · by_cases he1 : e 1 = 0
-    · rw [if_pos he1, if_pos he0]
+    · rw [ite_eq_left he1, ite_eq_left he0]
       have he : e = 0 := by
         funext i
         fin_cases i
@@ -166,7 +170,7 @@ theorem additive_cocycle_eq_coboundary
         · exact he1
       rw [he, h_origin]
       simp
-    · rw [if_neg he1, if_pos he0, zero_sub]
+    · rw [ite_eq_right he1, ite_eq_left he0, zero_sub]
       have he : e = (fun i : Fin 2 => if i = 0 then 0 else e 1) := by
         funext i
         fin_cases i
@@ -175,7 +179,7 @@ theorem additive_cocycle_eq_coboundary
       rw [he]
       exact h_axes (e 1) he1
   · by_cases he1 : e 1 = 0
-    · rw [if_pos he1, if_neg he0, sub_zero]
+    · rw [ite_eq_left he1, ite_eq_right he0, sub_zero]
       have he : e = (fun i : Fin 2 => if i = 0 then e 0 else 0) := by
         funext i
         fin_cases i
@@ -183,7 +187,7 @@ theorem additive_cocycle_eq_coboundary
         · exact he1
       rw [he]
       simp
-    · rw [if_neg he1, if_neg he0, sub_zero]
+    · rw [ite_eq_right he1, ite_eq_right he0, sub_zero]
       have he : e = (fun i : Fin 2 => if i = 0 then e 0 else e 1) := by
         funext i
         fin_cases i <;> simp
@@ -213,9 +217,9 @@ theorem novikovModule_base_change_equiv_substitute
     {ι ι' C M : Type*} [Fintype ι] [Fintype ι'] [CommRing C]
     [AddCommGroup M] [Module C M] [Module.FinitePresentation C M]
     (φ : ι → ι') (x : NovikovSeries Γ ι C ⊗[C] M) :
-    novikovModule_base_change_equiv (Γ := Γ) (ι := ι')
+    novikovModuleBaseChangeEquiv (Γ := Γ) (ι := ι')
         (algebraTensorMap (substituteAlgHom φ) M x) =
-      substitute φ (novikovModule_base_change_equiv (Γ := Γ) (ι := ι) x) := by
+      substitute φ (novikovModuleBaseChangeEquiv (Γ := Γ) (ι := ι) x) := by
   exact Novikov.novikovModule_base_change_equiv_substitute φ x
 
 /-- Compatibility wrapper for the series-level coefficient comparison. -/
@@ -289,12 +293,12 @@ theorem novikovModule_base_change_equiv_coefficient_naturality
       Module.finitePresentation_of_projective C (Module.End C P.M)
     letI : Module.FinitePresentation D (Module.End D (P.baseChange q).M) :=
       Module.finitePresentation_of_projective D (Module.End D (P.baseChange q).M)
-    novikovModule_base_change_equiv
+    novikovModuleBaseChangeEquiv
         (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) (A := D)
         (M := Module.End D (P.baseChange q).M)
         (coefficientTensorMap q P x) =
       Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom
-        (novikovModule_base_change_equiv
+        (novikovModuleBaseChangeEquiv
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) (A := C)
           (M := Module.End C P.M) x) := by
   exact Novikov.novikovModule_base_change_equiv_coefficient_naturality q P x
@@ -348,21 +352,21 @@ private lemma end_cocycle_to_series {C : Type*} [CommRing C]
       Module.finitePresentation_of_projective C E
     let H₂ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
       (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-    let N₂ := novikovModule_base_change_equiv
+    let N₂ := novikovModuleBaseChangeEquiv
       (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) (A := C) (M := E)
     let x := N₂ (H₂.symm δ)
     substitute (Fin.succAbove 1) x =
       substitute Fin.succ x + substitute Fin.castSucc x := by
   let E := Module.End C P.M
-  letI : Module.FinitePresentation C E :=
+  let : Module.FinitePresentation C E :=
     Module.finitePresentation_of_projective C E
   let H₂ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
   let H₃ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C)
-  let N₂ := novikovModule_base_change_equiv
+  let N₂ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) (A := C) (M := E)
-  let N₃ := novikovModule_base_change_equiv
+  let N₃ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) (A := C) (M := E)
   let t := H₂.symm δ
   let x := N₂ t
@@ -395,15 +399,15 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C ⊗[C] P.M),
       δ = π₁End P η - π₂End P η := by
   let E := Module.End C P.M
-  letI : Module.FinitePresentation C E :=
+  let : Module.FinitePresentation C E :=
     Module.finitePresentation_of_projective C E
   let H₁ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C)
   let H₂ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-  let N₁ := novikovModule_base_change_equiv
+  let N₁ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := C) (M := E)
-  let N₂ := novikovModule_base_change_equiv
+  let N₂ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) (A := C) (M := E)
   let t := H₂.symm δ
   let x := N₂ t
@@ -416,7 +420,8 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
   refine ⟨η, ?_⟩
   have ht : t =
       Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-        Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
+        Novikov.Miscellany.algebraTensorMap
+          (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
     rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
       Novikov.novikovModule_base_change_equiv_substitute]
@@ -429,7 +434,8 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
     δ = H₂ t := (H₂.apply_symm_apply δ).symm
     _ = H₂
         (Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-          Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
+          Novikov.Miscellany.algebraTensorMap
+            (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s) :=
       congrArg H₂ ht
     _ = H₂ (Novikov.Miscellany.algebraTensorMap
           (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s) -
@@ -454,9 +460,9 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
       δ = π₁End P η - π₂End P η ∧ q₁End q P η = 0 := by
   let E := Module.End C P.M
   let F := Module.End D (P.baseChange q).M
-  letI : Module.FinitePresentation C E :=
+  let : Module.FinitePresentation C E :=
     Module.finitePresentation_of_projective C E
-  letI : Module.FinitePresentation D F :=
+  let : Module.FinitePresentation D F :=
     Module.finitePresentation_of_projective D F
   let H₁ := homBaseChangeEquiv (R := C) (M := P.M) (N := P.M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C)
@@ -465,11 +471,11 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
   let H₂D := homBaseChangeEquiv (R := D) (M := (P.baseChange q).M)
     (N := (P.baseChange q).M)
     (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) D)
-  let N₁ := novikovModule_base_change_equiv
+  let N₁ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := C) (M := E)
-  let N₂ := novikovModule_base_change_equiv
+  let N₂ := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) (A := C) (M := E)
-  let N₁D := novikovModule_base_change_equiv
+  let N₁D := novikovModuleBaseChangeEquiv
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := D) (M := F)
   let t := H₂.symm δ
   let x := N₂ t
@@ -481,7 +487,8 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
   let η := H₁ s
   have ht : t =
       Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) E s -
-        Novikov.Miscellany.algebraTensorMap (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
+        Novikov.Miscellany.algebraTensorMap
+          (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
     rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
       Novikov.novikovModule_base_change_equiv_substitute]
@@ -523,9 +530,7 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
     rw [Novikov.novikovModule_base_change_equiv_coefficient_naturality]
     rw [show N₁ s = firstAxis x from N₁.apply_symm_apply (firstAxis x)]
     rw [← firstAxis_map, hxq]
-    simp only [map_zero]
-    ext d
-    rfl
+    simp only [firstAxis, map_zero]
   change Novikov.coefficientEndBaseChange (ι := Unit) q P (H₁ s) = 0
   rw [← Novikov.homBaseChangeEquiv_coefficient_naturality]
   rw [hsq, map_zero]

@@ -1,8 +1,13 @@
-import Novikov.Series.OneVar
-import Novikov.Series.Ring -- shake: keep (direct API dependency)
-import Novikov.Series.Exact -- shake: keep (direct API dependency)
-import Mathlib.Algebra.Ring.CompTypeclasses
+module
+
+public import Novikov.Series.OneVar
+public import Novikov.Series.Ring -- shake: keep (direct API dependency)
+public import Novikov.Series.Exact -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Ring.CompTypeclasses
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Frobenius on Novikov series
@@ -18,6 +23,8 @@ The coefficient-level inverse coordinate operation is private. Use
 `coordinateFrobeniusRingEquiv` for the bundled automorphism, or
 `coordinateFrobeniusRingHomInv` for its inverse ring homomorphism.
 -/
+
+@[expose] public section
 
 open Novikov
 open Topology
@@ -74,7 +81,6 @@ private lemma unscaleCoordinate_scaleCoordinate (j : ι) (d : ι → ↥(⊤ : A
   · simp [scaleCoordinate, unscaleCoordinate, hij]
 
 omit [Fintype ι] in
-@[simp]
 private lemma scaleCoordinate_one_div (j : ι) (d : ι → ↥(⊤ : AddSubgroup ℝ)) :
     scaleCoordinate (Λ := 1 / Λ) j d = unscaleCoordinate (Λ := Λ) j d := by
   have hΛne : Λ ≠ 0 := hΛ.out.ne'
@@ -157,7 +163,7 @@ lemma isNovikovSeries_coordinateFrobenius (j : ι)
       {d | coordinateFrobeniusFun (Λ := Λ) j f d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C} =
         g ⁻¹' {d | f d ≠ 0 ∧ ∑ i, s' i * (d i : ℝ) < C} := by
     ext d
-    simp only [Set.mem_setOf_eq, Set.mem_preimage, coordinateFrobeniusFun, g]
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, coordinateFrobeniusFun, g]
     rw [hsum d]
   change {d | coordinateFrobeniusFun (Λ := Λ) j f d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C}.Finite
   rw [h_S]
@@ -192,7 +198,7 @@ lemma coordinateFrobenius_vanish_of_scale_preserves_nonzero [hΛ1 : Fact (Λ > 1
       have e2 : (scaleCoordinate (Λ := Λ) k (f_seq n) k : ℝ)
           = (d k : ℝ) / Λ ^ n / Λ := by simp [scaleCoordinate, f_seq]
       rw [e1, e2, pow_succ, div_div]
-    · simp only [f_seq, scaleCoordinate, if_neg hi]
+    · simp only [f_seq, scaleCoordinate, ite_eq_right hi]
   have hnonzero : ∀ n, g (f_seq n) ≠ 0 := by
     intro n
     induction n with
@@ -296,7 +302,7 @@ lemma coordinateFrobenius_mul_bil {A B C : Type*} [AddCommGroup A]
   apply Finset.sum_bij
     (fun p _ => (unscaleCoordinate (Λ := Λ) j p.1, unscaleCoordinate (Λ := Λ) j p.2))
   · intro p hp
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hp ⊢
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp ⊢
     rcases hp with ⟨h_sum, hf, hg⟩
     refine ⟨?_, ?_, ?_⟩
     · ext i
@@ -321,10 +327,10 @@ lemma coordinateFrobenius_mul_bil {A B C : Type*} [AddCommGroup A]
     · have h' := congrArg (scaleCoordinate (Λ := Λ) j) h.2
       simpa only [scaleCoordinate_unscaleCoordinate] using h'
   · intro q hq
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hq
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hq
     rcases hq with ⟨h_sum, hf, hg⟩
     refine ⟨(scaleCoordinate (Λ := Λ) j q.1, scaleCoordinate (Λ := Λ) j q.2), ?_, ?_⟩
-    · simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+    · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
       refine ⟨?_, ?_, ?_⟩
       · ext i
         by_cases hij : i = j
@@ -340,7 +346,7 @@ lemma coordinateFrobenius_mul_bil {A B C : Type*} [AddCommGroup A]
       · simpa only [coordinateFrobeniusAddHom_apply] using hg
     · simp only [unscaleCoordinate_scaleCoordinate]
   · intro p hp
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] at hp
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
     simp only [scaleCoordinate_unscaleCoordinate]
 
 section Ring
@@ -452,9 +458,9 @@ section OneVariable
 
 variable {A : Type*} [AddCommGroup A]
 
-/-- The function underlying the one-variable Frobenius endomorphism. This is the
-`Unit`-coordinate specialization of `coordinateFrobeniusFun`. -/
-noncomputable def frobeniusFun (Λ : ℝ) [Fact (Λ > 0)] (f : RealNovikovSeries A) :
+/-- The coefficient function underlying one-variable Frobenius. Positivity of `Λ` is needed
+for `isNovikovSeries_frobenius`, not for this specialization of `coordinateFrobeniusFun`. -/
+noncomputable def frobeniusFun (Λ : ℝ) (f : RealNovikovSeries A) :
     (Unit → ↥(⊤ : AddSubgroup ℝ)) → A :=
   coordinateFrobeniusFun (Λ := Λ) () f
 
@@ -481,7 +487,7 @@ lemma frobenius_monomial (a : A) (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
     frobenius Λ (novikovMonomial a d) =
       novikovMonomial a (fun _ => ⟨(d () : ℝ) * Λ, AddSubgroup.mem_top _⟩) := by
   ext d'
-  simp only [frobenius_apply_val, novikovMonomial, Subtype.coe_mk]
+  simp only [frobenius_apply_val, novikovMonomial]
   have hΛpos : Λ ≠ 0 := hΛ.out.ne'
   have h_iff : (fun _ => ⟨↑(d' ()) / Λ, AddSubgroup.mem_top _⟩) = d ↔
       d' = fun _ => ⟨↑(d ()) * Λ, AddSubgroup.mem_top _⟩ := by
@@ -555,7 +561,8 @@ lemma frobenius_iterate_filtration (f : RealNovikovSeries A) (D : ℝ)
     simpa [mul_comm, mul_left_comm, mul_assoc, pow_succ] using hF
 
 /-- The one-variable Frobenius is continuous for the filtration topology. -/
-lemma frobenius_continuous : Continuous (frobenius Λ : RealNovikovSeries A → RealNovikovSeries A) := by
+lemma frobenius_continuous :
+    Continuous (frobenius Λ : RealNovikovSeries A → RealNovikovSeries A) := by
   apply continuous_of_continuousAt_zero
   let FB := filtrationBasis (⊤ : AddSubgroup ℝ) A
   rw [ContinuousAt, map_zero, FB.nhds_zero_hasBasis.tendsto_iff FB.nhds_zero_hasBasis]

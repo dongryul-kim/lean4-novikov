@@ -1,6 +1,8 @@
-import Novikov.Descent.Isocrystal
-import Novikov.Descent.RecoverDDFromIsoc
-import Mathlib.CategoryTheory.Functor.FullyFaithful
+module
+
+public import Novikov.Descent.Isocrystal
+public import Novikov.Descent.RecoverDDFromIsoc
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
 # Full faithfulness of the descent-to-isocrystal functor
@@ -14,6 +16,8 @@ commuting with the descended Frobenii, and the recovery diagram
 `recoverDDFromIsoc_equalizerLemma` is used to upgrade this to the descent-morphism
 condition (`commute_φ`).
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -148,12 +152,12 @@ lemma baseChangeMap_ρ₃_natExt_π₂₃_generic
   | tmul s m => rw [natExt_tmul, baseChangeMap_tmul, baseChangeMap_tmul, natExt_tmul]
   | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
 
-/-- `pullbackMap_23` intertwines the `π₂₃`-extensions of a `π₁`-generator and the
+/-- `pullbackMap₂₃` intertwines the `π₂₃`-extensions of a `π₁`-generator and the
 corresponding `π₂`-element through `φ`.  Stated over an abstract `C` so that a
 concrete `realC` instantiation is a pure substitution (no kernel reduction of the
 heavy `pullbackMap` body). -/
 lemma recoverBottomMapGeneric_natExt_oneTmul (M : DescentDatum C) (w : π₁s C M.M) :
-    pullbackMap_23 C M.M M.φ (natExt C.π₁ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm M.M w) =
+    pullbackMap₂₃ C M.M M.φ (natExt C.π₁ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm M.M w) =
       natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M (M.φ w) :=
   pullbackMap_natExt C.π₁ C.π₂ C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm M.M M.φ w
 
@@ -197,7 +201,7 @@ lemma recoverBottomMapGeneric_injective (M : DescentDatum C)
     Function.Injective (recoverBottomMapGeneric C M) := by
   intro x y h
   unfold recoverBottomMapGeneric at h
-  exact hinj ((pullbackMap_23 C M.M M.φ).injective h)
+  exact hinj ((pullbackMap₂₃ C M.M M.φ).injective h)
 
 /-- `recoverBottomMapGeneric` carries the `R₂`-action through `π₁₂`. -/
 lemma recoverBottomMapGeneric_smul (M : DescentDatum C) (r : C.R₂) (x : π₂s C M.M) :
@@ -251,8 +255,7 @@ section FrobeniusCommute
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-noncomputable local instance : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₃.toAlgebra
+attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraR₁RealCR₃
 
 /-- `FM2` on a pure tensor `s ⊗ m` scales the scalar by `F2` and applies the
 descended Frobenius to `m`. -/
@@ -429,7 +432,7 @@ lemma descentToIsocrystal_full_aux
 /-- **Proposition 4.2.**  For every commutative ring `A`, the functor
 `descentToIsocrystal A` from Novikov descent data to Novikov isocrystals is fully
 faithful. -/
-noncomputable def descentToIsocrystal_fullyFaithful :
+noncomputable def descentToIsocrystalFullyFaithful :
     (descentToIsocrystal (Λ := Λ) A).FullyFaithful := by
   have hFull : (descentToIsocrystal (Λ := Λ) A).Full := by
     constructor

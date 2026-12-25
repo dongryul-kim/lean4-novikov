@@ -1,6 +1,9 @@
-import Novikov.Isocrystal.Lattice.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.RingTheory.Nakayama
+module
+
+public import Novikov.Isocrystal.Lattice.Basic
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.RingTheory.Nakayama
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Frobenius contraction on a Novikov-isocrystal lattice
@@ -11,6 +14,8 @@ shifts. Its orbits therefore converge to fixed lattice elements. Correcting a
 finite generating family by these limits and applying Nakayama's lemma gives a
 finite Frobenius-fixed generating family.
 -/
+
+public section
 
 open Filter Topology
 open Novikov.Miscellany
@@ -25,16 +30,16 @@ namespace NovikovIsocrystal.Lattice
 variable {M : NovikovIsocrystal (Λ := Λ) A}
 variable (L : M.Lattice)
 variable (hF : ∀ m : M.M, m ∈ L.carrier →
-  ∃ ε : ℝ, 0 < ε ∧ M.F_M m - m ∈ L.shift ε)
+  ∃ ε : ℝ, 0 < ε ∧ M.frobeniusEquiv m - m ∈ L.shift ε)
 
 include hF
 
 /-- Frobenius preserves a lattice on which it is pointwise congruent to the
 identity modulo positive shifts. -/
 lemma frobenius_mem {m : M.M} (hm : m ∈ L.carrier) :
-    M.F_M m ∈ L.carrier := by
+    M.frobeniusEquiv m ∈ L.carrier := by
   obtain ⟨ε, hε, hmε⟩ := hF m hm
-  have herr : M.F_M m - m ∈ L.carrier :=
+  have herr : M.frobeniusEquiv m - m ∈ L.carrier :=
     Submodule.realNovikovShift_le L.carrier hε.le hmε
   have hadd := L.carrier.add_mem herr hm
   simpa using hadd
@@ -42,20 +47,20 @@ lemma frobenius_mem {m : M.M} (hm : m ∈ L.carrier) :
 /-- Frobenius sends the `d`-shift of a lattice into its `Λ * d`-shift. -/
 lemma frobenius_shift {x y : M.M} {d : ℝ}
     (hxy : x - y ∈ L.shift d) :
-    M.F_M x - M.F_M y ∈ L.shift (Λ * d) := by
+    M.frobeniusEquiv x - M.frobeniusEquiv y ∈ L.shift (Λ * d) := by
   obtain ⟨z, hz, hzy⟩ := Submodule.mem_realNovikovShift.mp hxy
   refine Submodule.mem_realNovikovShift.mpr
-    ⟨M.F_M z, frobenius_mem L hF hz, ?_⟩
-  rw [← map_sub, ← hzy, M.F_M.map_smulₛₗ]
-  change realNovikovMonomial A (Λ * d) • M.F_M z =
-    frobenius Λ (realNovikovMonomial A d) • M.F_M z
+    ⟨M.frobeniusEquiv z, frobenius_mem L hF hz, ?_⟩
+  rw [← map_sub, ← hzy, M.frobeniusEquiv.map_smulₛₗ]
+  change realNovikovMonomial A (Λ * d) • M.frobeniusEquiv z =
+    frobenius Λ (realNovikovMonomial A d) • M.frobeniusEquiv z
   rw [frobenius_realNovikovMonomial]
 
 /-- Consecutive terms of a Frobenius orbit lie in exponentially deeper lattice
 shifts. -/
 lemma frobenius_iterate_succ_sub_mem_shift {m : M.M} {ε : ℝ}
-    (hm : M.F_M m - m ∈ L.shift ε) (k : ℕ) :
-    (M.F_M^[k + 1]) m - (M.F_M^[k]) m ∈
+    (hm : M.frobeniusEquiv m - m ∈ L.shift ε) (k : ℕ) :
+    (M.frobeniusEquiv^[k + 1]) m - (M.frobeniusEquiv^[k]) m ∈
       L.shift (Λ ^ k * ε) := by
   induction k with
   | zero => simpa using hm
@@ -67,9 +72,9 @@ lemma frobenius_iterate_succ_sub_mem_shift {m : M.M} {ε : ℝ}
 /-- If the initial Frobenius error has positive depth, consecutive orbit terms
 eventually lie in any prescribed lattice shift. -/
 lemma eventually_iterate_succ_sub_mem_shift {m : M.M} {ε : ℝ}
-    (hε : 0 < ε) (hm : M.F_M m - m ∈ L.shift ε) (D : ℝ) :
+    (hε : 0 < ε) (hm : M.frobeniusEquiv m - m ∈ L.shift ε) (D : ℝ) :
     ∃ N : ℕ, ∀ k ≥ N,
-      (M.F_M^[k + 1]) m - (M.F_M^[k]) m ∈ L.shift D := by
+      (M.frobeniusEquiv^[k + 1]) m - (M.frobeniusEquiv^[k]) m ∈ L.shift D := by
   have hgrowth : Filter.Tendsto (fun k : ℕ => Λ ^ k * ε)
       Filter.atTop Filter.atTop :=
     Filter.Tendsto.atTop_mul_const hε
@@ -86,10 +91,10 @@ contracting lattice. -/
 lemma frobenius_continuous :
     letI : TopologicalSpace M.M :=
       canonicalTopology (RealNovikovSeries A) M.M
-    Continuous M.F_M := by
-  letI : TopologicalSpace M.M :=
+    Continuous M.frobeniusEquiv := by
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalAddGroup M.M :=
+  let : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   apply continuous_of_continuousAt_zero
   rw [ContinuousAt, map_zero,
@@ -106,15 +111,15 @@ lemma frobenius_continuous :
 /-- A lattice element whose Frobenius error has positive depth can be corrected
 to a nearby Frobenius-fixed lattice element. -/
 lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
-    {ε : ℝ} (hε : 0 < ε) (hm : M.F_M m - m ∈ L.shift ε) :
-    ∃ m' : M.M, m' ∈ L.carrier ∧ M.F_M m' = m' ∧
+    {ε : ℝ} (hε : 0 < ε) (hm : M.frobeniusEquiv m - m ∈ L.shift ε) :
+    ∃ m' : M.M, m' ∈ L.carrier ∧ M.frobeniusEquiv m' = m' ∧
       m' - m ∈ L.shift ε := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalAddGroup M.M :=
+  let : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
-  letI : T2Space M.M := L.canonicalTopology_t2
-  let orbit : ℕ → M.M := fun k => (M.F_M^[k]) m
+  let : T2Space M.M := L.canonicalTopology_t2
+  let orbit : ℕ → M.M := fun k => (M.frobeniusEquiv^[k]) m
   have horbit_diff (k : ℕ) : orbit (k + 1) - orbit k ∈
       L.shift (Λ ^ k * ε) := by
     simpa [orbit] using frobenius_iterate_succ_sub_mem_shift L hF hm k
@@ -133,15 +138,15 @@ lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
       (L.shift_isClosed 0).mem_of_tendsto hm'_lim
         (Filter.Eventually.of_forall fun k => by simpa using horbit_mem k)
     simpa using hm'0
-  have hm'_fixed : M.F_M m' = m' := by
-    have hF_lim : Filter.Tendsto (fun k => M.F_M (orbit k)) Filter.atTop
-        (𝓝 (M.F_M m')) := by
+  have hm'_fixed : M.frobeniusEquiv m' = m' := by
+    have hF_lim : Filter.Tendsto (fun k => M.frobeniusEquiv (orbit k)) Filter.atTop
+        (𝓝 (M.frobeniusEquiv m')) := by
       simpa [Function.comp_def] using
         (frobenius_continuous L hF).tendsto m' |>.comp hm'_lim
     have hshift_lim : Filter.Tendsto (fun k => orbit (k + 1)) Filter.atTop
         (𝓝 m') :=
       (Filter.tendsto_add_atTop_iff_nat 1).2 hm'_lim
-    have hF_orbit : (fun k => M.F_M (orbit k)) = fun k => orbit (k + 1) := by
+    have hF_orbit : (fun k => M.frobeniusEquiv (orbit k)) = fun k => orbit (k + 1) := by
       funext k
       simp [orbit, Function.iterate_succ_apply']
     rw [hF_orbit] at hF_lim
@@ -171,7 +176,7 @@ lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
 /-- Every lattice element has a Frobenius-fixed correction congruent to it
 modulo the positive ideal. -/
 lemma exists_fixed_point_mod_positive (m : L.carrier) :
-    ∃ m' : L.carrier, M.F_M (m' : M.M) = m' ∧
+    ∃ m' : L.carrier, M.frobeniusEquiv (m' : M.M) = m' ∧
       (m' : M.M) - m ∈
         RealNovikovPowerSeries.positiveIdeal (A := A) • L.carrier := by
   obtain ⟨ε, hε, hm⟩ := hF m m.property
@@ -183,14 +188,14 @@ lemma exists_fixed_point_mod_positive (m : L.carrier) :
 /-- The lattice admits a finite generating family fixed by Frobenius. -/
 lemma exists_fixed_generators :
     ∃ n : ℕ, ∃ m : Fin n → L.carrier,
-      (∀ i, M.F_M (m i : M.M) = m i) ∧
+      (∀ i, M.frobeniusEquiv (m i : M.M) = m i) ∧
       Submodule.span (RealNovikovPowerSeries A)
         (Set.range fun i => (m i : M.M)) = L.carrier := by
-  letI : Module.Finite (RealNovikovPowerSeries A) L.carrier := L.finite
+  let : Module.Finite (RealNovikovPowerSeries A) L.carrier := L.finite
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin
     (R := RealNovikovPowerSeries A) (M := L.carrier)
   have hcorrect (i : Fin n) :
-      ∃ m' : L.carrier, M.F_M (m' : M.M) = m' ∧
+      ∃ m' : L.carrier, M.frobeniusEquiv (m' : M.M) = m' ∧
         (m' : M.M) - g i ∈
           RealNovikovPowerSeries.positiveIdeal (A := A) • L.carrier :=
     exists_fixed_point_mod_positive L hF (g i)
@@ -229,9 +234,9 @@ lemma exists_fixed_generators :
   have hLfg : L.carrier.FG :=
     (Submodule.fg_top L.carrier).mp Module.Finite.fg_top
   have hL_N : L.carrier ≤ N :=
-    Submodule.le_of_le_smul_of_le_jacobson_bot
-      (I := I) hLfg
-      (RealNovikovPowerSeries.positiveIdeal_le_jacobson (A := A)) hL_sup
+    Submodule.le_of_le_smul_of_le_jacobson (I := I) hLfg
+      (by rw [← Ideal.jacobson_bot]; exact RealNovikovPowerSeries.positiveIdeal_le_jacobson)
+      hL_sup
   have hN_L : N ≤ L.carrier := by
     apply Submodule.span_le.2
     rintro z ⟨i, rfl⟩

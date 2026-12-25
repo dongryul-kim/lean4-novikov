@@ -1,4 +1,8 @@
-import Novikov.Series.Module
+module
+
+public import Novikov.Series.Module
+
+@[expose] public section
 
 open BigOperators Pointwise
 
@@ -85,7 +89,7 @@ private lemma isNovikovSeries_extendExponentsFun {ι M : Type*} [Fintype ι]
   have hT : T.Finite := x.prop w hw C
   apply (hT.image (includeExponent Γ)).subset
   intro d hd
-  simp only [Set.mem_setOf_eq] at hd ⊢
+  simp only [Set.mem_ofPred_eq] at hd ⊢
   have hmem : ∀ i, (d i : ℝ) ∈ Γ := by
     by_contra h
     exact hd.1 (by simp [extendExponentsFun, h])
@@ -98,6 +102,7 @@ private lemma isNovikovSeries_extendExponentsFun {ι M : Type*} [Fintype ι]
     rfl
 
 /-- Extend a `Γ`-exponent Novikov series to real exponents by zero. -/
+@[no_expose]
 noncomputable def extendExponents {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries Γ ι M) :
     NovikovSeries (⊤ : AddSubgroup ℝ) ι M :=
@@ -135,13 +140,9 @@ lemma hasExponentSupport_extendExponents {ι M : Type*} [Fintype ι]
   apply hd
   exact extendExponents_apply_of_not_mem Γ x d (fun h => hi (h i))
 
-private def restrictExponentsFun {ι M : Type*} [Fintype ι] [AddCommGroup M]
-    (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) (d : ι → Γ) : M :=
-  x.val (includeExponent Γ d)
-
 private lemma isNovikovSeries_restrictExponentsFun {ι M : Type*} [Fintype ι]
     [AddCommGroup M] (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) :
-    isNovikovSeries (restrictExponentsFun Γ x) := by
+    isNovikovSeries (fun d => x.val (includeExponent Γ d)) := by
   intro w hw C
   let T : Set (ι → Γ) :=
     {d | x.val (includeExponent Γ d) ≠ 0 ∧
@@ -160,7 +161,7 @@ private lemma isNovikovSeries_restrictExponentsFun {ι M : Type*} [Fintype ι]
 `Γ`. -/
 def restrictExponents {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) : NovikovSeries Γ ι M :=
-  ⟨restrictExponentsFun Γ x, isNovikovSeries_restrictExponentsFun Γ x⟩
+  ⟨fun d => x.val (includeExponent Γ d), by exact isNovikovSeries_restrictExponentsFun Γ x⟩
 
 @[simp]
 lemma restrictExponents_apply {ι M : Type*} [Fintype ι] [AddCommGroup M]
@@ -297,7 +298,7 @@ lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
     have hpairs : targetPairs = sourcePairs.image emb := by
       ext p
       simp only [targetPairs, sourcePairs, Set.Finite.mem_toFinset,
-        Set.mem_setOf_eq, Finset.mem_image]
+        Set.mem_ofPred_eq, Finset.mem_image]
       constructor
       · intro hp
         have hp1mem : ∀ i, (p.1 i : ℝ) ∈ Γ :=

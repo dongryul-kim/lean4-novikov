@@ -1,6 +1,8 @@
-import Novikov.Descent.Abstract.PullbackBaseChange
-import Novikov.Descent.Abstract.Semilinear
-import Novikov.Isocrystal.Abstract.Category
+module
+
+public import Novikov.Descent.Abstract.PullbackBaseChange
+public import Novikov.Descent.Abstract.Semilinear
+public import Novikov.Isocrystal.Abstract.Category
 
 /-!
 # Right semilinear actions
@@ -16,9 +18,11 @@ face compatibility and morphism naturality.  Under an action-independent
 `σ₁`-semilinear equivalence on the carrier, natural in the datum, giving the
 descended-action functor to the SM1 semilinear-module category.  The concrete
 coordinate Frobenius `realFrobeniusRightAction` in
-`Novikov/Descent/Isocrystal/PullbackFrobenius.lean` recovers `FM2`, `FM3_13`,
-and `FM3_23` from these generic actions.
+`Novikov/Descent/Isocrystal/PullbackFrobenius.lean` recovers `FM2`, `fm3Face13`,
+and `fm3Face23` from these generic actions.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 open Novikov.Isocrystal.Abstract
@@ -188,35 +192,35 @@ noncomputable def action₂ (M : DescentDatum C) :
   (M.φ.symm.trans (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ
 
 /-- The level-three conjugated action through the `13` face: conjugate the
-`σ₃`-semilinear scalar self-map on `ρ₁^* M` by `pullbackMap_13`.  This is the
-generic `FM3_13`; at the concrete `realFrobeniusRightAction` it is
-definitionally `FM3_13` (see `action₃₁₃_eq_FM3_13`). -/
+`σ₃`-semilinear scalar self-map on `ρ₁^* M` by `pullbackMap₁₃`.  This is the
+generic `fm3Face13`; at the concrete `realFrobeniusRightAction` it is
+definitionally `fm3Face13` (see `action₃₁₃_eq_FM3_13`). -/
 noncomputable def action₃₁₃ (M : DescentDatum C) :
     ρ₃s C M.M ≃ₛₗ[a.σ₃.toRingHom] ρ₃s C M.M :=
-  ((pullbackMap_13 C M.M M.φ).symm.trans
+  ((pullbackMap₁₃ C M.M M.φ).symm.trans
     (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M)).trans
-    (pullbackMap_13 C M.M M.φ)
+    (pullbackMap₁₃ C M.M M.φ)
 
 /-- The level-three conjugated action through the `23` face.  This is the
-generic `FM3_23`; at the concrete `realFrobeniusRightAction` it is
-definitionally `FM3_23` (see `action₃₂₃_eq_FM3_23`). -/
+generic `fm3Face23`; at the concrete `realFrobeniusRightAction` it is
+definitionally `fm3Face23` (see `action₃₂₃_eq_FM3_23`). -/
 noncomputable def action₃₂₃ (M : DescentDatum C) :
     ρ₃s C M.M ≃ₛₗ[a.σ₃.toRingHom] ρ₃s C M.M :=
-  ((pullbackMap_23 C M.M M.φ).symm.trans
+  ((pullbackMap₂₃ C M.M M.φ).symm.trans
     (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M)).trans
-    (pullbackMap_23 C M.M M.φ)
+    (pullbackMap₂₃ C M.M M.φ)
 
 /-- The two level-three constructions agree. -/
 theorem action₃₁₃_eq_action₃₂₃ (M : DescentDatum C) :
     action₃₁₃ a M = action₃₂₃ a M := by
   apply LinearEquiv.ext
   intro y
-  change pullbackMap_13 C M.M M.φ
+  change pullbackMap₁₃ C M.M M.φ
       (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
-        ((pullbackMap_13 C M.M M.φ).symm y)) =
-    pullbackMap_23 C M.M M.φ
+        ((pullbackMap₁₃ C M.M M.φ).symm y)) =
+    pullbackMap₂₃ C M.M M.φ
       (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M
-        ((pullbackMap_23 C M.M M.φ).symm y))
+        ((pullbackMap₂₃ C M.M M.φ).symm y))
   exact FM3_13_eq_FM3_23_genericEquiv a.σ₃ a.σ₃_fixes_π₁₂ a.σ₃_fixes_ρ₁ a.σ₃_fixes_ρ₂ M y
 
 /-- The common level-three action; by convention the `13` construction. -/
@@ -235,9 +239,9 @@ theorem face13_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
   change natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M
       (((M.φ.symm.trans
           (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ) x) =
-    pullbackMap_13 C M.M M.φ
+    pullbackMap₁₃ C M.M M.φ
       (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
-        ((pullbackMap_13 C M.M M.φ).symm
+        ((pullbackMap₁₃ C M.M M.φ).symm
           (natExt C.π₂ C.π₁₃ C.ρ₃_eq_π₁₃_π₂.symm M.M x)))
   exact natExt_FM13Equiv M a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₁ a.σ₃_intertwines_π₁₃ x
 
@@ -252,9 +256,9 @@ theorem face23_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
   change natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M
       (((M.φ.symm.trans
           (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ) x) =
-    pullbackMap_23 C M.M M.φ
+    pullbackMap₂₃ C M.M M.φ
       (baseChangeSemilinearSelfEquiv C.ρ₂ a.σ₃ a.σ₃_fixes_ρ₂ M.M
-        ((pullbackMap_23 C M.M M.φ).symm
+        ((pullbackMap₂₃ C M.M M.φ).symm
           (natExt C.π₂ C.π₂₃ C.ρ₃_eq_π₂₃_π₂.symm M.M x)))
   exact natExt_FM23Equiv M a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₂ a.σ₃_intertwines_π₂₃ x
 
@@ -308,8 +312,8 @@ theorem action₃₁₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
     Novikov.Miscellany.baseChangeMap C.ρ₁ f.toLinearMap
   let B₃ : ρ₃s C M.M →ₗ[C.R₃] ρ₃s C N.M :=
     Novikov.Miscellany.baseChangeMap C.ρ₃ f.toLinearMap
-  let P_M := pullbackMap_13 C M.M M.φ
-  let P_N := pullbackMap_13 C N.M N.φ
+  let P_M := pullbackMap₁₃ C M.M M.φ
+  let P_N := pullbackMap₁₃ C N.M N.φ
   let T_M := baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
   let T_N := baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ N.M
   have hP : P_N.toLinearMap ∘ₗ B₁ = B₃ ∘ₗ P_M.toLinearMap := by
@@ -318,12 +322,12 @@ theorem action₃₁₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
       M.M M.M N.M N.M M.φ N.φ f.toLinearMap f.toLinearMap f.commute_φ
   have hP_apply (z : ρ₁s C M.M) : P_N (B₁ z) = B₃ (P_M z) := by
     have h := LinearMap.congr_fun hP z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using h
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using h
   have hP_symm (y : ρ₃s C M.M) : P_N.symm (B₃ y) = B₁ (P_M.symm y) := by
     apply P_N.injective
     rw [LinearEquiv.apply_symm_apply]
     have h := hP_apply (P_M.symm y)
-    simpa [LinearEquiv.coe_coe] using h.symm
+    simpa [LinearEquiv.coe_toLinearMap] using h.symm
   have hT (z : ρ₁s C M.M) : B₁ (T_M z) = T_N (B₁ z) := by
     simpa [B₁, T_M, T_N] using
       (baseChangeSemilinearSelfEquiv_baseChangeMap C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁
@@ -414,13 +418,15 @@ noncomputable def descendedAction (h : CosimplicialRing.EffectiveSecondFace C)
       apply h.oneTmul_injective M.M
       calc
         h.oneTmul M.M (descendedActionToFun a h hEq M (m + n)) =
-            a.action₂ M (h.oneTmul M.M (m + n)) := (descendedActionToFun_spec a h hEq M (m + n)).symm
+            a.action₂ M (h.oneTmul M.M (m + n)) :=
+              (descendedActionToFun_spec a h hEq M (m + n)).symm
         _ = a.action₂ M (h.oneTmul M.M m + h.oneTmul M.M n) := by rw [map_add]
         _ = a.action₂ M (h.oneTmul M.M m) + a.action₂ M (h.oneTmul M.M n) := by rw [map_add]
         _ = h.oneTmul M.M (descendedActionToFun a h hEq M m) +
             h.oneTmul M.M (descendedActionToFun a h hEq M n) := by
               rw [descendedActionToFun_spec, descendedActionToFun_spec]
-        _ = h.oneTmul M.M (descendedActionToFun a h hEq M m + descendedActionToFun a h hEq M n) := by
+        _ = h.oneTmul M.M (descendedActionToFun a h hEq M m +
+            descendedActionToFun a h hEq M n) := by
               rw [map_add]
     map_smul' := by
       intro r m
@@ -428,7 +434,8 @@ noncomputable def descendedAction (h : CosimplicialRing.EffectiveSecondFace C)
       apply h.oneTmul_injective M.M
       calc
         h.oneTmul M.M (descendedActionToFun a h hEq M (r • m)) =
-            a.action₂ M (h.oneTmul M.M (r • m)) := (descendedActionToFun_spec a h hEq M (r • m)).symm
+            a.action₂ M (h.oneTmul M.M (r • m)) :=
+              (descendedActionToFun_spec a h hEq M (r • m)).symm
         _ = a.action₂ M (C.π₂ r • h.oneTmul M.M m) := by
               exact congrArg (a.action₂ M) (map_smul (h.oneTmul M.M) r m)
         _ = a.σ₂ (C.π₂ r) • a.action₂ M (h.oneTmul M.M m) := by

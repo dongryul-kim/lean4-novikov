@@ -1,7 +1,9 @@
-import Novikov.Isocrystal.Abstract.BaseChange
-import Novikov.Isocrystal.Abstract.Constant
-import Novikov.Isocrystal.Abstract.Dual
-import Novikov.Isocrystal.BaseChange
+module
+
+public import Novikov.Isocrystal.Abstract.BaseChange
+public import Novikov.Isocrystal.Abstract.Constant
+public import Novikov.Isocrystal.Abstract.Dual
+public import Novikov.Isocrystal.BaseChange
 
 /-!
 # Real Novikov series as abstract semilinear coefficients
@@ -9,7 +11,7 @@ import Novikov.Isocrystal.BaseChange
 This file specializes rings with automorphism and abstract semilinear modules to
 real Novikov series with Frobenius. It compares the abstract category with the
 existing `NovikovIsocrystal` category without changing the concrete
-representation or its `M` and `F_M` projections.
+representation or its `M` and `frobeniusEquiv` projections.
 
 ## Main definitions
 
@@ -22,6 +24,8 @@ representation or its `M` and `F_M` projections.
   Novikov isocrystals.
 * `NovikovIsocrystal.semilinearModuleEquivalence`: the resulting equivalence.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -108,7 +112,7 @@ def toSemilinearModule
   instModule := M.instModule
   instFinite := M.instFinite
   instProjective := M.instProjective
-  semilinearAut := M.F_M
+  semilinearAut := M.frobeniusEquiv
 
 /-- Regard a concrete isocrystal morphism as an abstract semilinear-module
 morphism. -/
@@ -160,7 +164,7 @@ def toNovikovIsocrystal
   instModule := M.instModule
   instFinite := M.instFinite
   instProjective := M.instProjective
-  F_M := M.semilinearAut
+  frobeniusEquiv := M.semilinearAut
 
 /-- Regard an abstract semilinear morphism over real Novikov series as a
 concrete isocrystal morphism. -/

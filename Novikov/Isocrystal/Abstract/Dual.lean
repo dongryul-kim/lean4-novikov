@@ -1,5 +1,7 @@
-import Novikov.Isocrystal.Abstract.Category
-import Mathlib.CategoryTheory.Preadditive.Opposite
+module
+
+public import Novikov.Isocrystal.Abstract.Category
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Duality and internal Hom for abstract semilinear modules
@@ -9,6 +11,8 @@ linear duals. It provides precomposition, postcomposition, the internal-Hom
 bifunctor, and the additive contravariant dual functor without imposing a
 monoidal structure.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -22,7 +26,8 @@ namespace SemilinearModule
 
 variable {C : RingWithAut.{u}}
 
-private noncomputable def internalHomSemilinearAut
+/-- The semilinear automorphism on linear maps, given by conjugation. -/
+noncomputable def internalHomSemilinearAut
     (M : SemilinearModule.{u, v} C) (N : SemilinearModule.{u, w} C) :
     (M.M →ₗ[C.R] N.M) ≃ₛₗ[C.σ.toRingHom] (M.M →ₗ[C.R] N.M) where
   toFun f :=
@@ -226,7 +231,8 @@ lemma internalHomFunctor_map (C : RingWithAut.{u})
     (internalHomFunctor C).map f = Hom.internalHomMap f.1.unop f.2 :=
   rfl
 
-private noncomputable def scalar (C : RingWithAut.{u}) :
+/-- The coefficient ring with its given automorphism as a semilinear module. -/
+noncomputable def scalar (C : RingWithAut.{u}) :
     SemilinearModule.{u, u} C :=
   { M := C.R
     instFinite := inferInstance

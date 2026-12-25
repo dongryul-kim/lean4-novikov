@@ -1,5 +1,7 @@
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
-import Novikov.Descent.SquareZeroDeformation
+module
+
+public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+public import Novikov.Descent.SquareZeroDeformation
 
 /-!
 # Nilpotent deformation of real Novikov descent data
@@ -8,6 +10,8 @@ This file promotes the square-zero deformation theorem to arbitrary nilpotent
 coefficient ideals. The proof uses `Ideal.IsNilpotent.induction_on` and factors
 surjective coefficient maps through intermediate quotient rings.
 -/
+
+public section
 
 namespace Novikov.Descent
 
@@ -70,7 +74,7 @@ private theorem novikovDescent_of_surjective_of_isNilpotent_ker
           NI.baseChange (realCCoeffHom fI) ≅
             N.baseChange (realCCoeffHom f) := by
         rw [← hcomp]
-        exact novikovDescent_baseChangeCompIso
+        exact novikovDescentBaseChangeCompIso
           (Ideal.Quotient.mk I) fI N
       have hNI : ∃ Q : FiniteProjectiveModule.{u, u} S,
           Nonempty

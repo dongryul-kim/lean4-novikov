@@ -1,12 +1,14 @@
-import Novikov.Miscellany.Projective
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Mathlib.Algebra.Algebra.Equiv
-import Mathlib.CategoryTheory.Iso
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.LinearAlgebra.TensorProduct.Pi
-import Mathlib.LinearAlgebra.Projection
-import Mathlib.RingTheory.Idempotents
+module
+
+public import Novikov.Miscellany.Projective
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.CategoryTheory.Iso
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.Idempotents
 
 /-!
 # Lifting across square-zero ring maps
@@ -26,6 +28,8 @@ projective modules.
   projective module.
 -/
 
+@[expose] public section
+
 namespace Novikov.Miscellany
 
 open CategoryTheory LinearMap TensorProduct
@@ -39,7 +43,7 @@ variable {M : Type*} [AddCommGroup M] [Module A M]
 
 /-- The canonical map from a module to its base change. -/
 noncomputable def reductionMap (q : A →+* B) (M : Type*) [AddCommGroup M] [Module A M] :
-    M →ₗ[A] baseChange_along q M := by
+    M →ₗ[A] baseChangeAlong q M := by
   letI : Algebra A B := q.toAlgebra
   exact TensorProduct.mk A B M 1
 
@@ -51,10 +55,9 @@ theorem reductionMap_apply (q : A →+* B) (m : M) :
 /-- The canonical map to a base change along a surjective ring map is surjective. -/
 theorem reductionMap_surjective (q : A →+* B) (hq : Function.Surjective q) :
     Function.Surjective (reductionMap q M) := by
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => exact ⟨0, by simp⟩
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       obtain ⟨x, rfl⟩ := hx
       obtain ⟨y, rfl⟩ := hy
@@ -76,7 +79,7 @@ private noncomputable def quotientKerAlgEquiv (q : A →+* B)
 /-- The kernel of the canonical map to a base change along a surjective ring map. -/
 theorem reductionMap_ker (q : A →+* B) (hq : Function.Surjective q) :
     LinearMap.ker (reductionMap q M) = RingHom.ker q • (⊤ : Submodule A M) := by
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   let e : ((A ⧸ RingHom.ker q) ⊗[A] M) ≃ₗ[A] B ⊗[A] M :=
     (quotientKerAlgEquiv q hq).toLinearEquiv.rTensor M
   have he (m : M) :
@@ -174,7 +177,7 @@ theorem comp_eq_zero_of_conj_baseChange_eq_zero
       (letI : Algebra A B := q.toAlgebra
        e.conjRingEquiv (LinearMap.baseChange B v)) = 0) :
     u ∘ₗ v = 0 := by
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   have hu' : LinearMap.baseChange B u = 0 := by
     apply e.conjRingEquiv.injective
     rw [map_zero]
@@ -189,7 +192,7 @@ theorem comp_eq_zero_of_conj_baseChange_eq_zero
 algebra structure induced by that homomorphism. -/
 noncomputable def baseChangeLinearEquiv (q : A →+* B)
     {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N) :
-    baseChange_along q M ≃ₗ[B] baseChange_along q N := by
+    baseChangeAlong q M ≃ₗ[B] baseChangeAlong q N := by
   letI : Algebra A B := q.toAlgebra
   exact LinearEquiv.baseChange A B M N e
 
@@ -200,7 +203,7 @@ theorem baseChangeLinearEquiv_tmul (q : A →+* B)
     baseChangeLinearEquiv q e
       (letI : Algebra A B := q.toAlgebra; b ⊗ₜ[A] m) =
       (letI : Algebra A B := q.toAlgebra; b ⊗ₜ[A] e m) := by
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   exact LinearEquiv.baseChange_tmul
     (R := A) (A := B) (M := M) (N := N) (e := e) b m
 
@@ -211,9 +214,9 @@ theorem exists_linearEquiv_lift_of_surjective_of_ker_sq
     [Module.Projective A M] [Module.Projective A N]
     (q : A →+* B) (hq : Function.Surjective q)
     (hq_sq : RingHom.ker q ^ 2 = ⊥)
-    (eBar : baseChange_along q M ≃ₗ[B] baseChange_along q N) :
+    (eBar : baseChangeAlong q M ≃ₗ[B] baseChangeAlong q N) :
     ∃ e : M ≃ₗ[A] N, baseChangeLinearEquiv q e = eBar := by
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   let targetF : M →ₗ[A] B ⊗[A] N :=
     eBar.toLinearMap.restrictScalars A ∘ₗ reductionMap q M
   obtain ⟨f, hf⟩ := Module.projective_lifting_property
@@ -303,7 +306,7 @@ theorem exists_linearEquiv_lift_of_surjective_of_ker_sq
     simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
     rw [hfa_apply, hfg_apply, map_add, hbb_apply]
     abel
-  let e : M ≃ₗ[A] N := LinearEquiv.ofLinear f g' hfg' hg'f
+  let e : M ≃ₗ[A] N := LinearEquiv.ofLinearMap f g' hfg' hg'f
   refine ⟨e, ?_⟩
   apply LinearEquiv.ext
   intro x
@@ -354,12 +357,11 @@ private theorem piScalarRight_baseChange_toLin (q : A →+* B) {n : ℕ}
     κ.toLinearMap ∘ₗ baseChangeMap q (Matrix.toLinAlgEquiv' e) =
       Matrix.toLinAlgEquiv' (q.mapMatrix e) ∘ₗ κ.toLinearMap := by
   classical
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   let κ := TensorProduct.piScalarRight A B B (Fin n)
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, LinearMap.comp_apply, hx, hy]
   | tmul b v =>
       simp only [LinearMap.comp_apply, baseChangeMap_tmul]
@@ -397,7 +399,7 @@ theorem FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
     ∃ P : FiniteProjectiveModule.{u, u} A,
       Nonempty (P.baseChange q ≅ Q) := by
   classical
-  letI : Algebra A B := q.toAlgebra
+  let : Algebra A B := q.toAlgebra
   obtain ⟨n, rBar, iBar, _, _, hri⟩ :=
     Module.Finite.exists_comp_eq_id_of_projective B Q.M
   let pBar : Module.End B (Fin n → B) := iBar.comp rBar
@@ -510,7 +512,7 @@ theorem FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
       _ = x := by
         rw [← LinearMap.comp_apply rBar iBar, hri, LinearMap.id_apply]
   let equiv : (B ⊗[A] p.range) ≃ₗ[B] Q.M :=
-    LinearEquiv.ofLinear toQ fromQ hright hleft
+    LinearEquiv.ofLinearMap toQ fromQ hright hleft
   let iso : P.baseChange q ≅ Q :=
     FiniteProjectiveModule.isoOfLinearEquiv B equiv
   exact ⟨P, ⟨iso⟩⟩

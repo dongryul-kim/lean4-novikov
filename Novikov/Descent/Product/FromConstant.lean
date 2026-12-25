@@ -1,5 +1,7 @@
-import Novikov.Descent.Product.ToConstant
-import Novikov.Descent.Product.Dual
+module
+
+public import Novikov.Descent.Product.ToConstant
+public import Novikov.Descent.Product.Dual
 
 /-!
 # The reverse comparison for product descent
@@ -16,6 +18,8 @@ finite-projective double-dual reflexivity.
   realignment.
 * `fromConstant`: the reverse comparison with source `productConstModule`.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -61,21 +65,13 @@ noncomputable def toDualConstant
       (productConstModule K M.dual) :=
   toConstant K M.dual
 
-/-- Dualizing `toDualConstant` gives a map from a constant object to the double
-dual of `M`.  The source is rewritten using `constantDescentDatum_dual`. -/
-private noncomputable def fromDualConstantToDoubleDual
-    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
-    (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
-        (fromConstantModule K M) ⟶ M.dual.dual :=
-  (productConstDescentDatumDualIso K M.dual).hom ≫ (toDualConstant K M).dual
-
-/-- The duality-produced morphism from the constant object `fromConstantModule K M`
-back to `M`. -/
+/-- Dualize `toDualConstant` and then identify the double dual with `M`. -/
 noncomputable def fromConstantFromDual
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
         (fromConstantModule K M) ⟶ M :=
-  fromDualConstantToDoubleDual K M ≫ (DescentDatum.doubleDualIso M).inv
+  ((productConstDescentDatumDualIso K M.dual).hom ≫ (toDualConstant K M).dual) ≫
+    (DescentDatum.doubleDualIso M).inv
 
 /-- The underlying linear map of the duality-produced morphism back to `M`. -/
 noncomputable def fromDualConstantLinearMap

@@ -1,7 +1,9 @@
-import Novikov.Isocrystal.Field
-import Mathlib.LinearAlgebra.Basis.Basic
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+module
+
+public import Novikov.Isocrystal.Field
+public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # Triangularization of Novikov isocrystals over algebraically closed fields
@@ -24,6 +26,8 @@ the quotient.
 * `triangular_aux`: the triangularization, by induction on the finrank.
 * `nov_isoc_geom_pt_triangular`: the triangularization for an isocrystal.
 -/
+
+@[expose] public section
 
 open scoped BigOperators
 open TensorProduct Novikov.Miscellany Matrix
@@ -105,8 +109,8 @@ theorem triangular_aux :
   induction n with
   | zero =>
     intro V _ _ _ Φ hdim
-    haveI : Subsingleton V := Module.finrank_zero_iff.mp hdim
-    haveI : Subsingleton (Fin 0 → RealNovikovSeries K) := by
+    have : Subsingleton V := Module.finrank_zero_iff.mp hdim
+    have : Subsingleton (Fin 0 → RealNovikovSeries K) := by
       refine ⟨fun a b => funext (fun i => Fin.elim0 i)⟩
     refine ⟨LinearEquiv.ofSubsingleton V (Fin 0 → RealNovikovSeries K), Fin.elim0,
       0, ?_, ?_, ?_⟩
@@ -118,11 +122,11 @@ theorem triangular_aux :
     set R := RealNovikovSeries K with hR
     -- package as isocrystal to get an eigenvector
     have hpos : 0 < Module.finrank R V := by rw [hdim]; omega
-    haveI : Nontrivial V := Module.nontrivial_of_finrank_pos hpos
+    have : Nontrivial V := Module.nontrivial_of_finrank_pos hpos
     obtain ⟨m, hm, c₀, hEig⟩ :
         ∃ (m : V) (_ : m ≠ 0) (c : Kˣ), Φ m = algebraMap K R ((c : K)) • m :=
       exists_frobenius_eigenvector (Λ := Λ)
-        ({ M := V, F_M := Φ } : NovikovIsocrystal (Λ := Λ) K) inferInstance
+        ({ M := V, frobeniusEquiv := Φ } : NovikovIsocrystal (Λ := Λ) K) inferInstance
     -- hEig : Φ m = algebraMap K R (c₀ : K) • m
     set a₀ := algebraMap K R ((c₀ : K)) with ha₀
     have ha₀u : IsUnit a₀ := (Units.isUnit c₀).map (algebraMap K R)
@@ -135,14 +139,14 @@ theorem triangular_aux :
       rw [map_inv₀, hσa]; exact inv_mul_cancel₀ ha₀0
     have hf : L ≤ Submodule.comap Φ.toLinearMap L := by
       rw [hL, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
-        Submodule.mem_comap, LinearEquiv.coe_coe, hEig]
+        Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hEig]
       exact (Submodule.span R {m}).smul_mem a₀ (Submodule.mem_span_singleton_self m)
     have hsymm : Φ.symm m = a₀⁻¹ • m := by
       apply Φ.injective
       rw [LinearEquiv.apply_symm_apply, map_smulₛₗ, hEig, smul_smul, hcoef, one_smul]
     have hg : L ≤ Submodule.comap Φ.symm.toLinearMap L := by
       rw [hL, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
-        Submodule.mem_comap, LinearEquiv.coe_coe, hsymm]
+        Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hsymm]
       exact (Submodule.span R {m}).smul_mem _ (Submodule.mem_span_singleton_self m)
     let Φ_W := quotSemilinearEquiv Φ L hf hg
     -- quotient has finrank n
@@ -223,18 +227,18 @@ theorem triangular_aux :
           = (LinearMap.proj k : (Fin n → R) →ₗ[R] R).comp (e'.toLinearMap.comp L.mkQ) := by
         apply Module.Basis.ext b
         intro j
-        simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_toLinearMap,
           Submodule.mkQ_apply]
         rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨i, rfl⟩
         · rw [he_bj 0, hπb0, map_zero, Pi.zero_apply, Pi.single_apply,
-            if_neg (Fin.succ_ne_zero k)]
+            ite_eq_right (Fin.succ_ne_zero k)]
         · rw [he_bj i.succ, hπbsucc i, LinearEquiv.apply_symm_apply, Pi.single_apply,
             Pi.single_apply]
           by_cases h : i = k
           · subst h; simp
           · simp [Fin.succ_inj]
       have := LinearMap.congr_fun hmap x
-      simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_toLinearMap,
         Submodule.mkQ_apply] using this
     -- column j ≥ 1 of the Frobenius matrix
     have hcol : ∀ (j' i' : Fin n), b.equivFun (Φ (b j'.succ)) i'.succ = T' i' j' := by
@@ -265,7 +269,7 @@ theorem triangular_aux :
       · exact absurd hji (by simp)
       · rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
         · change b.equivFun (Φ (b 0)) i'.succ = 0
-          rw [hcol0 i'.succ, Pi.single_apply, if_neg (Fin.succ_ne_zero i'), mul_zero]
+          rw [hcol0 i'.succ, Pi.single_apply, ite_eq_right (Fin.succ_ne_zero i'), mul_zero]
         · change b.equivFun (Φ (b j'.succ)) i'.succ = 0
           rw [hcol j' i']
           exact htri' i' j' (Fin.succ_lt_succ_iff.mp hji)
@@ -305,10 +309,10 @@ theorem nov_isoc_geom_pt_triangular (I : NovikovIsocrystal (Λ := Λ) K) :
       (c : Fin n → Kˣ) (T : Matrix (Fin n) (Fin n) (RealNovikovSeries K)),
       (∀ i j, j < i → T i j = 0) ∧
       (∀ i, T i i = algebraMap K (RealNovikovSeries K) ((c i : K))) ∧
-      (∀ x, e (I.F_M x) =
+      (∀ x, e (I.frobeniusEquiv x) =
         T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :=
   ⟨Module.finrank (RealNovikovSeries K) I.M,
-    triangular_aux _ I.M I.F_M rfl⟩
+    triangular_aux _ I.M I.frobeniusEquiv rfl⟩
 
 end Triangular
 

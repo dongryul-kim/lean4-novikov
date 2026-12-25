@@ -1,21 +1,25 @@
-import Novikov.Miscellany.BaseChange
-import Mathlib.Algebra.Category.ModuleCat.Basic
-import Mathlib.Algebra.Module.Projective
-import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.RingTheory.Finiteness.Projective
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Projective
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.TensorProduct.Finite
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
-import Mathlib.RingTheory.Flat.Basic
-import Mathlib.CategoryTheory.Category.Basic
-import Mathlib.CategoryTheory.Iso
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import Mathlib.LinearAlgebra.Dual.Lemmas
+module
+
+public import Novikov.Miscellany.BaseChange
+public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Finiteness.Projective
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.Finite
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+
+@[expose] public section
 
 namespace Novikov.Miscellany
 
@@ -23,6 +27,7 @@ open CategoryTheory LinearMap TensorProduct
 
 /-- A bundled type for finite projective modules. -/
 structure FiniteProjectiveModule (A : Type*) [CommRing A] where
+  /-- The underlying type of the finite projective `A`-module. -/
   M : Type*
   [instAddCommGroup : AddCommGroup M]
   [instModule : Module A M]
@@ -216,7 +221,8 @@ private def homDOWN {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGrou
   map_add' := fun f g => by ext; simp
   map_smul' := fun r f => by ext; simp
 
-private theorem homDOWN_homUP {M N F G : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+private theorem homDOWN_homUP {M N F G : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
     [AddCommGroup F] [Module R F] [AddCommGroup G] [Module R G]
     (gN : N →ₗ[R] G) (fM : F →ₗ[R] M) (fN : G →ₗ[R] N) (gM : M →ₗ[R] F)
     (hM : fM.comp gM = .id) (hN : fN.comp gN = .id) (f : M →ₗ[R] N) :
@@ -277,7 +283,7 @@ noncomputable def isoOfLinearEquiv (A : Type*) [CommRing A]
 projective modules. -/
 noncomputable def isoToLinearEquiv (A : Type*) [CommRing A]
     {P Q : FiniteProjectiveModule A} (e : P ≅ Q) : P.M ≃ₗ[A] Q.M :=
-  LinearEquiv.ofLinear e.hom e.inv e.inv_hom_id e.hom_inv_id
+  LinearEquiv.ofLinearMap e.hom e.inv e.inv_hom_id e.hom_inv_id
 
 @[simp]
 lemma isoOfLinearEquiv_hom (A : Type*) [CommRing A]
@@ -382,13 +388,11 @@ private theorem homBaseChangeMap_comp_homUP {M N F G : Type*}
   apply LinearMap.ext_iff.mpr; intro f_tensor; apply LinearMap.ext_iff.mpr; intro m_tensor
   change (up_hom (homBaseChangeMap S f_tensor)) m_tensor =
     (homBaseChangeMap S (upS f_tensor)) m_tensor
-  refine TensorProduct.induction_on (motive := fun x => (up_hom (homBaseChangeMap S x)) m_tensor =
-    (homBaseChangeMap S (upS x)) m_tensor) f_tensor ?_ ?_ ?_
-  · simp
+  refine TensorProduct.inductionOn (motive := fun x => (up_hom (homBaseChangeMap S x)) m_tensor =
+    (homBaseChangeMap S (upS x)) m_tensor) f_tensor ?_ ?_
   · intro s f
-    refine TensorProduct.induction_on (motive := fun y => (up_hom (homBaseChangeMap S (s ⊗ₜ f))) y =
-      (homBaseChangeMap S (upS (s ⊗ₜ f))) y) m_tensor ?_ ?_ ?_
-    · simp
+    refine TensorProduct.inductionOn (motive := fun y => (up_hom (homBaseChangeMap S (s ⊗ₜ f))) y =
+      (homBaseChangeMap S (upS (s ⊗ₜ f))) y) m_tensor ?_ ?_
     · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, up_hom, upS, homUP,
         baseChangeHom, LinearMap.baseChange_tmul]
     · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
@@ -409,13 +413,11 @@ private theorem homBaseChangeMap_comp_homDOWN {M N F G : Type*}
   apply LinearMap.ext_iff.mpr; intro f_tensor; apply LinearMap.ext_iff.mpr; intro m_tensor
   change (homBaseChangeMap S (downS f_tensor)) m_tensor =
     (down_hom (homBaseChangeMap S f_tensor)) m_tensor
-  refine TensorProduct.induction_on (motive := fun x => (homBaseChangeMap S (downS x)) m_tensor =
-    (down_hom (homBaseChangeMap S x)) m_tensor) f_tensor ?_ ?_ ?_
-  · simp
+  refine TensorProduct.inductionOn (motive := fun x => (homBaseChangeMap S (downS x)) m_tensor =
+    (down_hom (homBaseChangeMap S x)) m_tensor) f_tensor ?_ ?_
   · intro s f
-    refine TensorProduct.induction_on (motive := fun y => (homBaseChangeMap S (downS (s ⊗ₜ f))) y =
-      (down_hom (homBaseChangeMap S (s ⊗ₜ f))) y) m_tensor ?_ ?_ ?_
-    · simp
+    refine TensorProduct.inductionOn (motive := fun y => (homBaseChangeMap S (downS (s ⊗ₜ f))) y =
+      (down_hom (homBaseChangeMap S (s ⊗ₜ f))) y) m_tensor ?_ ?_
     · intro s' m; simp [homBaseChangeMap, LinearMap.tensorProduct, down_hom, downS, homDOWN,
         baseChangeHom, LinearMap.baseChange_tmul]
     · intro m1 m2 hm1 hm2; rw [map_add, map_add, hm1, hm2]
@@ -424,7 +426,8 @@ private theorem homBaseChangeMap_comp_homDOWN {M N F G : Type*}
     rw [hf1, hf2]
 
 /-- Hom commutes with base change for finite projective modules. -/
-theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
     [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
     (S : Type*) [CommRing S] [Algebra R S] :
     Function.Bijective (homBaseChangeMap (R := R) (M := M) (N := N) S) := by
@@ -448,9 +451,8 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M] [Add
       intro f
       apply LinearMap.ext
       intro y
-      refine TensorProduct.induction_on (motive := fun y => LinearMap.baseChange S f y =
-          jF.linearMapLeftRightHom (β := (TensorProduct.mk R S G) 1) f y) y ?_ ?_ ?_
-      · simp
+      refine TensorProduct.inductionOn (motive := fun y => LinearMap.baseChange S f y =
+          jF.linearMapLeftRightHom (β := (TensorProduct.mk R S G) 1) f y) y ?_ ?_
       · intro s' x
         rw [LinearMap.baseChange_tmul]
         have h1 : s' ⊗ₜ[R] x = s' • ((TensorProduct.mk R S F) 1 x) := by
@@ -479,7 +481,8 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M] [Add
       down_hom ∘ₗ (homBaseChangeMap (M := F) (N := G) S) :=
     homBaseChangeMap_comp_homDOWN fN gM S
   let k := LinearEquiv.ofBijective _ h_free
-  let inv : (S ⊗[R] M →ₗ[S] S ⊗[R] N) →ₗ[S] S ⊗[R] (M →ₗ[R] N) := downS ∘ₗ (k.symm.toLinearMap ∘ₗ up_hom)
+  let inv : (S ⊗[R] M →ₗ[S] S ⊗[R] N) →ₗ[S] S ⊗[R] (M →ₗ[R] N) :=
+    downS ∘ₗ (k.symm.toLinearMap ∘ₗ up_hom)
   have hcomp_du : down.comp up = LinearMap.id := homDOWN_comp_homUP gN fM fN gM hM hN
   have h_dnS_upS : ∀ y, downS (upS y) = y := fun y => by
     change LinearMap.baseChange S down (LinearMap.baseChange S up y) = y
@@ -496,8 +499,7 @@ theorem homBaseChange_bijective {M N : Type*} [AddCommGroup M] [Module R M] [Add
       rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hN, LinearMap.baseChange_id]; rfl
     rw [e1, e2]
   have h_left : ∀ x, inv (homBaseChangeMap S x) = x := fun x => by
-    refine TensorProduct.induction_on (motive := fun x => inv (homBaseChangeMap S x) = x) x ?_ ?_ ?_
-    · simp
+    refine TensorProduct.inductionOn (motive := fun x => inv (homBaseChangeMap S x) = x) x ?_ ?_
     · intro s f
       change downS (k.symm (up_hom (homBaseChangeMap S (s ⊗ₜ[R] f)))) = s ⊗ₜ[R] f
       rw [← LinearMap.comp_apply up_hom (homBaseChangeMap S), h_comm, LinearMap.comp_apply]
@@ -554,8 +556,7 @@ lemma homBaseChangeEquiv_precomp {S M N P : Type*} [CommRing S] [Algebra R S]
           (N →ₗ[R] P) →ₗ[R] (M →ₗ[R] P))) x) =
     (homBaseChangeEquiv (R := R) (M := N) (N := P) S x) ∘ₗ
       LinearMap.baseChange S f := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [map_add, hx, hy, LinearMap.add_comp]
   | tmul s g =>
       apply LinearMap.ext
@@ -577,8 +578,7 @@ lemma homBaseChangeEquiv_postcomp {S M N P : Type*} [CommRing S] [Algebra R S]
           (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] P))) x) =
     LinearMap.baseChange S f ∘ₗ
       (homBaseChangeEquiv (R := R) (M := M) (N := N) S x) := by
-  induction x using TensorProduct.induction_on with
-  | zero => simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp [map_add, hx, hy, LinearMap.comp_add]
   | tmul s g =>
       apply LinearMap.ext
@@ -804,14 +804,11 @@ lemma homBaseChangeEquiv_baseChange_eval_apply {M : Type*}
     (homBaseChangeEquiv (R := R) (M := Module.Dual R M) (N := R) S
       ((LinearMap.baseChange S (Module.Dual.eval R M)) x)) y =
     (homBaseChangeEquiv (R := R) (M := M) (N := R) S y) x := by
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      simp
+  induction x using TensorProduct.inductionOn with
   | add x z hx hz =>
       simp only [map_add, LinearMap.add_apply, hx, hz]
   | tmul s m =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz => simp only [map_add, LinearMap.add_apply, hy, hz]
       | tmul t f =>
           rw [LinearMap.baseChange_tmul]
@@ -821,10 +818,9 @@ lemma homBaseChangeEquiv_baseChange_eval_apply {M : Type*}
           change (s * t) ⊗ₜ[R] f m = (t * s) ⊗ₜ[R] f m
           rw [mul_comm]
 
-/-- Base change preserves finite projectivity: if `P` is a finite projective
-`R`-module, then `S ⊗[R] P` is a finite projective `S`-module. -/
+/-- If `P` is a projective `R`-module, then `S ⊗[R] P` is a projective `S`-module. -/
 lemma baseChange_projective {S : Type*} [CommRing S] [Algebra R S]
-    (P : Type*) [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P] :
+    (P : Type*) [AddCommGroup P] [Module R P] [Module.Projective R P] :
     Module.Projective S (TensorProduct R S P) := by
   infer_instance
 
@@ -891,10 +887,10 @@ noncomputable def baseChangeFunctor (f : A →+* B) :
     letI : Algebra A B := f.toAlgebra
     LinearMap.baseChange B g
   map_id P := by
-    letI : Algebra A B := f.toAlgebra
+    let : Algebra A B := f.toAlgebra
     exact LinearMap.baseChange_id
   map_comp g h := by
-    letI : Algebra A B := f.toAlgebra
+    let : Algebra A B := f.toAlgebra
     exact LinearMap.baseChange_comp (A := B) g h
 
 /-- The carrier of scalar extension is the corresponding tensor product. -/
@@ -924,7 +920,7 @@ noncomputable instance baseChangeFunctorAdditive (f : A →+* B) :
     (baseChangeFunctor f).Additive where
   map_add := by
     intro P Q g h
-    letI : Algebra A B := f.toAlgebra
+    let : Algebra A B := f.toAlgebra
     exact LinearMap.baseChange_add g h
 
 /-- Scalar extension along the identity ring homomorphism is naturally
@@ -939,8 +935,7 @@ noncomputable def baseChangeIdIso (A : Type uA) [CommRing A] :
       intro x
       change (TensorProduct.lid A Q.M) (LinearMap.baseChange A g x) =
         (show P.M →ₗ[A] Q.M from g) (TensorProduct.lid A P.M x)
-      induction x using TensorProduct.induction_on with
-      | zero => simp
+      induction x using TensorProduct.inductionOn with
       | add x y hx hy => simp only [map_add, hx, hy]
       | tmul a p => simp)
 
@@ -957,15 +952,15 @@ noncomputable def baseChangeCompIso (f : A →+* B) (g : B →+* C) :
         FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A ⥤
           FiniteProjectiveModule.{uC, max uA (max uB (max uC uM))} C) :=
   NatIso.ofComponents
-    (fun P => isoOfLinearEquiv C (baseChange_assoc f g P.M))
+    (fun P => isoOfLinearEquiv C (baseChangeAssoc f g P.M))
     (fun {P Q} h => by
-      letI : Algebra A B := f.toAlgebra
-      letI : Algebra B C := g.toAlgebra
-      letI : Algebra A C := (g.comp f).toAlgebra
-      change (baseChange_assoc f g Q.M).toLinearMap.comp
+      let : Algebra A B := f.toAlgebra
+      let : Algebra B C := g.toAlgebra
+      let : Algebra A C := (g.comp f).toAlgebra
+      change (baseChangeAssoc f g Q.M).toLinearMap.comp
           (LinearMap.baseChange C (LinearMap.baseChange B h)) =
         (LinearMap.baseChange C h).comp
-          (baseChange_assoc f g P.M).toLinearMap
+          (baseChangeAssoc f g P.M).toLinearMap
       exact (baseChange_assoc_naturality f g h).symm)
 
 @[simp]
@@ -986,14 +981,14 @@ lemma baseChangeIdIso_inv (A : Type uA) [CommRing A]
 lemma baseChangeCompIso_hom (f : A →+* B) (g : B →+* C)
     (P : FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A) :
     (baseChangeCompIso.{uA, uB, uC, uM} f g).hom.app P =
-      (baseChange_assoc f g P.M).toLinearMap :=
+      (baseChangeAssoc f g P.M).toLinearMap :=
   rfl
 
 @[simp]
 lemma baseChangeCompIso_inv (f : A →+* B) (g : B →+* C)
     (P : FiniteProjectiveModule.{uA, max uA (max uB (max uC uM))} A) :
     (baseChangeCompIso.{uA, uB, uC, uM} f g).inv.app P =
-      (baseChange_assoc f g P.M).symm.toLinearMap :=
+      (baseChangeAssoc f g P.M).symm.toLinearMap :=
   rfl
 
 end FiniteProjectiveModule

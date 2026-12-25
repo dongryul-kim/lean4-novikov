@@ -1,8 +1,10 @@
-import Novikov.Descent.Basic
-import Novikov.Descent.Abstract.Semilinear
-import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
-import Novikov.Series.Restrict
+module
+
+public import Novikov.Descent.Basic
+public import Novikov.Descent.Abstract.Semilinear
+public import Novikov.Miscellany.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.Series.Restrict
 
 /-!
 # The second-face equalizer for the real Novikov cosimplicial ring
@@ -11,6 +13,8 @@ This file identifies the ring and flat-module equalizers of the two level-three
 face maps out of the second level-two face. It also provides the split
 `m ↦ 1 ⊗ m` inclusion used to descend Frobenius.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -152,14 +156,10 @@ noncomputable def π₂RetractLinear : (realC A).R₂ →ₗ[(realC A).R₁] (re
 lemma π₂RetractLinear_apply (x : (realC A).R₂) :
     π₂RetractLinear (A := A) x = π₂Retract (A := A) x := rfl
 
-@[simp]
 lemma π₂RetractLinear_rTensor_oneTmulπ₂ (M : Type*) [AddCommGroup M]
     [Module (realC A).R₁ M] (m : M) :
     (TensorProduct.lid (realC A).R₁ M)
       (((π₂RetractLinear (A := A)).rTensor M) ((oneTmulπ₂ (A := A) M) m)) = m := by
-  rw [oneTmulπ₂_apply, LinearMap.rTensor_tmul, π₂RetractLinear_apply]
-  have hπ : (π₂Retract (A := A)) (1 : (realC A).R₂) = 1 := (π₂Retract (A := A)).map_one
-  rw [hπ, TensorProduct.lid_tmul]
   simp
 
 lemma oneTmulπ₂_injective (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :

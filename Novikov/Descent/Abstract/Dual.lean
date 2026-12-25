@@ -1,5 +1,9 @@
-import Novikov.Descent.Abstract.DualBaseChange
-import Mathlib.CategoryTheory.Preadditive.Opposite
+module
+
+public import Novikov.Descent.Abstract.DualBaseChange
+public import Mathlib.CategoryTheory.Preadditive.Opposite
+
+@[expose] public section
 
 open TensorProduct CategoryTheory
 
@@ -101,7 +105,7 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
             (N := (structureSheaf C).M) C.R₂)
           ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) x)) q = H1M q x := by
-      letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
       exact Novikov.Miscellany.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
         (S := C.R₂) (M := M.M) x q
     have heval2 :
@@ -111,7 +115,7 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
           ((letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra;
             LinearMap.baseChange C.R₂ (Module.Dual.eval C.R₁ M.M)) (M.φ x))) y =
         H2M y (M.φ x) := by
-      letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
+      let : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
       exact Novikov.Miscellany.homBaseChangeEquiv_baseChange_eval_apply (R := C.R₁)
         (S := C.R₂) (M := M.M) (M.φ x) y
     change (structureSheaf C).φ.toLinearMap
@@ -135,12 +139,14 @@ noncomputable def doubleDualHom {C : CosimplicialRing} (M : DescentDatum C) :
       exact M.dual.φ.apply_symm_apply y
     rw [hqy] at hdual
     have happ := LinearMap.congr_fun hdual (M.φ x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at happ
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] at happ
     exact happ.symm
 
 @[simp]
 lemma doubleDualHom_toLinearMap_apply {C : CosimplicialRing} (M : DescentDatum C) (x : M.M) :
-    (doubleDualHom M).toLinearMap x = (Module.evalEquiv C.R₁ M.M) x := rfl
+    DFunLike.coe (F := M.M →ₗ[C.R₁] (M.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] C.R₁)
+      (doubleDualHom M).toLinearMap x = (Module.evalEquiv C.R₁ M.M) x := rfl
 
 /-- Canonical double-dual reflexivity for a finite-projective descent datum. -/
 noncomputable def doubleDualIso {C : CosimplicialRing} (M : DescentDatum C) :=
@@ -254,7 +260,7 @@ double-dual evaluation equivalence. -/
 @[simp]
 lemma doubleDualIso_inv_toLinearMap (C : CosimplicialRing) (M : DescentDatum C) :
     (doubleDualIso M).inv.toLinearMap = (Module.evalEquiv C.R₁ M.M).symm.toLinearMap := by
-  simp [doubleDualIso, isoOfLinearEquiv_inv_toLinearMap]
+  simp [doubleDualIso]
   rfl
 
 /-- The components of the natural double-dual isomorphism are the objectwise

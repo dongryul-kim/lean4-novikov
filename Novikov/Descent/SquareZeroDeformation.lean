@@ -1,5 +1,7 @@
-import Novikov.Descent.Normalization
-import Novikov.Descent.SquareZero
+module
+
+public import Novikov.Descent.Normalization
+public import Novikov.Descent.SquareZero
 
 /-!
 # Square-zero deformation of Novikov descent data
@@ -9,6 +11,8 @@ reusable additive and coefficientwise square-zero machinery. In particular,
 the concrete coefficient comparison is checked once here rather than whenever
 `SquareZero.lean` changes.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent
 
@@ -63,17 +67,17 @@ private lemma realConstantPullbackπ₁Equiv_symm_tmul
   let aR₁ : Algebra A R₁ :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A).π₀.toAlgebra
   let aR₂ : Algebra A R₂ := inferInstance
-  letI : Algebra A R₁ := aR₁
-  letI : SMul A R₁ := aR₁.toSMul
-  letI : Module A R₁ := aR₁.toModule
-  letI : Algebra A R₂ := aR₂
-  letI : SMul A R₂ := aR₂.toSMul
-  letI : Module A R₂ := aR₂.toModule
+  let : Algebra A R₁ := aR₁
+  let : SMul A R₁ := aR₁.toSMul
+  let : Module A R₁ := aR₁.toModule
+  let : Algebra A R₂ := aR₂
+  let : SMul A R₂ := aR₂.toSMul
+  let : Module A R₂ := aR₂.toModule
   let r₁R₂Alg : Algebra R₁ R₂ := (realC A).π₁.toAlgebra
-  letI : Algebra R₁ R₂ := r₁R₂Alg
-  letI : SMul R₁ R₂ := r₁R₂Alg.toSMul
-  letI : Module R₁ R₂ := r₁R₂Alg.toModule
-  letI : IsScalarTower A R₁ R₂ :=
+  let : Algebra R₁ R₂ := r₁R₂Alg
+  let : SMul R₁ R₂ := r₁R₂Alg.toSMul
+  let : Module R₁ R₂ := r₁R₂Alg.toModule
+  let : IsScalarTower A R₁ R₂ :=
     IsScalarTower.of_algebraMap_eq (fun a => by
       change algebraMapNovikov a = substitute (fun _ : Unit => (0 : Fin 2))
         (algebraMapNovikov a)
@@ -92,17 +96,17 @@ private lemma realConstantPullbackπ₂Equiv_tmul
   let aR₁ : Algebra A R₁ :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A).π₀.toAlgebra
   let aR₂ : Algebra A R₂ := inferInstance
-  letI : Algebra A R₁ := aR₁
-  letI : SMul A R₁ := aR₁.toSMul
-  letI : Module A R₁ := aR₁.toModule
-  letI : Algebra A R₂ := aR₂
-  letI : SMul A R₂ := aR₂.toSMul
-  letI : Module A R₂ := aR₂.toModule
+  let : Algebra A R₁ := aR₁
+  let : SMul A R₁ := aR₁.toSMul
+  let : Module A R₁ := aR₁.toModule
+  let : Algebra A R₂ := aR₂
+  let : SMul A R₂ := aR₂.toSMul
+  let : Module A R₂ := aR₂.toModule
   let r₁R₂Alg : Algebra R₁ R₂ := (realC A).π₂.toAlgebra
-  letI : Algebra R₁ R₂ := r₁R₂Alg
-  letI : SMul R₁ R₂ := r₁R₂Alg.toSMul
-  letI : Module R₁ R₂ := r₁R₂Alg.toModule
-  letI : IsScalarTower A R₁ R₂ :=
+  let : Algebra R₁ R₂ := r₁R₂Alg
+  let : SMul R₁ R₂ := r₁R₂Alg.toSMul
+  let : Module R₁ R₂ := r₁R₂Alg.toModule
+  let : IsScalarTower A R₁ R₂ :=
     IsScalarTower.of_algebraMap_eq (fun a => by
       change algebraMapNovikov a = substitute (fun _ : Unit => (1 : Fin 2))
         (algebraMapNovikov a)
@@ -124,8 +128,7 @@ lemma normalizedPhi_constant
       ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ = LinearMap.id := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp [normalizedPhi]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, LinearMap.id_apply, hx, hy]
   | tmul r p =>
       change realConstantPullbackπ₂Equiv P
@@ -138,9 +141,9 @@ lemma normalizedPhi_constant
               (realConstantπ₁Elem P r p) =
             realConstantπ₂Elem P r p := by
         let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        letI : Module E.R₀ P.M := P.instModule
-        letI : Module.Finite E.R₀ P.M := P.instFinite
-        letI : Module.Projective E.R₀ P.M := P.instProjective
+        let : Module E.R₀ P.M := P.instModule
+        let : Module.Finite E.R₀ P.M := P.instFinite
+        let : Module.Projective E.R₀ P.M := P.instProjective
         rw [show ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ =
           (constantDescentDatum E P.M).φ from rfl]
         rw [realConstantπ₁Elem, realConstantπ₂Elem]
@@ -199,7 +202,7 @@ private theorem exists_lifted_constant_reduction
   refine ⟨P, ⟨?_⟩⟩
   exact eBar.symm ≪≫
     (vectToNovikovDescent (⊤ : AddSubgroup ℝ) B).mapIso eQ.symm ≪≫
-      (vectToNovikovDescent_baseChangeIso q P).symm
+      (vectToNovikovDescentBaseChangeIso q P).symm
 
 private theorem exists_underlying_linearEquiv_lift
     (A B : Type u) [CommRing A] [CommRing B]
@@ -247,13 +250,13 @@ private theorem normalizedPhi_coefficient_eq_of_baseChangeMap_eq
   let R := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A
   let S := NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) B
   let qR := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) q
-  letI : Algebra R S := qR.toAlgebra
-  letI : Algebra (realC A).R₂ S := qR.toAlgebra
-  letI : Module R (Abstract.π₁s (realC A) K.M) :=
+  let : Algebra R S := qR.toAlgebra
+  let : Algebra (realC A).R₂ S := qR.toAlgebra
+  let : Module R (Abstract.π₁s (realC A) K.M) :=
     (inferInstance : Module (realC A).R₂ (Abstract.π₁s (realC A) K.M))
-  letI : Module R (Abstract.π₂s (realC A) K.M) :=
+  let : Module R (Abstract.π₂s (realC A) K.M) :=
     (inferInstance : Module (realC A).R₂ (Abstract.π₂s (realC A) K.M))
-  letI : Module (realC A).R₂ (R ⊗[A] P.M) :=
+  let : Module (realC A).R₂ (R ⊗[A] P.M) :=
     (inferInstance : Module R (R ⊗[A] P.M))
   have hφ' : LinearMap.baseChange S φ.toLinearMap =
       LinearMap.baseChange S ψ.toLinearMap := by
@@ -488,7 +491,7 @@ private noncomputable def correctingLinearEquiv
     (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M) ≃ₗ[
       NovikovSeries (⊤ : AddSubgroup ℝ) Unit A]
         (NovikovSeries (⊤ : AddSubgroup ℝ) Unit A ⊗[A] P.M) := by
-  apply LinearEquiv.ofLinear (LinearMap.id + η) (LinearMap.id - η)
+  apply LinearEquiv.ofLinearMap (LinearMap.id + η) (LinearMap.id - η)
   · rw [LinearMap.add_comp, LinearMap.comp_sub, LinearMap.comp_sub]
     simp only [LinearMap.id_comp, LinearMap.comp_id, hη]
     abel
@@ -575,10 +578,10 @@ private theorem linearMap_commute_of_normalized_gauge
   apply LinearMap.ext
   intro x
   apply a2.injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hKx : a2 (φK (p1 x)) = a1 (p1 x) := by
     have hx := LinearMap.congr_fun hK (a1 (p1 x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.id_apply] at hx
     calc
       a2 (φK (p1 x)) = a2 (φK (a1.symm (a1 (p1 x)))) := by
@@ -586,19 +589,19 @@ private theorem linearMap_commute_of_normalized_gauge
       _ = a1 (p1 x) := hx
   have h1x : f1 (a1 x) = a1 (p1 x) := by
     have hx := LinearMap.congr_fun h1 (a1 x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
     calc
       f1 (a1 x) = a1 (p1 (a1.symm (a1 x))) := hx
       _ = a1 (p1 x) := by rw [a1.symm_apply_apply]
   have hψx : ψ (a1 x) = a2 (φ x) := by
     have hx := LinearMap.congr_fun hψ (a1 x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
     calc
       ψ (a1 x) = a2 (φ (a1.symm (a1 x))) := hx
       _ = a2 (φ x) := by rw [a1.symm_apply_apply]
   have h2x : f2 (a2 (φ x)) = a2 (p2 (φ x)) := by
     have hx := LinearMap.congr_fun h2 (a2 (φ x))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hx
     calc
       f2 (a2 (φ x)) = a2 (p2 (a2.symm (a2 (φ x)))) := hx
       _ = a2 (p2 (φ x)) := by rw [a2.symm_apply_apply]

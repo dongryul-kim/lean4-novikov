@@ -110,12 +110,39 @@ exponent group `(⊤ : AddSubgroup ℝ)`.
 It is also packaged as the categorical equivalence
 
 ```lean
-vectToNovikovDescent_equivalence Γ A :
+vectToNovikovDescentEquivalence Γ A :
   FiniteProjectiveModule A ≌ NovikovDescentDatum Γ A
 ```
 
 Both declarations are in
 [`Novikov/Descent/Exponent.lean`](Novikov/Descent/Exponent.lean).
+See [the API migration guide](MIGRATION.md) for renamed definitions and fields.
+
+### Using the library
+
+The [root smoke test](test/RootSmoke.lean) compiles with just `import Novikov`:
+
+```lean
+module
+
+import Novikov
+
+open Novikov.Descent
+
+example (A : Type) [CommRing A] :
+    (vectToNovikovDescent.{0, 0, 0} (⊤ : AddSubgroup ℝ) A).IsEquivalence :=
+  vectToNovikovDescent_isEquivalence _ _
+```
+
+For coefficient calculations, import `Novikov.Series.OneVar`. Use `f.coefficient d` and
+`f.support` for a one-variable series. `f.mem_filtration_iff_forall_mem_support D` expresses
+membership in the filtration as a lower bound on every exponent of the support.
+
+For the recovery diagram, import `Novikov.Descent.Recovery`. The semilinear maps
+`recoverTopSemilinearMap` and `recoverBottomSemilinearMap` act along the two face maps.
+`recoverTopAddEquiv` and `recoverBottomAddEquiv` identify their domains with the respective
+Frobenius-fixed additive subgroups. They do not assume fixed points are closed under
+arbitrary scalars. See [the descent examples](test/DescentSmoke.lean).
 
 ## Proof outline
 
@@ -152,6 +179,9 @@ flat descent theorem.
   restriction and the duality argument for arbitrary exponent monoids.
 - [`Novikov.lean`](Novikov.lean) — main-theorem facade, importing
   `Novikov.Descent.Exponent` and its transitive development.
+- [`Novikov/All.lean`](Novikov/All.lean) — complete import root for environment
+  linting, including APIs not required by the main theorem.
+- [`test/`](test/) — compile-only API examples and the check-lock test.
 - [`blueprint/`](blueprint/) — the mathematical blueprint and its dependency
   graph.
 
@@ -194,23 +224,58 @@ leanblueprint all
 
 ## Project checks
 
-Run the same correctness checks used by CI with one command:
+Pull requests and pushes to `main` run the same checks as a local checkout.
+Documentation deployment is separate and requires successful checks on `main`.
+With Lean, Python 3, Bash and `flock` installed, run:
 
 ```bash
 ./scripts/check.sh
 ```
 
-This treats Lean warnings as errors, validates the blueprint graph, checks all
-Lean declarations referenced by the blueprint, and runs the project environment
-linters. Existing environment-linter debt is recorded in
-[`scripts/nolints.json`](scripts/nolints.json), so CI rejects new findings.
-Update that baseline only after reviewing each changed entry.
+The script checks imports and the build lock, builds the full library with
+warnings treated as errors, and compiles the [root](test/RootSmoke.lean),
+[foundational](test/APISmoke.lean), and [descent](test/DescentSmoke.lean) API examples.
+It checks the principal descent theorems for `sorryAx` dependencies and verifies the
+blueprint graph and its Lean references, then runs environment linters on `Novikov.All`.
+A warning-only build failure still fails the script even if later checks pass.
+The declaration inventory check runs only if a local `SUMMARY.md` is present.
+The project has no environment-linter exceptions in
+[`scripts/nolints.json`](scripts/nolints.json). Fix new findings at their source.
+The [compatibility workflow](.github/workflows/compatibility.yml) checks a newer stable
+Mathlib and its matching Lean weekly and on demand in a disposable checkout. It does not
+change the repository pins or publish documentation.
 
+To check specific declarations for direct or inherited `sorry`s, run:
+
+```bash
+python3 scripts/check_no_sorry.py Novikov.Series.Finite Novikov.hasNovikovFiniteness_empty
+```
+
+The command builds the named module and runs Mathlib's `assert_no_sorry` on the
+fully qualified declaration names passed on the command line. It checks for a
+dependency on `sorryAx`, not for other axioms or downstream build failures.
+
+For one-off Lean or Lake checks, use the checkout-wide lock (requires `flock`):
+
+```bash
+./scripts/with_lean_lock.sh lake build Novikov.Series.Finite
+```
+
+A busy lock exits with status 75 without starting a second check. The full
+project check, profiler, and proof-audit scripts already take this lock; call
+them directly. Raw CLI commands and LSP sessions do not acquire it, so stop your
+LSP and coordinate with other sessions before running a heavy CLI check.
+
+Library files use Lean's `module` syntax. Use `public import` for API dependencies and
+ordinary `import` for proof-only dependencies. Keep Lean lines within 100 characters.
 Source files directly import the lowest conceptual owner of APIs they use, even
 when another direct import currently implies that dependency. Such intentional
 graph-redundant imports carry the standard `-- shake: keep` annotation. CI runs
 the fast [`scripts/check_imports.py`](scripts/check_imports.py) audit to reject
-new unannotated graph-redundant project imports.
+new unannotated graph-redundant project imports. It also verifies that every
+project module is reachable from `Novikov.All`. When adding a module that no
+other module imports, import it in `Novikov/All.lean`, not in the main-theorem
+facade.
 
 To re-elaborate the principal maintenance hotspots with Lean's profiler, run:
 
@@ -218,8 +283,21 @@ To re-elaborate the principal maintenance hotspots with Lean's profiler, run:
 ./scripts/profile.sh
 ```
 
-Add `--clean-build` to time a clean build of the project before profiling. Logs
-are written below the ignored `.profiles/` directory.
+Add `--clean-build` to time a clean build of the project before profiling. Logs,
+`summary.md`, and `timings.tsv` are written below the ignored `.profiles/` directory.
+The profiler refreshes imports before timing `lake lean` with the project's options.
+To compare a module on the same host, toolchain, manifest and Lake configuration,
+use fresh run directories:
+
+```bash
+file=Novikov/Descent/Isocrystal/PullbackFrobenius.lean
+./scripts/profile.sh --file "$file" --output .profiles/before
+# Make the change.
+./scripts/profile.sh --file "$file" --output .profiles/after --baseline .profiles/before
+```
+
+The comparison checks both relative and absolute wall-time changes. Rerun a flagged
+comparison under similar load before treating it as a regression.
 
 ## Acknowledgements
 

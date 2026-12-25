@@ -1,16 +1,20 @@
-import Novikov.Series.Basic
-import Mathlib.Algebra.Category.Grp.Preadditive
-import Mathlib.Algebra.Exact.Basic
-import Mathlib.Algebra.Homology.ShortComplex.Ab
-import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import Mathlib.LinearAlgebra.Span.Basic
+module
+
+public import Novikov.Series.Basic
+public import Mathlib.Algebra.Category.Grp.Preadditive
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Homology.ShortComplex.Ab
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Exactness of the Novikov series functor
 
 We show that the functor $A \mapsto \text{NovikovSeries } \Gamma \ \iota \ A$ is exact.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
@@ -32,8 +36,6 @@ lemma isNovikovSeries.comp {f : A →+ B} {g : (ι → Γ) → A} (hg : isNoviko
   change f (g d) = 0
   rw [hgd, map_zero]
 
-variable [AddSubmonoidClass S ℝ]
-
 /-- Induced map on Novikov series from a map of abelian groups. -/
 def map (f : A →+ B) : NovikovSeries Γ ι A →+ NovikovSeries Γ ι B where
   toFun s := ⟨f ∘ s.val, s.prop.comp⟩
@@ -50,7 +52,8 @@ lemma map_apply (f : A →+ B) (s : NovikovSeries Γ ι A) (d : ι → Γ) :
   rfl
 
 /-- `map` preserves the identity map. -/
-theorem map_id : map (Γ := Γ) (ι := ι) (AddMonoidHom.id A) = AddMonoidHom.id (NovikovSeries Γ ι A) := by
+theorem map_id : map (Γ := Γ) (ι := ι) (AddMonoidHom.id A) =
+    AddMonoidHom.id (NovikovSeries Γ ι A) := by
   ext s d
   rfl
 

@@ -1,8 +1,10 @@
-import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (direct API dependency)
-import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
-import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
-import Mathlib.CategoryTheory.Functor.FullyFaithful
+module
+
+public import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Projective -- shake: keep (direct API dependency)
+public import Novikov.Miscellany.Semilinear -- shake: keep (direct API dependency)
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
 # Full faithfulness of abstract constant semilinear modules
@@ -12,6 +14,8 @@ that the constant functor is fully faithful when the designated base ring is
 the full fixed ring. Fixed-ring effectiveness remains an explicit hypothesis,
 not part of `ExtendedRingWithAut` and not a typeclass.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct
 
@@ -37,7 +41,7 @@ private lemma constantSemilinearModule_fixed_exists
     ∃ p : P.M,
       x = (letI : Algebra E.R₀ E.R := E.ι.toAlgebra
         (1 : E.R) ⊗ₜ[E.R₀] p) := by
-  letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+  let : Algebra E.R₀ E.R := E.ι.toAlgebra
   let F : E.R →ₗ[E.R₀] E.R := fixedRingLinearMap E
   have hF (r : E.R) : F r = E.σ r := rfl
   have hfix (r : E.R) (hr : F r = r) :
@@ -67,7 +71,7 @@ theorem constantSemilinearModule_fixed_iff
   constructor
   · exact constantSemilinearModule_fixed_exists E hE P x
   · rintro ⟨p, rfl⟩
-    rw [constantSemilinearModule_semilinearAut_tmul, map_one] <;> rfl
+    rw [constantSemilinearModule_semilinearAut_tmul, map_one]
 
 /-- Under an effective fixed-ring hypothesis, the constant semilinear-module
 functor is fully faithful. -/
@@ -108,7 +112,7 @@ noncomputable def constantSemilinearModuleFunctor.fullyFaithful
       ⟨f, hf⟩
     refine ⟨f, ?_⟩
     apply SemilinearModule.hom_ext
-    letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+    let : Algebra E.R₀ E.R := E.ι.toAlgebra
     change LinearMap.baseChange E.R f = g'.toLinearMap
     have hlx : (show (constantSemilinearModule E P).M →ₗ[E.R]
         (constantSemilinearModule E Q).M from l x) = g'.toLinearMap := by
@@ -124,7 +128,7 @@ noncomputable def constantSemilinearModuleFunctor.fullyFaithful
         SemilinearModule.{u, max u v} E.toRingWithAut).Faithful := by
     constructor
     intro P Q f g hfg
-    letI : Algebra E.R₀ E.R := E.ι.toAlgebra
+    let : Algebra E.R₀ E.R := E.ι.toAlgebra
     have hlin := congrArg SemilinearModule.Hom.toLinearMap hfg
     change LinearMap.baseChange E.R (show P.M →ₗ[E.R₀] Q.M from f) =
       LinearMap.baseChange E.R (show P.M →ₗ[E.R₀] Q.M from g) at hlin

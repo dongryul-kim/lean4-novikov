@@ -1,6 +1,8 @@
-import Novikov.Isocrystal.Basic
-import Novikov.Series.PowerSeries
-import Novikov.Series.Projective
+module
+
+public import Novikov.Isocrystal.Basic
+public import Novikov.Series.PowerSeries
+public import Novikov.Series.Projective
 
 /-!
 # Lattices in Novikov isocrystals
@@ -11,6 +13,8 @@ images of source filtrations. Consequently, the shifts form a neighborhood
 basis for the canonical module topology. The same presentation proves
 Hausdorffness and transports convergence from a complete finite-free source.
 -/
+
+@[expose] public section
 
 open Filter Topology
 open Novikov.Miscellany
@@ -24,6 +28,7 @@ namespace NovikovIsocrystal
 
 /-- A finite power-series lattice spanning a Novikov isocrystal. -/
 structure Lattice (M : NovikovIsocrystal (Λ := Λ) A) where
+  /-- The lattice as a `RealNovikovPowerSeries A`-submodule of `M.M`. -/
   carrier : Submodule (RealNovikovPowerSeries A) M.M
   finite : Module.Finite (RealNovikovPowerSeries A) carrier
   span_eq_top : Submodule.span (RealNovikovSeries A) (carrier : Set M.M) = ⊤
@@ -63,7 +68,7 @@ private noncomputable def presentationGenerators (L : M.Lattice) :
 private lemma presentationGenerators_span (L : M.Lattice) :
     Submodule.span (RealNovikovPowerSeries A)
       (Set.range (presentationGenerators L)) = ⊤ := by
-  letI := L.finite
+  let := L.finite
   exact Classical.choose_spec (Classical.choose_spec
     (Module.Finite.exists_fin (R := RealNovikovPowerSeries A) (M := L.carrier)))
 
@@ -245,7 +250,7 @@ lemma nhds_zero_hasBasis (L : M.Lattice) :
       canonicalTopology (RealNovikovSeries A) M.M
     (𝓝 (0 : M.M)).HasBasis (fun _ : ℝ => True)
       (fun d => (L.shift d : Set M.M)) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
   have hmap := (source_nhds_zero_hasBasis L).map (presentationMap L)
   have hfilter : Filter.map (presentationMap L)
@@ -264,9 +269,9 @@ lemma shift_isOpen (L : M.Lattice) (d : ℝ) :
     letI : TopologicalSpace M.M :=
       canonicalTopology (RealNovikovSeries A) M.M
     IsOpen (L.shift d : Set M.M) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalAddGroup M.M :=
+  let : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isOpen_of_mem_nhds
     (L.nhds_zero_hasBasis.mem_of_mem (i := d) trivial)
@@ -276,16 +281,16 @@ lemma shift_isClosed (L : M.Lattice) (d : ℝ) :
     letI : TopologicalSpace M.M :=
       canonicalTopology (RealNovikovSeries A) M.M
     IsClosed (L.shift d : Set M.M) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
-  letI : IsTopologicalAddGroup M.M :=
+  let : IsTopologicalAddGroup M.M :=
     canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isClosed_of_isOpen (L.shift_isOpen d)
 
 /-- The canonical module topology is Hausdorff in the presence of a lattice. -/
 lemma canonicalTopology_t2 (L : M.Lattice) :
     @T2Space M.M (canonicalTopology (RealNovikovSeries A) M.M) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
   have hleft : Function.LeftInverse (presentationMap L) (presentationSection L) := by
     intro x
@@ -304,7 +309,7 @@ lemma exists_limit_of_succ_diff_shift (L : M.Lattice) (x : ℕ → M.M)
     letI : TopologicalSpace M.M :=
       canonicalTopology (RealNovikovSeries A) M.M
     ∃ y : M.M, Filter.Tendsto x Filter.atTop (𝓝 y) := by
-  letI : TopologicalSpace M.M :=
+  let : TopologicalSpace M.M :=
     canonicalTopology (RealNovikovSeries A) M.M
   let s := presentationSection L
   have hs_cont : Continuous s := presentationSection_continuous L

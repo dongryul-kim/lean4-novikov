@@ -1,11 +1,16 @@
-import Novikov.Descent.Isocrystal.DescendedFrobenius
-import Novikov.Isocrystal.Basic
+module
+
+public import Novikov.Descent.Isocrystal.DescendedFrobenius
+public import Novikov.Isocrystal.Basic
+
 /-!
 # From Novikov descent data to Novikov isocrystals
 
 This file constructs the functor from real Novikov descent data to Novikov
 isocrystals.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -16,7 +21,7 @@ section DescentFrobenius
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-attribute [local instance] instAlgebraR₁RealCR₂_1 instAlgebraR₁RealCR₃_1
+attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraR₁RealCR₃
 
 lemma baseChangeMap_π₂_oneTmulπ₂ {M N : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
     (f : M ⟶ N) (m : M.M) :
@@ -84,7 +89,7 @@ noncomputable def descentToIsocrystalObj (M : NovikovDescentDatum (⊤ : AddSubg
     dsimp [RealNovikovSeries, OneVarNovikovSeries, realC]
     exact M.instProjective
   { M := M.M
-    F_M := descentFrobenius (Λ := Λ) A M }
+    frobeniusEquiv := descentFrobenius (Λ := Λ) A M }
 
 /-- Morphism part of the functor.
 

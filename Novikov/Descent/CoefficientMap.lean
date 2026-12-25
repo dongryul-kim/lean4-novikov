@@ -1,6 +1,8 @@
-import Novikov.Descent.Abstract.ConstantBaseChange
-import Novikov.Descent.Basic
-import Novikov.Series.Product
+module
+
+public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Basic
+public import Novikov.Series.Product
 
 /-!
 # Coefficient maps on real Novikov descent rings
@@ -8,6 +10,8 @@ import Novikov.Series.Product
 A homomorphism of coefficient rings induces a homomorphism between the real
 Novikov cosimplicial rings by applying it coefficientwise in every degree.
 -/
+
+@[expose] public section
 
 open Novikov.Descent.Abstract
 
@@ -123,7 +127,7 @@ lemma realCCoeffHom_comp
 
 /-- Iterated coefficient base change of real Novikov descent data agrees with
 base change along the composite coefficient map. -/
-noncomputable def novikovDescent_baseChangeCompIso
+noncomputable def novikovDescentBaseChangeCompIso
     {A B C : Type u} [CommRing A] [CommRing B] [CommRing C]
     (f : A →+* B) (g : B →+* C)
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A) :
@@ -133,13 +137,13 @@ noncomputable def novikovDescent_baseChangeCompIso
   exact M.baseChangeCompIso (realCCoeffHom f) (realCCoeffHom g)
 
 /-- Constant real Novikov descent commutes with coefficient base change. -/
-noncomputable def vectToNovikovDescent_baseChangeIso
+noncomputable def vectToNovikovDescentBaseChangeIso
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (P : FiniteProjectiveModule.{u, u} A) :
     ((vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) A).obj P).baseChange
         (realCCoeffHom f) ≅
       (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) B).obj
         (P.baseChange f) := by
-  exact constantDescentDatum_baseChangeIso (realExtendedCoeffHom f) P
+  exact constantDescentDatumBaseChangeIso (realExtendedCoeffHom f) P
 
 end Novikov.Descent

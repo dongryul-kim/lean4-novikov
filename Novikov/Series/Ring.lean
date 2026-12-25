@@ -1,10 +1,14 @@
-import Novikov.Series.Multiplication
-import Novikov.Series.Exact
-import Mathlib.Algebra.Algebra.Basic
-import Mathlib.Algebra.Category.Ring.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Group.Pointwise.Set.Basic
+module
+
+public import Novikov.Series.Multiplication
+public import Novikov.Series.Exact
+public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+
+@[expose] public section
 
 open CategoryTheory Pointwise
 
@@ -30,7 +34,8 @@ section RingStructure
 /-- The underlying function of the convolution product (without the Novikov proof). -/
 noncomputable def novikovMulFun
     (f g : NovikovSeries Γ ι A) (d : ι → Γ) : A :=
-  let S : Finset ((ι → Γ) × (ι → Γ)) := (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val) f.prop g.prop d).toFinset
+  let S : Finset ((ι → Γ) × (ι → Γ)) :=
+    (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val) f.prop g.prop d).toFinset
   Finset.sum S fun p : (ι → Γ) × (ι → Γ) => f p.1 * g p.2
 
 /-- The Novikov finiteness condition for the convolution product. -/
@@ -57,7 +62,8 @@ noncomputable instance : Mul (NovikovSeries Γ ι A) where
   mul := novikovMul
 
 @[simp]
-lemma novikovMul_val {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S} {ι A : Type*} [Fintype ι] [CommRing A]
+lemma novikovMul_val {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
+    {Γ : S} {ι A : Type*} [Fintype ι] [CommRing A]
     (f g : NovikovSeries Γ ι A) (d : ι → Γ) :
     (f * g) d = novikovMulFun f g d := rfl
 
@@ -104,7 +110,8 @@ lemma novikovMul_left_distrib
 lemma novikovMul_mul_assoc
     (f g h : NovikovSeries Γ ι A) :
     novikovMul (novikovMul f g) h = novikovMul f (novikovMul g h) := by
-  exact novikovSeriesMul_assoc f g h AddMonoidHom.mul AddMonoidHom.mul AddMonoidHom.mul AddMonoidHom.mul mul_assoc
+  exact novikovSeriesMul_assoc f g h AddMonoidHom.mul AddMonoidHom.mul
+    AddMonoidHom.mul AddMonoidHom.mul mul_assoc
 
 /-- Novikov series form a commutative ring. -/
 noncomputable instance NovikovSeriesRing : CommRing (NovikovSeries Γ ι A) where
@@ -130,7 +137,7 @@ lemma support_pow_subset {A : Type*} [CommRing A] (f : NovikovSeries Γ ι A) (n
     rw [h1] at hd
     by_cases h0 : d = 0
     · subst h0; exact Set.mem_singleton 0
-    · rw [if_neg h0] at hd; contradiction
+    · rw [ite_eq_right h0] at hd; contradiction
   | succ n ih =>
     rw [pow_succ, succ_nsmul]
     refine (support_mul_subset (f ^ n) f (AddMonoidHom.mul)).trans ?_
@@ -148,8 +155,10 @@ noncomputable def mapRingHom {B : Type*} [CommRing B] (f : A →+* B) :
     map_one' := by
       ext d
       dsimp [φ_add]
-      have h1 : ((1 : NovikovSeries Γ ι A) : (ι → Γ) → A) d = (if d = (0 : ι → Γ) then (1 : A) else (0 : A)) := rfl
-      have h2 : ((1 : NovikovSeries Γ ι B) : (ι → Γ) → B) d = (if d = (0 : ι → Γ) then (1 : B) else (0 : B)) := rfl
+      have h1 : ((1 : NovikovSeries Γ ι A) : (ι → Γ) → A) d =
+          (if d = (0 : ι → Γ) then (1 : A) else (0 : A)) := rfl
+      have h2 : ((1 : NovikovSeries Γ ι B) : (ι → Γ) → B) d =
+          (if d = (0 : ι → Γ) then (1 : B) else (0 : B)) := rfl
       rw [h1, h2]
       split_ifs <;> simp
     map_mul' := by
@@ -168,7 +177,8 @@ noncomputable def mapRingHom {B : Type*} [CommRing B] (f : A →+* B) :
   }
 
 @[simp]
-lemma mapRingHom_apply {B : Type*} [CommRing B] (f : A →+* B) (s : NovikovSeries Γ ι A) (d : ι → Γ) :
+lemma mapRingHom_apply {B : Type*} [CommRing B] (f : A →+* B)
+    (s : NovikovSeries Γ ι A) (d : ι → Γ) :
     (mapRingHom f s) d = f (s d) := map_apply _ _ _
 
 /-- An injective coefficient ring map induces an injective map on Novikov
@@ -194,7 +204,8 @@ noncomputable def algebraMapNovikov :
     rfl
   map_mul' := by
     intros x y
-    change novikovMonomial (x * y) (0 : ι → Γ) = novikovSeriesMul (novikovMonomial x (0 : ι → Γ)) (novikovMonomial y (0 : ι → Γ)) AddMonoidHom.mul
+    change novikovMonomial (x * y) (0 : ι → Γ) = novikovSeriesMul
+        (novikovMonomial x (0 : ι → Γ)) (novikovMonomial y (0 : ι → Γ)) AddMonoidHom.mul
     rw [novikovSeriesMul_monomial]
     simp
   map_zero' := by

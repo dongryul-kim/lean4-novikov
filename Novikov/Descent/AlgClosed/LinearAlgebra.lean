@@ -1,7 +1,10 @@
-import Novikov.Descent.RecoverDDFromIsoc
-import Novikov.Isocrystal.Field
-import Novikov.Series.Module -- shake: keep (direct API dependency)
-import Novikov.Series.Restrict -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Descent.RecoverDDFromIsoc
+public import Novikov.Isocrystal.Field
+public import Novikov.Series.Module -- shake: keep (direct API dependency)
+public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
+import Mathlib.Tactic.Ring
 
 /-!
 # Linear algebra for algebraically closed Novikov descent
@@ -9,6 +12,8 @@ import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 This file develops the coefficient-extraction and block-coordinate linear
 algebra used by the algebraically closed descent proof.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract Matrix
 open scoped BigOperators
@@ -22,6 +27,7 @@ variable {K : Type u} [Field K]
 
 open NovikovIsocrystal
 
+/-- The `K`-algebra structure on the two-variable Novikov ring given by constant series. -/
 noncomputable local instance instAlgebraR₂RealC : Algebra K (realC K).R₂ := Novikov.novikovAlgebra
 
 private lemma F2_eigen_coeff (c : K) (x : (realC K).R₂)
@@ -93,64 +99,61 @@ lemma F2_fixed_nonzero_isUnit (x : (realC K).R₂) (hx : x ≠ 0)
   exact hyunit.map (realC K).π₁
 
 /-- Extract the coefficient series in the second variable at first exponent `0`. -/
-noncomputable def extract_t_degree_zero (y : (realC K).R₂) : RealNovikovSeries K :=
+noncomputable def extractTDegreeZero (y : (realC K).R₂) : RealNovikovSeries K :=
   Novikov.restrictSecondAxis y
 
 @[simp] lemma extract_t_degree_zero_apply (y : (realC K).R₂)
     (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
-    extract_t_degree_zero y d =
+    extractTDegreeZero y d =
       y.val (fun i : Fin 2 => if i = 0 then 0 else d ()) :=
   Novikov.restrictSecondAxis_apply y d
 
 @[simp] lemma extract_t_degree_zero_add (x y : (realC K).R₂) :
-    extract_t_degree_zero (x + y) = extract_t_degree_zero x + extract_t_degree_zero y := by
+    extractTDegreeZero (x + y) = extractTDegreeZero x + extractTDegreeZero y := by
   change Novikov.restrictSecondAxis (x + y) =
     Novikov.restrictSecondAxis x + Novikov.restrictSecondAxis y
   exact map_add Novikov.restrictSecondAxis x y
 
 @[simp] lemma extract_t_degree_zero_zero :
-    extract_t_degree_zero (0 : (realC K).R₂) = 0 := by
+    extractTDegreeZero (0 : (realC K).R₂) = 0 := by
   change Novikov.restrictSecondAxis (0 : (realC K).R₂) = 0
   exact map_zero Novikov.restrictSecondAxis
 
 lemma extract_t_degree_zero_sum {ι : Type*} (s : Finset ι) (f : ι → (realC K).R₂) :
-    extract_t_degree_zero (Finset.sum s f) =
-      Finset.sum s (fun i => extract_t_degree_zero (f i)) := by
+    extractTDegreeZero (Finset.sum s f) =
+      Finset.sum s (fun i => extractTDegreeZero (f i)) := by
   change Novikov.restrictSecondAxis (Finset.sum s f) =
     Finset.sum s (fun i => Novikov.restrictSecondAxis (f i))
   exact map_sum Novikov.restrictSecondAxis f s
 
 @[simp] lemma extract_t_degree_zero_π₂ (a : RealNovikovSeries K) :
-    extract_t_degree_zero ((realC K).π₂ a) = a := by
+    extractTDegreeZero ((realC K).π₂ a) = a := by
   change Novikov.restrictSecondAxis
     (substitute (fun _ : Unit => (1 : Fin 2)) a) = a
   exact Novikov.restrictSecondAxis_substitute a
 
--- The support-bijection proof intentionally simplifies dependent coordinate goals
--- before applying the equalities extracted from those goals.
-set_option linter.flexible false in
 /-- Extraction at first exponent `0` is linear for multiplication by a `π₂`-pulled
 one-variable series. -/
 lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R₂) :
-    extract_t_degree_zero ((realC K).π₂ a * y) = a * extract_t_degree_zero y := by
+    extractTDegreeZero ((realC K).π₂ a * y) = a * extractTDegreeZero y := by
   apply NovikovSeries.ext
   intro d
   rw [extract_t_degree_zero_apply]
   let sl : Fin 2 → ↥(⊤ : AddSubgroup ℝ) := fun i => if i = 0 then 0 else d ()
   let emb : (Unit → ↥(⊤ : AddSubgroup ℝ)) → (Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :=
     fun v i => if i = 0 then 0 else v ()
-  change (((realC K).π₂ a * y).val sl) = (a * extract_t_degree_zero y).val d
+  change (((realC K).π₂ a * y).val sl) = (a * extractTDegreeZero y).val d
   have hmul : Novikov.novikovMulFun ((realC K).π₂ a) y sl =
-      Novikov.novikovMulFun a (extract_t_degree_zero y) d := by
+      Novikov.novikovMulFun a (extractTDegreeZero y) d := by
     unfold Novikov.novikovMulFun
     let S2 : Finset (((Fin 2 → ↥(⊤ : AddSubgroup ℝ)) × (Fin 2 → ↥(⊤ : AddSubgroup ℝ)))) :=
       (finite_pair_sum_eq (T1 := fnSupport ((realC K).π₂ a).val) (T2 := fnSupport y.val)
         ((realC K).π₂ a).prop y.prop sl).toFinset
     let S1 : Finset (((Unit → ↥(⊤ : AddSubgroup ℝ)) × (Unit → ↥(⊤ : AddSubgroup ℝ)))) :=
-      (finite_pair_sum_eq (T1 := fnSupport a.val) (T2 := fnSupport (extract_t_degree_zero y).val)
-        a.prop (extract_t_degree_zero y).prop d).toFinset
+      (finite_pair_sum_eq (T1 := fnSupport a.val) (T2 := fnSupport (extractTDegreeZero y).val)
+        a.prop (extractTDegreeZero y).prop d).toFinset
     change Finset.sum S2 (fun p => ((realC K).π₂ a).val p.1 * y.val p.2) =
-      Finset.sum S1 (fun q => a.val q.1 * (extract_t_degree_zero y).val q.2)
+      Finset.sum S1 (fun q => a.val q.1 * (extractTDegreeZero y).val q.2)
     -- `π₂ a` is supported on first exponent `0`, and `sl` has first exponent `0`,
     -- so both factors of every contributing pair vanish in their first coordinate.
     have hzero : ∀ p ∈ S2, p.1 0 = 0 ∧ p.2 0 = 0 := by
@@ -162,7 +165,7 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
         by_contra hne; simp [hne] at hp1
       refine ⟨h10, ?_⟩
       have h0 := congrFun hsum 0
-      simp [sl, h10] at h0
+      simp only [Fin.isValue, Pi.add_apply, h10, zero_add, ↓reduceIte, sl] at h0
       exact h0
     have hp2emb : ∀ p ∈ S2, p.2 = emb (fun _ => p.2 1) := by
       intro p hp
@@ -216,25 +219,25 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
     · intro p hp
       obtain ⟨hp10, _⟩ := hzero p hp
       erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a]
-      simp [hp10]
-      rw [show y.val p.2 = (extract_t_degree_zero y).val (fun _ : Unit => p.2 1) from by
+      simp only [Fin.isValue, hp10, ↓reduceIte, extract_t_degree_zero_apply, mul_eq_mul_left_iff]
+      rw [show y.val p.2 = (extractTDegreeZero y).val (fun _ : Unit => p.2 1) from by
         rw [extract_t_degree_zero_apply]
         exact congrArg y.val (hp2emb p hp)]
       left
       rw [extract_t_degree_zero_apply]
   exact (Novikov.novikovMul_val ((realC K).π₂ a) y sl).trans
-    (hmul.trans (Novikov.novikovMul_val a (extract_t_degree_zero y) d).symm)
+    (hmul.trans (Novikov.novikovMul_val a (extractTDegreeZero y) d).symm)
 
 /-- Extraction commutes with the second-coordinate Frobenius. -/
 lemma extract_t_degree_zero_F2 (y : (realC K).R₂) :
-    extract_t_degree_zero (F2 (Λ := Λ) K y) =
-      frobeniusRingHom (Λ := Λ) (A := K) (extract_t_degree_zero y) := by
+    extractTDegreeZero (F2 (Λ := Λ) K y) =
+      frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y) := by
   ext d
   rw [extract_t_degree_zero_apply]
   change (F2 (Λ := Λ) K y).val (fun i : Fin 2 => if i = 0 then 0 else d ()) =
-    (frobeniusRingHom (Λ := Λ) (A := K) (extract_t_degree_zero y)).val d
+    (frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y)).val d
   change (F2 (Λ := Λ) K y).val (fun i : Fin 2 => if i = 0 then 0 else d ()) =
-    (frobenius (Λ := Λ) (extract_t_degree_zero y)).val d
+    (frobenius (Λ := Λ) (extractTDegreeZero y)).val d
   rw [frobenius_apply_val, extract_t_degree_zero_apply]
   change y.val (scaleCoordinate (Λ := Λ) (1 : Fin 2) (fun i : Fin 2 => if i = 0 then 0 else d ())) =
     y.val (fun i : Fin 2 => if i = 0 then 0 else ⟨(d () : ℝ) / Λ, AddSubgroup.mem_top _⟩)
@@ -250,18 +253,18 @@ lemma extract_t_degree_zero_matrix_eq {n : ℕ}
     (z : Fin n → (realC K).R₂)
     (h : ∀ i, z i = (∑ j, (realC K).π₂ (A i j) * F2 (Λ := Λ) K (z j)) +
       (realC K).π₂ (C i)) :
-    let Z : Fin n → RealNovikovSeries K := fun j => extract_t_degree_zero (z j)
+    let Z : Fin n → RealNovikovSeries K := fun j => extractTDegreeZero (z j)
     ∀ i, Z i = (∑ j, A i j * frobeniusRingHom (Λ := Λ) (A := K) (Z j)) + C i := by
   intro Z i
   dsimp [Z]
   calc
-    extract_t_degree_zero (z i)
-        = extract_t_degree_zero ((∑ j, (realC K).π₂ (A i j) * F2 (Λ := Λ) K (z j)) +
+    extractTDegreeZero (z i)
+        = extractTDegreeZero ((∑ j, (realC K).π₂ (A i j) * F2 (Λ := Λ) K (z j)) +
             (realC K).π₂ (C i)) := by rw [h i]
-    _ = (∑ j, extract_t_degree_zero ((realC K).π₂ (A i j) * F2 (Λ := Λ) K (z j))) +
-        extract_t_degree_zero ((realC K).π₂ (C i)) := by
+    _ = (∑ j, extractTDegreeZero ((realC K).π₂ (A i j) * F2 (Λ := Λ) K (z j))) +
+        extractTDegreeZero ((realC K).π₂ (C i)) := by
       rw [extract_t_degree_zero_add, extract_t_degree_zero_sum]
-    _ = (∑ j, A i j * frobeniusRingHom (Λ := Λ) (A := K) (extract_t_degree_zero (z j))) +
+    _ = (∑ j, A i j * frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero (z j))) +
         C i := by
       rw [extract_t_degree_zero_π₂]
       apply congrArg (fun s => s + C i)
@@ -310,7 +313,7 @@ lemma generalized_extension_extract {n : ℕ}
             refine Finset.sum_congr rfl ?_
             intro j hj
             rw [map_mul, hFinv]
-  exact ⟨fun j => extract_t_degree_zero (z j),
+  exact ⟨fun j => extractTDegreeZero (z j),
     extract_t_degree_zero_matrix_eq (Λ := Λ) A C z hz⟩
 
 /-- The shear `(v, r) ↦ (v + Z r, r)` used to split a rank-one extension block. -/
@@ -347,9 +350,6 @@ noncomputable def blockFrobeniusGeneral {n : ℕ}
       fun i => C i * frobeniusRingHom (Λ := Λ) (A := K) p.2,
     frobeniusRingHom (Λ := Λ) (A := K) p.2)
 
--- The componentwise matrix calculation intentionally simplifies each generated
--- goal before the targeted rewrites below.
-set_option linter.flexible false in
 /-- A shear by a solution of `Z = A F(Z) + C` kills the extension column of the
 block Frobenius with upper-left block `A`. -/
 lemma blockShear_conjugates_general {n : ℕ}
@@ -362,7 +362,9 @@ lemma blockShear_conjugates_general {n : ℕ}
         frobeniusRingHom (Λ := Λ) (A := K) p.2) := by
   apply Prod.ext
   · funext i
-    simp [blockFrobeniusGeneral, blockShear, Matrix.mulVec, dotProduct, map_add, map_mul]
+    simp only [blockShear, LinearEquiv.symm_mk, LinearMap.coe_mk, AddHom.coe_mk,
+      blockFrobeniusGeneral, LinearEquiv.coe_mk, map_add, map_mul, Pi.add_apply, Matrix.mulVec,
+      dotProduct]
     rw [hZ i]
     simp_rw [mul_add]
     rw [Finset.sum_add_distrib]
@@ -386,16 +388,19 @@ lemma constPiLinearEquiv_tmul_apply (n : ℕ) (r : RealNovikovSeries K) (v : Fin
     (i : Fin n) (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
     (constPiLinearEquiv (Λ := Λ) (K := K) n (r ⊗ₜ[K] v) i) d = v i * r d := by
   change ((Novikov.novikovPiEquiv (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := K))
-    ((Novikov.novikovBaseChangeEquivPi (Γ := (⊤ : AddSubgroup ℝ)) (A := K) (ι := Unit) (ι' := Fin n))
+    ((Novikov.novikovBaseChangeEquivPi (Γ := (⊤ : AddSubgroup ℝ)) (A := K)
+      (ι := Unit) (ι' := Fin n))
       (r ⊗ₜ[K] v)) i) d = v i * r d
   have hbc := LinearMap.congr_fun
     (Novikov.novikovBaseChangeMap_eq_equivPi (Γ := (⊤ : AddSubgroup ℝ)) (A := K)
       (ι := Unit) (ι' := Fin n)).symm (r ⊗ₜ[K] v)
   have h1 : ((Novikov.novikovPiEquiv (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := K))
-      ((Novikov.novikovBaseChangeEquivPi (Γ := (⊤ : AddSubgroup ℝ)) (A := K) (ι := Unit) (ι' := Fin n))
+      ((Novikov.novikovBaseChangeEquivPi (Γ := (⊤ : AddSubgroup ℝ)) (A := K)
+        (ι := Unit) (ι' := Fin n))
         (r ⊗ₜ[K] v)) i) =
       ((Novikov.novikovPiEquiv (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := K))
-      ((Novikov.novikovBaseChangeMap (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := Fin n → K))
+      ((Novikov.novikovBaseChangeMap (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
+        (A := K) (M := Fin n → K))
         (r ⊗ₜ[K] v)) i) := by
     exact congrFun (congrArg (fun s =>
       (Novikov.novikovPiEquiv (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := K)) s) hbc) i
@@ -417,19 +422,19 @@ lemma constPiLinearEquiv_commute_frobenius (n : ℕ)
       ({ M := Fin n → K } : FiniteProjectiveModule K)).M) :
     constPiLinearEquiv (Λ := Λ) (K := K) n
       (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-        ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M x) =
+        ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv x) =
       fun i => frobeniusRingHom (Λ := Λ) (A := K)
         ((constPiLinearEquiv (Λ := Λ) (K := K) n x) i) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       rw [show (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-        ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M (x + y)) =
+        ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv (x + y)) =
         (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-          ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M x) +
+          ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv x) +
         (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-          ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M y) by
+          ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv y) by
           exact map_add (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-            ({ M := Fin n → K } : FiniteProjectiveModule K)).F_M) x y]
+            ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv) x y]
       rw [(constPiLinearEquiv (Λ := Λ) (K := K) n).map_add]
       rw [hx, hy]
       funext i
@@ -525,7 +530,8 @@ noncomputable def coordinateIsoToConst {n : ℕ} (I : NovikovIsocrystal (Λ := �
     (B : (Fin n → RealNovikovSeries K) ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K))
     (hB : ∀ v, B (T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (v j))) =
       fun i => frobeniusRingHom (Λ := Λ) (A := K) (B v i))
-    (hF : ∀ x, e (I.F_M x) = T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :
+    (hF : ∀ x, e (I.frobeniusEquiv x) = T *ᵥ
+      (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :
     I ≅ (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
       ({ M := Fin n → K } : FiniteProjectiveModule K) := by
   let P : FiniteProjectiveModule K := { M := Fin n → K }
@@ -533,18 +539,19 @@ noncomputable def coordinateIsoToConst {n : ℕ} (I : NovikovIsocrystal (Λ := �
   let Lcoord : I.M ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K) := e.trans B
   let L : I.M ≃ₗ[RealNovikovSeries K] J.M :=
     Lcoord.trans (constPiLinearEquiv (Λ := Λ) (K := K) n).symm
-  have hLcoord : ∀ x, Lcoord (I.F_M x) = fun i => frobeniusRingHom (Λ := Λ) (A := K) (Lcoord x i) := by
+  have hLcoord : ∀ x, Lcoord (I.frobeniusEquiv x) =
+      fun i => frobeniusRingHom (Λ := Λ) (A := K) (Lcoord x i) := by
     intro x
     dsimp [Lcoord]
     rw [hF x]
     exact hB (e x)
-  have hL : ∀ x, J.F_M (L x) = L (I.F_M x) := by
+  have hL : ∀ x, J.frobeniusEquiv (L x) = L (I.frobeniusEquiv x) := by
     intro x
     apply (constPiLinearEquiv (Λ := Λ) (K := K) n).injective
     rw [constPiLinearEquiv_commute_frobenius (Λ := Λ) n (L x)]
     change (fun i => frobeniusRingHom (Λ := Λ) (A := K)
         ((constPiLinearEquiv (Λ := Λ) (K := K) n (L x)) i)) =
-      constPiLinearEquiv (Λ := Λ) (K := K) n (L (I.F_M x))
+      constPiLinearEquiv (Λ := Λ) (K := K) n (L (I.frobeniusEquiv x))
     dsimp [L]
     simp only [LinearEquiv.apply_symm_apply]
     exact (hLcoord x).symm
@@ -556,9 +563,10 @@ noncomputable def coordinateIsoToConst {n : ℕ} (I : NovikovIsocrystal (Λ := �
   · intro y
     apply L.injective
     calc
-      L (I.F_M (L.symm y)) = J.F_M (L (L.symm y)) := (hL (L.symm y)).symm
-      _ = J.F_M y := by rw [LinearEquiv.apply_symm_apply]
-      _ = L (L.symm (J.F_M y)) := (LinearEquiv.apply_symm_apply L (J.F_M y)).symm
+      L (I.frobeniusEquiv (L.symm y)) = J.frobeniusEquiv (L (L.symm y)) := (hL (L.symm y)).symm
+      _ = J.frobeniusEquiv y := by rw [LinearEquiv.apply_symm_apply]
+      _ = L (L.symm (J.frobeniusEquiv y)) :=
+          (LinearEquiv.apply_symm_apply L (J.frobeniusEquiv y)).symm
   · apply NovikovIsocrystal.hom_ext
     ext x
     exact L.symm_apply_apply x

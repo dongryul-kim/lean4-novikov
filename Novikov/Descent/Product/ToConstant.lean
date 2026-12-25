@@ -1,5 +1,7 @@
-import Novikov.Descent.Product.ConstantCoordinateCompatibility
-import Novikov.Descent.Product.EssentialSurj
+module
+
+public import Novikov.Descent.Product.ConstantCoordinateCompatibility
+public import Novikov.Descent.Product.EssentialSurj
 
 /-!
 # The forward comparison to the product constant object
@@ -8,6 +10,8 @@ This file develops the product-constant generator coordinates, proves the
 transition formulas for the lifted coordinates, and uses them to construct the
 descent morphism `toConstant`.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -28,16 +32,16 @@ lemma productConstPullbackCoordπ₂_injective
   let P := fiberConstModule K M
   let N := productFiberRankBoundN K M
   let hN := fiberConstModule_finrank_le K M
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
-  letI : Algebra E.R₀ E.R₂ := (E.π₂.comp E.π₀).toAlgebra
-  letI : Algebra (∀ i, K i) E.R₂ := (E.π₂.comp E.π₀).toAlgebra
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra E.R₁ E.R₂ := E.π₂.toAlgebra
+  let : Algebra E.R₀ E.R₂ := (E.π₂.comp E.π₀).toAlgebra
+  let : Algebra (∀ i, K i) E.R₂ := (E.π₂.comp E.π₀).toAlgebra
   change Function.Injective
     ((FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₂).comp
-      (baseChange_assoc E.π₀ E.π₂ (productConstModule K M).M).toLinearMap)
+      (baseChangeAssoc E.π₀ E.π₂ (productConstModule K M).M).toLinearMap)
   exact (FiniteProjectiveModule.piUniformBaseChangeCoord_injective K P N hN E.R₂).comp
-    (baseChange_assoc E.π₀ E.π₂ (productConstModule K M).M).injective
+    (baseChangeAssoc E.π₀ E.π₂ (productConstModule K M).M).injective
 
 /-- Standard `π₂`-pullback coordinates for `toConstantLinearMap` on a chosen
 product generator. -/
@@ -59,9 +63,9 @@ private lemma toConstantLinearMap_generator_pullbackπ₂_coord
   let hN := fiberConstModule_finrank_le K M
   let m := productFiberGenerator K M j
   let y := toConstantLinearMap K M m
-  letI : Algebra (∀ i, K i) R :=
+  let : Algebra (∀ i, K i) R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
   calc
     productConstPullbackCoordπ₂ K M ((1 : S) ⊗ₜ[R] y) c
         = (realC (∀ i, K i)).π₂
@@ -94,9 +98,9 @@ private lemma productConstPullbackCoordπ₂_transition_sum_toConstant_generator
           (trivializedCoordLift K M (productFiberGenerator K M k) c) := by
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (∀ i, K i)).R₂
-  letI : Algebra (∀ i, K i) R :=
+  let : Algebra (∀ i, K i) R :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)).π₀.toAlgebra
-  letI : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
   change productConstPullbackCoordπ₂ K M
       (∑ k : Fin (productFiberRankBoundN K M),
         generatorTransitionCoeff K M j k •
@@ -135,7 +139,7 @@ private lemma toConstantLinearMap_phi_generator_eq_transition_sum
         ((1 : S) ⊗ₜ[R] (toConstantLinearMap K M (productFiberGenerator K M k))) := by
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (∀ i, K i)).R₂
-  letI : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
   change (LinearMap.baseChange S (toConstantLinearMap K M))
       (M.φ ((letI : Algebra R S := (realC (∀ i, K i)).π₁.toAlgebra;
         (1 : S) ⊗ₜ[R] productFiberGenerator K M j))) =
@@ -231,7 +235,7 @@ lemma toConstantLinearMap_phi_generator_pullbackπ₂_coord
     (realC (∀ i, K i)).π₁ (trivializedCoordLift K M (productFiberGenerator K M j) c) := by
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (∀ i, K i)).R₂
-  letI : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
   change productConstPullbackCoordπ₂ K M
       ((LinearMap.baseChange S (toConstantLinearMap K M))
         (M.φ ((letI : Algebra R S := (realC (∀ i, K i)).π₁.toAlgebra;
@@ -242,7 +246,8 @@ lemma toConstantLinearMap_phi_generator_pullbackπ₂_coord
   exact (trivializedCoordLift_forward_transition K M j c).symm
 
 
-attribute [local irreducible] FiniteProjectiveModule.piUniformBaseChangeCoord productConstPullbackCoordπ₂
+attribute [local irreducible]
+    FiniteProjectiveModule.piUniformBaseChangeCoord productConstPullbackCoordπ₂
 
 /-- Standard `π₂`-pullback coordinates of the left side of the descent square
 for `toConstantLinearMap` on a chosen generator. -/
@@ -252,7 +257,8 @@ private lemma toConstantLinearMap_generator_pullbackπ₂_constant_φ_coord
     let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i);
     letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule;
     letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite;
-    letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective;
+    letI : Module.Projective E.R₀ (productConstModule K M).M :=
+      (productConstModule K M).instProjective;
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
     productConstPullbackCoordπ₂ K M
@@ -268,11 +274,11 @@ private lemma toConstantLinearMap_generator_pullbackπ₂_constant_φ_coord
   let hN := fiberConstModule_finrank_le K M
   let m := productFiberGenerator K M j
   let y := toConstantLinearMap K M m
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
-  letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
+  let : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
   calc
     productConstPullbackCoordπ₂ K M
         ((constantDescentDatum E (productConstModule K M).M).φ
@@ -298,7 +304,8 @@ private lemma toConstantLinearMap_generator_commute
     let S := (realC (∀ i, K i)).R₂;
     letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule;
     letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite;
-    letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective;
+    letI : Module.Projective E.R₀ (productConstModule K M).M :=
+      (productConstModule K M).instProjective;
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
     ((constantDescentDatum E (productConstModule K M).M).φ
@@ -312,12 +319,12 @@ private lemma toConstantLinearMap_generator_commute
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (∀ i, K i)).R₂
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
-  letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
-  letI : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
+  let : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₂.toAlgebra
   apply productConstPullbackCoordπ₂_injective K M
   ext c
   calc
@@ -369,7 +376,8 @@ private lemma productConstTarget_φ
     let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i);
     letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule;
     letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite;
-    letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective;
+    letI : Module.Projective E.R₀ (productConstModule K M).M :=
+      (productConstModule K M).instProjective;
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     ((vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
       (productConstModule K M)).φ =
@@ -403,7 +411,6 @@ private noncomputable def toConstantLinearMapPullbackRight
       M.φ.toLinearMap
 
 attribute [local irreducible]
-  toConstantLinearMap
   productFiberGenerator
   productFiberRankBoundN
   LinearMap.baseChange
@@ -416,11 +423,11 @@ private lemma toConstantLinearMap_commute_φ
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (∀ i, K i)
   let R := (realC (∀ i, K i)).R₁
   let S := (realC (∀ i, K i)).R₂
-  letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
-  letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
-  letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
-  letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
+  let : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule
+  let : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite
+  let : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  let : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
   change
     (((vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
         (productConstModule K M)).φ.toLinearMap).comp
@@ -440,7 +447,7 @@ private lemma toConstantLinearMap_commute_φ
       LinearMap.baseChange S (toConstantLinearMap K M))
         (M.φ ((letI : Algebra R S := (realC (∀ i, K i)).π₁.toAlgebra;
           (1 : S) ⊗ₜ[R] productFiberGenerator K M j)))
-  letI : Algebra R S := (realC (∀ i, K i)).π₁.toAlgebra
+  let : Algebra R S := (realC (∀ i, K i)).π₁.toAlgebra
   rw [productConstTarget_φ K M]
   rw [LinearMap.baseChange_tmul]
   exact toConstantLinearMap_generator_commute K M j

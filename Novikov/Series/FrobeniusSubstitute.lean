@@ -1,5 +1,8 @@
-import Novikov.Series.Frobenius
-import Novikov.Series.Substitute
+module
+
+public import Novikov.Series.Frobenius
+public import Novikov.Series.Substitute
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Compatibility of coordinate Frobenius with substitution
@@ -9,6 +12,8 @@ change of variable set. A coordinate omitted by the variable map is fixed after
 substitution, while a coordinate in the image of an injective variable map can
 be scaled before or after substitution.
 -/
+
+public section
 
 namespace Novikov
 
@@ -66,7 +71,7 @@ lemma coordinateFrobenius_comp_substitute_of_not_mem {ι ι' : Type*} [Fintype �
   simp only [substitute, substituteFun]
   apply Finset.sum_congr
   · ext g
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     rw [pushExponents_eq_scaleCoordinate_iff_of_not_mem (Λ := Λ) j hj g d]
   · intro g _
     rfl
@@ -103,7 +108,7 @@ lemma coordinateFrobenius_comp_substitute_of_injective {ι ι' : Type*} [Fintype
   by_cases hd : ∀ j, (∀ k, φ k ≠ j) → d j = 0
   · have hs : ∀ j, (∀ k, φ k ≠ j) → scaleCoordinate (Λ := Λ) (φ i) d j = 0 :=
       hcond.mpr hd
-    rw [if_pos hs, if_pos hd]
+    rw [ite_eq_left hs, ite_eq_left hd]
     have harg : (fun k => scaleCoordinate (Λ := Λ) (φ i) d (φ k)) =
         scaleCoordinate (Λ := Λ) i (fun k => d (φ k)) := by
       ext k
@@ -115,6 +120,6 @@ lemma coordinateFrobenius_comp_substitute_of_injective {ι ι' : Type*} [Fintype
     simp [coordinateFrobeniusRingHom_apply, harg]
   · have hs : ¬ ∀ j, (∀ k, φ k ≠ j) → scaleCoordinate (Λ := Λ) (φ i) d j = 0 :=
       fun hs => hd (hcond.mp hs)
-    rw [if_neg hs, if_neg hd]
+    rw [ite_eq_right hs, ite_eq_right hd]
 
 end Novikov

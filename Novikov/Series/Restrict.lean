@@ -1,4 +1,6 @@
-import Novikov.Series.Substitute
+module
+
+public import Novikov.Series.Substitute
 
 /-!
 # Restriction to coordinate subspaces
@@ -8,6 +10,8 @@ embedding of finite variable sets. Exponent vectors are extended by zero on
 omitted coordinates, so the resulting series retains exactly the coefficients
 on the corresponding coordinate subspace.
 -/
+
+@[expose] public section
 
 namespace Novikov
 
@@ -54,7 +58,7 @@ private lemma isNovikovSeries_restrictVariables (f : ι ↪ ι')
     (x.prop s' hs' C)
   refine hfin.subset ?_
   intro d hd
-  simp only [Set.mem_preimage, Set.mem_setOf_eq] at hd ⊢
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hd ⊢
   refine ⟨hd.1, ?_⟩
   have hsum : (∑ i, s i * (d i : ℝ)) =
       ∑ j, s' j * (extendExponentByZero f d j : ℝ) := by
@@ -75,7 +79,7 @@ coefficients on the embedded coordinate subspace. -/
 noncomputable def restrictVariables (f : ι ↪ ι') :
     NovikovSeries Γ ι' A →+ NovikovSeries Γ ι A where
   toFun x := ⟨fun d => x.val (extendExponentByZero f d),
-    isNovikovSeries_restrictVariables f x⟩
+    by exact isNovikovSeries_restrictVariables f x⟩
   map_zero' := by
     ext d
     rfl
@@ -118,7 +122,7 @@ lemma restrictVariables_substitute (f : ι ↪ ι') (x : NovikovSeries Γ ι A) 
     apply extendExponentByZero_apply_of_not_mem
     rintro ⟨i, hi⟩
     exact hj i hi
-  rw [if_pos hzero]
+  rw [ite_eq_left hzero]
   apply congrArg x.val
   funext i
   exact extendExponentByZero_apply_image f d i
@@ -160,11 +164,13 @@ private def fin2SecondAxis : Unit ↪ Fin 2 where
   inj' _ _ _ := Subsingleton.elim _ _
 
 /-- Restriction of a two-variable Novikov series to its first coordinate axis. -/
+@[no_expose]
 noncomputable def restrictFirstAxis :
     NovikovSeries Γ (Fin 2) A →+ NovikovSeries Γ Unit A :=
   restrictVariables fin2FirstAxis
 
 /-- Restriction of a two-variable Novikov series to its second coordinate axis. -/
+@[no_expose]
 noncomputable def restrictSecondAxis :
     NovikovSeries Γ (Fin 2) A →+ NovikovSeries Γ Unit A :=
   restrictVariables fin2SecondAxis

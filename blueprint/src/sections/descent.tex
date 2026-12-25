@@ -78,7 +78,7 @@ the constant-descent functor is established in the subsequent sections.
 \begin{definition}[The constant descent functor]
   \label{def:constant_descent_functor}
   \lean{Novikov.Descent.Abstract.constantDescentDatumFunctor,
-    Novikov.Descent.Abstract.constantDescentDatum_internalHom}
+    Novikov.Descent.Abstract.constantDescentDatumInternalHom}
   \leanok
   \uses{def:constant_descent_datum}
   This defines a functor
@@ -90,7 +90,7 @@ the constant-descent functor is established in the subsequent sections.
 
 \begin{theorem}[Abstract constant descent is fully faithful]
   \label{thm:constant_descent_fully_faithful}
-  \lean{Novikov.Descent.Abstract.constantDescentDatumFunctor_fullyFaithful}
+  \lean{Novikov.Descent.Abstract.constantDescentDatumFunctorFullyFaithful}
   \leanok
   \uses{def:constant_descent_functor}
   If the natural map $R_0 \to \operatorname{eq}(\pi_1^\ast, \pi_2^\ast)$ is bijective,
@@ -174,7 +174,7 @@ the constant-descent functor is established in the subsequent sections.
 
 \begin{proposition}[Proposition~2.12: full faithfulness of constant Novikov descent]
   \label{prop:vect_to_novikov_descent_fully_faithful}
-  \lean{Novikov.Descent.vectToNovikovDescent_fullyFaithful}
+  \lean{Novikov.Descent.vectToNovikovDescentFullyFaithful}
   \leanok
   \uses{def:novikov_descent_datum, thm:constant_descent_fully_faithful,
     lem:novikov_equalizer}
@@ -323,8 +323,8 @@ We construct a functor $\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)$.
 
 \begin{proposition}[Constant descent gives constant isocrystals]
   \label{prop:descent_isoc_constant_compat}
-  \lean{Novikov.Descent.descentToIsocrystal_comp_vectToNovikovDescent_iso,
-    Novikov.Descent.descentToIsocrystal_vectToNovikovDescent_obj_iso}
+  \lean{Novikov.Descent.descentToIsocrystalCompVectToNovikovDescentIso,
+    Novikov.Descent.descentToIsocrystalVectToNovikovDescentObjIso}
   \leanok
   \uses{thm:descent_to_isocrystal, def:constant_descent_functor,
     thm:vect_to_isoc_full_faith}
@@ -434,7 +434,7 @@ We construct a functor $\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)$.
 
 \begin{proposition}[Proposition~4.2: full faithfulness of descent to isocrystals]
   \label{prop:descent_to_isoc_fully_faithful}
-  \lean{Novikov.Descent.descentToIsocrystal_fullyFaithful}
+  \lean{Novikov.Descent.descentToIsocrystalFullyFaithful}
   \leanok
   \uses{thm:descent_to_isocrystal, lem:descent_to_isoc_full_aux}
   For every commutative ring $A$, the functor

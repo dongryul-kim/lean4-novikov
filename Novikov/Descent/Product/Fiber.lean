@@ -1,8 +1,10 @@
-import Novikov.Descent.Product.Ring
-import Novikov.Descent.AlgClosed
-import Novikov.Miscellany.ProdModule.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+module
+
+public import Novikov.Descent.Product.Ring
+public import Novikov.Descent.AlgClosed
+public import Novikov.Miscellany.ProdModule.Basic
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # Fiberwise trivializations over products of algebraically closed fields
@@ -12,6 +14,8 @@ this file defines its fiber over each factor, chooses the corresponding constant
 trivialization using the algebraically closed case, and constructs the uniformly
 bounded product of the chosen constant modules.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 
@@ -134,7 +138,7 @@ omit [∀ i, IsAlgClosed (K i)] in
 private lemma fiberPresentation_surjective
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I) :
     Function.Surjective (fiberPresentation K M i) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ := (fiberRealCHom K i).f₁.toAlgebra
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ := (fiberRealCHom K i).f₁.toAlgebra
   dsimp [fiberPresentation]
   exact (LinearMap.baseChange_surjective (realC (K i)).R₁
       (productFiberPresentation_surjective K M)).comp
@@ -168,7 +172,7 @@ private lemma fiberConstModule_finrank_over_novikov_le
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I) :
     Module.finrank (realC (K i)).R₁ (fiberConstDescentDatum K M i).M ≤
       productFiberRankBoundN K M := by
-  letI : Field (realC (K i)).R₁ := inferInstanceAs (Field (RealNovikovSeries (K i)))
+  let : Field (realC (K i)).R₁ := inferInstanceAs (Field (RealNovikovSeries (K i)))
   exact @finrank_le_of_surjective_fin_fun (R := (realC (K i)).R₁)
     (V := (fiberConstDescentDatum K M i).M) _ _ _ (productFiberRankBoundN K M)
     (fiberConstPresentation K M i) (fiberConstPresentation_surjective K M i)
@@ -181,14 +185,14 @@ private lemma fiberConstModule_finrank_eq
       Module.finrank (K i) (fiberConstModule K M i).M := by
   dsimp [fiberConstDescentDatum, vectToNovikovDescent,
     constantDescentDatumFunctor, constantDescentDatum]
-  letI : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀ :=
+  let : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀ :=
     inferInstanceAs (Field (K i))
-  letI : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁ :=
+  let : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁ :=
     inferInstanceAs (Field (RealNovikovSeries (K i)))
-  letI : Algebra (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀
+  let : Algebra (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁ :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  letI : Module (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀
+  let : Module (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀
       (fiberConstModule K M i).M := (fiberConstModule K M i).instModule
   change Module.finrank (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁
       (((novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁) ⊗[

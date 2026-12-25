@@ -1,6 +1,9 @@
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+import Mathlib.Tactic.Ring
 
 /-!
 # Tensor-product base-change comparisons
@@ -14,11 +17,13 @@ three-level tetrahedron coherence used by descent constructions.
 
 * `baseChangeMap`: base change of a linear map along a ring homomorphism.
 * `baseChangeIdLinearEquivOfEq`: identity scalar-extension comparison.
-* `baseChange_assoc`: associativity of iterated scalar extension.
+* `baseChangeAssoc`: associativity of iterated scalar extension.
 * `baseChangeCongrRingHom`: comparison of base changes along equal ring maps.
 * `baseChangeSquare`: comparison around a commutative square of ring maps.
 * `baseChange_assoc_tetrahedron`: coherence for three successive base changes.
 -/
+
+@[expose] public section
 
 open LinearMap TensorProduct
 
@@ -45,7 +50,7 @@ variable {A B C D : Type*} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
 /-- Base change of `M` along a ring homomorphism `f : A →+* B`, with the algebra
 structure on `B` taken from `f`. -/
 @[reducible]
-def baseChange_along (f : A →+* B) (M : Type*) [AddCommGroup M] [Module A M] : Type _ :=
+def baseChangeAlong (f : A →+* B) (M : Type*) [AddCommGroup M] [Module A M] : Type _ :=
   letI : Algebra A B := f.toAlgebra
   B ⊗[A] M
 
@@ -73,7 +78,7 @@ theorem baseChangeMap_tmul (f : A →+* B) {M N : Type*} [AddCommGroup M] [Modul
     [AddCommGroup N] [Module A N] (φ : M →ₗ[A] N) (b : B) (m : M) :
     baseChangeMap f (M := M) (N := N) φ (letI : Algebra A B := f.toAlgebra; b ⊗ₜ[A] m) =
       (letI : Algebra A B := f.toAlgebra; b ⊗ₜ[A] (φ m)) := by
-  letI : Algebra A B := f.toAlgebra
+  let : Algebra A B := f.toAlgebra
   exact LinearMap.baseChange_tmul φ b m
 
 /-- The canonical linear equivalence from scalar extension along a ring map
@@ -81,7 +86,7 @@ identified with the identity back to the original module. -/
 noncomputable def baseChangeIdLinearEquivOfEq
     {R : Type*} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R)
     (M : Type*) [AddCommGroup M] [Module R M] :
-    baseChange_along f M ≃ₗ[R] M := by
+    baseChangeAlong f M ≃ₗ[R] M := by
   subst f
   letI : Algebra R R := (RingHom.id R).toAlgebra
   exact TensorProduct.lidOfCompatibleSMul R R M
@@ -115,13 +120,12 @@ lemma baseChangeIdLinearEquivOfEq_naturality
     {R : Type*} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R)
     {M N : Type*} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (φ : M →ₗ[R] N)
-    (x : baseChange_along f M) :
+    (x : baseChangeAlong f M) :
     baseChangeIdLinearEquivOfEq hf N (baseChangeMap f φ x) =
       φ (baseChangeIdLinearEquivOfEq hf M x) := by
   subst f
-  letI : Algebra R R := (RingHom.id R).toAlgebra
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  let : Algebra R R := (RingHom.id R).toAlgebra
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r m => simp
 
@@ -145,7 +149,7 @@ lemma algebraTensorMap_tmul [Algebra A B] [Algebra A C] (f : B →ₐ[A] C)
   simp [algebraTensorMap]
 
 /-- Associativity of iterated base change: `C ⊗[B] (B ⊗[A] M) ≃ C ⊗[A] M`. -/
-noncomputable def baseChange_assoc (f : A →+* B) (g : B →+* C)
+noncomputable def baseChangeAssoc (f : A →+* B) (g : B →+* C)
     (M : Type*) [AddCommGroup M] [Module A M] :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
@@ -158,7 +162,7 @@ noncomputable def baseChange_assoc (f : A →+* B) (g : B →+* C)
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
   TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M
 
-/-- `baseChange_assoc` is Mathlib's standard cancellation of an iterated base
+/-- `baseChangeAssoc` is Mathlib's standard cancellation of an iterated base
 change under the algebra structures induced by the explicit ring homomorphisms. -/
 lemma baseChange_assoc_eq_cancelBaseChange (f : A →+* B) (g : B →+* C)
     (M : Type*) [AddCommGroup M] [Module A M] :
@@ -167,22 +171,22 @@ lemma baseChange_assoc_eq_cancelBaseChange (f : A →+* B) (g : B →+* C)
     letI : Algebra A C := (g.comp f).toAlgebra
     letI : IsScalarTower A B C :=
       IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
-    baseChange_assoc f g M =
+    baseChangeAssoc f g M =
       TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M :=
   rfl
 
-/-- Pure-tensor formula for `baseChange_assoc`. -/
+/-- Pure-tensor formula for `baseChangeAssoc`. -/
 @[simp]
 theorem baseChange_assoc_tmul (f : A →+* B) (g : B →+* C)
     {M : Type*} [AddCommGroup M] [Module A M] (c : C) (b : B) (m : M) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
     letI : Algebra A C := (g.comp f).toAlgebra
-    baseChange_assoc f g M (c ⊗ₜ[B] (b ⊗ₜ[A] m)) = (b • c) ⊗ₜ[A] m := by
-  letI : Algebra A B := f.toAlgebra
-  letI : Algebra B C := g.toAlgebra
-  letI : Algebra A C := (g.comp f).toAlgebra
-  haveI : IsScalarTower A B C :=
+    baseChangeAssoc f g M (c ⊗ₜ[B] (b ⊗ₜ[A] m)) = (b • c) ⊗ₜ[A] m := by
+  let : Algebra A B := f.toAlgebra
+  let : Algebra B C := g.toAlgebra
+  let : Algebra A C := (g.comp f).toAlgebra
+  have : IsScalarTower A B C :=
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
   exact TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c m b
 
@@ -203,25 +207,25 @@ lemma cancelBaseChange_tmul_left {R A B M : Type*} [CommRing R] [CommRing A]
   rw [h]
   rw [map_smul]
 
-/-- Pure-tensor formula for `baseChange_assoc.symm`. -/
+/-- Pure-tensor formula for `baseChangeAssoc.symm`. -/
 @[simp]
 theorem baseChange_assoc_symm_tmul (f : A →+* B) (g : B →+* C)
     {M : Type*} [AddCommGroup M] [Module A M] (c : C) (m : M) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
     letI : Algebra A C := (g.comp f).toAlgebra
-    (baseChange_assoc f g M).symm (c ⊗ₜ[A] m) = c ⊗ₜ[B] (1 ⊗ₜ[A] m) := by
-  letI : Algebra A B := f.toAlgebra
-  letI : Algebra B C := g.toAlgebra
-  letI : Algebra A C := (g.comp f).toAlgebra
-  haveI : IsScalarTower A B C :=
+    (baseChangeAssoc f g M).symm (c ⊗ₜ[A] m) = c ⊗ₜ[B] (1 ⊗ₜ[A] m) := by
+  let : Algebra A B := f.toAlgebra
+  let : Algebra B C := g.toAlgebra
+  let : Algebra A C := (g.comp f).toAlgebra
+  have : IsScalarTower A B C :=
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
-  apply (baseChange_assoc f g M).injective
+  apply (baseChangeAssoc f g M).injective
   rw [LinearEquiv.apply_symm_apply, baseChange_assoc_tmul, one_smul]
 
-/-- `baseChange_assoc` viewed as an equivalence whose target is `baseChange_along ρ M`
+/-- `baseChangeAssoc` viewed as an equivalence whose target is `baseChangeAlong ρ M`
 for some ring hom `ρ` propositionally equal to `π.comp π₀`. -/
-noncomputable def baseChange_assoc_eq
+noncomputable def baseChangeAssocOfEq
     {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
     (π₀ : R₀ →+* R₁) (π : R₁ →+* R₂)
     {ρ : R₀ →+* R₂} (h : π.comp π₀ = ρ)
@@ -231,7 +235,7 @@ noncomputable def baseChange_assoc_eq
     letI : Algebra R₀ R₂ := ρ.toAlgebra
     (R₂ ⊗[R₁] (R₁ ⊗[R₀] M)) ≃ₗ[R₂] (R₂ ⊗[R₀] M) := by
   subst h
-  exact Novikov.Miscellany.baseChange_assoc π₀ π M
+  exact Novikov.Miscellany.baseChangeAssoc π₀ π M
 
 @[simp]
 lemma baseChange_assoc_eq_tmul
@@ -243,7 +247,7 @@ lemma baseChange_assoc_eq_tmul
     letI : Algebra R₀ R₁ := π₀.toAlgebra
     letI : Algebra R₁ R₂ := π.toAlgebra
     letI : Algebra R₀ R₂ := ρ.toAlgebra
-    (baseChange_assoc_eq π₀ π h M) (c ⊗ₜ[R₁] (b ⊗ₜ[R₀] m)) = (b • c) ⊗ₜ[R₀] m := by
+    (baseChangeAssocOfEq π₀ π h M) (c ⊗ₜ[R₁] (b ⊗ₜ[R₀] m)) = (b • c) ⊗ₜ[R₀] m := by
   subst h
   exact Novikov.Miscellany.baseChange_assoc_tmul π₀ π c b m
 
@@ -257,32 +261,31 @@ lemma baseChange_assoc_eq_symm_tmul
     letI : Algebra R₀ R₁ := π₀.toAlgebra
     letI : Algebra R₁ R₂ := π.toAlgebra
     letI : Algebra R₀ R₂ := ρ.toAlgebra
-    (baseChange_assoc_eq π₀ π h M).symm (c ⊗ₜ[R₀] m) = c ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R₀] m) := by
+    (baseChangeAssocOfEq π₀ π h M).symm (c ⊗ₜ[R₀] m) = c ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R₀] m) := by
   subst h
   exact Novikov.Miscellany.baseChange_assoc_symm_tmul π₀ π c m
 
-/-- Naturality: `LinearMap.baseChange` commutes with `baseChange_assoc`. -/
+/-- Naturality: `LinearMap.baseChange` commutes with `baseChangeAssoc`. -/
 theorem baseChange_assoc_naturality (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (h : M →ₗ[A] N) :
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
     letI : Algebra A C := (g.comp f).toAlgebra
-    (LinearMap.baseChange C h) ∘ₗ (baseChange_assoc f g M).toLinearMap =
-      (baseChange_assoc f g N).toLinearMap ∘ₗ
+    (LinearMap.baseChange C h) ∘ₗ (baseChangeAssoc f g M).toLinearMap =
+      (baseChangeAssoc f g N).toLinearMap ∘ₗ
         (LinearMap.baseChange C (LinearMap.baseChange B h)) := by
-  letI : Algebra A B := f.toAlgebra
-  letI : Algebra B C := g.toAlgebra
-  letI : Algebra A C := (g.comp f).toAlgebra
-  haveI : IsScalarTower A B C :=
+  let : Algebra A B := f.toAlgebra
+  let : Algebra B C := g.toAlgebra
+  let : Algebra A C := (g.comp f).toAlgebra
+  have : IsScalarTower A B C :=
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
   apply TensorProduct.AlgebraTensorModule.ext
   intro c x
-  refine TensorProduct.induction_on (motive := fun x =>
-    (LinearMap.baseChange C h ∘ₗ (baseChange_assoc f g M).toLinearMap) (c ⊗ₜ[B] x) =
-      ((baseChange_assoc f g N).toLinearMap ∘ₗ
-        LinearMap.baseChange C (LinearMap.baseChange B h)) (c ⊗ₜ[B] x)) x ?_ ?_ ?_
-  · simp
+  refine TensorProduct.inductionOn (motive := fun x =>
+    (LinearMap.baseChange C h ∘ₗ (baseChangeAssoc f g M).toLinearMap) (c ⊗ₜ[B] x) =
+      ((baseChangeAssoc f g N).toLinearMap ∘ₗ
+        LinearMap.baseChange C (LinearMap.baseChange B h)) (c ⊗ₜ[B] x)) x ?_ ?_
   · intro b m
     simp
   · intro x y hx hy
@@ -298,7 +301,7 @@ variable {f g : R →+* S}
 canonically linearly equivalent. -/
 noncomputable def baseChangeCongrRingHom (h : f = g)
     (M : Type*) [AddCommGroup M] [Module R M] :
-    baseChange_along f M ≃ₗ[S] baseChange_along g M := by
+    baseChangeAlong f M ≃ₗ[S] baseChangeAlong g M := by
   subst h
   exact LinearEquiv.refl S _
 
@@ -306,7 +309,7 @@ noncomputable def baseChangeCongrRingHom (h : f = g)
 lemma baseChangeCongrRingHom_refl
     (M : Type*) [AddCommGroup M] [Module R M] :
     baseChangeCongrRingHom (f := f) (g := f) rfl M =
-      LinearEquiv.refl S (baseChange_along f M) := rfl
+      LinearEquiv.refl S (baseChangeAlong f M) := rfl
 
 @[simp]
 lemma baseChangeCongrRingHom_tmul (h : f = g)
@@ -317,7 +320,7 @@ lemma baseChangeCongrRingHom_tmul (h : f = g)
   subst h
   rfl
 
-/-- `baseChange_assoc_eq` is `baseChange_assoc` followed by the canonical
+/-- `baseChangeAssocOfEq` is `baseChangeAssoc` followed by the canonical
 congruence for the propositionally equal composite ring homomorphisms. -/
 lemma baseChange_assoc_eq_apply_eq_congr
     {R₀ R₁ R₂ : Type*} [CommRing R₀] [CommRing R₁] [CommRing R₂]
@@ -329,8 +332,8 @@ lemma baseChange_assoc_eq_apply_eq_congr
     letI : Algebra R₀ R₁ := π₀.toAlgebra
     letI : Algebra R₁ R₂ := π.toAlgebra
     letI : Algebra R₀ R₂ := ρ.toAlgebra
-    (baseChange_assoc_eq π₀ π h M) z =
-      (baseChangeCongrRingHom h M) ((baseChange_assoc π₀ π M) z) := by
+    (baseChangeAssocOfEq π₀ π h M) z =
+      (baseChangeCongrRingHom h M) ((baseChangeAssoc π₀ π M) z) := by
   subst h
   rfl
 
@@ -346,15 +349,15 @@ lemma baseChangeCongrRingHom_naturality {R S : Type*} [CommRing R] [CommRing S]
 
 end RingHomCongr
 
-/-- Naturality of `baseChange_assoc` in `baseChangeMap` form. -/
+/-- Naturality of `baseChangeAssoc` in `baseChangeMap` form. -/
 lemma baseChange_assoc_baseChangeMap_naturality (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (φ : M →ₗ[A] N) :
-    (baseChange_assoc f g N).toLinearMap ∘ₗ baseChangeMap g (baseChangeMap f φ) =
-      baseChangeMap (g.comp f) φ ∘ₗ (baseChange_assoc f g M).toLinearMap :=
+    (baseChangeAssoc f g N).toLinearMap ∘ₗ baseChangeMap g (baseChangeMap f φ) =
+      baseChangeMap (g.comp f) φ ∘ₗ (baseChangeAssoc f g M).toLinearMap :=
   (baseChange_assoc_naturality f g φ).symm
 
-/-- Naturality of `baseChange_assoc_eq` with respect to a module map. -/
+/-- Naturality of `baseChangeAssocOfEq` with respect to a module map. -/
 lemma baseChange_assoc_eq_naturality
     (f : A →+* B) (g : B →+* C) {ρ : A →+* C} (h : g.comp f = ρ)
     {M N : Type*} [AddCommGroup M] [Module A M]
@@ -362,9 +365,9 @@ lemma baseChange_assoc_eq_naturality
     letI : Algebra A B := f.toAlgebra
     letI : Algebra B C := g.toAlgebra
     letI : Algebra A C := ρ.toAlgebra
-    (baseChange_assoc_eq f g h N).toLinearMap.comp
+    (baseChangeAssocOfEq f g h N).toLinearMap.comp
         (baseChangeMap g (baseChangeMap f φ)) =
-      (baseChangeMap ρ φ).comp (baseChange_assoc_eq f g h M).toLinearMap := by
+      (baseChangeMap ρ φ).comp (baseChangeAssocOfEq f g h M).toLinearMap := by
   subst ρ
   exact baseChange_assoc_baseChangeMap_naturality f g φ
 
@@ -373,19 +376,19 @@ homomorphisms. -/
 noncomputable def baseChangeSquare (f : A →+* B) (f' : A →+* C)
     (g : B →+* D) (g' : C →+* D) (h : g.comp f = g'.comp f')
     (M : Type*) [AddCommGroup M] [Module A M] :
-    baseChange_along g (baseChange_along f M) ≃ₗ[D]
+    baseChangeAlong g (baseChangeAlong f M) ≃ₗ[D]
       letI : Algebra C D := g'.toAlgebra
-      D ⊗[C] baseChange_along f' M := by
-  let e1 : baseChange_along g (baseChange_along f M) ≃ₗ[D]
-      baseChange_along (g.comp f) M :=
-    baseChange_assoc f g M
-  let e2 : baseChange_along (g.comp f) M ≃ₗ[D]
-      baseChange_along (g'.comp f') M :=
+      D ⊗[C] baseChangeAlong f' M := by
+  let e1 : baseChangeAlong g (baseChangeAlong f M) ≃ₗ[D]
+      baseChangeAlong (g.comp f) M :=
+    baseChangeAssoc f g M
+  let e2 : baseChangeAlong (g.comp f) M ≃ₗ[D]
+      baseChangeAlong (g'.comp f') M :=
     baseChangeCongrRingHom h M
   let e3 : (letI : Algebra C D := g'.toAlgebra
-      D ⊗[C] baseChange_along f' M) ≃ₗ[D]
-      baseChange_along (g'.comp f') M :=
-    baseChange_assoc f' g' M
+      D ⊗[C] baseChangeAlong f' M) ≃ₗ[D]
+      baseChangeAlong (g'.comp f') M :=
+    baseChangeAssoc f' g' M
   exact e1.trans (e2.trans e3.symm)
 
 /-- Pure-tensor formula for `baseChangeSquare`. -/
@@ -416,13 +419,13 @@ theorem baseChangeSquare_symm_tmul (f : A →+* B) (f' : A →+* C)
        letI : Algebra B D := g.toAlgebra
        letI : Algebra A B := f.toAlgebra
        (c • d) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] m)) := by
-  letI : Algebra C D := g'.toAlgebra
-  letI : Algebra A C := f'.toAlgebra
+  let : Algebra C D := g'.toAlgebra
+  let : Algebra A C := f'.toAlgebra
   rw [show d ⊗ₜ[C] (c ⊗ₜ[A] m) = (c • d) ⊗ₜ[C] ((1 : C) ⊗ₜ[A] m) from by
     rw [smul_tmul, smul_tmul', smul_eq_mul, mul_one]]
   apply (baseChangeSquare f f' g g' h M).injective
   rw [LinearEquiv.apply_symm_apply, baseChangeSquare_tmul]
-  letI : Algebra B D := g.toAlgebra
+  let : Algebra B D := g.toAlgebra
   simp
 
 /-- Naturality of `baseChangeSquare` with respect to maps of modules. -/
@@ -436,22 +439,23 @@ lemma baseChangeSquare_naturality (f : A →+* B) (f' : A →+* C)
   have nat1 := baseChange_assoc_baseChangeMap_naturality f g φ
   have nat3 := baseChange_assoc_baseChangeMap_naturality f' g' φ
   have nat2 := baseChangeCongrRingHom_naturality h φ
-  have nat3' : (baseChange_assoc f' g' N).symm.toLinearMap ∘ₗ
+  have nat3' : (baseChangeAssoc f' g' N).symm.toLinearMap ∘ₗ
         baseChangeMap (g'.comp f') φ =
       baseChangeMap g' (baseChangeMap f' φ) ∘ₗ
-        (baseChange_assoc f' g' M).symm.toLinearMap := by
+        (baseChangeAssoc f' g' M).symm.toLinearMap := by
     apply LinearMap.ext; intro x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [LinearEquiv.symm_apply_eq]
-    have hn := LinearMap.congr_fun nat3 ((baseChange_assoc f' g' M).symm x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hn
+    have hn := LinearMap.congr_fun nat3 ((baseChangeAssoc f' g' M).symm x)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply] at hn
     exact hn.symm
   apply LinearMap.ext; intro x
   have h1 := LinearMap.congr_fun nat1 x
-  have h2 := LinearMap.congr_fun nat2 ((baseChange_assoc f g M) x)
+  have h2 := LinearMap.congr_fun nat2 ((baseChangeAssoc f g M) x)
   have h3 := LinearMap.congr_fun nat3'
-    ((baseChangeCongrRingHom h M) ((baseChange_assoc f g M) x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1 h2 h3 ⊢
+    ((baseChangeCongrRingHom h M) ((baseChangeAssoc f g M) x))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1 h2 h3 ⊢
   simp only [baseChangeSquare, LinearEquiv.trans_apply]
   rw [h1, h2, h3]
 
@@ -468,27 +472,27 @@ theorem baseChange_assoc_tetrahedron (f : A →+* B) (g : B →+* C) (h : C →+
     letI : Algebra A C := (g.comp f).toAlgebra;
     letI : Algebra B D := (h.comp g).toAlgebra;
     letI : Algebra A D := (h.comp (g.comp f)).toAlgebra;
-    (baseChange_assoc (g.comp f) h M).toLinearMap ∘ₗ
+    (baseChangeAssoc (g.comp f) h M).toLinearMap ∘ₗ
       (LinearEquiv.baseChange C D (C ⊗[B] (B ⊗[A] M)) (C ⊗[A] M)
-        (baseChange_assoc f g M)).toLinearMap =
+        (baseChangeAssoc f g M)).toLinearMap =
     (letI : Algebra A D := ((h.comp g).comp f).toAlgebra;
-    (baseChange_assoc f (h.comp g) M).toLinearMap ∘ₗ
-      (baseChange_assoc g h (B ⊗[A] M)).toLinearMap) := by
-  letI : Algebra A B := f.toAlgebra
-  letI : Algebra B C := g.toAlgebra
-  letI : Algebra C D := h.toAlgebra
-  letI : Algebra A C := (g.comp f).toAlgebra
-  letI : Algebra B D := (h.comp g).toAlgebra
-  letI : Algebra A D := (h.comp (g.comp f)).toAlgebra
-  haveI : IsScalarTower A B C :=
+    (baseChangeAssoc f (h.comp g) M).toLinearMap ∘ₗ
+      (baseChangeAssoc g h (B ⊗[A] M)).toLinearMap) := by
+  let : Algebra A B := f.toAlgebra
+  let : Algebra B C := g.toAlgebra
+  let : Algebra C D := h.toAlgebra
+  let : Algebra A C := (g.comp f).toAlgebra
+  let : Algebra B D := (h.comp g).toAlgebra
+  let : Algebra A D := (h.comp (g.comp f)).toAlgebra
+  have : IsScalarTower A B C :=
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
-  haveI : IsScalarTower B C D :=
+  have : IsScalarTower B C D :=
     IsScalarTower.of_algebraMap_eq (R := B) (S := C) (A := D) (fun _ => rfl)
   apply TensorProduct.AlgebraTensorModule.ext
   intro d y
-  change (baseChange_assoc (g.comp f) h M)
-      ((LinearEquiv.baseChange C D _ _ (baseChange_assoc f g M)) (d ⊗ₜ[C] y)) =
-    (baseChange_assoc f (h.comp g) M) ((baseChange_assoc g h (B ⊗[A] M)) (d ⊗ₜ[C] y))
+  change (baseChangeAssoc (g.comp f) h M)
+      ((LinearEquiv.baseChange C D _ _ (baseChangeAssoc f g M)) (d ⊗ₜ[C] y)) =
+    (baseChangeAssoc f (h.comp g) M) ((baseChangeAssoc g h (B ⊗[A] M)) (d ⊗ₜ[C] y))
   induction y using TensorProduct.inductionOn with
   | tmul c z =>
     induction z using TensorProduct.inductionOn with
@@ -507,23 +511,21 @@ lemma baseChangeSquare_id
     (M : Type u) [AddCommGroup M] [Module A M] :
     baseChangeMap π (TensorProduct.lid A M).toLinearMap ∘ₗ
         (baseChangeSquare π (RingHom.id A) (RingHom.id B) π h M).toLinearMap =
-      (baseChangeIdLinearEquivOfEq rfl (baseChange_along π M)).toLinearMap := by
+      (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong π M)).toLinearMap := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
       | tmul b' m =>
           simp only [LinearMap.comp_apply]
           simp only [baseChangeSquare_tmul, baseChangeMap_tmul,
-            LinearEquiv.coe_coe]
+            LinearEquiv.coe_toLinearMap]
           erw [TensorProduct.lid_tmul]
           erw [baseChangeIdLinearEquivOfEq_tmul]
-          letI : Algebra A B := π.toAlgebra
+          let : Algebra A B := π.toAlgebra
           rw [TensorProduct.smul_tmul', Algebra.smul_def]
           congr 1
           all_goals
@@ -542,35 +544,32 @@ lemma baseChangeSquare_comp
     (h₂ : r₁.comp πC = πE.comp r₀)
     (hcomp : (r₁.comp q₁).comp πA = πE.comp (r₀.comp q₀))
     (M : Type u) [AddCommGroup M] [Module A M] :
-    baseChangeMap πE (baseChange_assoc q₀ r₀ M).toLinearMap ∘ₗ
-        (baseChangeSquare πC r₀ r₁ πE h₂ (baseChange_along q₀ M)).toLinearMap ∘ₗ
+    baseChangeMap πE (baseChangeAssoc q₀ r₀ M).toLinearMap ∘ₗ
+        (baseChangeSquare πC r₀ r₁ πE h₂ (baseChangeAlong q₀ M)).toLinearMap ∘ₗ
           baseChangeMap r₁ (baseChangeSquare πA q₀ q₁ πC h₁ M).toLinearMap =
       (baseChangeSquare πA (r₀.comp q₀) (r₁.comp q₁) πE hcomp M).toLinearMap ∘ₗ
-        (baseChange_assoc q₁ r₁ (baseChange_along πA M)).toLinearMap := by
+        (baseChangeAssoc q₁ r₁ (baseChangeAlong πA M)).toLinearMap := by
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simpa only [map_add] using congrArg₂ HAdd.hAdd hx hy
   | tmul f y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
           simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ HAdd.hAdd hy hz
       | tmul d z =>
-          induction z using TensorProduct.induction_on with
-          | zero => simp only [TensorProduct.tmul_zero, map_zero]
+          induction z using TensorProduct.inductionOn with
           | add z w hz hw =>
               simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ HAdd.hAdd hz hw
           | tmul b m =>
               simp only [LinearMap.comp_apply]
-              simp only [baseChangeMap_tmul, LinearEquiv.coe_coe,
+              simp only [baseChangeMap_tmul, LinearEquiv.coe_toLinearMap,
                 baseChangeSquare_tmul, baseChange_assoc_tmul]
-              letI : Algebra E F := πE.toAlgebra
-              letI : Algebra A E := (r₀.comp q₀).toAlgebra
-              letI : Algebra B D := q₁.toAlgebra
-              letI : Algebra D F := r₁.toAlgebra
-              letI : Algebra B F := (r₁.comp q₁).toAlgebra
+              let : Algebra E F := πE.toAlgebra
+              let : Algebra A E := (r₀.comp q₀).toAlgebra
+              let : Algebra B D := q₁.toAlgebra
+              let : Algebra D F := r₁.toAlgebra
+              let : Algebra B F := (r₁.comp q₁).toAlgebra
               simp only [Algebra.smul_def, map_one, one_mul]
               rw [show (algebraMap B D) = q₁ by rfl]
               rw [show (algebraMap D F) = r₁ by rfl]
@@ -586,11 +585,10 @@ lemma baseChangeIdLinearEquivOfEq_toLinearMap_eq_lid
     {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] :
     (baseChangeIdLinearEquivOfEq rfl M).toLinearMap =
       (TensorProduct.lid R M).toLinearMap := by
-  letI : Algebra R R := (RingHom.id R).toAlgebra
+  let : Algebra R R := (RingHom.id R).toAlgebra
   apply LinearMap.ext
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r m =>
       erw [baseChangeIdLinearEquivOfEq_tmul]
@@ -601,26 +599,24 @@ lemma baseChange_assoc_eq_right_id
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : (RingHom.id B).comp f = f)
     (M : Type u) [AddCommGroup M] [Module A M] :
-    (baseChange_assoc_eq f (RingHom.id B) h M).toLinearMap =
-      (baseChangeIdLinearEquivOfEq rfl (baseChange_along f M)).toLinearMap := by
-  letI : Algebra A B := f.toAlgebra
-  letI : Algebra B B := (RingHom.id B).toAlgebra
+    (baseChangeAssocOfEq f (RingHom.id B) h M).toLinearMap =
+      (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong f M)).toLinearMap := by
+  let : Algebra A B := f.toAlgebra
+  let : Algebra B B := (RingHom.id B).toAlgebra
   apply DFunLike.ext _ _
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
           simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ HAdd.hAdd hy hz
       | tmul b' m =>
-          change baseChange_assoc_eq f (RingHom.id B) h M
+          change baseChangeAssocOfEq f (RingHom.id B) h M
               (letI : Algebra A B := f.toAlgebra
                letI : Algebra B B := (RingHom.id B).toAlgebra
                b ⊗ₜ[B] (b' ⊗ₜ[A] m)) =
-            baseChangeIdLinearEquivOfEq rfl (baseChange_along f M)
+            baseChangeIdLinearEquivOfEq rfl (baseChangeAlong f M)
               (letI : Algebra B B := (RingHom.id B).toAlgebra
                b ⊗ₜ[B]
                 (letI : Algebra A B := f.toAlgebra
@@ -637,22 +633,20 @@ lemma baseChange_assoc_eq_left_id
     {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : f.comp (RingHom.id A) = f)
     (M : Type u) [AddCommGroup M] [Module A M] :
-    (baseChange_assoc_eq (RingHom.id A) f h M).toLinearMap =
+    (baseChangeAssocOfEq (RingHom.id A) f h M).toLinearMap =
       baseChangeMap f (baseChangeIdLinearEquivOfEq rfl M).toLinearMap := by
-  letI : Algebra A A := (RingHom.id A).toAlgebra
-  letI : Algebra A B := f.toAlgebra
+  let : Algebra A A := (RingHom.id A).toAlgebra
+  let : Algebra A B := f.toAlgebra
   apply DFunLike.ext _ _
   intro x
-  induction x using TensorProduct.induction_on with
-  | zero => simp only [map_zero]
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b y =>
-      induction y using TensorProduct.induction_on with
-      | zero => simp only [TensorProduct.tmul_zero, map_zero]
+      induction y using TensorProduct.inductionOn with
       | add y z hy hz =>
           simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ HAdd.hAdd hy hz
       | tmul a m =>
-          change baseChange_assoc_eq (RingHom.id A) f h M
+          change baseChangeAssocOfEq (RingHom.id A) f h M
               (letI : Algebra A A := (RingHom.id A).toAlgebra
                letI : Algebra A B := f.toAlgebra
                b ⊗ₜ[A] (a ⊗ₜ[A] m)) =

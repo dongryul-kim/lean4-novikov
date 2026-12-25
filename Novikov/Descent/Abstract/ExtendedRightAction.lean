@@ -1,8 +1,10 @@
-import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.ConstantBaseChange
-import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.Constant
+module
+
+public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.ConstantBaseChange
+public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Abstract.Constant
 
 /-!
 # Extended right actions and constant compatibility
@@ -17,6 +19,8 @@ isomorphisms express `constantDescentDatumFunctor E ⋙ descendedActionFunctor �
 constantSemilinearModuleFunctor E`; the canonical second-face unit map makes
 this comparison intrinsic to the effectiveness interface.
 -/
+
+@[expose] public section
 
 namespace Novikov.Descent.Abstract
 
@@ -131,7 +135,7 @@ noncomputable def Hom.baseChangeSemilinearMapEquiv
     (M : Type uM) [AddCommGroup M] [Module E.R₁ M]
     (N : Type uN) [AddCommGroup N] [Module E.R₁ N]
     (φ : M ≃ₛₗ[a.σ₁.toRingHom] N) :
-    baseChange_along F.f₁ M ≃ₛₗ[b.σ₁.toRingHom] baseChange_along F.f₁ N :=
+    baseChangeAlong F.f₁ M ≃ₛₗ[b.σ₁.toRingHom] baseChangeAlong F.f₁ N :=
   Novikov.Miscellany.baseChangeSemilinearMapEquiv F.f₁ a.σ₁ b.σ₁
     h.σ₁_intertwines_f₁ M N φ
 

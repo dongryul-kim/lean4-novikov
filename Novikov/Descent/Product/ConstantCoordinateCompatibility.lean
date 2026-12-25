@@ -1,5 +1,8 @@
-import Novikov.Descent.Product.Fiber
-import Novikov.Miscellany.ProdModule.Coordinates
+module
+
+public import Novikov.Descent.Product.Fiber
+public import Novikov.Miscellany.ProdModule.Coordinates
+import Mathlib.Tactic.Ring
 
 /-!
 # Product-constant pullback coordinate compatibility
@@ -7,6 +10,8 @@ import Novikov.Miscellany.ProdModule.Coordinates
 This file defines finite-free coordinates on the `π₂`-pullback of the product
 constant object and isolates the expensive mixed-face coordinate calculation.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -38,7 +43,7 @@ noncomputable def productConstPullbackCoordπ₂
   change (E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] (productConstModule K M).M)) →ₗ[E.R₂]
       (Fin N → E.R₂)
   exact (FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₂).comp
-    (baseChange_assoc E.π₀ E.π₂ (productConstModule K M).M).toLinearMap
+    (baseChangeAssoc E.π₀ E.π₂ (productConstModule K M).M).toLinearMap
 
 /-- The `π₂`-pullback coordinate of `1 ⊗ y` is obtained by applying `π₂` to the
 coordinate of `y`. -/
@@ -68,7 +73,7 @@ lemma productConstPullbackCoordπ₂_one_tmul
   let : Algebra E.R₀ E.R₂ := (E.π₂.comp E.π₀).toAlgebra
   let : Algebra (∀ i, K i) E.R₂ := (E.π₂.comp E.π₀).toAlgebra
   change FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₂
-      ((baseChange_assoc E.π₀ E.π₂ (productConstModule K M).M)
+      ((baseChangeAssoc E.π₀ E.π₂ (productConstModule K M).M)
         ((1 : E.R₂) ⊗ₜ[E.R₁] y)) c =
     E.π₂ (FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₁ y c)
   have h := FiniteProjectiveModule.piUniformBaseChangeCoord_baseChange_assoc K P N hN
@@ -80,7 +85,7 @@ section ProductConstPullbackCoordPi2Constant
 attribute [local irreducible]
   FiniteProjectiveModule.piUniformBaseChangeCoord
   productConstPullbackCoordπ₂
-  baseChange_assoc
+  baseChangeAssoc
 
 /-- Standard `π₂`-pullback coordinates of the constant descent isomorphism
 applied to `1 ⊗ y`. -/
@@ -95,7 +100,8 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
     let hN := fiberConstModule_finrank_le K M;
     letI : Module E.R₀ (productConstModule K M).M := (productConstModule K M).instModule;
     letI : Module.Finite E.R₀ (productConstModule K M).M := (productConstModule K M).instFinite;
-    letI : Module.Projective E.R₀ (productConstModule K M).M := (productConstModule K M).instProjective;
+    letI : Module.Projective E.R₀ (productConstModule K M).M :=
+      (productConstModule K M).instProjective;
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
     productConstPullbackCoordπ₂ K M
@@ -169,7 +175,7 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
         change Module (∀ i, K i) (FiniteProjectiveModule.piOfUniformFinrank K P N hN).M
         infer_instance
       change FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₂
-          ((baseChange_assoc E.π₀ E.π₂ (FiniteProjectiveModule.piOfUniformFinrank K P N hN).M)
+          ((baseChangeAssoc E.π₀ E.π₂ (FiniteProjectiveModule.piOfUniformFinrank K P N hN).M)
             ((E.π₁ s) ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[∀ i, K i] p))) c =
         E.π₁ (FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₁
           (s ⊗ₜ[∀ i, K i] p) c)

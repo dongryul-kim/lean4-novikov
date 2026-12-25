@@ -1,5 +1,8 @@
-import Novikov.Miscellany.ProdModule.Basic
-import Novikov.Miscellany.ProdModule.Tensor
+module
+
+public import Novikov.Miscellany.ProdModule.Basic
+public import Novikov.Miscellany.ProdModule.Tensor
+import Mathlib.Tactic.Ring
 
 /-!
 # Base-change coordinates for uniformly bounded products
@@ -8,6 +11,8 @@ This file defines finite-free coordinates for base changes of uniformly bounded
 product modules and their individual fibers, together with evaluation,
 associativity, congruence, and injectivity formulas.
 -/
+
+@[expose] public section
 
 open LinearMap TensorProduct CategoryTheory
 open scoped BigOperators
@@ -76,10 +81,8 @@ lemma fiberBaseChangeCoord_evalTensorPiEquiv
         piUniformBaseChangeCoord K P N hN S z c) := by
   classical
   let A := ∀ i, K i
-  letI : Algebra A S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
-  induction z using TensorProduct.induction_on with
-  | zero =>
-      exact (congrFun (map_zero (piUniformBaseChangeCoord K P N hN S)) c).symm
+  let : Algebra A S := ((algebraMap (K i) S).comp (Pi.evalRingHom K i)).toAlgebra
+  induction z using TensorProduct.inductionOn with
   | add x y hx hy =>
       rw [map_add, map_add]
       rw [Pi.add_apply]
@@ -104,23 +107,20 @@ lemma fiberBaseChangeCoord_evalTensorPiEquiv
 lemma fiberBaseChangeCoord_baseChange_assoc
     (i : I) (S T : Type*) [CommRing S] [CommRing T]
     (f : K i →+* S) (g : S →+* T)
-    (x : baseChange_along f (P i).M) :
+    (x : baseChangeAlong f (P i).M) :
     letI : Algebra (K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (K i) T := (g.comp f).toAlgebra
     fiberBaseChangeCoord K P N i T
-        ((baseChange_assoc f g (P i).M) ((1 : T) ⊗ₜ[S] x)) =
+        ((baseChangeAssoc f g (P i).M) ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (fiberBaseChangeCoord K P N i S x c) := by
-  letI : Algebra (K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (K i) T := (g.comp f).toAlgebra
+  let : Algebra (K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (K i) T := (g.comp f).toAlgebra
   change fiberBaseChangeCoord K P N i T
-        ((baseChange_assoc f g (P i).M) ((1 : T) ⊗ₜ[S] x)) =
+        ((baseChangeAssoc f g (P i).M) ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (fiberBaseChangeCoord K P N i S x c)
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      ext c
-      simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       ext c
       rw [TensorProduct.tmul_add, map_add]
@@ -131,16 +131,16 @@ lemma fiberBaseChangeCoord_baseChange_assoc
       rfl
 
 /-- Version of `fiberBaseChangeCoord_baseChange_assoc` using
-`baseChange_assoc_eq`. -/
+`baseChangeAssocOfEq`. -/
 lemma fiberBaseChangeCoord_baseChange_assoc_eq
     (i : I) (S T : Type*) [CommRing S] [CommRing T]
     (f : K i →+* S) (g : S →+* T) {ρ : K i →+* T} (h : g.comp f = ρ)
-    (x : baseChange_along f (P i).M) :
+    (x : baseChangeAlong f (P i).M) :
     letI : Algebra (K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (K i) T := ρ.toAlgebra
     fiberBaseChangeCoord K P N i T
-        ((baseChange_assoc_eq f g h (P i).M) ((1 : T) ⊗ₜ[S] x)) =
+        ((baseChangeAssocOfEq f g h (P i).M) ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (fiberBaseChangeCoord K P N i S x c) := by
   subst h
   exact fiberBaseChangeCoord_baseChange_assoc K P N i S T f g x
@@ -157,7 +157,8 @@ lemma piUniformBaseChangeCoord_injective
   have hinto : (LinearMap.baseChange S into) x = (LinearMap.baseChange S into) y := by
     change e ((LinearMap.baseChange S into) x) = e ((LinearMap.baseChange S into) y) at hxy
     exact e.injective hxy
-  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) = LinearMap.id := by
+  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) =
+      LinearMap.id := by
     rw [← LinearMap.baseChange_comp, piUniformFromFree_comp_piUniformIntoFree,
       LinearMap.baseChange_id]
   have h := congrArg (fun z => (LinearMap.baseChange S down) z) hinto
@@ -178,10 +179,7 @@ lemma piUniformBaseChangeCoord_cancelBaseChange
           ((1 : T) ⊗ₜ[S] x)) =
       fun c => algebraMap S T (piUniformBaseChangeCoord K P N hN S x c) := by
   classical
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      ext c
-      simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       ext c
       rw [TensorProduct.tmul_add, map_add]
@@ -206,26 +204,23 @@ by applying the ring map `S → T` to the original coordinates. -/
 lemma piUniformBaseChangeCoord_baseChange_assoc
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T)
-    (x : baseChange_along f (piOfUniformFinrank K P N hN).M) :
+    (x : baseChangeAlong f (piOfUniformFinrank K P N hN).M) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (piUniformBaseChangeCoord K P N hN S x c) := by
   classical
-  letI : Algebra (∀ i, K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
+  let : Algebra (∀ i, K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
   change piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (piUniformBaseChangeCoord K P N hN S x c)
-  induction x using TensorProduct.induction_on with
-  | zero =>
-      ext c
-      simp
+  induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
       ext c
       rw [TensorProduct.tmul_add, map_add]
@@ -239,19 +234,19 @@ lemma piUniformBaseChangeCoord_baseChange_assoc
 lemma piUniformBaseChangeCoord_baseChange_assoc_tmul_apply
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T)
-    (t : T) (x : baseChange_along f (piOfUniformFinrank K P N hN).M)
+    (t : T) (x : baseChangeAlong f (piOfUniformFinrank K P N hN).M)
     (c : Fin N) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M)
           (t ⊗ₜ[S] x)) c =
       t * g (piUniformBaseChangeCoord K P N hN S x c) := by
-  letI : Algebra (∀ i, K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
-  have ht : (t ⊗ₜ[S] x : T ⊗[S] baseChange_along f (piOfUniformFinrank K P N hN).M) =
+  let : Algebra (∀ i, K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
+  have ht : (t ⊗ₜ[S] x : T ⊗[S] baseChangeAlong f (piOfUniformFinrank K P N hN).M) =
       t • ((1 : T) ⊗ₜ[S] x) := by
     rw [TensorProduct.smul_tmul']
     simp
@@ -259,24 +254,24 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_tmul_apply
   rw [map_smul]
   rw [map_smul]
   change t * (piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) c) = _
   have hcoord := congrFun
     (piUniformBaseChangeCoord_baseChange_assoc K P N hN S T f g x) c
   rw [hcoord]
 
 /-- Version of `piUniformBaseChangeCoord_baseChange_assoc` using
-`baseChange_assoc_eq`. -/
+`baseChangeAssocOfEq`. -/
 lemma piUniformBaseChangeCoord_baseChange_assoc_eq
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T) {ρ : (∀ i, K i) →+* T}
     (h : g.comp f = ρ)
-    (x : baseChange_along f (piOfUniformFinrank K P N hN).M) :
+    (x : baseChangeAlong f (piOfUniformFinrank K P N hN).M) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := ρ.toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) =
       fun c => g (piUniformBaseChangeCoord K P N hN S x c) := by
   subst h
@@ -287,13 +282,13 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_eq_apply
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T) {ρ : (∀ i, K i) →+* T}
     (h : g.comp f = ρ)
-    (x : baseChange_along f (piOfUniformFinrank K P N hN).M)
+    (x : baseChangeAlong f (piOfUniformFinrank K P N hN).M)
     (c : Fin N) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := ρ.toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) c =
       g (piUniformBaseChangeCoord K P N hN S x c) := by
   exact congrFun (piUniformBaseChangeCoord_baseChange_assoc_eq K P N hN S T f g h x) c
@@ -317,10 +312,10 @@ lemma piUniformBaseChangeCoord_congrRingHom
 
 section AssocEqCongr
 
-attribute [local irreducible] piUniformBaseChangeCoord baseChange_assoc baseChange_assoc_eq
+attribute [local irreducible] piUniformBaseChangeCoord baseChangeAssoc baseChangeAssocOfEq
 
-/-- Coordinates after `baseChange_assoc_eq` agree with coordinates after ordinary
-`baseChange_assoc`, after transporting the composite scalar map along the
+/-- Coordinates after `baseChangeAssocOfEq` agree with coordinates after ordinary
+`baseChangeAssoc`, after transporting the composite scalar map along the
 specified equality. -/
 lemma piUniformBaseChangeCoord_baseChange_assoc_eq_congr
     (S T : Type*) [CommRing S] [CommRing T]
@@ -334,15 +329,15 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_eq_congr
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M) z) c =
+        ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M) z) c =
       letI : Algebra (∀ i, K i) T := ρ.toAlgebra
       piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M) z) c := by
-  letI : Algebra (∀ i, K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M) z) c := by
+  let : Algebra (∀ i, K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (∀ i, K i) T := (g.comp f).toAlgebra
   have hcoord := piUniformBaseChangeCoord_congrRingHom K P N hN T h
-    ((baseChange_assoc f g (piOfUniformFinrank K P N hN).M) z) c
+    ((baseChangeAssoc f g (piOfUniformFinrank K P N hN).M) z) c
   rw [baseChange_assoc_eq_apply_eq_congr]
   exact hcoord
 
@@ -353,19 +348,19 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_eq_tmul_apply
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T) {ρ : (∀ i, K i) →+* T}
     (h : g.comp f = ρ)
-    (t : T) (x : baseChange_along f (piOfUniformFinrank K P N hN).M)
+    (t : T) (x : baseChangeAlong f (piOfUniformFinrank K P N hN).M)
     (c : Fin N) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := ρ.toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M)
           (t ⊗ₜ[S] x)) c =
       t * g (piUniformBaseChangeCoord K P N hN S x c) := by
-  letI : Algebra (∀ i, K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (∀ i, K i) T := ρ.toAlgebra
-  have ht : (t ⊗ₜ[S] x : T ⊗[S] baseChange_along f (piOfUniformFinrank K P N hN).M) =
+  let : Algebra (∀ i, K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (∀ i, K i) T := ρ.toAlgebra
+  have ht : (t ⊗ₜ[S] x : T ⊗[S] baseChangeAlong f (piOfUniformFinrank K P N hN).M) =
       t • ((1 : T) ⊗ₜ[S] x) := by
     rw [TensorProduct.smul_tmul']
     simp
@@ -373,38 +368,38 @@ lemma piUniformBaseChangeCoord_baseChange_assoc_eq_tmul_apply
   rw [map_smul]
   rw [map_smul]
   change t * (piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M)
           ((1 : T) ⊗ₜ[S] x)) c) = _
   rw [piUniformBaseChangeCoord_baseChange_assoc_eq_apply]
 
 section AssocEqSum
 
-attribute [local irreducible] piUniformBaseChangeCoord baseChange_assoc_eq
+attribute [local irreducible] piUniformBaseChangeCoord baseChangeAssocOfEq
 
 /-- Coordinate formula for a finite sum of scalar multiples of `1 ⊗ x` after
-`baseChange_assoc_eq`. -/
+`baseChangeAssocOfEq`. -/
 lemma piUniformBaseChangeCoord_baseChange_assoc_eq_sum_smul_one_tmul_apply
     {ι : Type*} [Fintype ι]
     (S T : Type*) [CommRing S] [CommRing T]
     (f : (∀ i, K i) →+* S) (g : S →+* T) {ρ : (∀ i, K i) →+* T}
     (h : g.comp f = ρ)
     (a : ι → T)
-    (x : ι → baseChange_along f (piOfUniformFinrank K P N hN).M)
+    (x : ι → baseChangeAlong f (piOfUniformFinrank K P N hN).M)
     (c : Fin N) :
     letI : Algebra (∀ i, K i) S := f.toAlgebra
     letI : Algebra S T := g.toAlgebra
     letI : Algebra (∀ i, K i) T := ρ.toAlgebra
     piUniformBaseChangeCoord K P N hN T
-        ((baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M)
+        ((baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M)
           (∑ k : ι, a k • ((1 : T) ⊗ₜ[S] x k))) c =
       ∑ k : ι, a k * g (piUniformBaseChangeCoord K P N hN S (x k) c) := by
   classical
-  letI : Algebra (∀ i, K i) S := f.toAlgebra
-  letI : Algebra S T := g.toAlgebra
-  letI : Algebra (∀ i, K i) T := ρ.toAlgebra
-  let Amap := (baseChange_assoc_eq f g h (piOfUniformFinrank K P N hN).M).toLinearMap
+  let : Algebra (∀ i, K i) S := f.toAlgebra
+  let : Algebra S T := g.toAlgebra
+  let : Algebra (∀ i, K i) T := ρ.toAlgebra
+  let Amap := (baseChangeAssocOfEq f g h (piOfUniformFinrank K P N hN).M).toLinearMap
   let L := piUniformBaseChangeCoord K P N hN T
-  let base : ι → T ⊗[S] baseChange_along f (piOfUniformFinrank K P N hN).M := fun k =>
+  let base : ι → T ⊗[S] baseChangeAlong f (piOfUniformFinrank K P N hN).M := fun k =>
     (1 : T) ⊗ₜ[S] x k
   change L (Amap (∑ k : ι, a k • base k)) c =
     ∑ k : ι, a k * g (piUniformBaseChangeCoord K P N hN S (x k) c)
@@ -455,7 +450,8 @@ lemma piUniformBaseChangeCoord_fromFree_of_eq
       ((LinearMap.baseChange S down) (e.symm (e ((LinearMap.baseChange S into) y))))) =
     e ((LinearMap.baseChange S into) y)
   rw [LinearEquiv.symm_apply_apply]
-  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) = LinearMap.id := by
+  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) =
+      LinearMap.id := by
     rw [← LinearMap.baseChange_comp, piUniformFromFree_comp_piUniformIntoFree,
       LinearMap.baseChange_id]
   change e ((LinearMap.baseChange S into)
@@ -475,7 +471,8 @@ lemma fiberBaseChangeCoord_injective
   have hinto : (LinearMap.baseChange S into) x = (LinearMap.baseChange S into) y := by
     change e ((LinearMap.baseChange S into) x) = e ((LinearMap.baseChange S into) y) at hxy
     exact e.injective hxy
-  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) = LinearMap.id := by
+  have hsplit : (LinearMap.baseChange S down).comp (LinearMap.baseChange S into) =
+      LinearMap.id := by
     rw [← LinearMap.baseChange_comp, fiberCoordFromFree_comp_fiberCoordIntoFree,
       LinearMap.baseChange_id]
   have h := congrArg (fun z => (LinearMap.baseChange S down) z) hinto

@@ -1,7 +1,10 @@
-import Novikov.Descent.AlgClosed.LinearAlgebra
-import Novikov.Descent.Constant
-import Novikov.Descent.FullFaithful
-import Novikov.Isocrystal.Field.Triangular
+module
+
+public import Novikov.Descent.AlgClosed.LinearAlgebra
+public import Novikov.Descent.Constant
+public import Novikov.Descent.FullFaithful
+public import Novikov.Isocrystal.Field.Triangular
+import Mathlib.Tactic.Ring
 
 /-!
 # Constant descent is an equivalence over algebraically closed fields
@@ -15,6 +18,8 @@ The constant-functor compatibility used here (the natural isomorphism
 `vectToNovikovDescent ⊤ K ⋙ descentToIsocrystal K ≅ vectToNovIsoc K`) is
 provided by `Novikov.Descent.Constant`; do not reprove it here.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract Matrix
 open scoped BigOperators
@@ -70,7 +75,7 @@ lemma π₂_algebraMap (a : K) :
     (Novikov.algebraMapNovikov a : (realC K).R₂)
   rw [substitute_algebraMap]
 
-noncomputable local instance : Algebra (realC K).R₁ (realC K).R₂ := (realC K).π₂.toAlgebra
+attribute [local instance] instAlgebraR₁RealCR₂
 
 /-- Coordinate equivalence for the `π₂`-base change of a finite free
 `R₁`-module. -/
@@ -538,7 +543,7 @@ theorem vectToNovikovDescent_isEquivalence_algClosed
     (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) K).IsEquivalence := by
   let : Fact ((2 : ℝ) > 1) := ⟨by norm_num⟩
   let F := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) K
-  have hFF : F.FullyFaithful := vectToNovikovDescent_fullyFaithful (⊤ : AddSubgroup ℝ) K
+  have hFF : F.FullyFaithful := vectToNovikovDescentFullyFaithful (⊤ : AddSubgroup ℝ) K
   let : F.Faithful := hFF.faithful
   let : F.Full := hFF.full
   let : F.EssSurj := by
@@ -546,13 +551,13 @@ theorem vectToNovikovDescent_isEquivalence_algClosed
     intro M
     obtain ⟨P, ⟨e⟩⟩ := descentToIsocrystal_obj_is_const_of_algClosed (Λ := (2 : ℝ)) (K := K) M
     refine ⟨P, ⟨?_⟩⟩
-    let α := descentToIsocrystal_comp_vectToNovikovDescent_iso.{u,u} (Λ := (2 : ℝ)) (A := K)
-    exact (descentToIsocrystal_fullyFaithful.{u,u} (Λ := (2 : ℝ)) (A := K)).preimageIso
+    let α := descentToIsocrystalCompVectToNovikovDescentIso.{u,u} (Λ := (2 : ℝ)) (A := K)
+    exact (descentToIsocrystalFullyFaithful.{u,u} (Λ := (2 : ℝ)) (A := K)).preimageIso
       ((α.app P).trans e.symm)
   exact ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The corresponding bundled categorical equivalence. -/
-noncomputable def vectToNovikovDescent_equivalence_algClosed
+noncomputable def vectToNovikovDescentEquivalenceAlgClosed
     (K : Type u) [Field K] [IsAlgClosed K] :
     FiniteProjectiveModule.{u, u} K ≌ NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) K := by
   let F := vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) K

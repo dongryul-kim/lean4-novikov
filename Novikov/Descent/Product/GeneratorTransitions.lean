@@ -1,5 +1,7 @@
-import Novikov.Descent.Product.Trivialization
-import Novikov.Descent.Product.SupportCombinatorics
+module
+
+public import Novikov.Descent.Product.Trivialization
+public import Novikov.Descent.Product.SupportCombinatorics
 
 /-!
 # Generator presentations and transition formulas for product descent
@@ -9,6 +11,8 @@ presentations and transition coefficients, and the corresponding single-fiber
 generator formulas.  It is independent of the expensive pointwise compatibility
 between a fiber trivialization and its descent datum.
 -/
+
+@[expose] public section
 
 open CategoryTheory TensorProduct Novikov.Miscellany Novikov.Descent.Abstract
 open scoped BigOperators
@@ -38,9 +42,7 @@ lemma inCoeffwiseRange_smul_left
     (hx : InCoeffwiseRange K x) :
     InCoeffwiseRange K (fun i => (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i a) •
       (show (realC (K i)).R₁ from x i)) := by
-  simp only [smul_eq_mul]
-  convert inCoeffwiseRange_mul_left K a hx using 1
-  rfl
+  exact inCoeffwiseRange_mul_left K a hx
 
 /-- The chosen generators of the underlying product Novikov module. -/
 noncomputable def productFiberGenerator
@@ -73,7 +75,7 @@ omit [∀ i, IsAlgClosed (K i)] in
 private lemma productPullback₂Presentation_surjective
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     Function.Surjective (productPullback₂Presentation K M) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₂.toAlgebra
   dsimp [productPullback₂Presentation]
   exact (LinearMap.baseChange_surjective (realC (∀ i, K i)).R₂
@@ -100,7 +102,7 @@ lemma productPullback₂Presentation_eq_sum_generators
   apply Finset.sum_congr rfl
   intro k _
   congr 1
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₂.toAlgebra
   dsimp [productPullback₂Presentation]
   rw [TensorProduct.piScalarRight_symm_single]
@@ -123,7 +125,7 @@ omit [∀ i, IsAlgClosed (K i)] in
 lemma productPullback₁Presentation_surjective
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     Function.Surjective (productPullback₁Presentation K M) := by
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₁.toAlgebra
   dsimp [productPullback₁Presentation]
   exact (LinearMap.baseChange_surjective (realC (∀ i, K i)).R₂
@@ -150,7 +152,7 @@ lemma productPullback₁Presentation_eq_sum_generators
   apply Finset.sum_congr rfl
   intro k _
   congr 1
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₁.toAlgebra
   dsimp [productPullback₁Presentation]
   rw [TensorProduct.piScalarRight_symm_single]
@@ -159,6 +161,7 @@ lemma productPullback₁Presentation_eq_sum_generators
 
 /-- Chosen coefficients expressing the descent translate of a generator in the
 `π₂`-pullback of the chosen presentation. -/
+@[no_expose]
 noncomputable def generatorTransitionVector
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (j : Fin (productFiberRankBoundN K M)) :
@@ -212,6 +215,7 @@ private lemma productPullback₁Presentation_generatorInverseTransitionVector
   Classical.choose_spec (productPullback₁Presentation_surjective K M _)
 
 /-- Individual inverse transition coefficient. -/
+@[no_expose]
 noncomputable def generatorInverseTransitionCoeff
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (j k : Fin (productFiberRankBoundN K M)) : (realC (∀ i, K i)).R₂ :=
@@ -239,12 +243,12 @@ private lemma fiberPullbackBaseChangeπ₂_symm_smul_one_tmul
             (fiberRealCHom K i).f₁.toAlgebra
           (1 : (realC (K i)).R₂) ⊗ₜ[(realC (K i)).R₁]
             ((1 : (realC (K i)).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m))) := by
-  letI : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
     (fiberRealCHom K i).f₂.toAlgebra
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₂.toAlgebra
   rw [CosimplicialRingHom.pullbackBaseChangeπ₂_symm_tmul]
-  letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₂.toAlgebra
+  let : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₂.toAlgebra
   rw [TensorProduct.smul_tmul']
   congr 1
   simp only [smul_eq_mul, mul_one]
@@ -306,12 +310,12 @@ private lemma fiberPullbackBaseChangeπ₁_symm_smul_one_tmul
             (fiberRealCHom K i).f₁.toAlgebra
           (1 : (realC (K i)).R₂) ⊗ₜ[(realC (K i)).R₁]
             ((1 : (realC (K i)).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] m))) := by
-  letI : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
     (fiberRealCHom K i).f₂.toAlgebra
-  letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₁.toAlgebra
   rw [CosimplicialRingHom.pullbackBaseChangeπ₁_symm_tmul]
-  letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₁.toAlgebra
+  let : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₁.toAlgebra
   rw [TensorProduct.smul_tmul']
   congr 1
   simp only [smul_eq_mul, mul_one]
@@ -409,6 +413,7 @@ lemma trivializedCoordFamily_generator_apply
   rfl
 
 /-- The `π₁`-pullback of a chosen fiber generator. -/
+@[no_expose]
 noncomputable def fiberGeneratorPullback₁
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (i : I) (j : Fin (productFiberRankBoundN K M)) :
@@ -417,6 +422,7 @@ noncomputable def fiberGeneratorPullback₁
    (1 : (realC (K i)).R₂) ⊗ₜ[(realC (K i)).R₁] fiberGenerator K M i j)
 
 /-- The `π₂`-pullback of a chosen fiber generator. -/
+@[no_expose]
 noncomputable def fiberGeneratorPullback₂
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (i : I) (j : Fin (productFiberRankBoundN K M)) :
@@ -461,7 +467,7 @@ lemma fiber_phi_generator_eq_sum_fiberGenerator
   rw [CosimplicialRingHom.baseChangePhi_tmul]
   rw [← productPullback₂Presentation_generatorTransitionVector]
   rw [productPullback₂Presentation_eq_sum_generators]
-  letI : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
     (fiberRealCHom K i).f₂.toAlgebra
   rw [TensorProduct.tmul_sum]
   rw [map_sum]
@@ -488,7 +494,7 @@ lemma fiber_phi_symm_generator_eq_sum_fiberGenerator
   rw [fiber_baseChangePhi_symm_tmul]
   rw [← productPullback₁Presentation_generatorInverseTransitionVector]
   rw [productPullback₁Presentation_eq_sum_generators]
-  letI : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
+  let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
     (fiberRealCHom K i).f₂.toAlgebra
   rw [TensorProduct.tmul_sum]
   rw [map_sum]

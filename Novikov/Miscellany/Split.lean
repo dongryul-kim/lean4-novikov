@@ -1,8 +1,10 @@
-import Mathlib.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import Mathlib.Algebra.Module.Projective
-import Mathlib.RingTheory.Finiteness.Cardinality
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Finiteness.Cardinality
 
 /-!
 # Finite projectivity from split base change
@@ -15,6 +17,8 @@ unit map admits a linear retraction.
 * `finite_projective_of_split_baseChange`: if a split scalar extension of a
   module is finite projective, then the original module is finite projective.
 -/
+
+public section
 
 namespace Novikov.Miscellany
 

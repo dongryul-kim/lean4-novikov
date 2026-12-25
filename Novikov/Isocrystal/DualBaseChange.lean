@@ -1,5 +1,7 @@
-import Novikov.Isocrystal.Dual
-import Novikov.Isocrystal.Abstract.DualBaseChange -- shake: keep (direct API dependency)
+module
+
+public import Novikov.Isocrystal.Dual
+public import Novikov.Isocrystal.Abstract.DualBaseChange -- shake: keep (direct API dependency)
 
 /-!
 # Duality and internal Hom under coefficient base change
@@ -14,6 +16,8 @@ Novikov isocrystals over real Novikov-series coefficient rings.
 * `NovikovIsocrystal.baseChangeDualIso`: coefficient base change commutes with
   duality.
 -/
+
+@[expose] public section
 
 open CategoryTheory
 
