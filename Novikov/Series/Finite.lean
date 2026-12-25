@@ -8,7 +8,6 @@ public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Northcott
-import Mathlib.Algebra.Notation.Support
 import Mathlib.Algebra.Order.Monoid.NatCast
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Tactic.Linarith
@@ -26,12 +25,6 @@ namespace Novikov
 
 variable {ι : Type*}
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
-
-/-- `Function.support` for exponent vectors, unfolded so `Set.mem_ofPred_eq` applies. -/
-abbrev fnSupport {A : Type*} [Zero A] (f : (ι → Γ) → A) : Set (ι → Γ) := {d | f d ≠ 0}
-
-lemma mem_fnSupport {A : Type*} [Zero A] {f : (ι → Γ) → A} {d : ι → Γ} :
-    d ∈ fnSupport f ↔ f d ≠ 0 := Function.mem_support
 
 section WithAddSubmonoid
 variable [AddSubmonoidClass S ℝ]
@@ -55,30 +48,30 @@ variable [Fintype ι]
 /-- A subset of `ι → Γ` has *Novikov finiteness* if, for any positive weight vector
 `s : ι → ℝ` and any cutoff `C`, the elements of the set whose `s`-weighted real
 coordinate sum is less than `C` form a finite set. -/
-def hasNovikovFiniteness (T : Set (ι → Γ)) : Prop :=
+def IsNovikovFinite (T : Set (ι → Γ)) : Prop :=
   ∀ (s : ι → ℝ) (_ : ∀ i, 0 < s i) (C : ℝ),
     {d ∈ T | ∑ i, s i * (d i : ℝ) < C}.Finite
 
 /-- Novikov finiteness is preserved by subsets. -/
-lemma hasNovikovFiniteness.subset {T T' : Set (ι → Γ)}
-    (hT : hasNovikovFiniteness T) (h : T' ⊆ T) : hasNovikovFiniteness T' := by
+lemma IsNovikovFinite.subset {T T' : Set (ι → Γ)}
+    (hT : IsNovikovFinite T) (h : T' ⊆ T) : IsNovikovFinite T' := by
   intro s hs C
   exact (hT s hs C).subset fun _ hd => ⟨h hd.1, hd.2⟩
 
 /-- The empty set has Novikov finiteness. -/
-lemma hasNovikovFiniteness_empty : hasNovikovFiniteness (∅ : Set (ι → Γ)) :=
+lemma IsNovikovFinite.empty : IsNovikovFinite (∅ : Set (ι → Γ)) :=
   fun _ _ _ => Set.finite_empty.subset fun _ hd => hd.1
 
 /-- A union of two Novikov-finite subsets is Novikov-finite. -/
-lemma hasNovikovFiniteness.union {T1 T2 : Set (ι → Γ)}
-    (h1 : hasNovikovFiniteness T1) (h2 : hasNovikovFiniteness T2) :
-    hasNovikovFiniteness (T1 ∪ T2) := by
+lemma IsNovikovFinite.union {T1 T2 : Set (ι → Γ)}
+    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2) :
+    IsNovikovFinite (T1 ∪ T2) := by
   intro s hs C
   exact ((h1 s hs C).union (h2 s hs C)).subset fun _ hd => or_and_right.mp hd
 
 /-- A finite union of Novikov-finite sets is Novikov-finite. -/
-lemma hasNovikovFiniteness.iUnion {J : Type*} [Finite J] {T : J → Set (ι → Γ)}
-    (h : ∀ j, hasNovikovFiniteness (T j)) : hasNovikovFiniteness (⋃ j, T j) := by
+lemma IsNovikovFinite.iUnion {J : Type*} [Finite J] {T : J → Set (ι → Γ)}
+    (h : ∀ j, IsNovikovFinite (T j)) : IsNovikovFinite (⋃ j, T j) := by
   intro w hw C
   refine (Set.finite_iUnion fun j => h j w hw C).subset ?_
   rintro d ⟨hd, hlt⟩
@@ -86,7 +79,7 @@ lemma hasNovikovFiniteness.iUnion {J : Type*} [Finite J] {T : J → Set (ι → 
   exact Set.mem_iUnion.mpr ⟨j, hj, hlt⟩
 
 /-- Each positive weight is a Northcott function on a Novikov-finite set. -/
-lemma hasNovikovFiniteness.northcott {T : Set (ι → Γ)} (hT : hasNovikovFiniteness T)
+lemma IsNovikovFinite.northcott {T : Set (ι → Γ)} (hT : IsNovikovFinite T)
     (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
     Northcott (fun d : T => ∑ i, w i * (d.val i : ℝ)) where
   finite_le b := by
@@ -94,7 +87,7 @@ lemma hasNovikovFiniteness.northcott {T : Set (ι → Γ)} (hT : hasNovikovFinit
     exact fun d hd => ⟨d.property, lt_of_le_of_lt hd (lt_add_one b)⟩
 
 /-- A positive weight attains its minimum on a nonempty Novikov-finite set. -/
-lemma hasNovikovFiniteness.exists_min_weight {T : Set (ι → Γ)} (hT : hasNovikovFiniteness T)
+lemma IsNovikovFinite.exists_min_weight {T : Set (ι → Γ)} (hT : IsNovikovFinite T)
     (w : ι → ℝ) (hw : ∀ i, 0 < w i) (hne : T.Nonempty) :
     ∃ d ∈ T, ∀ e ∈ T, ∑ i, w i * (d i : ℝ) ≤ ∑ i, w i * (e i : ℝ) := by
   have := hT.northcott w hw
@@ -104,15 +97,15 @@ lemma hasNovikovFiniteness.exists_min_weight {T : Set (ι → Γ)} (hT : hasNovi
   exact ⟨d, d.property, fun e he => hd ⟨e, he⟩ (Set.mem_univ _)⟩
 
 /-- A nonempty Novikov-finite set of one-variable exponents has a least degree. -/
-lemma hasNovikovFiniteness.exists_min_unit {T : Set (Unit → Γ)}
-    (hT : hasNovikovFiniteness T) (hne : T.Nonempty) :
+lemma IsNovikovFinite.exists_min_unit {T : Set (Unit → Γ)}
+    (hT : IsNovikovFinite T) (hne : T.Nonempty) :
     ∃ d ∈ T, ∀ e ∈ T, (d () : ℝ) ≤ (e () : ℝ) := by
   simpa only [Fintype.sum_unique, one_mul] using
     hT.exists_min_weight (fun _ => 1) (fun _ => zero_lt_one) hne
 
 /-- A Novikov-finite support is bounded below for every positive linear weight. -/
-lemma hasNovikovFiniteness.exists_weighted_lower_bound {T : Set (ι → Γ)}
-    (hT : hasNovikovFiniteness T) (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
+lemma IsNovikovFinite.exists_weighted_lower_bound {T : Set (ι → Γ)}
+    (hT : IsNovikovFinite T) (w : ι → ℝ) (hw : ∀ i, 0 < w i) :
     ∃ C : ℝ, ∀ d ∈ T, C ≤ ∑ i, w i * (d i : ℝ) := by
   rcases T.eq_empty_or_nonempty with rfl | hne
   · exact ⟨0, fun _ h => h.elim⟩
@@ -121,7 +114,7 @@ lemma hasNovikovFiniteness.exists_weighted_lower_bound {T : Set (ι → Γ)}
 
 /-- Only finitely many pairs have total weight less than `L`. -/
 lemma finite_pair_lt {T1 T2 : Set (ι → Γ)}
-    (h1 : hasNovikovFiniteness T1) (h2 : hasNovikovFiniteness T2)
+    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2)
     (s : ι → ℝ) (hs : ∀ i, 0 < s i) (L : ℝ) :
     {p : (ι → Γ) × (ι → Γ) | p.1 ∈ T1 ∧ p.2 ∈ T2 ∧
         ∑ i, s i * (p.1 i + p.2 i : ℝ) < L}.Finite := by
@@ -139,7 +132,7 @@ variable [AddSubmonoidClass S ℝ] [Fintype ι]
 /-- For Novikov-finite `T1, T2` and a target `d`, only finitely many pairs
 `(d1, d2) ∈ T1 × T2` satisfy `d1 + d2 = d`. -/
 lemma finite_pair_sum_eq {T1 T2 : Set (ι → Γ)}
-    (h1 : hasNovikovFiniteness T1) (h2 : hasNovikovFiniteness T2) (d : ι → Γ) :
+    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2) (d : ι → Γ) :
     {p : (ι → Γ) × (ι → Γ) | p.1 + p.2 = d ∧ p.1 ∈ T1 ∧ p.2 ∈ T2}.Finite := by
   refine (finite_pair_lt h1 h2 (fun _ => 1) (fun _ => zero_lt_one)
     ((∑ i, (d i : ℝ)) + 1)).subset ?_
@@ -149,7 +142,7 @@ lemma finite_pair_sum_eq {T1 T2 : Set (ι → Γ)}
 
 /-- Variant of `finite_pair_sum_eq` with an offset `d0`. -/
 lemma finite_pair_sum_eq_offset {T1 T2 : Set (ι → Γ)}
-    (h1 : hasNovikovFiniteness T1) (h2 : hasNovikovFiniteness T2) (d d0 : ι → Γ) :
+    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2) (d d0 : ι → Γ) :
     {p : (ι → Γ) × (ι → Γ) | d0 + p.1 + p.2 = d ∧ p.1 ∈ T1 ∧ p.2 ∈ T2}.Finite := by
   by_cases h : ∃ e, d0 + e = d
   · obtain ⟨e, rfl⟩ := h
@@ -160,8 +153,8 @@ lemma finite_pair_sum_eq_offset {T1 T2 : Set (ι → Γ)}
 /-- For Novikov-finite `T1, T2, T3` and a target `d`, only finitely many triples
 `(d1, d2, d3) ∈ T1 × T2 × T3` satisfy `d1 + d2 + d3 = d`. -/
 lemma finite_triple_sum_eq {T1 T2 T3 : Set (ι → Γ)}
-    (h1 : hasNovikovFiniteness T1) (h2 : hasNovikovFiniteness T2)
-    (h3 : hasNovikovFiniteness T3) (d : ι → Γ) :
+    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2)
+    (h3 : IsNovikovFinite T3) (d : ι → Γ) :
     {t : (ι → Γ) × (ι → Γ) × (ι → Γ) |
       t.1 + t.2.1 + t.2.2 = d ∧ t.1 ∈ T1 ∧ t.2.1 ∈ T2 ∧ t.2.2 ∈ T3}.Finite := by
   let s : ι → ℝ := fun _ => 1

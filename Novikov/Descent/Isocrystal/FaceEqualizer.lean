@@ -4,6 +4,7 @@ public import Novikov.Descent.Basic
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Restrict
 import Mathlib.LinearAlgebra.TensorProduct.Map
 
@@ -35,13 +36,13 @@ lemma novikovCosimplicialRing_equalizer_π₂ (x : (realC A).R₂)
   refine ⟨Novikov.restrictSecondAxis x, ?_⟩
   apply NovikovSeries.ext
   intro d
-  have coeff_eq : x.val d =
+  have coeff_eq : x.coeff d =
       if d 0 = 0 then
-        x.val (fun i : Fin 2 => if i = 0 then 0 else d 1)
+        x.coeff (fun i : Fin 2 => if i = 0 then 0 else d 1)
       else 0 := by
     let e : Fin 3 → ↥(⊤ : AddSubgroup ℝ) :=
       fun k => if k = 0 then d 0 else if k = 1 then 0 else d 1
-    have heq := congr_fun (congr_arg Subtype.val h) e
+    have heq := congrFun (congrArg NovikovSeries.coeff h) e
     rw [novikovCosimplicialRing_π₁₃_apply,
       novikovCosimplicialRing_π₂₃_apply] at heq
     have hleft : (fun i : Fin 2 => if i = 0 then d 0 else d 1) = d := by
@@ -90,27 +91,12 @@ lemma π₂Linear_exact_π₁₃Subπ₂₃Linear :
   constructor
   · intro hx
     have hfaces : (realC A).π₁₃ x = (realC A).π₂₃ x := by
-      have hx' := congr_arg Subtype.val hx
-      change ((realC A).π₁₃ x).val - ((realC A).π₂₃ x).val = 0 at hx'
-      apply NovikovSeries.ext
-      intro d
-      have hd := congr_fun hx' d
-      simpa [Pi.sub_apply, sub_eq_zero] using hd
+      exact sub_eq_zero.mp hx
     rcases novikovCosimplicialRing_equalizer_π₂ (A := A) x hfaces with ⟨y, hy⟩
     exact ⟨y, hy.symm⟩
   · rintro ⟨y, rfl⟩
-    apply Subtype.ext
-    ext d
-    have hρπ13 : (realC A).ρ₃ y = (realC A).π₁₃ ((realC A).π₂ y) :=
-      congr_fun (congr_arg DFunLike.coe (realC A).ρ₃_eq_π₁₃_π₂) y
-    have hfaces : (realC A).π₁₃ ((realC A).π₂ y) = (realC A).π₂₃ ((realC A).π₂ y) := by
-      rw [← hρπ13]
-      rfl
-    have hd := congr_fun (congr_arg Subtype.val hfaces) d
-    change ((realC A).π₁₃ ((realC A).π₂ y)).val d -
-        ((realC A).π₂₃ ((realC A).π₂ y)).val d = 0
-    rw [hd]
-    simp
+    change (realC A).π₁₃ ((realC A).π₂ y) - (realC A).π₂₃ ((realC A).π₂ y) = 0
+    exact sub_eq_zero.mpr (DFunLike.congr_fun (realC A).ρ₃_eq_π₁₃_π₂ y).symm
 
 /-- The map `m ↦ 1 ⊗ m` into the pullback along `π₂`; this is Mathlib's
 `TensorProduct.mk` at the unit `1`. -/

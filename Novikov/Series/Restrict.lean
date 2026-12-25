@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Substitute
 
 /-!
@@ -42,7 +43,7 @@ variable [Fintype ι] [Fintype ι'] [AddCommGroup A]
 
 private lemma isNovikovSeries_restrictVariables (f : ι ↪ ι')
     (x : NovikovSeries Γ ι' A) :
-    isNovikovSeries (fun d => x.val (extendExponentByZero f d)) := by
+    IsNovikovSeries (fun d => x.coeff (extendExponentByZero f d)) := by
   intro s hs C
   let s' : ι' → ℝ := Function.extend f s (fun _ => 1)
   have hs' : ∀ j, 0 < s' j := by
@@ -55,7 +56,7 @@ private lemma isNovikovSeries_restrictVariables (f : ι ↪ ι')
     · simp [s', Function.extend_apply' s (fun _ => 1) j hj]
   have hfin := Set.Finite.preimage
     (fun _ _ _ _ h => (extendExponentByZero f).injective h)
-    (x.prop s' hs' C)
+    (x.isNovikovSeries s' hs' C)
   refine hfin.subset ?_
   intro d hd
   simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hd ⊢
@@ -78,7 +79,7 @@ private lemma isNovikovSeries_restrictVariables (f : ι ↪ ι')
 coefficients on the embedded coordinate subspace. -/
 noncomputable def restrictVariables (f : ι ↪ ι') :
     NovikovSeries Γ ι' A →+ NovikovSeries Γ ι A where
-  toFun x := ⟨fun d => x.val (extendExponentByZero f d),
+  toFun x := ⟨fun d => x.coeff (extendExponentByZero f d),
     by exact isNovikovSeries_restrictVariables f x⟩
   map_zero' := by
     ext d
@@ -90,7 +91,7 @@ noncomputable def restrictVariables (f : ι ↪ ι') :
 @[simp]
 lemma restrictVariables_apply (f : ι ↪ ι') (x : NovikovSeries Γ ι' A)
     (d : ι → Γ) :
-    (restrictVariables f x).val d = x.val (extendExponentByZero f d) := rfl
+    (restrictVariables f x).coeff d = x.coeff (extendExponentByZero f d) := rfl
 
 /-- The support of a variable restriction is the preimage of the original
 support under zero-extension of exponent vectors. -/
@@ -123,7 +124,7 @@ lemma restrictVariables_substitute (f : ι ↪ ι') (x : NovikovSeries Γ ι A) 
     rintro ⟨i, hi⟩
     exact hj i hi
   rw [ite_eq_left hzero]
-  apply congrArg x.val
+  apply congrArg x.coeff
   funext i
   exact extendExponentByZero_apply_image f d i
 
@@ -177,10 +178,10 @@ noncomputable def restrictSecondAxis :
 
 @[simp]
 lemma restrictFirstAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ) :
-    (restrictFirstAxis x).val d =
-      x.val (fun i : Fin 2 => if i = 0 then d () else 0) := by
+    (restrictFirstAxis x).coeff d =
+      x.coeff (fun i : Fin 2 => if i = 0 then d () else 0) := by
   rw [restrictFirstAxis, restrictVariables_apply]
-  apply congrArg x.val
+  apply congrArg x.coeff
   funext i
   fin_cases i
   · exact extendExponentByZero_apply_image fin2FirstAxis d ()
@@ -191,10 +192,10 @@ lemma restrictFirstAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ)
 
 @[simp]
 lemma restrictSecondAxis_apply (x : NovikovSeries Γ (Fin 2) A) (d : Unit → Γ) :
-    (restrictSecondAxis x).val d =
-      x.val (fun i : Fin 2 => if i = 0 then 0 else d ()) := by
+    (restrictSecondAxis x).coeff d =
+      x.coeff (fun i : Fin 2 => if i = 0 then 0 else d ()) := by
   rw [restrictSecondAxis, restrictVariables_apply]
-  apply congrArg x.val
+  apply congrArg x.coeff
   funext i
   fin_cases i
   · rw [extendExponentByZero_apply_of_not_mem]

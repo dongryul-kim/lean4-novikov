@@ -4,6 +4,7 @@ public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Reduced
 public import Novikov.Isocrystal.Lattice
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Series.OneVar -- shake: keep (filtration)
 public import Novikov.Series.OneVar.Basic -- shake: keep (positive series)
 public import Mathlib.RingTheory.Noetherian.Nilpotent
@@ -241,9 +242,9 @@ private lemma exists_frobenius_error_coefficients
 private def nonpositiveCoefficients
     {A : Type u} {ι : Type v} [CommRing A]
     (c : ι → ι → RealNovikovSeries A) : Set A :=
-  ⋃ i, ⋃ j, (fun d => (c i j).val d) ''
+  ⋃ i, ⋃ j, (fun d => (c i j).coeff d) ''
     {d : Unit → (⊤ : AddSubgroup ℝ) |
-      (c i j).val d ≠ 0 ∧ (d () : ℝ) ≤ 0}
+      (c i j).coeff d ≠ 0 ∧ (d () : ℝ) ≤ 0}
 
 private lemma nonpositiveCoefficients_finite
     {A : Type u} {ι : Type v} [CommRing A] [Fintype ι]
@@ -284,19 +285,18 @@ lemma exists_nilpotent_ideal_coefficients_positive
     have hcij := hc i j
     change mapRingHom (Ideal.Quotient.mk (nilradical A)) (c i j) = 0 at hcij
     have hd0 := congrArg
-      (fun x : RealNovikovSeries (A ⧸ nilradical A) => x.val d) hcij
+      (fun x : RealNovikovSeries (A ⧸ nilradical A) => x.coeff d) hcij
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    simpa only [mapRingHom_apply, ZeroMemClass.coe_zero, Pi.zero_apply] using hd0
+    simpa only [mapRingHom_apply, NovikovSeries.coeff_zero] using hd0
   refine ⟨J, (hJ_fg.isNilpotent_iff_le_nilradical).mpr hJ_le, ?_⟩
   intro i j e hd
   let d := oneVarExponent e
   change (mapRingHom (Ideal.Quotient.mk J) (c i j)) d = 0
   rw [mapRingHom_apply]
   apply Ideal.Quotient.eq_zero_iff_mem.mpr
-  by_cases hcoeff : (c i j).val d = 0
+  by_cases hcoeff : (c i j).coeff d = 0
   · simpa only [hcoeff] using J.zero_mem
   · apply Ideal.subset_span
-    change (c i j).val d ∈ nonpositiveCoefficients c
     apply Set.mem_iUnion.mpr
     refine ⟨i, Set.mem_iUnion.mpr ?_⟩
     refine ⟨j, ?_⟩

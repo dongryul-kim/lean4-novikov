@@ -20,25 +20,23 @@ open CategoryTheory
 
 namespace Novikov
 
-variable {ι A B C : Type*} [Fintype ι] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+variable {ι A B C : Type*} [Fintype ι]
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
 
-/-- If `g` is a Novikov series, then its composition with a group homomorphism is also a
-Novikov series. -/
-lemma isNovikovSeries.comp {f : A →+ B} {g : (ι → Γ) → A} (hg : isNovikovSeries g) :
-    isNovikovSeries (f ∘ g) := by
-  intro s hs C
-  refine Set.Finite.subset (hg s hs C) ?_
-  rintro d ⟨hd, hlt⟩
-  refine ⟨?_, hlt⟩
-  intro hgd
-  apply hd
-  change f (g d) = 0
-  rw [hgd, map_zero]
+universe uι uA
 
-/-- Induced map on Novikov series from a map of abelian groups. -/
+section AddMonoid
+
+variable [AddMonoid A] [AddMonoid B] [AddMonoid C]
+
+/-- Postcomposition with an additive homomorphism preserves Novikov finiteness. -/
+lemma IsNovikovSeries.comp {f : A →+ B} {g : (ι → Γ) → A} (hg : IsNovikovSeries g) :
+    IsNovikovSeries (f ∘ g) :=
+  hg.subset (Function.support_comp_subset (map_zero f) g)
+
+/-- The map on Novikov series induced by an additive homomorphism. -/
 def map (f : A →+ B) : NovikovSeries Γ ι A →+ NovikovSeries Γ ι B where
-  toFun s := ⟨f ∘ s.val, s.prop.comp⟩
+  toFun s := ⟨f ∘ s.coeff, s.isNovikovSeries.comp⟩
   map_zero' := by
     ext d
     simp
@@ -48,7 +46,7 @@ def map (f : A →+ B) : NovikovSeries Γ ι A →+ NovikovSeries Γ ι B where
 
 @[simp]
 lemma map_apply (f : A →+ B) (s : NovikovSeries Γ ι A) (d : ι → Γ) :
-    (map f s).val d = f (s.val d) :=
+    (map f s).coeff d = f (s.coeff d) :=
   rfl
 
 /-- `map` preserves the identity map. -/
@@ -62,8 +60,6 @@ theorem map_comp (f : A →+ B) (g : B →+ C) :
     map (Γ := Γ) (ι := ι) (g.comp f) = (map g).comp (map f) := by
   ext s d
   rfl
-
-universe uι uA
 
 /-- Novikov series with fixed exponent and variable sets, functorial in the
 additive coefficient group. -/
@@ -103,13 +99,13 @@ lemma novikovSeriesFunctor_map_hom (Γ : S) (ι : Type uι) [Fintype ι]
       map (Γ := Γ) (ι := ι) f.hom := rfl
 
 /-- If every value of a Novikov series `s` lies in the range of `f : A →+ B`,
-then there is a function `g` such that `f ∘ g = s.val` and `g` vanishes where `s` does.
+then there is a function `g` such that `f ∘ g = s.coeff` and `g` vanishes where `s` does.
 Used to lift preimages in `map_surjective` and `map_exact_backward`. -/
 lemma exists_preimage_of_range {f : A →+ B} (s : NovikovSeries Γ ι B)
-    (h_range : ∀ d, s.val d ∈ f.range) :
-    ∃ (g : (ι → Γ) → A), (∀ d, f (g d) = s.val d) ∧ (∀ d, g d ≠ 0 → s.val d ≠ 0) := by
+    (h_range : ∀ d, s d ∈ Set.range f) :
+    ∃ g : (ι → Γ) → A, (∀ d, f (g d) = s d) ∧ (∀ d, g d ≠ 0 → s d ≠ 0) := by
   classical
-  let g := fun d => if s.val d = 0 then 0 else Classical.choose (h_range d)
+  let g := fun d => if s.coeff d = 0 then 0 else Classical.choose (h_range d)
   refine ⟨g, ?_, ?_⟩
   · intro d
     dsimp [g]
@@ -134,18 +130,18 @@ theorem map_injective (f : A →+ B) (hf : Function.Injective f) :
 theorem map_surjective (f : A →+ B) (hf : Function.Surjective f) :
     Function.Surjective (map (Γ := Γ) (ι := ι) f) := by
   intro s
-  have h_range : ∀ d, s.val d ∈ f.range := fun d => hf (s.val d)
-  rcases exists_preimage_of_range s h_range with ⟨g_val, hg_eq, hg_supp⟩
-  have hg : isNovikovSeries g_val :=
-    is_novikov_series_of_subset s.prop hg_supp
-  use ⟨g_val, hg⟩
-  ext d; exact hg_eq d
+  obtain ⟨g, hg, hs⟩ := exists_preimage_of_range (f := f) s fun d => hf (s d)
+  exact ⟨⟨g, s.isNovikovSeries.of_support_subset hs⟩, NovikovSeries.ext hg⟩
+
+end AddMonoid
+
+variable [AddGroup A] [AddGroup B] [AddGroup C]
 
 lemma map_exact_forward (f : A →+ B) (g : B →+ C) (h : f.range = g.ker) :
     (map (Γ := Γ) (ι := ι) f).range ≤ (map (Γ := Γ) (ι := ι) g).ker := by
   rintro s ⟨t, rfl⟩
   ext d
-  simp only [map_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
+  simp only [map_apply, NovikovSeries.coeff_zero]
   have h_comp : g.comp f = 0 := by
     ext x
     have : f x ∈ f.range := ⟨x, rfl⟩
@@ -157,19 +153,16 @@ lemma map_exact_forward (f : A →+ B) (g : B →+ C) (h : f.range = g.ker) :
 lemma map_exact_backward (f : A →+ B) (g : B →+ C) (h : f.range = g.ker) :
     (map (Γ := Γ) (ι := ι) g).ker ≤ (map (Γ := Γ) (ι := ι) f).range := by
   intro s hs
-  have h_range : ∀ d, s.val d ∈ f.range := by
+  have h_range : ∀ d, s.coeff d ∈ f.range := by
     intro d
     rw [h]
-    change g (s.val d) = 0
-    have h_val : ((map g) s).val d = 0 := by
+    change g (s.coeff d) = 0
+    have h_val : ((map g) s).coeff d = 0 := by
       rw [(AddMonoidHom.mem_ker).mp hs]
       rfl
     exact h_val
-  rcases exists_preimage_of_range s h_range with ⟨t_val, ht_eq, ht_supp⟩
-  have ht : isNovikovSeries t_val :=
-    is_novikov_series_of_subset s.prop ht_supp
-  use ⟨t_val, ht⟩
-  ext d; exact ht_eq d
+  obtain ⟨t, ht, hs⟩ := exists_preimage_of_range (f := f) s h_range
+  exact ⟨⟨t, s.isNovikovSeries.of_support_subset hs⟩, NovikovSeries.ext ht⟩
 
 /-- The functor `NovikovSeries` preserves exactness. -/
 theorem map_exact (f : A →+ B) (g : B →+ C) (h : f.range = g.ker) :
@@ -207,7 +200,11 @@ noncomputable instance novikovSeriesFunctorPreservesFiniteColimits
 
 section Linear
 
-variable {R M N P : Type*} [Semiring R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+variable {R M N P : Type*} [Semiring R]
+
+section AddCommMonoid
+
+variable [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
 variable [Module R M] [Module R N] [Module R P]
 
 /-- `R`-linear induced map on Novikov series from an `R`-linear map,
@@ -218,12 +215,12 @@ def lmap (f : M →ₗ[R] N) : NovikovSeries Γ ι M →ₗ[R] NovikovSeries Γ 
   map_add' := (map (Γ := Γ) (ι := ι) f.toAddMonoidHom).map_add
   map_smul' r s := by
     ext d
-    change f (r • s.val d) = r • f (s.val d)
+    change f (r • s.coeff d) = r • f (s.coeff d)
     rw [map_smul]
 
 @[simp]
 lemma lmap_apply (f : M →ₗ[R] N) (s : NovikovSeries Γ ι M) (d : ι → Γ) :
-    (lmap (Γ := Γ) (ι := ι) f s).val d = f (s.val d) :=
+    (lmap (Γ := Γ) (ι := ι) f s).coeff d = f (s.coeff d) :=
   rfl
 
 @[simp]
@@ -250,6 +247,11 @@ theorem lmap_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f) :
     Function.Surjective (lmap (Γ := Γ) (ι := ι) f) :=
   map_surjective f.toAddMonoidHom hf
 
+end AddCommMonoid
+
+variable [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+variable [Module R M] [Module R N] [Module R P]
+
 /-- `lmap` preserves exactness. -/
 theorem lmap_exact (f : M →ₗ[R] N) (g : N →ₗ[R] P) (h : Function.Exact f g) :
     Function.Exact (lmap (Γ := Γ) (ι := ι) f) (lmap (Γ := Γ) (ι := ι) g) := by
@@ -271,17 +273,17 @@ theorem lmap_exact (f : M →ₗ[R] N) (g : N →ₗ[R] P) (h : Function.Exact f
   · intro hs
     have hs' : (map g.toAddMonoidHom) s = 0 := by
       ext d
-      have : (lmap (Γ := Γ) (ι := ι) g s).val d = 0 := by rw [hs]; rfl
+      have : (lmap (Γ := Γ) (ι := ι) g s).coeff d = 0 := by rw [hs]; rfl
       simpa using this
     have : s ∈ (map (Γ := Γ) (ι := ι) f.toAddMonoidHom).range := by
       rw [hrange]
       exact (AddMonoidHom.mem_ker).mpr hs'
     obtain ⟨t, ht⟩ := this
-    exact ⟨t, by ext d; have := congrArg (·.val d) ht; simpa using this⟩
+    exact ⟨t, by ext d; have := congrArg (·.coeff d) ht; simpa using this⟩
   · rintro ⟨t, rfl⟩
     ext d
-    simp only [lmap_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
-    exact h.apply_apply_eq_zero (t.val d)
+    simp only [lmap_apply, NovikovSeries.coeff_zero]
+    exact h.apply_apply_eq_zero (t.coeff d)
 
 end Linear
 

@@ -2,6 +2,7 @@ module
 
 public import Novikov.LinearAlgebra.Split
 public import Novikov.Topology.CanonicalModule
+import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.Module
 import Novikov.Series.Basic -- shake: keep (exponent vectors and monomials)
 public import Novikov.Series.OneVar
@@ -51,9 +52,9 @@ private lemma novikovSMul_apply_mem_span_below
     (a • x : OneVarNovikovSeries Γ M) d ∈
       Submodule.span A ((fun q : Unit → Γ => (x : (Unit → Γ) → M) q) ''
         {q | (q () : ℝ) ≤ (d () : ℝ)}) := by
-  rw [novikovSMul_val]
-  change novikovSeriesMulFun a x (_root_.smulAddHom A M) d ∈ _
-  simp only [novikovSeriesMulFun]
+  rw [NovikovSeries.coeff_smul_series]
+  change NovikovSeries.convolutionCoeff a x (_root_.smulAddHom A M) d ∈ _
+  simp only [NovikovSeries.convolutionCoeff]
   apply Submodule.sum_mem
   rintro p hp
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
@@ -124,9 +125,9 @@ lemma module_finite_of_realNovikovSeries
     rw [map_smul, Pi.basisFun_apply, Pi.basisFun_repr]
   -- Step 7: The exponent `dN` of degree `N`.
   let dN : Unit → ↥(⊤ : AddSubgroup ℝ) := fun _ => ⟨N, AddSubgroup.mem_top _⟩
-  -- Step 8: `novikovMonomial m₀ dN` lies in `filtration ⊤ M N`.
+  -- Step 8: `NovikovSeries.monomial m₀ dN` lies in `filtration ⊤ M N`.
   have h_monomial_filt : ∀ m₀ : M,
-      (novikovMonomial m₀ dN : RealNovikovSeries M) ∈ filtration (⊤ : AddSubgroup ℝ) M N := by
+      NovikovSeries.monomial m₀ dN ∈ filtration (⊤ : AddSubgroup ℝ) M N := by
     intro m₀ d hd
     have h_ne : d ≠ dN := by
       intro h_eq
@@ -151,7 +152,7 @@ lemma module_finite_of_realNovikovSeries
   rw [eq_top_iff]
   intro m₀ _
   -- Construct the lift `a := σ (monomial m₀ dN)`.
-  set y : RealNovikovSeries M := novikovMonomial m₀ dN with hy_def
+  set y : RealNovikovSeries M := NovikovSeries.monomial m₀ dN with hy_def
   have hy_filt : y ∈ filtration (⊤ : AddSubgroup ℝ) M N := h_monomial_filt m₀
   have h_a_filt : ∀ i, σi i y ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := fun i => hN i y hy_filt
   -- We have `y = π (σ y) = ∑ i, σi i y • xi i`.
@@ -168,15 +169,15 @@ lemma module_finite_of_realNovikovSeries
       change (if dN = dN then m₀ else 0) = m₀
       rw [ite_eq_left rfl]
     have h_apply : (y : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN =
-        (∑ i, σi i y • xi i : RealNovikovSeries M).val dN :=
+        (∑ i, σi i y • xi i : RealNovikovSeries M).coeff dN :=
       congr_arg (fun z : RealNovikovSeries M => (z : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) dN)
         h_y_eq
-    rw [← h_y_dN, h_apply, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
+    rw [← h_y_dN, h_apply, NovikovSeries.coeff_sum]
   -- Each term lies in the `A`-span of `G`.
   rw [h_m_eq]
   apply Submodule.sum_mem
   intro i _
-  have h_term : (σi i y • xi i : RealNovikovSeries M).val dN ∈
+  have h_term : (σi i y • xi i : RealNovikovSeries M).coeff dN ∈
       Submodule.span A ((fun q : Unit → ↥(⊤ : AddSubgroup ℝ) =>
         (xi i : (Unit → ↥(⊤ : AddSubgroup ℝ)) → M) q) ''
         {q | (q () : ℝ) ≤ (dN () : ℝ)}) :=
@@ -285,17 +286,17 @@ lemma module_finitePresentation_of_realNovikovSeries
   -- Inverse map: K_seq → K⟦t⟧.
   let ψ_K_fun : K_seq → RealNovikovSeries K := fun y =>
     let h : NovikovSeries (⊤ : AddSubgroup ℝ) Unit (Fin m → A) := eqA.symm y.val
-    have h_in_K : ∀ d, h.val d ∈ K := by
+    have h_in_K : ∀ d, h.coeff d ∈ K := by
       intro d
       have hy : π_M_seq y.val = 0 := y.prop
       have h0 : lmap π_M h = 0 := by
         change lmap π_M (eqA.symm y.val) = 0
         exact hy
-      have := congr_arg (fun s : NovikovSeries (⊤ : AddSubgroup ℝ) Unit M => s.val d) h0
-      change π_M (h.val d) = 0 at this
+      have := congr_arg (fun s : NovikovSeries (⊤ : AddSubgroup ℝ) Unit M => s.coeff d) h0
+      change π_M (h.coeff d) = 0 at this
       exact this
-    ⟨fun d => ⟨h.val d, h_in_K d⟩, by
-      apply is_novikov_series_of_subset h.prop
+    ⟨fun d => ⟨h.coeff d, h_in_K d⟩, by
+      apply IsNovikovSeries.of_support_subset h.isNovikovSeries
       intro d hd h_zero
       apply hd
       apply Subtype.ext
@@ -489,7 +490,7 @@ lemma canonicalTopology_realNovikovSeries_eq
   let π_R : F' →ₗ[R] M_seq := lmapNovikov (Γ := Γ) (ι := Unit) π_A
   have hπσ_R : π_R ∘ₗ σ_R = LinearMap.id := by
     refine LinearMap.ext fun x => NovikovSeries.ext fun d => ?_
-    exact LinearMap.congr_fun hπσ (x.val d)
+    exact LinearMap.congr_fun hπσ (x.coeff d)
   have hσ : Function.LeftInverse π_A σ_A := fun x => LinearMap.congr_fun hπσ x
   have hσR_emb : Topology.IsEmbedding σ_R :=
     (isClosedEmbedding_map (Γ := Γ) σ_A.toAddMonoidHom hσ.injective).isEmbedding

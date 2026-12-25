@@ -1,8 +1,11 @@
 module
 
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+public import Novikov.Series.Multiplication -- shake: keep (convolution on modules)
 public import Novikov.Series.Ring
 public import Novikov.Series.Exact -- shake: keep (direct API dependency)
 public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.Algebra.Module.End
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -24,67 +27,71 @@ open TensorProduct
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 variable (Γ : S)
-variable {ι A : Type*} [Fintype ι] [CommRing A]
-variable {M : Type*} [AddCommGroup M] [Module A M]
+variable {ι A M : Type*} [Fintype ι]
+
+section Semiring
+
+variable [Semiring A] [AddCommMonoid M] [Module A M]
 
 /-- Scalar multiplication as a bi-additive map. Alias of mathlib's `_root_.smulAddHom`. -/
 def smulAddHom : A →+ M →+ M := _root_.smulAddHom A M
 
-/-- Scalar multiplication of a Novikov series by a Novikov series on M. -/
-noncomputable def novikovSeriesSMul (f : NovikovSeries Γ ι A) (m : NovikovSeries Γ ι M) :
-    NovikovSeries Γ ι M :=
-  novikovSeriesMul f m smulAddHom
-
-noncomputable instance : SMul (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
-  smul := novikovSeriesSMul Γ
+-- If `M` already carries a series action (e.g. iterated series), prefer its coefficientwise
+-- lift, consistently with `novikovAlgebra`. Use `convolution` explicitly for the outer action.
+noncomputable instance (priority := low) :
+    SMul (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
+  smul f m := NovikovSeries.convolution f m smulAddHom
 
 @[simp]
-lemma novikovSMul_val (f : NovikovSeries Γ ι A) (m : NovikovSeries Γ ι M) (d : ι → Γ) :
-    (f • m) d = novikovSeriesMulFun f m smulAddHom d := rfl
+lemma NovikovSeries.coeff_smul_series (f : NovikovSeries Γ ι A) (m : NovikovSeries Γ ι M)
+    (d : ι → Γ) :
+    (f • m) d = NovikovSeries.convolutionCoeff f m smulAddHom d := rfl
 
-noncomputable instance moduleNovikovSeries :
+noncomputable instance (priority := low) NovikovSeries.instModuleSeries :
     Module (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
   smul_add f m1 m2 := by
-    exact novikovSeriesMul_left_distrib f m1 m2 smulAddHom
+    exact NovikovSeries.convolution_add f m1 m2 smulAddHom
   add_smul f1 f2 m := by
-    exact novikovSeriesMul_right_distrib f1 f2 m smulAddHom
+    exact NovikovSeries.add_convolution f1 f2 m smulAddHom
   mul_smul f1 f2 m := by
-    exact novikovSeriesMul_assoc f1 f2 m AddMonoidHom.mul smulAddHom smulAddHom smulAddHom mul_smul
+    exact NovikovSeries.convolution_assoc f1 f2 m AddMonoidHom.mul smulAddHom smulAddHom
+      smulAddHom mul_smul
   one_smul m := by
     ext d
-    rw [show (1 : NovikovSeries Γ ι A) = novikovOne from rfl, novikovOne, novikovSMul_val]
-    have h : novikovSeriesMulFun (novikovMonomial (1 : A) 0) m smulAddHom d =
-             (novikovSeriesMul (novikovMonomial (1 : A) 0) m smulAddHom) (0 + d) := by
-      simp only [zero_add]
-      rfl
-    rw [h, Novikov.novikovSeriesMul_left_monomial (1 : A) m smulAddHom 0 d]
-    simp only [smulAddHom, _root_.smulAddHom_apply, one_smul]
+    have h := NovikovSeries.monomial_convolution (1 : A) m smulAddHom 0 d
+    simp only [zero_add, smulAddHom, _root_.smulAddHom_apply, one_smul] at h
+    exact h
   zero_smul m := by
-    exact novikovSeriesMul_zero_mul (A := A) m smulAddHom
+    exact NovikovSeries.zero_convolution (A := A) m smulAddHom
   smul_zero f := by
-    exact novikovSeriesMul_mul_zero (B := M) f smulAddHom
+    exact NovikovSeries.convolution_zero (B := M) f smulAddHom
 
 lemma algebraMapNovikov_smul (a : A) (z : NovikovSeries Γ ι M) :
     (algebraMapNovikov (Γ := Γ) (ι := ι) a : NovikovSeries Γ ι A) • z = a • z := by
   ext d
-  have h := novikovSeriesMul_left_monomial a z smulAddHom 0 d
+  have h := NovikovSeries.monomial_convolution a z smulAddHom 0 d
   simp only [zero_add] at h
-  rw [show (algebraMapNovikov a : NovikovSeries Γ ι A) = novikovMonomial a 0 from rfl]
+  rw [show (algebraMapNovikov a : NovikovSeries Γ ι A) = NovikovSeries.monomial a 0 from rfl]
   exact h
 
-instance novikov_isScalarTower : IsScalarTower A (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
+end Semiring
+
+instance [CommSemiring A] [AddCommMonoid M] [Module A M] :
+    IsScalarTower A (NovikovSeries Γ ι A) (NovikovSeries Γ ι M) where
   smul_assoc a f m := by
     rw [Algebra.smul_def, mul_smul]
     exact algebraMapNovikov_smul Γ a (f • m)
 
+variable [CommRing A] [AddCommGroup M] [Module A M]
+
 /-- Component of a `Novikov`-series-valued product equals the convolution on each fiber. -/
-lemma novikovSeriesMulFun_pi_apply {ι' : Type*} {N : ι' → Type*}
+lemma NovikovSeries.convolutionCoeff_pi_apply {ι' : Type*} {N : ι' → Type*}
     [∀ j, AddCommGroup (N j)] [∀ j, Module A (N j)]
     (f : NovikovSeries Γ ι A) (s : NovikovSeries Γ ι (∀ j, N j)) (j : ι') (d : ι → Γ) :
-    (novikovSeriesMulFun f s (_root_.smulAddHom A (∀ j, N j)) d) j =
-    novikovSeriesMulFun f (⟨fun d' => s.val d' j, is_novikov_series_pi s.prop j⟩)
+    (NovikovSeries.convolutionCoeff f s (_root_.smulAddHom A (∀ j, N j)) d) j =
+    NovikovSeries.convolutionCoeff f ⟨fun d' => s d' j, s.isNovikovSeries.apply j⟩
       (_root_.smulAddHom A (N j)) d := by
-  simp only [novikovSeriesMulFun, Finset.sum_apply, _root_.smulAddHom]
+  simp only [NovikovSeries.convolutionCoeff, Finset.sum_apply, _root_.smulAddHom]
   symm
   apply Finset.sum_subset
   · rintro p hp
@@ -93,7 +100,7 @@ lemma novikovSeriesMulFun_pi_apply {ι' : Type*} {N : ι' → Type*}
   · rintro p hp hnot
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp hnot
     rw [not_and, not_and] at hnot
-    have : s.val p.2 j = 0 := by
+    have : s.coeff p.2 j = 0 := by
       have := hnot hp.1 hp.2.1
       rw [not_not] at this
       exact this
@@ -102,15 +109,15 @@ lemma novikovSeriesMulFun_pi_apply {ι' : Type*} {N : ι' → Type*}
 /-- Novikov series with values in a product are equivalent to a product of Novikov series. -/
 def novikovPiEquiv {ι' : Type*} [Fintype ι'] :
     NovikovSeries Γ ι (ι' → M) ≃ₗ[NovikovSeries Γ ι A] (ι' → NovikovSeries Γ ι M) where
-  toFun s j := ⟨fun d => s.val d j, is_novikov_series_pi s.prop j⟩
+  toFun s j := ⟨fun d => s.coeff d j, IsNovikovSeries.apply s.isNovikovSeries j⟩
   map_add' s t := by
     ext j d
     rfl
   map_smul' f s := by
     ext j d
-    simp only [novikovSMul_val, smulAddHom, Novikov.novikovSeriesMulFun_pi_apply]
+    simp only [NovikovSeries.coeff_smul_series, smulAddHom, NovikovSeries.convolutionCoeff_pi_apply]
     rfl
-  invFun f := ⟨fun d j => (f j).val d, is_novikov_series_pi_inv (fun j => (f j).prop)⟩
+  invFun f := ⟨fun d j => (f j).coeff d, IsNovikovSeries.of_apply (fun j => (f j).isNovikovSeries)⟩
   left_inv s := by
     ext d j
     rfl
@@ -137,7 +144,7 @@ lemma novikovPiEquiv_symm_apply {ι' : Type*} [Fintype ι']
 /-- The natural $A$-linear map $M \to \text{NovikovSeries } \Gamma \ \iota \ M$
 sending $m$ to the constant series. -/
 noncomputable def toNovikovSeriesLinear : M →ₗ[A] NovikovSeries Γ ι M where
-  toFun m := novikovMonomial m 0
+  toFun m := NovikovSeries.monomial m 0
   map_add' m1 m2 := by
     ext d
     change (if d = 0 then m1 + m2 else 0) = (if d = 0 then m1 else 0) + (if d = 0 then m2 else 0)
@@ -155,22 +162,22 @@ noncomputable def novikovBaseChangeMap :
 
 @[simp]
 lemma novikovBaseChangeMap_tmul (x : NovikovSeries Γ ι A) (m : M) :
-    novikovBaseChangeMap Γ (x ⊗ₜ[A] m) = x • novikovMonomial m 0 := rfl
+    novikovBaseChangeMap Γ (x ⊗ₜ[A] m) = x • NovikovSeries.monomial m 0 := rfl
 
 /-- Multiplying a constant module-valued monomial by a Novikov series is the
 coefficientwise map `c ↦ c • m`. -/
 lemma novikov_smul_monomial_eq_map (x : NovikovSeries Γ ι A) (m : M) :
-    x • novikovMonomial m 0 =
+    x • NovikovSeries.monomial m 0 =
       Novikov.map
         ({ toFun := fun c : A => c • m
            map_zero' := zero_smul A m
            map_add' := fun c d => add_smul c d m } : A →+ M) x := by
   ext d
   rw [Novikov.map_apply]
-  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d = _
-  have h := novikovSeriesMul_right_monomial x m smulAddHom 0 d
-  change (novikovSeriesMul x (novikovMonomial m 0) smulAddHom).val d =
-    x.val d • m
+  change (NovikovSeries.convolution x (NovikovSeries.monomial m 0) smulAddHom).coeff d = _
+  have h := NovikovSeries.convolution_monomial x m smulAddHom 0 d
+  change (NovikovSeries.convolution x (NovikovSeries.monomial m 0) smulAddHom).coeff d =
+    x.coeff d • m
   simpa only [add_zero, smulAddHom, _root_.smulAddHom_apply] using h
 
 /-- The functor `lmap` commutes with the `NovikovSeries Γ ι A`-action:
@@ -179,7 +186,7 @@ lemma lmap_smul_novikovSeries {N : Type*} [AddCommGroup N] [Module A N] (f : M �
     (x : NovikovSeries Γ ι A) (s : NovikovSeries Γ ι M) :
     lmap (R := A) (Γ := Γ) (ι := ι) f (x • s) = x • lmap (R := A) (Γ := Γ) (ι := ι) f s := by
   ext d
-  exact novikovSeriesMul_map (AddMonoidHom.id A) f.toAddMonoidHom f.toAddMonoidHom
+  exact NovikovSeries.convolution_map (AddMonoidHom.id A) f.toAddMonoidHom f.toAddMonoidHom
     smulAddHom smulAddHom (fun a b => f.map_smul a b) x s x
     (lmap (R := A) (Γ := Γ) (ι := ι) f s) (fun _ => rfl) (fun _ => rfl) d
 
@@ -190,8 +197,8 @@ lemma toNovikovSeriesLinear_naturality {N : Type*} [AddCommGroup N] [Module A N]
         ((toNovikovSeriesLinear Γ : M →ₗ[A] NovikovSeries Γ ι M) m)
       = (toNovikovSeriesLinear Γ : N →ₗ[A] NovikovSeries Γ ι N) (f m) := by
   ext d
-  change f ((novikovMonomial m 0).val d) = (novikovMonomial (f m) 0).val d
-  simp only [novikovMonomial]
+  change f ((NovikovSeries.monomial m 0).coeff d) = (NovikovSeries.monomial (f m) 0).coeff d
+  simp only [NovikovSeries.monomial]
   by_cases h : d = 0 <;> simp [h]
 
 /-- Naturality of `novikovBaseChangeMap` in the module argument: applies on pure tensors. -/
@@ -237,20 +244,19 @@ lemma novikovBaseChangeMap_eq_equivPi :
   ext d k
   rw [Module.Basis.baseChange_apply]
   change ((novikovBaseChangeMap Γ : _ →ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι (ι' → A))
-        (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).val d k =
+        (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).coeff d k =
       ((novikovBaseChangeEquivPi (A := A) (ι := ι) (ι' := ι') Γ).toLinearMap
-        (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).val d k
+        (1 ⊗ₜ[A] ((Pi.basisFun A ι') j))).coeff d k
   rw [novikovBaseChangeMap_tmul, LinearEquiv.coe_toLinearMap, novikovBaseChangeEquivPi]
   erw [LinearEquiv.trans_apply]
-  rw [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul, one_smul,
-    show (1 : NovikovSeries Γ ι A) = novikovOne from rfl]
-  change (novikovMonomial (Pi.basisFun A ι' j) 0).val d k =
-    ((Pi.basisFun A ι' j k • novikovOne : NovikovSeries Γ ι A)).val d
-  simp only [novikovMonomial, Pi.basisFun_apply]
+  rw [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul, one_smul]
+  change (NovikovSeries.monomial (Pi.basisFun A ι' j) 0).coeff d k =
+    (Pi.basisFun A ι' j k • (1 : NovikovSeries Γ ι A)).coeff d
+  simp only [NovikovSeries.monomial, Pi.basisFun_apply]
   by_cases hd : d = 0
   · subst hd
     simp
-  · simp [hd, novikovOne_val]
+  · simp [hd]
 
 
 omit [DecidableEq ι'] in

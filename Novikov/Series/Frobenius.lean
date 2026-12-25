@@ -1,5 +1,6 @@
 module
 
+public import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.OneVar
 public import Novikov.Series.Basic -- shake: keep (exponent vectors and monomials)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
@@ -127,7 +128,7 @@ noncomputable def coordinateFrobeniusFun (j : ι)
 /-- Coordinate Frobenius preserves the Novikov finiteness condition. -/
 lemma isNovikovSeries_coordinateFrobenius (j : ι)
     (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A) :
-    isNovikovSeries (coordinateFrobeniusFun (Λ := Λ) j f) := by
+    IsNovikovSeries (coordinateFrobeniusFun (Λ := Λ) j f) := by
   intro s hs C
   let s' : ι → ℝ := fun i => if i = j then s i * Λ else s i
   have hΛpos' : 0 < Λ := hΛ.out
@@ -169,7 +170,7 @@ lemma isNovikovSeries_coordinateFrobenius (j : ι)
     rw [hsum d]
   change {d | coordinateFrobeniusFun (Λ := Λ) j f d ≠ 0 ∧ ∑ i, s i * (d i : ℝ) < C}.Finite
   rw [h_S]
-  exact Set.Finite.preimage (fun _ _ _ _ h => hg h) (f.prop s' hs' C)
+  exact Set.Finite.preimage (fun _ _ _ _ h => hg h) (f.isNovikovSeries s' hs' C)
 
 omit hΛ in
 /-- Orbit vanishing principle.  If a multivariable Novikov series `g` satisfies
@@ -178,7 +179,7 @@ at an exponent whose `k`-th coordinate is nonzero vanishes: such an exponent
 would otherwise generate an infinite orbit `(d k) / Λ^n` inside a fixed
 half-space, contradicting Novikov finiteness. -/
 lemma coordinateFrobenius_vanish_of_scale_preserves_nonzero [hΛ1 : Fact (Λ > 1)]
-    (k : ι) {g : (ι → ↥(⊤ : AddSubgroup ℝ)) → A} (hg : isNovikovSeries g)
+    (k : ι) {g : (ι → ↥(⊤ : AddSubgroup ℝ)) → A} (hg : IsNovikovSeries g)
     (h : ∀ d, g (scaleCoordinate (Λ := Λ) k d) = 0 → g d = 0)
     {d : ι → ↥(⊤ : AddSubgroup ℝ)} (hdk : d k ≠ 0) : g d = 0 := by
   by_contra hgd
@@ -210,9 +211,9 @@ lemma coordinateFrobenius_vanish_of_scale_preserves_nonzero [hΛ1 : Fact (Λ > 1
   set s : ι → ℝ := fun _ => 1 with hs_def
   have hs : ∀ i, 0 < s i := fun _ => one_pos
   set C : ℝ := (∑ i, |(d i : ℝ)|) + 1 with hC_def
-  have hmem : ∀ n, f_seq n ∈ {d' ∈ fnSupport g | ∑ i, s i * (d' i : ℝ) < C} := by
+  have hmem : ∀ n, f_seq n ∈ {d' ∈ Function.support g | ∑ i, s i * (d' i : ℝ) < C} := by
     intro n
-    refine ⟨mem_fnSupport.mpr (hnonzero n), ?_⟩
+    refine ⟨Function.mem_support.mpr (hnonzero n), ?_⟩
     have hsum : ∑ i, s i * (f_seq n i : ℝ)
         = (d k : ℝ) / Λ ^ n + ∑ i ∈ ({k}ᶜ : Finset ι), (d i : ℝ) := by
       rw [Fintype.sum_eq_add_sum_compl k (fun i => s i * (f_seq n i : ℝ))]
@@ -259,7 +260,7 @@ coordinate is nonzero vanishes: such an exponent would otherwise generate an
 infinite orbit `(d k) / Λ^n` inside a fixed half-space, contradicting Novikov
 finiteness.  The one-variable case is `frobenius_fixed_points`. -/
 lemma coordinateFrobenius_fixed_vanish [hΛ1 : Fact (Λ > 1)] (k : ι)
-    {g : (ι → ↥(⊤ : AddSubgroup ℝ)) → A} (hg : isNovikovSeries g)
+    {g : (ι → ↥(⊤ : AddSubgroup ℝ)) → A} (hg : IsNovikovSeries g)
     (hrel : ∀ d, g (scaleCoordinate (Λ := Λ) k d) = g d)
     {d : ι → ↥(⊤ : AddSubgroup ℝ)} (hdk : d k ≠ 0) : g d = 0 :=
   coordinateFrobenius_vanish_of_scale_preserves_nonzero (Λ := Λ) k hg
@@ -289,18 +290,15 @@ lemma coordinateFrobenius_mul_bil {A B C : Type*} [AddCommGroup A]
     [AddCommGroup B] [AddCommGroup C] (j : ι)
     (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A)
     (g : NovikovSeries (⊤ : AddSubgroup ℝ) ι B) (α : A →+ B →+ C) :
-    coordinateFrobeniusAddHom (Λ := Λ) j (novikovSeriesMul f g α) =
-      novikovSeriesMul (coordinateFrobeniusAddHom (Λ := Λ) j f)
+    coordinateFrobeniusAddHom (Λ := Λ) j (NovikovSeries.convolution f g α) =
+      NovikovSeries.convolution (coordinateFrobeniusAddHom (Λ := Λ) j f)
         (coordinateFrobeniusAddHom (Λ := Λ) j g) α := by
   ext d
-  simp only [coordinateFrobeniusAddHom_apply, novikovSeriesMul, novikovSeriesMulFun]
-  let h1 := (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-    f.prop g.prop (scaleCoordinate (Λ := Λ) j d)).toFinset
-  let h2 := (finite_pair_sum_eq
-    (T1 := fnSupport (coordinateFrobeniusAddHom (Λ := Λ) j f).val)
-    (T2 := fnSupport (coordinateFrobeniusAddHom (Λ := Λ) j g).val)
-    (coordinateFrobeniusAddHom (Λ := Λ) j f).prop
-    (coordinateFrobeniusAddHom (Λ := Λ) j g).prop d).toFinset
+  simp only [coordinateFrobeniusAddHom_apply, NovikovSeries.convolution,
+    NovikovSeries.convolutionCoeff]
+  let h1 := (f.finite_pairs g (scaleCoordinate (Λ := Λ) j d)).toFinset
+  let h2 := ((coordinateFrobeniusAddHom (Λ := Λ) j f).finite_pairs
+    (coordinateFrobeniusAddHom (Λ := Λ) j g) d).toFinset
   apply Finset.sum_bij
     (fun p _ => (unscaleCoordinate (Λ := Λ) j p.1, unscaleCoordinate (Λ := Λ) j p.2))
   · intro p hp
@@ -369,10 +367,8 @@ noncomputable def coordinateFrobeniusRingHom (j : ι) :
   { coordinateFrobeniusAddHom (Λ := Λ) j with
     map_one' := by
       ext d
-      change novikovOne (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) (A := R)
-          (scaleCoordinate (Λ := Λ) j d) =
-        novikovOne (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) (A := R) d
-      simp [novikovOne_val, scaleCoordinate_eq_zero_iff]
+      change (1 : NovikovSeries (⊤ : AddSubgroup ℝ) ι R) (scaleCoordinate (Λ := Λ) j d) = _
+      simp [scaleCoordinate_eq_zero_iff]
     map_mul' := coordinateFrobenius_mul (Λ := Λ) j }
 
 @[simp]
@@ -398,7 +394,7 @@ noncomputable instance coordinateFrobeniusRingHom_invPair (j : ι) [Fact (1 / Λ
             scaleCoordinate (Λ := Λ) j (unscaleCoordinate (Λ := Λ) j d) := by
           rw [scaleCoordinate_one_div (Λ := Λ)]
         _ = d := scaleCoordinate_unscaleCoordinate (Λ := Λ) j d
-    change f.val (scaleCoordinate (Λ := Λ) j (scaleCoordinate (Λ := 1 / Λ) j d)) = f.val d
+    change f.coeff (scaleCoordinate (Λ := Λ) j (scaleCoordinate (Λ := 1 / Λ) j d)) = f.coeff d
     rw [h]
   comp_eq₂ := by
     ext f d
@@ -408,7 +404,7 @@ noncomputable instance coordinateFrobeniusRingHom_invPair (j : ι) [Fact (1 / Λ
             unscaleCoordinate (Λ := Λ) j (scaleCoordinate (Λ := Λ) j d) := by
           rw [scaleCoordinate_one_div (Λ := Λ)]
         _ = d := unscaleCoordinate_scaleCoordinate (Λ := Λ) j d
-    change f.val (scaleCoordinate (Λ := 1 / Λ) j (scaleCoordinate (Λ := Λ) j d)) = f.val d
+    change f.coeff (scaleCoordinate (Λ := 1 / Λ) j (scaleCoordinate (Λ := Λ) j d)) = f.coeff d
     rw [h]
 
 noncomputable instance coordinateFrobeniusRingHom_invPair_symm (j : ι) [Fact (1 / Λ > 0)] :
@@ -468,7 +464,7 @@ noncomputable def frobeniusFun (Λ : ℝ) (f : RealNovikovSeries A) :
 
 /-- The one-variable Frobenius preserves the Novikov finiteness condition. -/
 lemma isNovikovSeries_frobenius (f : RealNovikovSeries A) :
-    isNovikovSeries (frobeniusFun Λ f) :=
+    IsNovikovSeries (frobeniusFun Λ f) :=
   isNovikovSeries_coordinateFrobenius (Λ := Λ) () f
 
 /-- The Frobenius endomorphism on one-variable real Novikov series. -/
@@ -486,10 +482,10 @@ lemma frobenius_apply_val (f : RealNovikovSeries A) (d : Unit → ↥(⊤ : AddS
   simp [scaleCoordinate]
 
 lemma frobenius_monomial (a : A) (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
-    frobenius Λ (novikovMonomial a d) =
-      novikovMonomial a (fun _ => ⟨(d () : ℝ) * Λ, AddSubgroup.mem_top _⟩) := by
+    frobenius Λ (NovikovSeries.monomial a d) =
+      NovikovSeries.monomial a (fun _ => ⟨(d () : ℝ) * Λ, AddSubgroup.mem_top _⟩) := by
   refine NovikovSeries.ext fun d' => ?_
-  simp only [frobenius_apply_val, novikovMonomial]
+  simp only [frobenius_apply_val, NovikovSeries.monomial]
   have hΛpos : Λ ≠ 0 := hΛ.out.ne'
   have h_iff : (fun _ => ⟨↑(d' ()) / Λ, AddSubgroup.mem_top _⟩) = d ↔
       d' = fun _ => ⟨↑(d ()) * Λ, AddSubgroup.mem_top _⟩ := by
@@ -589,20 +585,20 @@ lemma frobenius_comp_map (g : A →+ B) (f : RealNovikovSeries A) :
 /-- If `Λ > 1`, the fixed points of the one-variable Frobenius are exactly the
 constant Novikov series. -/
 lemma frobenius_fixed_points [hΛ1 : Fact (Λ > 1)] (f : RealNovikovSeries A) :
-    frobenius Λ f = f ↔ ∃ a : A, f = novikovMonomial a 0 := by
+    frobenius Λ f = f ↔ ∃ a : A, f = NovikovSeries.monomial a 0 := by
   constructor
   · intro h
     refine ⟨f 0, NovikovSeries.ext fun d => ?_⟩
     by_cases hd : d = 0
     · rw [hd]
-      simp [novikovMonomial]
+      simp [NovikovSeries.monomial]
     · -- `frobenius Λ f = f` is the fixed-point relation for the `()`-coordinate;
       -- the coefficient at any `d` with `d () ≠ 0` vanishes.
-      have hrel : ∀ e, f.val (scaleCoordinate (Λ := Λ) () e) = f.val e :=
-        fun e => congr_fun (congr_arg Subtype.val h) e
+      have hrel : ∀ e, f.coeff (scaleCoordinate (Λ := Λ) () e) = f.coeff e :=
+        fun e => congrFun (congrArg NovikovSeries.coeff h) e
       have hd' : d () ≠ 0 := fun h0 => hd (funext fun _ => h0)
-      have hfd : f.val d = 0 := coordinateFrobenius_fixed_vanish () f.prop hrel hd'
-      simp [novikovMonomial, hd, hfd]
+      have hfd : f.coeff d = 0 := coordinateFrobenius_fixed_vanish () f.isNovikovSeries hrel hd'
+      simp [NovikovSeries.monomial, hd, hfd]
   · rintro ⟨a, rfl⟩
     rw [frobenius_monomial]
     congr
@@ -614,8 +610,8 @@ bilinear additive map on coefficients. -/
 lemma frobenius_mul_bil {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
     (f : RealNovikovSeries A)
     (g : RealNovikovSeries B) (α : A →+ B →+ C) :
-    frobenius Λ (novikovSeriesMul f g α) =
-      novikovSeriesMul (frobenius Λ f) (frobenius Λ g) α :=
+    frobenius Λ (NovikovSeries.convolution f g α) =
+      NovikovSeries.convolution (frobenius Λ f) (frobenius Λ g) α :=
   coordinateFrobenius_mul_bil (Λ := Λ) () f g α
 
 end OneVariable
@@ -693,7 +689,7 @@ noncomputable instance frobeniusRingHom_invPair_symm [Fact (1 / Λ > 0)] :
 lemma frobenius_algebraMap (a : A) :
     frobeniusRingHom (Λ := Λ) (algebraMap A (RealNovikovSeries A) a) =
       algebraMap A (RealNovikovSeries A) a := by
-  change frobenius Λ (novikovMonomial a 0) = novikovMonomial a 0
+  change frobenius Λ (NovikovSeries.monomial a 0) = NovikovSeries.monomial a 0
   rw [frobenius_monomial]
   congr; ext; simp
 
@@ -735,8 +731,8 @@ lemma frobeniusRingHom_iterate_filtration (f : RealNovikovSeries A) (D : ℝ)
 to `t^{Λ^k * d}`. -/
 lemma frobenius_iterate_monomial_one (d : ℝ) (k : ℕ) :
     (Novikov.frobenius Λ)^[k]
-        (novikovMonomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)) =
-      novikovMonomial (1 : A) (fun _ : Unit => ⟨Λ ^ k * d, AddSubgroup.mem_top _⟩) := by
+        (NovikovSeries.monomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)) =
+      NovikovSeries.monomial (1 : A) (fun _ : Unit => ⟨Λ ^ k * d, AddSubgroup.mem_top _⟩) := by
   induction k generalizing d with
   | zero => simp
   | succ k ih =>

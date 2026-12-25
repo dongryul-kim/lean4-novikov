@@ -24,9 +24,10 @@ satisfying the Novikov finiteness condition: for every positive weight vector
 {d ∈ support(f) | ∑ i, s i * d i < C}
 ```
 
-is finite. The resulting type is `Novikov.NovikovSeries Γ ι A` in Lean.
-Addition is coefficientwise and multiplication is convolution. For one, two,
-and three variables we write the resulting rings as
+is finite. In Lean, `Novikov.NovikovSeries Γ ι A` bundles `f.coeff` with the proof
+`f.isNovikovFinite_support`. Write `f d` for `f.coeff d`. The definition, support,
+and monomials only require `[Zero A]`. Addition is coefficientwise, and multiplication
+is convolution. For one, two, and three variables we write the resulting rings as
 
 ```text
 R₁ = A((t^Γ))
@@ -133,8 +134,18 @@ example (A : Type) [CommRing A] :
   vectToNovikovDescent_isEquivalence _ _
 ```
 
-For coefficient calculations, import `Novikov.Series.OneVar.Basic`. For a one-variable
-series, `ext d` reduces equality to equality of coefficients at `d : Γ`. Use `f.support`,
+Import `Novikov.Series.Basic` and open `Novikov` to construct a series as `⟨c, hc⟩`
+from `c : (ι → Γ) → A` and `hc : IsNovikovSeries c`. The condition means
+`IsNovikovFinite (Function.support c)`. Use `NovikovSeries.ext` to compare series
+coefficientwise and `NovikovSeries.monomial a d` for the series supported at `d`.
+
+`Novikov.Series.Module` adds the convolution action of series on module-valued series.
+When the coefficients already carry an action by the same series ring, `•` prefers
+that coefficientwise action. Use `f.convolution g Novikov.smulAddHom` to request
+convolution in the outer variables explicitly.
+
+For one variable, import `Novikov.Series.OneVar.Basic`. Here `ext d` reduces equality
+to equality of coefficients at `d : Γ`. Use `f.support`,
 `f.minExponent` and `f.leadingCoeff` without converting exponents to functions on `Unit`.
 Given `hd : d ∈ f.support`, `f.minExponent_le hd` proves `f.minExponent ≤ d`.
 
@@ -353,7 +364,7 @@ change the repository pins or publish documentation.
 To check specific declarations for direct or inherited `sorry`s, run:
 
 ```bash
-python3 scripts/check_no_sorry.py Novikov.Series.Finite Novikov.hasNovikovFiniteness_empty
+python3 scripts/check_no_sorry.py Novikov.Series.Finite Novikov.IsNovikovFinite.empty
 ```
 
 The command builds the named module and runs Mathlib's `assert_no_sorry` on the

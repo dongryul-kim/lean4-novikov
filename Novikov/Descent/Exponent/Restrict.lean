@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Exponent.Support
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 
 /-!
 # Restricting a real Novikov trivialization
@@ -127,7 +128,7 @@ private theorem exponentConstantSeriesEquiv_tmul
           letI : Module E.R₀ P.M := P.instModule
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
-      r • novikovMonomial p 0 := by
+      r • NovikovSeries.monomial p 0 := by
   have : Module.FinitePresentation A P.M := Module.finitePresentation_of_projective A P.M
   exact congrArg (novikovModuleBaseChangeEquiv (A := A) (M := P.M) (ι := Unit) Γ)
     (exponentConstantModuleEquiv_tmul P r p)
@@ -152,7 +153,7 @@ private theorem realConstantSeriesCoordinate_tmul
           letI : Module E.R₀ P.M := P.instModule
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
           exact (show E.R₁ from r) ⊗ₜ[E.R₀] p) =
-      r • novikovMonomial p 0 :=
+      r • NovikovSeries.monomial p 0 :=
   exponentConstantSeriesEquiv_tmul P r p
 
 private lemma exponentConstantBaseChange_series_tmul
@@ -169,7 +170,7 @@ private lemma exponentConstantBaseChange_series_tmul
               letI : Module E.R₀ P.M := P.instModule
               letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
               exact (show E.R₁ from r) ⊗ₜ[E.R₀] p))) =
-      extendExponents Γ (r • novikovMonomial p 0) := by
+      extendExponents Γ (r • NovikovSeries.monomial p 0) := by
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
@@ -191,9 +192,9 @@ private lemma exponentConstantBaseChange_series_tmul
     exact exponentConstantBaseChangeIso_hom_tmul Γ A P (1 : D.R₁) r p
   dsimp only
   erw [hcomp, realConstantSeriesCoordinate_tmul P]
-  change (extendExponents Γ r * 1) • novikovMonomial p 0 =
-    extendExponents Γ (r • novikovMonomial p 0)
-  rw [mul_one, extendExponents_smul, extendExponents_novikovMonomial,
+  change (extendExponents Γ r * 1) • NovikovSeries.monomial p 0 =
+    extendExponents Γ (r • NovikovSeries.monomial p 0)
+  rw [mul_one, extendExponents_smul, extendExponents_monomial,
     includeExponent_zero]
 
 private lemma exponentConstantBaseChange_series

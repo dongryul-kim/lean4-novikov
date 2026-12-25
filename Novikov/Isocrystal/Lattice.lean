@@ -5,6 +5,7 @@ public import Novikov.Isocrystal.Lattice.Contraction
 public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Projective -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar.Basic -- shake: keep (constant coefficient splitting)
 
@@ -115,7 +116,7 @@ private lemma fixedGeneratorKernel_eq {n : ℕ} (L : M.Lattice)
       rw [hxq, map_zero]
     · intro d x hx
       change q
-        ((novikovMonomial (1 : A)
+        ((NovikovSeries.monomial (1 : A)
           (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) : RealNovikovSeries A) • x) = 0
       rw [map_smul]
       have hxq : q x = 0 := hx
@@ -334,7 +335,7 @@ private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
           fixedGeneratorKernel m := by
       rw [hK_eq]
       intro d
-      exact (y.val d).property
+      exact (y.coeff d).property
     have hxK : x ∈ fixedGeneratorKernel m := by
       rw [← hy]
       exact hylift
@@ -343,8 +344,8 @@ private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
     have hxK : x ∈ fixedGeneratorKernel m := hx
     rw [hK_eq] at hxK
     let y : RealNovikovSeries K0 :=
-      ⟨fun d => ⟨x.val d, hxK d⟩, by
-        apply is_novikov_series_of_subset x.prop
+      ⟨fun d => ⟨x.coeff d, hxK d⟩, by
+        apply x.isNovikovSeries.of_support_subset
         intro d hd hzero
         apply hd
         apply Subtype.ext

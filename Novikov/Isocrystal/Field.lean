@@ -5,6 +5,8 @@ public import Novikov.Isocrystal.Field.Contraction -- shake: keep (fixed-point t
 public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.Field -- shake: keep (direct API dependency)
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.Tactic.Linarith
@@ -80,13 +82,13 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
     ⟨r, a', h_filt, h_const_term, h_a'_eq⟩
   -- Scale the starting vector by t^r
   let t_pow_r : RealNovikovSeries K :=
-    novikovMonomial (1 : K) (fun _ : Unit => ⟨r, AddSubgroup.mem_top _⟩)
+    NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨r, AddSubgroup.mem_top _⟩)
   have ht_r_ne_zero : t_pow_r ≠ 0 := by
     dsimp [t_pow_r]
     intro h
     have hval := congrArg (fun f : RealNovikovSeries K =>
       f (fun _ : Unit => ⟨r, AddSubgroup.mem_top _⟩)) h
-    simp [novikovMonomial] at hval
+    simp [NovikovSeries.monomial] at hval
   let m : M.M := t_pow_r • m0
   have hm_ne_zero : m ≠ 0 := by
     dsimp [m]
@@ -99,7 +101,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
   let F : RealNovikovSeries K →+* RealNovikovSeries K :=
     Novikov.frobeniusRingHom (Λ := Λ) (A := K)
   let t_pow_d (d : ℝ) : RealNovikovSeries K :=
-    novikovMonomial (1 : K) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
+    NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
   have hF_t_pow_d (d : ℝ) (k : ℕ) : F^[k] (t_pow_d d) = t_pow_d (Λ ^ k * d) := by
     have hfun : ⇑F = frobenius Λ := by
       funext x
@@ -107,11 +109,11 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
     rw [hfun]
     exact frobenius_iterate_monomial_one d k
   have h_t_pow_d_mul (d₁ d₂ : ℝ) : t_pow_d d₁ * t_pow_d d₂ = t_pow_d (d₁ + d₂) := by
-    change novikovSeriesMul
-        (novikovMonomial (1 : K) (fun _ : Unit => ⟨d₁, AddSubgroup.mem_top _⟩))
-        (novikovMonomial (1 : K) (fun _ : Unit => ⟨d₂, AddSubgroup.mem_top _⟩))
+    change NovikovSeries.convolution
+        (NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨d₁, AddSubgroup.mem_top _⟩))
+        (NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨d₂, AddSubgroup.mem_top _⟩))
         AddMonoidHom.mul = _
-    rw [novikovSeriesMul_monomial]
+    rw [NovikovSeries.monomial_convolution_monomial]
     congr 1
     simp
   have h_t_pow_r : t_pow_r = t_pow_d r := rfl
@@ -166,7 +168,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
     intro h
     have hval := congrArg (fun f : RealNovikovSeries K =>
       f (fun _ : Unit => ⟨Λ ^ (i : ℕ) * r, AddSubgroup.mem_top _⟩)) h
-    simp [novikovMonomial] at hval
+    simp [NovikovSeries.monomial] at hval
   have h_indep_scaled :
       LinearIndependent (RealNovikovSeries K) (fun (i : Fin n) => (M.frobeniusEquiv^[i] m)) := by
     have h_eq_scaled (i : Fin n) : M.frobeniusEquiv^[i] m =
@@ -221,17 +223,10 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K)
       (t := Finset.univ) (fun i hi => h_term i)
   -- Constant term of g(1) equals 1
   have h_const_g1 : (g 1) 0 = 1 := by
-    have h_eval_sum (s : Finset (Fin n)) (f : Fin n → RealNovikovSeries K) :
-        (∑ i ∈ s, f i) 0 = ∑ i ∈ s, (f i 0) := by
-      refine Finset.induction_on s (by simp) (fun i s his ih => ?_)
-      simp
-    have h_one_val : (1 : RealNovikovSeries K) 0 = (1 : K) := by
-      simpa using algMap_val0 (1 : K)
+    have h_one_val : (1 : RealNovikovSeries K) 0 = (1 : K) := by simp
     have h_sum_val : (g 1) 0 = ∑ i : Fin n, (((c : K)⁻¹) ^ (n - i.val) * (a' i 0)) := by
       dsimp [g, contractionOperator]
-      rw [h_eval_sum Finset.univ
-        (fun i => (algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *
-          (F^[n - i.val] 1) * (F^[n - 1 - i.val] (a' i)))]
+      rw [NovikovSeries.coeff_sum]
       refine Finset.sum_congr rfl (fun i _ => ?_)
       calc
         ((algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *

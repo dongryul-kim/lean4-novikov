@@ -1,5 +1,7 @@
 module
 
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.Field
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Module
@@ -47,7 +49,7 @@ lemma mem_realNovikovPowerSeries {f : RealNovikovSeries A} :
 /-- The scalar monomial `t^d` in the real Novikov ring. -/
 noncomputable def realNovikovMonomial (A : Type*) [CommRing A] (d : ℝ) :
     RealNovikovSeries A :=
-  novikovMonomial 1 (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
+  NovikovSeries.monomial 1 (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩)
 
 @[simp]
 lemma realNovikovMonomial_zero : realNovikovMonomial A 0 = 1 := by
@@ -56,11 +58,11 @@ lemma realNovikovMonomial_zero : realNovikovMonomial A 0 = 1 := by
 lemma realNovikovMonomial_mul (d e : ℝ) :
     realNovikovMonomial A d * realNovikovMonomial A e =
       realNovikovMonomial A (d + e) := by
-  change novikovSeriesMul
-      (novikovMonomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩))
-      (novikovMonomial (1 : A) (fun _ : Unit => ⟨e, AddSubgroup.mem_top _⟩))
+  change NovikovSeries.convolution
+      (NovikovSeries.monomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩))
+      (NovikovSeries.monomial (1 : A) (fun _ : Unit => ⟨e, AddSubgroup.mem_top _⟩))
       AddMonoidHom.mul = _
-  rw [novikovSeriesMul_monomial]
+  rw [NovikovSeries.monomial_convolution_monomial]
   congr 1
   simp
 
@@ -123,15 +125,15 @@ lemma realNovikovMonomial_smul_mem_filtration (x : RealNovikovSeries M)
     rcases i
     apply Subtype.ext
     simp [dExp, eSub]
-  have hmul := novikovSeriesMul_left_monomial
+  have hmul := NovikovSeries.monomial_convolution
     (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
     (a := (1 : A)) (f := x) (α := Novikov.smulAddHom (A := A) (M := M))
     (d := dExp) (e := eSub)
   rw [hsum] at hmul
-  change (realNovikovMonomial A d • x).val e = 0
-  rw [show (realNovikovMonomial A d • x).val e = x.val eSub by
-    change (novikovSeriesMul (novikovMonomial (1 : A) dExp) x
-      (Novikov.smulAddHom (A := A) (M := M))).val e = x.val eSub
+  change (realNovikovMonomial A d • x).coeff e = 0
+  rw [show (realNovikovMonomial A d • x).coeff e = x.coeff eSub by
+    change (NovikovSeries.convolution (NovikovSeries.monomial (1 : A) dExp) x
+      (Novikov.smulAddHom (A := A) (M := M))).coeff e = x.coeff eSub
     simpa [Novikov.smulAddHom, _root_.smulAddHom_apply] using hmul]
   apply hx
   change (e () : ℝ) - d < D

@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Product.Trivialization
 public import Novikov.Descent.Product.SupportCombinatorics
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Series.Finite -- shake: keep (weighted lower bound)
 
 /-!
@@ -337,17 +338,17 @@ lemma generatorTransitionCoeff_exists_weight_lower_bound
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
     ∃ C : ℝ,
       ∀ (j k : Fin (productFiberRankBoundN K M)) (d : Fin 2 → (⊤ : AddSubgroup ℝ)),
-        (generatorTransitionCoeff K M j k).val d ≠ 0 →
+        (generatorTransitionCoeff K M j k).coeff d ≠ 0 →
           C ≤ ∑ r : Fin 2, twoOneWeight r * (d r : ℝ) := by
   let α := Fin (productFiberRankBoundN K M) × Fin (productFiberRankBoundN K M)
   let W : (Fin 2 → (⊤ : AddSubgroup ℝ)) → ℝ := fun d =>
     ∑ r : Fin 2, twoOneWeight r * (d r : ℝ)
   let P : α → (Fin 2 → (⊤ : AddSubgroup ℝ)) → Prop := fun jk d =>
-    (generatorTransitionCoeff K M jk.1 jk.2).val d ≠ 0
+    (generatorTransitionCoeff K M jk.1 jk.2).coeff d ≠ 0
   have h_each : ∀ a : α, ∃ C : ℝ, ∀ d, P a d → C ≤ W d := by
     intro a
-    exact hasNovikovFiniteness.exists_weighted_lower_bound
-      (generatorTransitionCoeff K M a.1 a.2).prop twoOneWeight twoOneWeight_pos
+    exact IsNovikovFinite.exists_weighted_lower_bound
+      (generatorTransitionCoeff K M a.1 a.2).isNovikovSeries twoOneWeight twoOneWeight_pos
   rcases exists_common_lower_bound_fintype W P h_each with ⟨C, hC⟩
   refine ⟨C, ?_⟩
   intro j k d hd

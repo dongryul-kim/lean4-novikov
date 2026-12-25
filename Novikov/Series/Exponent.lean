@@ -1,5 +1,8 @@
 module
 
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+public import Novikov.Series.Multiplication -- shake: keep (convolution)
+public import Novikov.Series.Ring -- shake: keep (coefficient formulas)
 public import Novikov.Series.Module
 
 @[expose] public section
@@ -69,24 +72,24 @@ lemma includeExponent_add {ι : Type*} (d e : ι → Γ) :
 any exponent with nonzero coefficient belongs to `Γ`. -/
 def HasExponentSupport {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) : Prop :=
-  ∀ d, x.val d ≠ 0 → ∀ i, (d i : ℝ) ∈ Γ
+  ∀ d, x.coeff d ≠ 0 → ∀ i, (d i : ℝ) ∈ Γ
 
 private noncomputable def extendExponentsFun {ι M : Type*} [Fintype ι]
     [AddCommGroup M] (x : NovikovSeries Γ ι M)
     (d : ι → (⊤ : AddSubgroup ℝ)) : M := by
   classical
   exact if h : ∀ i, (d i : ℝ) ∈ Γ then
-    x.val (fun i => ⟨(d i : ℝ), h i⟩)
+    x.coeff (fun i => ⟨(d i : ℝ), h i⟩)
   else 0
 
 private lemma isNovikovSeries_extendExponentsFun {ι M : Type*} [Fintype ι]
     [AddCommGroup M] (x : NovikovSeries Γ ι M) :
-    isNovikovSeries (extendExponentsFun Γ x) := by
+    IsNovikovSeries (extendExponentsFun Γ x) := by
   classical
   intro w hw C
   let T : Set (ι → Γ) :=
-    {d | x.val d ≠ 0 ∧ ∑ i, w i * (d i : ℝ) < C}
-  have hT : T.Finite := x.prop w hw C
+    {d | x.coeff d ≠ 0 ∧ ∑ i, w i * (d i : ℝ) < C}
+  have hT : T.Finite := x.isNovikovSeries w hw C
   apply (hT.image (includeExponent Γ)).subset
   intro d hd
   simp only [Set.mem_ofPred_eq] at hd ⊢
@@ -111,14 +114,14 @@ noncomputable def extendExponents {ι M : Type*} [Fintype ι] [AddCommGroup M]
 @[simp]
 lemma extendExponents_apply_include {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries Γ ι M) (d : ι → Γ) :
-    (extendExponents Γ x).val (includeExponent Γ d) = x.val d := by
+    (extendExponents Γ x).coeff (includeExponent Γ d) = x.coeff d := by
   classical
   simp [extendExponents, extendExponentsFun, includeExponent, realExponentInclusion]
 
 lemma extendExponents_apply_of_not_mem {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries Γ ι M) (d : ι → (⊤ : AddSubgroup ℝ))
     (h : ¬ ∀ i, (d i : ℝ) ∈ Γ) :
-    (extendExponents Γ x).val d = 0 := by
+    (extendExponents Γ x).coeff d = 0 := by
   classical
   simp [extendExponents, extendExponentsFun, h]
 
@@ -129,7 +132,7 @@ lemma extendExponents_injective {ι M : Type*} [Fintype ι] [AddCommGroup M] :
   intro x y h
   apply NovikovSeries.ext
   intro d
-  have hd := congrFun (congrArg Subtype.val h) (includeExponent Γ d)
+  have hd := congrFun (congrArg NovikovSeries.coeff h) (includeExponent Γ d)
   simpa using hd
 
 lemma hasExponentSupport_extendExponents {ι M : Type*} [Fintype ι]
@@ -142,14 +145,14 @@ lemma hasExponentSupport_extendExponents {ι M : Type*} [Fintype ι]
 
 private lemma isNovikovSeries_restrictExponentsFun {ι M : Type*} [Fintype ι]
     [AddCommGroup M] (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) :
-    isNovikovSeries (fun d => x.val (includeExponent Γ d)) := by
+    IsNovikovSeries (fun d => x.coeff (includeExponent Γ d)) := by
   intro w hw C
   let T : Set (ι → Γ) :=
-    {d | x.val (includeExponent Γ d) ≠ 0 ∧
+    {d | x.coeff (includeExponent Γ d) ≠ 0 ∧
       ∑ i, w i * (d i : ℝ) < C}
   let U : Set (ι → (⊤ : AddSubgroup ℝ)) :=
-    {d | x.val d ≠ 0 ∧ ∑ i, w i * (d i : ℝ) < C}
-  have hU : U.Finite := x.prop w hw C
+    {d | x.coeff d ≠ 0 ∧ ∑ i, w i * (d i : ℝ) < C}
+  have hU : U.Finite := x.isNovikovSeries w hw C
   have himage : ((includeExponent Γ) '' T).Finite := by
     apply hU.subset
     rintro d ⟨e, he, rfl⟩
@@ -161,12 +164,12 @@ private lemma isNovikovSeries_restrictExponentsFun {ι M : Type*} [Fintype ι]
 `Γ`. -/
 def restrictExponents {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) : NovikovSeries Γ ι M :=
-  ⟨fun d => x.val (includeExponent Γ d), by exact isNovikovSeries_restrictExponentsFun Γ x⟩
+  ⟨fun d => x.coeff (includeExponent Γ d), by exact isNovikovSeries_restrictExponentsFun Γ x⟩
 
 @[simp]
 lemma restrictExponents_apply {ι M : Type*} [Fintype ι] [AddCommGroup M]
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι M) (d : ι → Γ) :
-    (restrictExponents Γ x).val d = x.val (includeExponent Γ d) := rfl
+    (restrictExponents Γ x).coeff d = x.coeff (includeExponent Γ d) := rfl
 
 @[simp]
 lemma restrictExponents_zero {ι M : Type*} [Fintype ι] [AddCommGroup M] :
@@ -264,12 +267,12 @@ lemma extendExponentsAddHom_apply {ι M : Type*} [Fintype ι] [AddCommGroup M]
 
 /-- Extension of exponents commutes with convolution by a biadditive
 coefficient map. -/
-lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
+lemma extendExponents_convolution {ι A B C : Type*} [Fintype ι]
     [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
     (α : A →+ B →+ C) :
-    extendExponents Γ (novikovSeriesMul f g α) =
-      novikovSeriesMul (extendExponents Γ f) (extendExponents Γ g) α := by
+    extendExponents Γ (NovikovSeries.convolution f g α) =
+      NovikovSeries.convolution (extendExponents Γ f) (extendExponents Γ g) α := by
   classical
   ext d
   by_cases hmem : ∀ i, (d i : ℝ) ∈ Γ
@@ -279,14 +282,10 @@ lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
       rfl
     rw [← hd, extendExponents_apply_include]
     let sourcePairs : Finset ((ι → Γ) × (ι → Γ)) :=
-      (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-        f.prop g.prop dΓ).toFinset
+      (f.finite_pairs g dΓ).toFinset
     let targetPairs : Finset
         ((ι → (⊤ : AddSubgroup ℝ)) × (ι → (⊤ : AddSubgroup ℝ))) :=
-      (finite_pair_sum_eq
-        (T1 := fnSupport (extendExponents Γ f).val)
-        (T2 := fnSupport (extendExponents Γ g).val)
-        (extendExponents Γ f).prop (extendExponents Γ g).prop
+      ((extendExponents Γ f).finite_pairs (extendExponents Γ g)
         (includeExponent Γ dΓ)).toFinset
     let emb : ((ι → Γ) × (ι → Γ)) →
         ((ι → (⊤ : AddSubgroup ℝ)) × (ι → (⊤ : AddSubgroup ℝ))) :=
@@ -328,9 +327,9 @@ lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
       · rintro ⟨p, hp, rfl⟩
         refine ⟨?_, ?_, ?_⟩
         · rw [← includeExponent_add, hp.1]
-        · change (extendExponents Γ f).val (includeExponent Γ p.1) ≠ 0
+        · change (extendExponents Γ f).coeff (includeExponent Γ p.1) ≠ 0
           simpa using hp.2.1
-        · change (extendExponents Γ g).val (includeExponent Γ p.2) ≠ 0
+        · change (extendExponents Γ g).coeff (includeExponent Γ p.2) ≠ 0
           simpa using hp.2.2
     change (∑ p ∈ sourcePairs, α (f p.1) (g p.2)) =
       ∑ p ∈ targetPairs,
@@ -344,19 +343,19 @@ lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
     apply not_ne_iff.mp
     intro hne
     have hdSupport : d ∈
-        (novikovSeriesMul (extendExponents Γ f)
+        (NovikovSeries.convolution (extendExponents Γ f)
           (extendExponents Γ g) α).support := by
       rw [NovikovSeries.mem_support]
       exact hne
-    have hdSum := support_mul_subset
+    have hdSum := NovikovSeries.support_convolution_subset
       (extendExponents Γ f) (extendExponents Γ g) α hdSupport
     rw [Set.mem_add] at hdSum
     obtain ⟨d₁, hd₁, d₂, hd₂, hdadd⟩ := hdSum
     apply hmem
     intro i
-    have hd₁ne : (extendExponents Γ f).val d₁ ≠ 0 := by
+    have hd₁ne : (extendExponents Γ f).coeff d₁ ≠ 0 := by
       simpa only [NovikovSeries.mem_support] using hd₁
-    have hd₂ne : (extendExponents Γ g).val d₂ ≠ 0 := by
+    have hd₂ne : (extendExponents Γ g).coeff d₂ ≠ 0 := by
       simpa only [NovikovSeries.mem_support] using hd₂
     have hd₁mem : (d₁ i : ℝ) ∈ Γ :=
       hasExponentSupport_extendExponents Γ f d₁ hd₁ne i
@@ -369,10 +368,10 @@ lemma extendExponents_novikovSeriesMul {ι A B C : Type*} [Fintype ι]
     exact add_mem hd₁mem hd₂mem
 
 @[simp]
-lemma extendExponents_novikovMonomial {ι M : Type*} [Fintype ι]
+lemma extendExponents_monomial {ι M : Type*} [Fintype ι]
     [AddCommGroup M] (a : M) (d : ι → Γ) :
-    extendExponents Γ (novikovMonomial a d) =
-      novikovMonomial a (includeExponent Γ d) := by
+    extendExponents Γ (NovikovSeries.monomial a d) =
+      NovikovSeries.monomial a (includeExponent Γ d) := by
   classical
   ext e
   by_cases hmem : ∀ i, (e i : ℝ) ∈ Γ
@@ -402,14 +401,14 @@ lemma extendExponents_novikovMonomial {ι M : Type*} [Fintype ι]
 @[simp]
 lemma extendExponents_one {ι A : Type*} [Fintype ι] [CommRing A] :
     extendExponents Γ (1 : NovikovSeries Γ ι A) = 1 := by
-  change extendExponents Γ (novikovMonomial 1 0) = novikovMonomial 1 0
-  rw [extendExponents_novikovMonomial, includeExponent_zero]
+  change extendExponents Γ (NovikovSeries.monomial 1 0) = NovikovSeries.monomial 1 0
+  rw [extendExponents_monomial, includeExponent_zero]
 
 @[simp]
 lemma extendExponents_mul {ι A : Type*} [Fintype ι] [CommRing A]
     (f g : NovikovSeries Γ ι A) :
     extendExponents Γ (f * g) = extendExponents Γ f * extendExponents Γ g :=
-  extendExponents_novikovSeriesMul Γ f g AddMonoidHom.mul
+  extendExponents_convolution Γ f g AddMonoidHom.mul
 
 /-- Extension by zero as a ring homomorphism. -/
 noncomputable def extendExponentsRingHom {ι A : Type*} [Fintype ι] [CommRing A] :
@@ -436,8 +435,8 @@ lemma extendExponents_algebraMapNovikov {ι A : Type*} [Fintype ι] [CommRing A]
     extendExponents Γ
         (algebraMapNovikov (Γ := Γ) (ι := ι) a) =
       algebraMapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := ι) a := by
-  change extendExponents Γ (novikovMonomial a 0) = novikovMonomial a 0
-  rw [extendExponents_novikovMonomial, includeExponent_zero]
+  change extendExponents Γ (NovikovSeries.monomial a 0) = NovikovSeries.monomial a 0
+  rw [extendExponents_monomial, includeExponent_zero]
 
 @[simp]
 lemma extendExponents_smul {ι A M : Type*} [Fintype ι] [CommRing A]
@@ -445,7 +444,7 @@ lemma extendExponents_smul {ι A M : Type*} [Fintype ι] [CommRing A]
     (m : NovikovSeries Γ ι M) :
     extendExponents Γ (f • m) =
       extendExponents Γ f • extendExponents Γ m :=
-  extendExponents_novikovSeriesMul Γ f m smulAddHom
+  extendExponents_convolution Γ f m smulAddHom
 
 /-- Extension by zero on module-valued series as a semilinear map over exponent
 extension on scalar series. -/

@@ -17,7 +17,7 @@ public import Mathlib.Order.Bounds.Defs
 
 `OneVarNovikovSeries` and `RealNovikovSeries` specialize Novikov series to one variable.
 Coefficients, monomials and support use exponents in `Γ`, not exponent vectors on `Unit`.
-The least exponent of a nonzero series only requires an additive group of coefficients.
+The least exponent of a nonzero series only requires a zero in the coefficient type.
 -/
 
 @[expose] public section
@@ -27,11 +27,11 @@ namespace Novikov
 variable {A : Type*} {S : Type*} [SetLike S ℝ] {Γ : S}
 
 /-- Novikov series in one variable. -/
-abbrev OneVarNovikovSeries (Γ : S) (A : Type*) [AddCommGroup A] :=
+abbrev OneVarNovikovSeries (Γ : S) (A : Type*) [Zero A] :=
   NovikovSeries Γ Unit A
 
 /-- The special case `Γ = ⊤ : AddSubgroup ℝ`, i.e. real-exponent Novikov series. -/
-abbrev RealNovikovSeries (A : Type*) [AddCommGroup A] : Type _ :=
+abbrev RealNovikovSeries (A : Type*) [Zero A] : Type _ :=
   OneVarNovikovSeries (⊤ : AddSubgroup ℝ) A
 
 /-- Regard a one-variable exponent as an exponent vector on `Unit`. -/
@@ -43,9 +43,9 @@ lemma oneVarExponent_apply {G : Type*} (d : G) (u : Unit) :
 
 namespace OneVarNovikovSeries
 
-section AddCommGroup
+section Zero
 
-variable [AddCommGroup A]
+variable [Zero A]
 
 /-- The coefficient at exponent `d`. -/
 def coefficient (f : OneVarNovikovSeries Γ A) (d : Γ) : A :=
@@ -63,28 +63,34 @@ lemma apply_oneVarExponent (f : OneVarNovikovSeries Γ A) (d : Γ) :
 @[simp]
 lemma coefficient_zero (d : Γ) : (0 : OneVarNovikovSeries Γ A).coefficient d = 0 := rfl
 
+end Zero
+
 @[simp]
-lemma coefficient_add (f g : OneVarNovikovSeries Γ A) (d : Γ) :
+lemma coefficient_add [AddZeroClass A] (f g : OneVarNovikovSeries Γ A) (d : Γ) :
     (f + g).coefficient d = f.coefficient d + g.coefficient d := rfl
 
 @[simp]
-lemma coefficient_neg (f : OneVarNovikovSeries Γ A) (d : Γ) :
+lemma coefficient_neg [SubtractionMonoid A] (f : OneVarNovikovSeries Γ A) (d : Γ) :
     (-f).coefficient d = -f.coefficient d := rfl
 
 @[simp]
-lemma coefficient_sub (f g : OneVarNovikovSeries Γ A) (d : Γ) :
+lemma coefficient_sub [SubtractionMonoid A] (f g : OneVarNovikovSeries Γ A) (d : Γ) :
     (f - g).coefficient d = f.coefficient d - g.coefficient d := rfl
 
 @[simp]
-lemma coefficient_smul {R : Type*} [Semiring R] [Module R A] (r : R)
+lemma coefficient_smul {R : Type*} [Zero A] [SMulZeroClass R A] (r : R)
     (f : OneVarNovikovSeries Γ A) (d : Γ) :
     (r • f).coefficient d = r • f.coefficient d := rfl
 
 @[simp]
-lemma coefficient_map {B : Type*} [AddCommGroup B] (g : A →+ B)
+lemma coefficient_map {B : Type*} [AddMonoid A] [AddMonoid B] (g : A →+ B)
     (f : OneVarNovikovSeries Γ A) (d : Γ) :
     coefficient (Novikov.map g f) d = g (f.coefficient d) :=
   map_apply g f (oneVarExponent d)
+
+section Zero
+
+variable [Zero A]
 
 /-- The set of exponents with nonzero coefficient. -/
 def support (f : OneVarNovikovSeries Γ A) : Set Γ :=
@@ -106,8 +112,7 @@ lemma support_nonempty {f : OneVarNovikovSeries Γ A} : f.support.Nonempty ↔ f
 lemma exists_isLeast_support {f : OneVarNovikovSeries Γ A} (hf : f ≠ 0) :
     ∃ d, IsLeast f.support d := by
   obtain ⟨d, hd⟩ := support_nonempty.mpr hf
-  have hfin : hasNovikovFiniteness (NovikovSeries.support f) := f.property
-  obtain ⟨e, he, hle⟩ := hfin.exists_min_unit ⟨oneVarExponent d, hd⟩
+  obtain ⟨e, he, hle⟩ := f.isNovikovFinite_support.exists_min_unit ⟨oneVarExponent d, hd⟩
   exact ⟨e (), he, fun a ha => hle (oneVarExponent a) ha⟩
 
 /-- A series is positive if its support is contained in the strictly positive exponents. -/
@@ -116,14 +121,23 @@ def IsPositive (f : OneVarNovikovSeries Γ A) : Prop :=
 
 /-- A monomial supported at the single exponent `d`. -/
 noncomputable def monomial (a : A) (d : Γ) : OneVarNovikovSeries Γ A :=
-  novikovMonomial a (oneVarExponent d)
+  NovikovSeries.monomial a (oneVarExponent d)
 
 @[simp]
 lemma coefficient_monomial (a : A) (d e : Γ) :
     (monomial a d).coefficient e = if e = d then a else 0 := by
   have hinj : Function.Injective (oneVarExponent : Γ → Unit → Γ) := Function.const_injective
   unfold coefficient monomial
-  rw [novikovMonomial_apply, if_congr hinj.eq_iff rfl rfl]
+  rw [NovikovSeries.coeff_monomial, if_congr hinj.eq_iff rfl rfl]
+
+/-- The coefficient at exponent zero. -/
+def constantCoeff [ZeroMemClass S ℝ] (f : OneVarNovikovSeries Γ A) : A := f.coefficient 0
+
+end Zero
+
+section Linear
+
+variable [AddCommMonoid A]
 
 /-- Coefficient evaluation as a linear map. -/
 def coefficientLinearMap (R : Type*) [Semiring R] [Module R A] (d : Γ) :
@@ -137,9 +151,6 @@ lemma coefficientLinearMap_apply (R : Type*) [Semiring R] [Module R A]
 
 variable [ZeroMemClass S ℝ]
 
-/-- The coefficient at exponent zero. -/
-def constantCoeff (f : OneVarNovikovSeries Γ A) : A := f.coefficient 0
-
 /-- Coefficient-at-zero evaluation as a linear map. -/
 def constantCoeffLinearMap (R : Type*) [Semiring R] [Module R A] :
     OneVarNovikovSeries Γ A →ₗ[R] A :=
@@ -149,6 +160,12 @@ def constantCoeffLinearMap (R : Type*) [Semiring R] [Module R A] :
 lemma constantCoeffLinearMap_apply (R : Type*) [Semiring R] [Module R A]
     (f : OneVarNovikovSeries Γ A) :
     constantCoeffLinearMap R f = f.constantCoeff := rfl
+
+end Linear
+
+section Zero
+
+variable [Zero A] [ZeroMemClass S ℝ]
 
 /-- The least supported exponent, or zero for the zero series. -/
 noncomputable def minExponent (f : OneVarNovikovSeries Γ A) : Γ :=
@@ -194,16 +211,16 @@ lemma leadingCoeff_eq_zero {f : OneVarNovikovSeries Γ A} : f.leadingCoeff = 0 �
 lemma leadingCoeff_ne_zero {f : OneVarNovikovSeries Γ A} (hf : f ≠ 0) : f.leadingCoeff ≠ 0 :=
   mt leadingCoeff_eq_zero.mp hf
 
-end AddCommGroup
-
-section CommRing
-
-variable [AddSubmonoidClass S ℝ] [CommRing A]
+end Zero
 
 @[simp]
-lemma coefficient_one (d : Γ) :
+lemma coefficient_one [ZeroMemClass S ℝ] [Zero A] [One A] (d : Γ) :
     (1 : OneVarNovikovSeries Γ A).coefficient d = if d = 0 then 1 else 0 :=
   coefficient_monomial (1 : A) 0 d
+
+section CommSemiring
+
+variable [AddSubmonoidClass S ℝ] [CommSemiring A]
 
 @[simp]
 lemma constantCoeff_algebraMap (a : A) :
@@ -217,21 +234,21 @@ lemma constantCoeffLinearMap_comp_algebraMap :
       (Algebra.linearMap A (OneVarNovikovSeries Γ A)) = LinearMap.id :=
   LinearMap.ext fun a => constantCoeff_algebraMap a
 
-end CommRing
+end CommSemiring
 
 /-- Multiplication by a monomial shifts the coefficients and scales them. -/
-lemma coefficient_monomial_mul [AddSubgroupClass S ℝ] [CommRing A] (a : A) (d : Γ)
+lemma coefficient_monomial_mul [AddSubgroupClass S ℝ] [Semiring A] (a : A) (d : Γ)
     (f : OneVarNovikovSeries Γ A) (e : Γ) :
     (monomial a d * f).coefficient e = a * f.coefficient (e - d) := by
   have h : (monomial a d * f).coefficient (d + (e - d)) = a * f.coefficient (e - d) :=
-    novikovSeriesMul_left_monomial a f AddMonoidHom.mul (oneVarExponent d)
+    NovikovSeries.monomial_convolution a f AddMonoidHom.mul (oneVarExponent d)
       (oneVarExponent (e - d))
   rwa [add_sub_cancel] at h
 
 end OneVarNovikovSeries
 
 /-- The coefficient of a real-exponent Novikov series at a real exponent. -/
-def RealNovikovSeries.coefficient [AddCommGroup A] (f : RealNovikovSeries A) (d : ℝ) : A :=
+def RealNovikovSeries.coefficient [Zero A] (f : RealNovikovSeries A) (d : ℝ) : A :=
   OneVarNovikovSeries.coefficient f ⟨d, AddSubgroup.mem_top d⟩
 
 end Novikov

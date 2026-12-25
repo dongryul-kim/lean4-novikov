@@ -2,6 +2,7 @@ module
 
 public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 public import Novikov.Isocrystal.Basic
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.PowerSeries
 public import Novikov.Series.Projective
 
@@ -116,7 +117,7 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
     refine ⟨x, ?_, ?_⟩
     · intro d hd
       funext i
-      change (p i : RealNovikovSeries A).val d = 0
+      change (p i : RealNovikovSeries A).coeff d = 0
       exact (p i).property d hd
     · rw [presentationMap]
       erw [LinearMap.comp_apply]

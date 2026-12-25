@@ -35,11 +35,13 @@ import Novikov.Isocrystal.Lattice -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Order.Northcott
 import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
+import Novikov.Series.Multiplication -- shake: keep (convolution over additive monoids)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
 import Novikov.Series.Substitute -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar -- shake: keep (direct API dependency)
@@ -1143,12 +1145,12 @@ example :
 
 example (r : RealNovikovSeries A) (p : P.M) :
     NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P (r ⊗ₜ[A] p) =
-      r • (novikovMonomial p 0 : RealNovikovSeries P.M) := by
+      r • (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) := by
   simp
 
 example (p : P.M) :
     (NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P).symm
-        (novikovMonomial p 0 : RealNovikovSeries P.M) =
+        (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) =
       (1 : RealNovikovSeries A) ⊗ₜ[A] p := by
   simp
   rfl
@@ -1289,31 +1291,62 @@ end ModuleBaseChangeFrobenius
 section Multivariable
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
 variable {ι : Type*} [Fintype ι]
-variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+
+section Zero
+
+variable {M : Type*} [Zero M]
+
+example (c : (ι → Γ) → M) (hc : IsNovikovSeries c) : NovikovSeries Γ ι M where
+  coeff := c
+  isNovikovFinite_support := hc
+
+example [Subsingleton M] : Subsingleton (NovikovSeries Γ ι M) := inferInstance
+example [Finite Γ] [Finite M] : Finite (NovikovSeries Γ ι M) := inferInstance
+
+example (f : NovikovSeries Γ ι M) (d : ι → Γ) : f.coeff d = f d := rfl
+
+example (f : NovikovSeries Γ ι M) : f.support = Function.support f.coeff := rfl
+
+example (f g : NovikovSeries Γ ι M) (h : ∀ d, f.coeff d = g.coeff d) : f = g := by
+  ext d
+  exact h d
+
+example (f : OneVarNovikovSeries Γ M) (hf : f ≠ 0) : ∃ d, IsLeast f.support d :=
+  f.exists_isLeast_support hf
+
 example (f : NovikovSeries Γ ι M) (d : ι → Γ) :
     d ∈ f.support ↔ f d ≠ 0 := by
   simp
 example (f : NovikovSeries Γ ι M) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (C : ℝ) :
     {d : f.support | ∑ i, w i * (d.val i : ℝ) ≤ C}.Finite := by
-  have hf : hasNovikovFiniteness f.support := f.is_novikov_series
-  exact (hf.northcott w hw).finite_le C
+  exact (f.isNovikovFinite_support.northcott w hw).finite_le C
 
 example (f : NovikovSeries Γ ι M) (w : ι → ℝ) (hw : ∀ i, 0 < w i) (hne : f.support.Nonempty) :
     ∃ d ∈ f.support, ∀ e ∈ f.support, ∑ i, w i * (d i : ℝ) ≤ ∑ i, w i * (e i : ℝ) := by
-  have hf : hasNovikovFiniteness f.support := f.is_novikov_series
+  have hf : IsNovikovFinite f.support := f.isNovikovSeries
   exact hf.exists_min_weight w hw hne
 
 example {J : Type*} [Finite J] (x : J → NovikovSeries Γ Unit M)
     (hne : (⋃ j, (x j).support).Nonempty) :
     ∃ d ∈ ⋃ j, (x j).support, ∀ e ∈ ⋃ j, (x j).support, (d () : ℝ) ≤ (e () : ℝ) := by
-  have hT : hasNovikovFiniteness (⋃ j, (x j).support) :=
-    hasNovikovFiniteness.iUnion fun j => (x j).is_novikov_series
+  have hT : IsNovikovFinite (⋃ j, (x j).support) :=
+    IsNovikovFinite.iUnion fun j => (x j).isNovikovSeries
   exact hT.exists_min_unit hne
 
 example (a : M) (d : ι → Γ) :
-    novikovMonomial a d d = a := by
+    NovikovSeries.monomial a d d = a := by
   simp
-example (f : NovikovSeries Γ ι M) (d : ι → Γ) :
+
+end Zero
+
+example {M : Type*} [AddMonoid M] (f g : NovikovSeries Γ ι M) (d : ι → Γ) :
+    (f + g).coeff d = f d + g d := by simp
+
+example {M : Type*} [AddCommMonoid M] (f : ℕ → NovikovSeries Γ ι M) (d : ι → Γ) :
+    (∑ i ∈ Finset.range 3, f i) d = ∑ i ∈ Finset.range 3, f i d := by simp
+
+example {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (f : NovikovSeries Γ ι M) (d : ι → Γ) :
     NovikovSeries.coefficientLinearMap R d f = f d := by
   simp
 
@@ -1323,6 +1356,27 @@ example {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   map_exact f g h
 
 variable [AddSubmonoidClass S ℝ]
+
+open scoped Pointwise in
+example {A : Type*} [AddCommMonoid A] (f g : NovikovSeries Γ ι A) (α : A →+ A →+ A) :
+    (f.convolution g α).support ⊆ f.support + g.support := f.support_convolution_subset g α
+
+noncomputable example {A : Type*} [Semiring A] : Semiring (NovikovSeries Γ ι A) := inferInstance
+noncomputable example : CommSemiring (NovikovSeries Γ ι ℕ) := inferInstance
+noncomputable example {A : Type*} [Ring A] : Ring (NovikovSeries Γ ι A) := inferInstance
+
+example (n : ℕ) : (n : NovikovSeries Γ ι ℕ) = algebraMap ℕ (NovikovSeries Γ ι ℕ) n := rfl
+example (z : ℤ) : (z : NovikovSeries Γ ι ℤ) = algebraMap ℤ (NovikovSeries Γ ι ℤ) z := rfl
+
+example {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+    (x : NovikovSeries Γ ι A) (y : NovikovSeries Γ ι M) :
+    x • y = x.convolution y Novikov.smulAddHom := rfl
+
+example (x : NovikovSeries Γ ι ℕ) (y : NovikovSeries Γ ι (NovikovSeries Γ ι ℕ)) (d : ι → Γ) :
+    (x • y) d = x * y d := rfl
+
+example (x : NovikovSeries Γ ι ℕ) (y : NovikovSeries Γ ι (NovikovSeries Γ ι ℕ)) :
+    x • y = algebraMap _ _ x * y := Algebra.smul_def x y
 
 section Rings
 variable {A B : Type*} [CommRing A] [CommRing B]

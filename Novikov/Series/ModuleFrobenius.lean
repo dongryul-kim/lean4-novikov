@@ -1,5 +1,7 @@
 module
 
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Module
 
@@ -49,9 +51,9 @@ lemma novikovModule_base_change_equiv_frobenius
   induction x using TensorProduct.inductionOn with
   | tmul r m =>
     rw [TensorProduct.map_tmul, LinearMap.id_apply]
-    change novikovSeriesMul (frobenius Λ r) (novikovMonomial m 0)
+    change NovikovSeries.convolution (frobenius Λ r) (NovikovSeries.monomial m 0)
         (Novikov.smulAddHom (A := A) (M := M)) =
-      frobenius Λ (novikovSeriesMul r (novikovMonomial m 0)
+      frobenius Λ (NovikovSeries.convolution r (NovikovSeries.monomial m 0)
         (Novikov.smulAddHom (A := A) (M := M)))
     rw [frobenius_mul_bil, frobenius_monomial]
     congr 2

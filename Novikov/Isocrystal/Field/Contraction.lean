@@ -84,7 +84,7 @@ lemma algMap_val0 (a : K) : (algebraMap K (RealNovikovSeries K) a) 0 = a := by
 lemma algMap_pow_val0 (a : K) (k : ℕ) :
     ((algebraMap K (RealNovikovSeries K) a) ^ k) 0 = a ^ k := by
   induction k with
-  | zero => simpa [pow_zero] using algMap_val0 (1 : K)
+  | zero => simp
   | succ k ih =>
     calc
       ((algebraMap K (RealNovikovSeries K) a) ^ (k + 1)) 0 =
@@ -296,8 +296,7 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
         congr 1
         refine Finset.sum_congr rfl (fun i _ => ?_)
         have hi := hterm (1 : RealNovikovSeries K) (by simpa using algMap_filt0 (1 : K)) i
-        have h1eq : ((1 : RealNovikovSeries K) 0 : K) = (1 : K) := by
-          simpa using algMap_val0 (1 : K)
+        have h1eq : ((1 : RealNovikovSeries K) 0 : K) = (1 : K) := by simp
         simpa [h1eq, one_mul] using hi.symm
       _ = x 0 * ((∑ i : Fin n,
         (algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *
@@ -342,8 +341,7 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
   have hb_seq_zero (m : ℕ) : b_seq m 0 = 1 := by
     induction m with
     | zero =>
-      dsimp [b_seq]
-      simpa using algMap_val0 (1 : K)
+      simp [b_seq]
     | succ m ih =>
       have h_succ_eq : b_seq (m + 1) = g (b_seq m) := by
         dsimp [b_seq]

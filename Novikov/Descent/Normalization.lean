@@ -39,7 +39,8 @@ noncomputable def constantCancelHom {A ι κ : Type*} [CommRing A] [Fintype ι] 
     letI : Algebra A R := algebraMapNovikov.toAlgebra
     letI : Algebra R S := f.toAlgebra
     (S ⊗[R] baseChangeAlong (algebraMapNovikov : A →+* R) P.M) ≃ₗ[S] S ⊗[A] P.M :=
-  baseChangeAssocToAlgebra (algebraMapNovikov (Γ := ⊤) (ι := ι) (A := A)) f hf P.M
+  baseChangeAssocToAlgebra (A := A) (B := NovikovSeries (⊤ : AddSubgroup ℝ) ι A)
+    (C := NovikovSeries (⊤ : AddSubgroup ℝ) κ A) algebraMapNovikov f hf P.M
 
 variable {A : Type*} [CommRing A]
 

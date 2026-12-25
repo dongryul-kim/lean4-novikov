@@ -1,5 +1,6 @@
 module
 
+import Novikov.Series.Finite -- shake: keep (finiteness of convolution sums)
 public import Novikov.Series.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
@@ -8,45 +9,57 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 # Convolution of Novikov series
 
 This file defines convolution with respect to a biadditive operation on the
-coefficient groups. Novikov finiteness makes every coefficient sum finite. The
+coefficient monoids. Novikov finiteness makes every coefficient sum finite. The
 resulting operation is natural, distributive, associative under the expected
 coefficient identity, and has explicit formulas on monomials.
 
 ## Main declarations
 
-* `novikovSeriesMul`: convolution bundled as a Novikov series.
-* `novikovSeriesMul_map`: naturality under additive coefficient maps.
-* `novikovSeriesMul_assoc`: associativity for compatible biadditive maps.
-* `novikovSeriesMul_monomial`: convolution of two monomials.
+* `NovikovSeries.convolution`: convolution bundled as a Novikov series.
+* `NovikovSeries.convolution_map`: naturality under additive coefficient maps.
+* `NovikovSeries.convolution_assoc`: associativity for compatible biadditive maps.
+* `NovikovSeries.monomial_convolution_monomial`: convolution of two monomials.
 -/
 
 @[expose] public section
 
 open Pointwise
 
-namespace Novikov
+namespace Novikov.NovikovSeries
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S}
 variable {ι : Type*} [Fintype ι]
-variable {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+variable {A B C : Type*}
+
+/-- The pairs of supported exponents contributing to one convolution coefficient are finite. -/
+lemma finite_pairs [Zero A] [Zero B] (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
+    (d : ι → Γ) :
+    {p : (ι → Γ) × (ι → Γ) | p.1 + p.2 = d ∧ f p.1 ≠ 0 ∧ g p.2 ≠ 0}.Finite :=
+  finite_pair_sum_eq f.isNovikovFinite_support g.isNovikovFinite_support d
+
+/-- The triples of supported exponents contributing to an iterated convolution are finite. -/
+lemma finite_triples [Zero A] [Zero B] [Zero C] (f : NovikovSeries Γ ι A)
+    (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C) (d : ι → Γ) :
+    {t : (ι → Γ) × (ι → Γ) × (ι → Γ) |
+      t.1 + t.2.1 + t.2.2 = d ∧ f t.1 ≠ 0 ∧ g t.2.1 ≠ 0 ∧ h t.2.2 ≠ 0}.Finite :=
+  finite_triple_sum_eq f.isNovikovFinite_support g.isNovikovFinite_support
+    h.isNovikovFinite_support d
+
+variable [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C]
 
 /-- The coefficient at `d` of the convolution of `f` and `g` via the biadditive map `α`. -/
-noncomputable def novikovSeriesMulFun
+noncomputable def convolutionCoeff
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
     (α : A →+ B →+ C) (d : ι → Γ) : C :=
-  let S : Finset ((ι → Γ) × (ι → Γ)) :=
-    (finite_pair_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val) f.prop g.prop d).toFinset
-  Finset.sum S fun p : (ι → Γ) × (ι → Γ) => α (f p.1) (g p.2)
+  ∑ p ∈ (f.finite_pairs g d).toFinset, α (f p.1) (g p.2)
 
-lemma novikovSeriesMul_largerSum
+lemma convolutionCoeff_eq_sum_of_subset
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
     (α : A →+ B →+ C) (d : ι → Γ) (S : Finset ((ι → Γ) × (ι → Γ)))
-    (hs : (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport g.val) f.prop g.prop d).toFinset ⊆ S)
+    (hs : (f.finite_pairs g d).toFinset ⊆ S)
     (h_sum : ∀ p ∈ S, p.1 + p.2 = d) :
-    novikovSeriesMulFun f g α d = 
-    Finset.sum S fun p : (ι → Γ) × (ι → Γ) => α (f p.1) (g p.2) := by
-  simp only [novikovSeriesMulFun]
+    convolutionCoeff f g α d = ∑ p ∈ S, α (f p.1) (g p.2) := by
+  simp only [convolutionCoeff]
   apply Finset.sum_subset hs
   intro p hp hnot
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hnot
@@ -59,20 +72,18 @@ lemma novikovSeriesMul_largerSum
       exact ⟨hf, hnot⟩
     rw [hg, map_zero]
 
-lemma isNovikovSeries_mul {B C : Type*} [AddCommGroup B] [AddCommGroup C]
+lemma isNovikovSeries_convolutionCoeff
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (α : A →+ B →+ C) :
-    isNovikovSeries (fun d => ∑ x ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport g.val) f.prop g.prop d).toFinset, α (f x.1) (g x.2)) := by
+    IsNovikovSeries (convolutionCoeff f g α) := by
   intro s hs L
   let P := {p : (ι → Γ) × (ι → Γ) | f p.1 ≠ 0 ∧ g p.2 ≠ 0 ∧ ∑ i, s i * (p.1 i + p.2 i : ℝ) < L}
   have hP : P.Finite :=
-    finite_pair_lt (T1 := fnSupport f.val) (T2 := fnSupport g.val) f.prop g.prop s hs L
+    finite_pair_lt f.isNovikovFinite_support g.isNovikovFinite_support s hs L
   let f_sum : (ι → Γ) × (ι → Γ) → (ι → Γ) := fun p => p.1 + p.2
   refine Set.Finite.subset (hP.image f_sum) (fun d hd => ?_)
   rcases hd with ⟨hne, hlt⟩
-  obtain ⟨p, hp, hprod_nz⟩ : ∃ p ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport g.val) f.prop g.prop d).toFinset, α (f p.1) (g p.2) ≠ 0 := by
-    change (∑ x ∈ _, _) ≠ 0 at hne
+  obtain ⟨p, hp, hprod_nz⟩ : ∃ p ∈ (f.finite_pairs g d).toFinset, α (f p.1) (g p.2) ≠ 0 := by
+    change convolutionCoeff f g α d ≠ 0 at hne
     contrapose! hne
     exact Finset.sum_eq_zero hne
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
@@ -86,33 +97,25 @@ lemma isNovikovSeries_mul {B C : Type*} [AddCommGroup B] [AddCommGroup C]
   refine ⟨hp.2.1, hp.2.2, ?_⟩
   rwa [h_sum_eq]
 
-lemma is_novikov_series_novikovSeriesMulFun
-    (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
-    (α : A →+ B →+ C) : isNovikovSeries (novikovSeriesMulFun f g α) :=
-  isNovikovSeries_mul f g α
-
 /-- The convolution of two Novikov series via the biadditive coefficient map `α`. -/
-noncomputable def novikovSeriesMul
+noncomputable def convolution
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
     (α : A →+ B →+ C) : NovikovSeries Γ ι C :=
-  ⟨novikovSeriesMulFun f g α, is_novikov_series_novikovSeriesMulFun f g α⟩
+  ⟨convolutionCoeff f g α, isNovikovSeries_convolutionCoeff f g α⟩
 
-lemma novikovSeriesMul_zero_mul
-    (f : NovikovSeries Γ ι B) (α : A →+ B →+ C) : novikovSeriesMul 0 f α = 0 := by
+lemma zero_convolution
+    (f : NovikovSeries Γ ι B) (α : A →+ B →+ C) : convolution 0 f α = 0 := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun, ZeroMemClass.coe_zero, Pi.zero_apply,
-    mem_fnSupport, ne_eq, not_true_eq_false, false_and, and_false, Set.ofPred_false,
-    Set.toFinite_toFinset, Set.toFinset_empty, Finset.sum_empty]
+  simp [convolution, convolutionCoeff]
 
-lemma novikovSeriesMul_mul_zero
-    (f : NovikovSeries Γ ι A) (α : A →+ B →+ C) : novikovSeriesMul f 0 α = 0 := by
+lemma convolution_zero
+    (f : NovikovSeries Γ ι A) (α : A →+ B →+ C) : convolution f 0 α = 0 := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun, mem_fnSupport, ne_eq, ZeroMemClass.coe_zero,
-    Pi.zero_apply, not_true_eq_false, and_false, Set.ofPred_false, Set.toFinite_toFinset,
-    Set.toFinset_empty, Finset.sum_empty]
+  simp [convolution, convolutionCoeff]
 
-lemma support_mul_subset (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (α : A →+ B →+ C) :
-    (novikovSeriesMul f g α).support ⊆ f.support + g.support := by
+lemma support_convolution_subset (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
+    (α : A →+ B →+ C) :
+    (convolution f g α).support ⊆ f.support + g.support := by
   intro d hd
   rw [NovikovSeries.mem_support] at hd
   contrapose hd
@@ -124,23 +127,17 @@ lemma support_mul_subset (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B)
   apply hd
   exact ⟨p.1, hp.2.1, p.2, hp.2.2, hp.1⟩
 
-private lemma novikovSeriesMul_right_distrib_core
+private lemma convolution_right_distrib_core
     (f g : NovikovSeries Γ ι A) (h : NovikovSeries Γ ι B) (α : A →+ B →+ C) (d : ι → Γ) :
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport (f + g).val)
-      (T2 := fnSupport h.val) (f + g).prop h.prop d).toFinset,
+    (∑ p ∈ ((f + g).finite_pairs h d).toFinset,
       α (f p.1 + g p.1) (h p.2)) =
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport h.val) f.prop h.prop d).toFinset,
+    (∑ p ∈ (f.finite_pairs h d).toFinset,
       α (f p.1) (h p.2)) +
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport g.val)
-      (T2 := fnSupport h.val) g.prop h.prop d).toFinset,
+    (∑ p ∈ (g.finite_pairs h d).toFinset,
       α (g p.1) (h p.2)) := by
-  let Sfg := (finite_pair_sum_eq (T1 := fnSupport (f + g).val)
-    (T2 := fnSupport h.val) (f + g).prop h.prop d).toFinset
-  let Sf := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport h.val) f.prop h.prop d).toFinset
-  let Sg := (finite_pair_sum_eq (T1 := fnSupport g.val)
-    (T2 := fnSupport h.val) g.prop h.prop d).toFinset
+  let Sfg := ((f + g).finite_pairs h d).toFinset
+  let Sf := (f.finite_pairs h d).toFinset
+  let Sg := (g.finite_pairs h d).toFinset
   let T := Sf ∪ Sg
   have mem_Sf (p) : p ∈ Sf ↔ p.1 + p.2 = d ∧ f p.1 ≠ 0 ∧ h p.2 ≠ 0 := by simp [Sf]
   have mem_Sg (p) : p ∈ Sg ↔ p.1 + p.2 = d ∧ g p.1 ≠ 0 ∧ h p.2 ≠ 0 := by simp [Sg]
@@ -152,8 +149,8 @@ private lemma novikovSeriesMul_right_distrib_core
       apply Finset.mem_union.mpr
       have hdisj : f p.1 ≠ 0 ∨ g p.1 ≠ 0 := by
         by_contra! h
-        have hzero : (f + g).val p.1 = 0 := by
-          simpa [AddSubgroup.coe_add, Pi.add_apply] using
+        have hzero : (f + g).coeff p.1 = 0 := by
+          simpa [coeff_add] using
             show f p.1 + g p.1 = 0 from by simp [h.1, h.2]
         exact hfg_nz hzero
       rcases hdisj with (hf | hg)
@@ -204,30 +201,24 @@ private lemma novikovSeriesMul_right_distrib_core
   refine Finset.sum_congr rfl fun p _ => ?_
   simp [map_add]
 
-lemma novikovSeriesMul_right_distrib
+lemma add_convolution
     (f g : NovikovSeries Γ ι A) (h : NovikovSeries Γ ι B) (α : A →+ B →+ C) :
-    novikovSeriesMul (f + g) h α = novikovSeriesMul f h α + novikovSeriesMul g h α := by
+    convolution (f + g) h α = convolution f h α + convolution g h α := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun, AddSubgroup.coe_add, Pi.add_apply]
-  simpa [map_add, Finset.sum_add_distrib] using novikovSeriesMul_right_distrib_core f g h α d
+  simp only [convolution, convolutionCoeff, coeff_add]
+  simpa [map_add, Finset.sum_add_distrib] using convolution_right_distrib_core f g h α d
 
-private lemma novikovSeriesMul_left_distrib_core
+private lemma convolution_left_distrib_core
     (f : NovikovSeries Γ ι A) (g h : NovikovSeries Γ ι B) (α : A →+ B →+ C) (d : ι → Γ) :
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport (g + h).val) f.prop (g + h).prop d).toFinset,
+    (∑ p ∈ (f.finite_pairs (g + h) d).toFinset,
       α (f p.1) (g p.2 + h p.2)) =
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport g.val) f.prop g.prop d).toFinset,
+    (∑ p ∈ (f.finite_pairs g d).toFinset,
       α (f p.1) (g p.2)) +
-    (∑ p ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport h.val) f.prop h.prop d).toFinset,
+    (∑ p ∈ (f.finite_pairs h d).toFinset,
       α (f p.1) (h p.2)) := by
-  let Sgh := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport (g + h).val) f.prop (g + h).prop d).toFinset
-  let Sg := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport g.val) f.prop g.prop d).toFinset
-  let Sh := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport h.val) f.prop h.prop d).toFinset
+  let Sgh := (f.finite_pairs (g + h) d).toFinset
+  let Sg := (f.finite_pairs g d).toFinset
+  let Sh := (f.finite_pairs h d).toFinset
   let T := Sg ∪ Sh
   have mem_Sg (p) : p ∈ Sg ↔ p.1 + p.2 = d ∧ f p.1 ≠ 0 ∧ g p.2 ≠ 0 := by simp [Sg]
   have mem_Sh (p) : p ∈ Sh ↔ p.1 + p.2 = d ∧ f p.1 ≠ 0 ∧ h p.2 ≠ 0 := by simp [Sh]
@@ -239,8 +230,8 @@ private lemma novikovSeriesMul_left_distrib_core
       apply Finset.mem_union.mpr
       have hdisj : g p.2 ≠ 0 ∨ h p.2 ≠ 0 := by
         by_contra! hboth
-        have hzero : (g + h).val p.2 = 0 := by
-          simpa [AddSubgroup.coe_add, Pi.add_apply] using
+        have hzero : (g + h).coeff p.2 = 0 := by
+          simpa [coeff_add] using
             show g p.2 + h p.2 = 0 from by simp [hboth.1, hboth.2]
         exact hgh_nz hzero
       rcases hdisj with (hg | hh)
@@ -291,24 +282,22 @@ private lemma novikovSeriesMul_left_distrib_core
   refine Finset.sum_congr rfl fun p _ => ?_
   simp [map_add]
 
-lemma novikovSeriesMul_left_distrib
+lemma convolution_add
     (f : NovikovSeries Γ ι A) (g h : NovikovSeries Γ ι B) (α : A →+ B →+ C) :
-    novikovSeriesMul f (g + h) α = novikovSeriesMul f g α + novikovSeriesMul f h α := by
+    convolution f (g + h) α = convolution f g α + convolution f h α := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun, AddSubgroup.coe_add, Pi.add_apply]
-  simpa [map_add, Finset.sum_add_distrib] using novikovSeriesMul_left_distrib_core f g h α d
+  simp only [convolution, convolutionCoeff, coeff_add]
+  simpa [map_add, Finset.sum_add_distrib] using convolution_left_distrib_core f g h α d
 
-lemma novikovSeriesMul_comm {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+lemma convolution_comm {A B C : Type*} [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (α : A →+ B →+ C) (α' : B →+ A →+ C)
     (hcomm : ∀ a b, α a b = α' b a) :
-    novikovSeriesMul f g α = novikovSeriesMul g f α' := by
+    convolution f g α = convolution g f α' := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun]
+  simp only [convolution, convolutionCoeff]
   have hswap :
-      (finite_pair_sum_eq (T1 := fnSupport f.val)
-        (T2 := fnSupport g.val) f.prop g.prop d).toFinset.image (fun p => (p.2, p.1)) =
-      (finite_pair_sum_eq (T1 := fnSupport g.val)
-        (T2 := fnSupport f.val) g.prop f.prop d).toFinset := by
+      (f.finite_pairs g d).toFinset.image (fun p => (p.2, p.1)) =
+      (g.finite_pairs f d).toFinset := by
     ext ⟨d1, d2⟩
     simp only [Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq,
       Prod.exists, Prod.mk.injEq]
@@ -328,27 +317,25 @@ lemma novikovSeriesMul_comm {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [A
     simp only [Prod.mk.injEq] at h_eq
     exact Prod.ext h_eq.2 h_eq.1
 
-/-- Naturality of `novikovSeriesMul` in both arguments: applying an
-`AddMonoidHom` on the values of `novikovSeriesMul f s α` is the same as
+/-- Naturality of `convolution` in both arguments: applying an
+`AddMonoidHom` on the values of `convolution f s α` is the same as
 multiplying transformed series `f', s'` under a compatible bilinear
 operation `α'`. -/
-lemma novikovSeriesMul_map {A' B' C' : Type*}
-    [AddCommGroup A'] [AddCommGroup B'] [AddCommGroup C']
+lemma convolution_map {A' B' C' : Type*}
+    [AddCommMonoid A'] [AddCommMonoid B'] [AddCommMonoid C']
     (φa : A →+ A') (φb : B →+ B') (φc : C →+ C')
     (α : A →+ B →+ C) (α' : A' →+ B' →+ C')
     (hcompat : ∀ a b, φc (α a b) = α' (φa a) (φb b))
     (f : NovikovSeries Γ ι A) (s : NovikovSeries Γ ι B)
     (f' : NovikovSeries Γ ι A') (s' : NovikovSeries Γ ι B')
-    (hf : ∀ d, f'.val d = φa (f.val d))
-    (hs : ∀ d, s'.val d = φb (s.val d))
+    (hf : ∀ d, f'.coeff d = φa (f.coeff d))
+    (hs : ∀ d, s'.coeff d = φb (s.coeff d))
     (d : ι → Γ) :
-    φc ((novikovSeriesMul f s α).val d) = (novikovSeriesMul f' s' α').val d := by
-  set S : Finset ((ι → Γ) × (ι → Γ)) := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport s.val) f.prop s.prop d).toFinset with hSdef
-  have hLHS : (novikovSeriesMul f s α).val d
-      = ∑ p ∈ S, α (f.val p.1) (s.val p.2) := rfl
-  have hsub : (finite_pair_sum_eq (T1 := fnSupport f'.val)
-      (T2 := fnSupport s'.val) f'.prop s'.prop d).toFinset ⊆ S := by
+    φc ((convolution f s α).coeff d) = (convolution f' s' α').coeff d := by
+  set S : Finset ((ι → Γ) × (ι → Γ)) := (f.finite_pairs s d).toFinset with hSdef
+  have hLHS : (convolution f s α).coeff d
+      = ∑ p ∈ S, α (f.coeff p.1) (s.coeff p.2) := rfl
+  have hsub : (f'.finite_pairs s' d).toFinset ⊆ S := by
     intro p hp
     simp only [Set.Finite.mem_toFinset, hSdef] at hp ⊢
     refine ⟨hp.1, ?_, ?_⟩
@@ -358,33 +345,29 @@ lemma novikovSeriesMul_map {A' B' C' : Type*}
     intro p hp
     simp only [Set.Finite.mem_toFinset, hSdef] at hp
     exact hp.1
-  have hRHS : (novikovSeriesMul f' s' α').val d
-      = ∑ p ∈ S, α' (f'.val p.1) (s'.val p.2) :=
-    novikovSeriesMul_largerSum f' s' α' d S hsub hsum_S
+  have hRHS : (convolution f' s' α').coeff d
+      = ∑ p ∈ S, α' (f'.coeff p.1) (s'.coeff p.2) :=
+    convolutionCoeff_eq_sum_of_subset f' s' α' d S hsub hsum_S
   rw [hLHS, hRHS, map_sum]
   exact Finset.sum_congr rfl fun p _ => by rw [hf, hs, hcompat]
 
-lemma novikovSeriesMul_left_sum_subset {A B C D F : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup D] [AddCommGroup F]
+lemma convolution_left_sum_subset {A B C D F : Type*}
+    [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid D] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (α : A →+ B →+ D) (β : D →+ C →+ F) (d : ι → Γ) :
-    let P := (finite_pair_sum_eq (T1 := fnSupport (novikovSeriesMul f g α).val)
-      (T2 := fnSupport h.val) (novikovSeriesMul f g α).prop h.prop d).toFinset
-    let Q := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset.image
+    let P := ((convolution f g α).finite_pairs h d).toFinset
+    let Q := (f.finite_triples g h d).toFinset.image
       (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1 + t.2.1, t.2.2))
-    ∑ p ∈ P, β ((novikovSeriesMul f g α) p.1) (h p.2) =
-    ∑ p ∈ Q, β ((novikovSeriesMul f g α) p.1) (h p.2) := by
+    ∑ p ∈ P, β ((convolution f g α) p.1) (h p.2) =
+    ∑ p ∈ Q, β ((convolution f g α) p.1) (h p.2) := by
   intro P Q
-  have hfg_def : ∀ p : ι → Γ, (novikovSeriesMul f g α) p =
-      ∑ q ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-        (T2 := fnSupport g.val) f.prop g.prop p).toFinset, α (f q.1) (g q.2) := fun _ => rfl
+  have hfg_def : ∀ p : ι → Γ, (convolution f g α) p =
+      ∑ q ∈ (f.finite_pairs g p).toFinset, α (f q.1) (g q.2) := fun _ => rfl
   have hPQ : P ⊆ Q := by
     intro p hp
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
     obtain ⟨hp_sum, hp_fg, hp_h⟩ := hp
-    have hFCS_ne : (finite_pair_sum_eq (T1 := fnSupport f.val)
-        (T2 := fnSupport g.val) f.prop g.prop p.1).toFinset.Nonempty := by
+    have hFCS_ne : (f.finite_pairs g p.1).toFinset.Nonempty := by
       by_contra h_emp
       rw [Finset.not_nonempty_iff_eq_empty] at h_emp
       apply hp_fg
@@ -407,7 +390,7 @@ lemma novikovSeriesMul_left_sum_subset {A B C D F : Type*}
   have hh_q : h q.2 ≠ 0 := by rw [← hteq]; exact htT.2.2.2
   have hsum_q : q.1 + q.2 = d := by
     rw [← hteq]; change t.1 + t.2.1 + t.2.2 = d; exact htT.1
-  have hfg_zero : (novikovSeriesMul f g α) q.1 = 0 := by
+  have hfg_zero : (convolution f g α) q.1 = 0 := by
     by_contra hne
     apply hqnotP
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq]
@@ -415,19 +398,15 @@ lemma novikovSeriesMul_left_sum_subset {A B C D F : Type*}
   rw [hfg_zero, map_zero, AddMonoidHom.zero_apply]
 
 lemma sum_triple_support_left {A B C F : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup F]
+    [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (d : ι → Γ) (W : (ι → Γ) × (ι → Γ) × (ι → Γ) → F) :
-    ∑ σ ∈ ((finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-        (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset.image
+    ∑ σ ∈ ((f.finite_triples g h d).toFinset.image
         (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1 + t.2.1, t.2.2))).sigma
-        (fun q => (finite_pair_sum_eq (T1 := fnSupport f.val)
-          (T2 := fnSupport g.val) f.prop g.prop q.1).toFinset),
+        (fun q => (f.finite_pairs g q.1).toFinset),
       W (σ.2.1, σ.2.2, σ.1.2) =
-    ∑ t ∈ (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset, W t := by
-  let T := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-    (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset
+    ∑ t ∈ (f.finite_triples g h d).toFinset, W t := by
+  let T := (f.finite_triples g h d).toFinset
   let Q := T.image (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1 + t.2.1, t.2.2))
   refine Finset.sum_nbij'
     (i := fun σ => (σ.2.1, σ.2.2, σ.1.2))
@@ -474,28 +453,23 @@ lemma sum_triple_support_left {A B C F : Type*}
   · intro σ _
     rfl
 
-lemma novikovSeriesMul_right_sum_subset {A B C E F : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup E] [AddCommGroup F]
+lemma convolution_right_sum_subset {A B C E F : Type*}
+    [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid E] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (γ : B →+ C →+ E) (δ : A →+ E →+ F) (d : ι → Γ) :
-    let P := (finite_pair_sum_eq (T1 := fnSupport f.val)
-      (T2 := fnSupport (novikovSeriesMul g h γ).val)
-      f.prop (novikovSeriesMul g h γ).prop d).toFinset
-    let Q := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset.image
+    let P := (f.finite_pairs (convolution g h γ) d).toFinset
+    let Q := (f.finite_triples g h d).toFinset.image
       (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1, t.2.1 + t.2.2))
-    ∑ p ∈ P, δ (f p.1) ((novikovSeriesMul g h γ) p.2) =
-    ∑ p ∈ Q, δ (f p.1) ((novikovSeriesMul g h γ) p.2) := by
+    ∑ p ∈ P, δ (f p.1) ((convolution g h γ) p.2) =
+    ∑ p ∈ Q, δ (f p.1) ((convolution g h γ) p.2) := by
   intro P Q
-  have hgh_def : ∀ p : ι → Γ, (novikovSeriesMul g h γ) p =
-      ∑ q ∈ (finite_pair_sum_eq (T1 := fnSupport g.val)
-        (T2 := fnSupport h.val) g.prop h.prop p).toFinset, γ (g q.1) (h q.2) := fun _ => rfl
+  have hgh_def : ∀ p : ι → Γ, (convolution g h γ) p =
+      ∑ q ∈ (g.finite_pairs h p).toFinset, γ (g q.1) (h q.2) := fun _ => rfl
   have hPQ : P ⊆ Q := by
     intro p hp
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq] at hp
     obtain ⟨hp_sum, hp_f, hp_gh⟩ := hp
-    have hFCS_ne : (finite_pair_sum_eq (T1 := fnSupport g.val)
-        (T2 := fnSupport h.val) g.prop h.prop p.2).toFinset.Nonempty := by
+    have hFCS_ne : (g.finite_pairs h p.2).toFinset.Nonempty := by
       by_contra h_emp
       rw [Finset.not_nonempty_iff_eq_empty] at h_emp
       apply hp_gh
@@ -519,7 +493,7 @@ lemma novikovSeriesMul_right_sum_subset {A B C E F : Type*}
   have hsum_q : q.1 + q.2 = d := by
     rw [← hteq]; change t.1 + (t.2.1 + t.2.2) = d
     rw [← add_assoc]; exact htT.1
-  have hgh_zero : (novikovSeriesMul g h γ) q.2 = 0 := by
+  have hgh_zero : (convolution g h γ) q.2 = 0 := by
     by_contra hne
     apply hqnotP
     simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq]
@@ -527,19 +501,15 @@ lemma novikovSeriesMul_right_sum_subset {A B C E F : Type*}
   rw [hgh_zero, map_zero]
 
 lemma sum_triple_support_right {A B C F : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup F]
+    [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (d : ι → Γ) (W : (ι → Γ) × (ι → Γ) × (ι → Γ) → F) :
-    ∑ σ ∈ ((finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-        (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset.image
+    ∑ σ ∈ ((f.finite_triples g h d).toFinset.image
         (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1, t.2.1 + t.2.2))).sigma
-        (fun q => (finite_pair_sum_eq (T1 := fnSupport g.val)
-          (T2 := fnSupport h.val) g.prop h.prop q.2).toFinset),
+        (fun q => (g.finite_pairs h q.2).toFinset),
       W (σ.1.1, σ.2.1, σ.2.2) =
-    ∑ t ∈ (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset, W t := by
-  let T := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-    (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset
+    ∑ t ∈ (f.finite_triples g h d).toFinset, W t := by
+  let T := (f.finite_triples g h d).toFinset
   let Q := T.image (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1, t.2.1 + t.2.2))
   refine Finset.sum_nbij'
     (i := fun σ => (σ.1.1, σ.2.1, σ.2.2))
@@ -589,45 +559,38 @@ lemma sum_triple_support_right {A B C F : Type*}
 
 /-- Auxiliary: the iterated product `(f * g) * h` evaluated at `d` rewrites as a sum over the
 finite triple support of `(f, g, h)` at `d`. -/
-private lemma novikovSeriesMul_left_eq_triple_sum {A B C D F : Type*}
-    [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup D] [AddCommGroup F]
+private lemma convolution_left_eq_triple_sum {A B C D F : Type*}
+    [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid D] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (α : A →+ B →+ D) (β : D →+ C →+ F) (d : ι → Γ) :
-    (novikovSeriesMul (novikovSeriesMul f g α) h β) d =
-    ∑ t ∈ (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset,
+    (convolution (convolution f g α) h β) d =
+    ∑ t ∈ (f.finite_triples g h d).toFinset,
       β (α (f t.1) (g t.2.1)) (h t.2.2) := by
   classical
-  let T := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-    (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset
-  let P := (finite_pair_sum_eq (T1 := fnSupport (novikovSeriesMul f g α).val)
-    (T2 := fnSupport h.val) (novikovSeriesMul f g α).prop h.prop d).toFinset
+  let T := (f.finite_triples g h d).toFinset
+  let P := ((convolution f g α).finite_pairs h d).toFinset
   let Q := T.image (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1 + t.2.1, t.2.2))
-  have h_P_Q : ∑ p ∈ P, β ((novikovSeriesMul f g α) p.1) (h p.2) =
-    ∑ p ∈ Q, β ((novikovSeriesMul f g α) p.1) (h p.2) :=
-      novikovSeriesMul_left_sum_subset f g h α β d
-  change ∑ p ∈ P, β ((novikovSeriesMul f g α) p.1) (h p.2) = _
+  have h_P_Q : ∑ p ∈ P, β ((convolution f g α) p.1) (h p.2) =
+    ∑ p ∈ Q, β ((convolution f g α) p.1) (h p.2) :=
+      convolution_left_sum_subset f g h α β d
+  change ∑ p ∈ P, β ((convolution f g α) p.1) (h p.2) = _
   rw [h_P_Q]
   have hexp : ∀ q ∈ Q,
-      β ((novikovSeriesMul f g α) q.1) (h q.2) =
-      ∑ pq ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-        (T2 := fnSupport g.val) f.prop g.prop q.1).toFinset,
+      β ((convolution f g α) q.1) (h q.2) =
+      ∑ pq ∈ (f.finite_pairs g q.1).toFinset,
         β (α (f pq.1) (g pq.2)) (h q.2) := by
     intro q _
-    have hfg_def : ∀ p : ι → Γ, (novikovSeriesMul f g α) p =
-        ∑ q ∈ (finite_pair_sum_eq (T1 := fnSupport f.val)
-          (T2 := fnSupport g.val) f.prop g.prop p).toFinset, α (f q.1) (g q.2) := fun _ => rfl
+    have hfg_def : ∀ p : ι → Γ, (convolution f g α) p =
+        ∑ q ∈ (f.finite_pairs g p).toFinset, α (f q.1) (g q.2) := fun _ => rfl
     rw [hfg_def]
     have key := map_sum (β.flip (h q.2))
         (fun pq : (ι → Γ) × (ι → Γ) => α (f pq.1) (g pq.2))
-        (finite_pair_sum_eq (T1 := fnSupport f.val)
-          (T2 := fnSupport g.val) f.prop g.prop q.1).toFinset
+        (f.finite_pairs g q.1).toFinset
     simp only [AddMonoidHom.flip_apply] at key
     exact key
   rw [Finset.sum_congr rfl hexp]
   rw [← Finset.sum_sigma (s := Q)
-      (t := fun q => (finite_pair_sum_eq (T1 := fnSupport f.val)
-        (T2 := fnSupport g.val) f.prop g.prop q.1).toFinset)
+      (t := fun q => (f.finite_pairs g q.1).toFinset)
       (f := fun σ : (q : (ι → Γ) × (ι → Γ)) × ((ι → Γ) × (ι → Γ)) =>
         β (α (f σ.2.1) (g σ.2.2)) (h σ.1.2))]
   exact sum_triple_support_left f g h d (fun t => β (α (f t.1) (g t.2.1)) (h t.2.2))
@@ -635,80 +598,73 @@ private lemma novikovSeriesMul_left_eq_triple_sum {A B C D F : Type*}
 omit [Fintype ι] in
 /-- Auxiliary: the iterated product `f * (g * h)` evaluated at `d` rewrites as a sum over the
 finite triple support of `(f, g, h)` at `d`. -/
-private lemma novikovSeriesMul_right_eq_triple_sum {A B C E F : Type*}
-    [Fintype ι] [AddCommGroup A] [AddCommGroup B] [AddCommGroup C] [AddCommGroup E] [AddCommGroup F]
+private lemma convolution_right_eq_triple_sum {A B C E F : Type*}
+    [Fintype ι] [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid E]
+    [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (γ : B →+ C →+ E) (δ : A →+ E →+ F) (d : ι → Γ) :
-    (novikovSeriesMul f (novikovSeriesMul g h γ) δ) d =
-    ∑ t ∈ (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-      (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset,
+    (convolution f (convolution g h γ) δ) d =
+    ∑ t ∈ (f.finite_triples g h d).toFinset,
       δ (f t.1) (γ (g t.2.1) (h t.2.2)) := by
   classical
-  let T := (finite_triple_sum_eq (T1 := fnSupport f.val) (T2 := fnSupport g.val)
-    (T3 := fnSupport h.val) f.prop g.prop h.prop d).toFinset
-  let P := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport (novikovSeriesMul g h γ).val) f.prop (novikovSeriesMul g h γ).prop d).toFinset
+  let T := (f.finite_triples g h d).toFinset
+  let P := (f.finite_pairs (convolution g h γ) d).toFinset
   let Q := T.image (fun t : (ι → Γ) × (ι → Γ) × (ι → Γ) => (t.1, t.2.1 + t.2.2))
-  have h_P_Q : ∑ p ∈ P, δ (f p.1) ((novikovSeriesMul g h γ) p.2) =
-    ∑ p ∈ Q, δ (f p.1) ((novikovSeriesMul g h γ) p.2) :=
-      novikovSeriesMul_right_sum_subset f g h γ δ d
-  change ∑ p ∈ P, δ (f p.1) ((novikovSeriesMul g h γ) p.2) = _
+  have h_P_Q : ∑ p ∈ P, δ (f p.1) ((convolution g h γ) p.2) =
+    ∑ p ∈ Q, δ (f p.1) ((convolution g h γ) p.2) :=
+      convolution_right_sum_subset f g h γ δ d
+  change ∑ p ∈ P, δ (f p.1) ((convolution g h γ) p.2) = _
   rw [h_P_Q]
   have hexp : ∀ q ∈ Q,
-      δ (f q.1) ((novikovSeriesMul g h γ) q.2) =
-      ∑ pq ∈ (finite_pair_sum_eq (T1 := fnSupport g.val)
-        (T2 := fnSupport h.val) g.prop h.prop q.2).toFinset,
+      δ (f q.1) ((convolution g h γ) q.2) =
+      ∑ pq ∈ (g.finite_pairs h q.2).toFinset,
         δ (f q.1) (γ (g pq.1) (h pq.2)) := by
     intro q _
-    have hgh_def : ∀ p : ι → Γ, (novikovSeriesMul g h γ) p =
-        ∑ q ∈ (finite_pair_sum_eq (T1 := fnSupport g.val)
-          (T2 := fnSupport h.val) g.prop h.prop p).toFinset, γ (g q.1) (h q.2) := fun _ => rfl
+    have hgh_def : ∀ p : ι → Γ, (convolution g h γ) p =
+        ∑ q ∈ (g.finite_pairs h p).toFinset, γ (g q.1) (h q.2) := fun _ => rfl
     rw [hgh_def]
     exact map_sum (δ (f q.1))
         (fun pq : (ι → Γ) × (ι → Γ) => γ (g pq.1) (h pq.2))
-        (finite_pair_sum_eq (T1 := fnSupport g.val)
-          (T2 := fnSupport h.val) g.prop h.prop q.2).toFinset
+        (g.finite_pairs h q.2).toFinset
   rw [Finset.sum_congr rfl hexp]
   rw [← Finset.sum_sigma (s := Q)
-      (t := fun q => (finite_pair_sum_eq (T1 := fnSupport g.val)
-        (T2 := fnSupport h.val) g.prop h.prop q.2).toFinset)
+      (t := fun q => (g.finite_pairs h q.2).toFinset)
       (f := fun σ : (q : (ι → Γ) × (ι → Γ)) × ((ι → Γ) × (ι → Γ)) =>
         δ (f σ.1.1) (γ (g σ.2.1) (h σ.2.2)))]
   exact sum_triple_support_right f g h d (fun t => δ (f t.1) (γ (g t.2.1) (h t.2.2)))
 
-lemma novikovSeriesMul_assoc {A B C D E F : Type*} [AddCommGroup A]
-    [AddCommGroup B] [AddCommGroup C] [AddCommGroup D] [AddCommGroup E] [AddCommGroup F]
+lemma convolution_assoc {A B C D E F : Type*} [AddCommMonoid A]
+    [AddCommMonoid B] [AddCommMonoid C] [AddCommMonoid D] [AddCommMonoid E] [AddCommMonoid F]
     (f : NovikovSeries Γ ι A) (g : NovikovSeries Γ ι B) (h : NovikovSeries Γ ι C)
     (α : A →+ B →+ D) (β : D →+ C →+ F) (γ : B →+ C →+ E) (δ : A →+ E →+ F)
     (hass : ∀ (a : A) (b : B) (c : C), β (α a b) c = δ a (γ b c)) :
-    novikovSeriesMul (novikovSeriesMul f g α) h β =
-      novikovSeriesMul f (novikovSeriesMul g h γ) δ := by
+    convolution (convolution f g α) h β =
+      convolution f (convolution g h γ) δ := by
   ext d
-  rw [novikovSeriesMul_left_eq_triple_sum f g h α β d,
-      novikovSeriesMul_right_eq_triple_sum f g h γ δ d]
+  rw [convolution_left_eq_triple_sum f g h α β d,
+      convolution_right_eq_triple_sum f g h γ δ d]
   refine Finset.sum_congr rfl (fun t _ => ?_)
   exact hass _ _ _
 
-lemma novikovSeriesMul_left_monomial
+lemma monomial_convolution
     (a : A) (f : NovikovSeries Γ ι B) (α : A →+ B →+ C) (d e : ι → Γ) :
-      (novikovSeriesMul (novikovMonomial a d) f α) (d + e) = α a (f e) := by
-  simp only [novikovSeriesMul, novikovSeriesMulFun]
-  set P := (finite_pair_sum_eq (T1 := fnSupport (novikovMonomial a d).val)
-    (T2 := fnSupport f.val) (novikovMonomial a d).prop f.prop (d+e)).toFinset
+      (convolution (monomial a d) f α) (d + e) = α a (f e) := by
+  simp only [convolution, convolutionCoeff]
+  set P := ((monomial a d).finite_pairs f (d+e)).toFinset
   by_cases ha : a = 0
-  · have : novikovMonomial a d = 0 := by
-      rw [novikovMonomial]
+  · have : monomial a d = 0 := by
+      rw [monomial]
       simp_all only [ite_self]
       rfl
     rw [this]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, map_zero, AddMonoidHom.zero_apply,
+    simp only [coeff_zero, map_zero, AddMonoidHom.zero_apply,
       Finset.sum_const_zero]
     simp_all only [map_zero, AddMonoidHom.zero_apply]
   · have hp : P ⊆ {(d, e)} := by
       intro p hp
       simp_all only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, P]
       rcases hp with ⟨hsum, hl, hr⟩
-      rw [novikovMonomial] at hl
+      rw [monomial] at hl
       have hp1 : p.1 = d := by simp_all only [ne_eq, ite_eq_right_iff, imp_false, Decidable.not_not]
       have hp2 : p.2 = e := by subst hp1; simp_all only [add_right_inj]
       subst hp1 hp2
@@ -716,33 +672,32 @@ lemma novikovSeriesMul_left_monomial
     by_cases hpem : P = ∅
     · rw [hpem, Finset.sum_empty]
       have nel : (d, e) ∉ P := by simp_all only [Finset.notMem_empty, not_false_eq_true, P]
-      simp only [Set.Finite.mem_toFinset, Set.notMem_ofPred_iff, mem_fnSupport, P] at nel
+      simp only [Set.Finite.mem_toFinset, Set.notMem_ofPred_iff, P] at nel
       push Not at nel
-      rw [novikovMonomial] at nel
+      rw [monomial] at nel
       simp_all only [ne_eq, ↓reduceIte, not_false_eq_true, map_zero]
     · have : P = {(d, e)} := by simp_all only [Finset.subset_singleton_iff, false_or, P]
-      rw [this, Finset.sum_singleton, novikovMonomial]
+      rw [this, Finset.sum_singleton, monomial]
       simp only [↓reduceIte]
 
-lemma novikovSeriesMul_right_monomial
+lemma convolution_monomial
     (f : NovikovSeries Γ ι A) (b : B) (α : A →+ B →+ C) (d e : ι → Γ) :
-      (novikovSeriesMul f (novikovMonomial b d) α) (e + d) = α (f e) b  := by
-  simp only [novikovSeriesMul, novikovSeriesMulFun]
-  set P := (finite_pair_sum_eq (T1 := fnSupport f.val)
-    (T2 := fnSupport (novikovMonomial b d).val) f.prop (novikovMonomial b d).prop (e+d)).toFinset
+      (convolution f (monomial b d) α) (e + d) = α (f e) b  := by
+  simp only [convolution, convolutionCoeff]
+  set P := (f.finite_pairs (monomial b d) (e+d)).toFinset
   by_cases hb : b = 0
-  · have : novikovMonomial b d = 0 := by
-      rw [novikovMonomial]
+  · have : monomial b d = 0 := by
+      rw [monomial]
       simp_all only [ite_self]
       rfl
     rw [this]
-    simp only [ZeroMemClass.coe_zero, Pi.zero_apply, map_zero, Finset.sum_const_zero]
+    simp only [coeff_zero, map_zero, Finset.sum_const_zero]
     simp_all only [map_zero]
   · have hp : P ⊆ {(e, d)} := by
       intro p hp
       simp_all only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, P]
       rcases hp with ⟨hsum, hl, hr⟩
-      rw [novikovMonomial] at hr
+      rw [monomial] at hr
       have hp1 : p.2 = d := by simp_all only [ne_eq, ite_eq_right_iff, imp_false, Decidable.not_not]
       have hp2 : p.1 = e := by
         subst hp1
@@ -752,32 +707,30 @@ lemma novikovSeriesMul_right_monomial
     by_cases hpem : P = ∅
     · rw [hpem, Finset.sum_empty]
       have nel : (e, d) ∉ P := by simp_all only [Finset.notMem_empty, not_false_eq_true, P]
-      simp only [Set.Finite.mem_toFinset, Set.notMem_ofPred_iff, mem_fnSupport, P] at nel
+      simp only [Set.Finite.mem_toFinset, Set.notMem_ofPred_iff, P] at nel
       push Not at nel
-      rw [novikovMonomial] at nel
+      rw [monomial] at nel
       simp_all only [ne_eq, ↓reduceIte, imp_false, not_not,
         map_zero, AddMonoidHom.zero_apply]
     · have : P = {(e, d)} := by simp_all only [Finset.subset_singleton_iff, false_or, P]
-      rw [this, Finset.sum_singleton, novikovMonomial]
+      rw [this, Finset.sum_singleton, monomial]
       simp only [↓reduceIte]
 
-lemma novikovSeriesMul_monomial (a : A) (b : B) (α : A →+ B →+ C) (d₁ d₂ : ι → Γ) :
-    novikovSeriesMul (novikovMonomial a d₁) (novikovMonomial b d₂) α =
-      novikovMonomial (α a b) (d₁ + d₂) := by
+lemma monomial_convolution_monomial (a : A) (b : B) (α : A →+ B →+ C) (d₁ d₂ : ι → Γ) :
+    convolution (monomial a d₁) (monomial b d₂) α =
+      monomial (α a b) (d₁ + d₂) := by
   ext d
-  simp only [novikovSeriesMul, novikovSeriesMulFun]
-  set P := (finite_pair_sum_eq (T1 := fnSupport (novikovMonomial a d₁).val)
-    (T2 := fnSupport (novikovMonomial b d₂).val)
-    (novikovMonomial a d₁).prop (novikovMonomial b d₂).prop d).toFinset
+  simp only [convolution, convolutionCoeff]
+  set P := ((monomial a d₁).finite_pairs (monomial b d₂) d).toFinset
   by_cases ha : a = 0
-  · simp [ha, novikovMonomial, P]
+  · simp [ha, monomial, P]
   · by_cases hb : b = 0
-    · simp [hb, novikovMonomial, P]
+    · simp [hb, monomial, P]
     · have hp : P ⊆ {(d₁, d₂)} := by
         intro p hpP
         simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, P] at hpP
         rcases hpP with ⟨hsum, hl, hr⟩
-        rw [novikovMonomial] at hl hr
+        rw [monomial] at hl hr
         have hp1 : p.1 = d₁ := by simp_all [ne_eq]
         have hp2 : p.2 = d₂ := by subst hp1; simp_all
         subst hp1 hp2; simp
@@ -789,9 +742,9 @@ lemma novikovSeriesMul_monomial (a : A) (b : B) (α : A →+ B →+ C) (d₁ d�
           intro heq
           apply nel
           refine ⟨heq, ?_, ?_⟩
-          · simp [novikovMonomial, ha]
-          · simp [novikovMonomial, hb]
-        simp [novikovMonomial, hne.symm]
+          · simp [monomial, ha]
+          · simp [monomial, hb]
+        simp [monomial, hne.symm]
       · have hP_eq : P = {(d₁, d₂)} := by
           have := Finset.subset_singleton_iff.mp hp
           exact this.resolve_left hpem
@@ -801,7 +754,7 @@ lemma novikovSeriesMul_monomial (a : A) (b : B) (α : A →+ B →+ C) (d₁ d�
           simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, P] at hmem
           exact hmem.1
         rw [hP_eq, Finset.sum_singleton]
-        simp [novikovMonomial, hsum]
+        simp [monomial, hsum]
 
-end Novikov
+end Novikov.NovikovSeries
 

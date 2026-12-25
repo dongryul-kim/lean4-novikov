@@ -5,6 +5,7 @@ public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Isocrystal
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Equiv
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 
 /-!
 # Coefficient base change for descended isocrystals
@@ -31,10 +32,10 @@ lemma F2_comp_realCCoeffHom_f₂ (f : A →+* B) :
       (realCCoeffHom f).f₂.comp (F2 (Λ := Λ) A) := by
   apply RingHom.ext
   intro x
-  apply Novikov.NovikovSeries.ext
+  apply NovikovSeries.ext
   intro d
-  change f (x.val (Novikov.scaleCoordinate (Λ := Λ) (1 : Fin 2) d)) =
-    f (x.val (Novikov.scaleCoordinate (Λ := Λ) (1 : Fin 2) d))
+  change f (x.coeff (Novikov.scaleCoordinate (Λ := Λ) (1 : Fin 2) d)) =
+    f (x.coeff (Novikov.scaleCoordinate (Λ := Λ) (1 : Fin 2) d))
   rfl
 
 /-- Coefficient extension intertwines the bundled second-coordinate Frobenius
@@ -57,10 +58,10 @@ lemma F3_comp_realCCoeffHom_f₃ (f : A →+* B) :
       (realCCoeffHom f).f₃.comp (F3 (Λ := Λ) A) := by
   apply RingHom.ext
   intro x
-  apply Novikov.NovikovSeries.ext
+  apply NovikovSeries.ext
   intro d
-  change f (x.val (Novikov.scaleCoordinate (Λ := Λ) (2 : Fin 3) d)) =
-    f (x.val (Novikov.scaleCoordinate (Λ := Λ) (2 : Fin 3) d))
+  change f (x.coeff (Novikov.scaleCoordinate (Λ := Λ) (2 : Fin 3) d)) =
+    f (x.coeff (Novikov.scaleCoordinate (Λ := Λ) (2 : Fin 3) d))
   rfl
 
 /-- Coefficient extension intertwines the bundled third-coordinate Frobenius

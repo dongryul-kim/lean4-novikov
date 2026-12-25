@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
 public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 
 /-!
@@ -35,14 +36,14 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁ (x : (realC A).R₂)
     ∃ y : (realC A).R₁, x = (realC A).π₁ y := by
   -- The fixed-point relation, written on coefficients.
   have hrel : ∀ d : Fin 2 → ↥(⊤ : AddSubgroup ℝ),
-      x.val (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) = x.val d := by
+      x.coeff (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) = x.coeff d := by
     intro d
-    have hd := congr_fun (congr_arg Subtype.val h) d
-    change x.val (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) = x.val d at hd
+    have hd := congrFun (congrArg NovikovSeries.coeff h) d
+    change x.coeff (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) = x.coeff d at hd
     exact hd
   -- Coefficients vanish off the equalizer (`d 1 ≠ 0`), by the orbit argument.
-  have hvanish : ∀ d : Fin 2 → ↥(⊤ : AddSubgroup ℝ), d 1 ≠ 0 → x.val d = 0 :=
-    fun d hd1 => coordinateFrobenius_fixed_vanish (1 : Fin 2) x.prop hrel hd1
+  have hvanish : ∀ d : Fin 2 → ↥(⊤ : AddSubgroup ℝ), d 1 ≠ 0 → x.coeff d = 0 :=
+    fun d hd1 => coordinateFrobenius_fixed_vanish (1 : Fin 2) x.isNovikovSeries hrel hd1
   refine ⟨Novikov.restrictFirstAxis x, ?_⟩
   apply NovikovSeries.ext
   intro d
@@ -99,8 +100,8 @@ lemma π₁Linear_exact_idSubF2Linear :
 `Fin.castSucc`): it keeps the first two coordinates and forces the third to
 vanish. -/
 lemma realC_π₁₂_apply (f : (realC A).R₂) (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
-    ((realC A).π₁₂ f).val d =
-      if d 2 = 0 then f.val (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
+    ((realC A).π₁₂ f).coeff d =
+      if d 2 = 0 then f.coeff (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
   exact novikovCosimplicialRing_π₁₂_apply (⊤ : AddSubgroup ℝ) f d
 
 /-- Ring-level fixed-point equalizer for the bottom row: a Frobenius-fixed
@@ -111,13 +112,13 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁₂ (x : (realC A).R₃)
     (h : F3 (Λ := Λ) A x = x) :
     ∃ y : (realC A).R₂, x = (realC A).π₁₂ y := by
   have hrel : ∀ d : Fin 3 → ↥(⊤ : AddSubgroup ℝ),
-      x.val (scaleCoordinate (Λ := Λ) (2 : Fin 3) d) = x.val d := by
+      x.coeff (scaleCoordinate (Λ := Λ) (2 : Fin 3) d) = x.coeff d := by
     intro d
-    have hd := congr_fun (congr_arg Subtype.val h) d
-    change x.val (scaleCoordinate (Λ := Λ) (2 : Fin 3) d) = x.val d at hd
+    have hd := congrFun (congrArg NovikovSeries.coeff h) d
+    change x.coeff (scaleCoordinate (Λ := Λ) (2 : Fin 3) d) = x.coeff d at hd
     exact hd
-  have hvanish : ∀ d : Fin 3 → ↥(⊤ : AddSubgroup ℝ), d 2 ≠ 0 → x.val d = 0 :=
-    fun d hd2 => coordinateFrobenius_fixed_vanish (2 : Fin 3) x.prop hrel hd2
+  have hvanish : ∀ d : Fin 3 → ↥(⊤ : AddSubgroup ℝ), d 2 ≠ 0 → x.coeff d = 0 :=
+    fun d hd2 => coordinateFrobenius_fixed_vanish (2 : Fin 3) x.isNovikovSeries hrel hd2
   let castSucc : Fin 2 ↪ Fin 3 :=
     ⟨Fin.castSucc, Fin.castSucc_injective 2⟩
   refine ⟨Novikov.restrictVariables castSucc x, ?_⟩
@@ -126,7 +127,7 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁₂ (x : (realC A).R₃)
   erw [realC_π₁₂_apply A (Novikov.restrictVariables castSucc x) d]
   by_cases hd2 : d 2 = 0
   · erw [ite_eq_left hd2, Novikov.restrictVariables_apply]
-    apply congrArg x.val
+    apply congrArg x.coeff
     symm
     funext i
     fin_cases i

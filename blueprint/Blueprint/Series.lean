@@ -9,6 +9,7 @@ public import Novikov.Topology.CanonicalModule
 public import Novikov.Series.Basic
 public import Novikov.Series.Exact
 public import Novikov.Series.Field
+public import Novikov.Series.Finite
 public import Novikov.Series.Module
 public import Novikov.Series.Multiplication
 public import Novikov.Series.OneVar
@@ -34,7 +35,7 @@ them.
 
 :::defn "def:novikov_series"
 %%%
-lean := [Novikov.NovikovSeries]
+lean := [Novikov.IsNovikovFinite, Novikov.IsNovikovSeries, Novikov.NovikovSeries]
 uses := []
 %%%
 *(Definition 2.4: multivariable Novikov series)*
@@ -50,6 +51,9 @@ such that, for every $`s_1,\dotsc,s_n\in\mathbb{R}_{>0}` and every $`C\in\mathbb
 $$`\left\{d\in\Gamma^n \mathrel{}\middle| a_d\ne 0 \text{ and } \sum_{j=1}^n s_jd_j<C\right\}`
 
 is finite.
+
+The Lean definition only requires a distinguished zero in $`A` to define support. When
+$`A` is an abelian group, coefficientwise addition gives the group structure above.
 :::
 
 :::lem "lem:novikov_exact"
@@ -85,7 +89,7 @@ $`f(a)=b`. Thus the image equals the kernel.
 
 :::defn "def:novikov_multiplication"
 %%%
-lean := [Novikov.novikovSeriesMul]
+lean := [Novikov.NovikovSeries.convolution]
 uses := ["def:novikov_series"]
 %%%
 *(Convolution of Novikov series)*
@@ -101,7 +105,7 @@ t_1^{d_1+e_1} \dotsm t_n^{d_n+e_n}.`
 
 :::thm "thm:novikov_ring"
 %%%
-lean := [Novikov.NovikovSeriesRing]
+lean := [Novikov.NovikovSeries.instCommRing]
 uses := ["def:novikov_series", "def:novikov_multiplication"]
 %%%
 *(Novikov series form a ring)*
@@ -134,7 +138,7 @@ $`1`.
 
 :::thm "thm:novikov_module"
 %%%
-lean := [Novikov.moduleNovikovSeries]
+lean := [Novikov.NovikovSeries.instModuleSeries]
 uses := ["thm:novikov_ring", "def:novikov_multiplication"]
 %%%
 *(Module structure on Novikov series)*

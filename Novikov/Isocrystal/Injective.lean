@@ -115,7 +115,7 @@ theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
   let g : M.M →ₛₗ[q] RealNovikovSeries P.M := (baseChangeHomEquiv q).symm e.toLinearMap
   have hsmul (a : RealNovikovSeries A) (s : RealNovikovSeries P.M) : q a • s = a • s := by
     refine NovikovSeries.ext fun d => ?_
-    exact (novikovSeriesMul_map (A := A) (B := P.M) (C := P.M)
+    exact (NovikovSeries.convolution_map (A := A) (B := P.M) (C := P.M)
       (A' := B) (B' := P.M) (C' := P.M)
       (φa := f.toAddMonoidHom) (φb := AddMonoidHom.id P.M) (φc := AddMonoidHom.id P.M)
       (α := Novikov.smulAddHom (A := A) (M := P.M))

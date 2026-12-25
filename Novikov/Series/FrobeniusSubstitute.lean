@@ -1,5 +1,6 @@
 module
 
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Substitute
 import Mathlib.Tactic.FieldSimp
@@ -67,7 +68,7 @@ lemma coordinateFrobenius_comp_substitute_of_not_mem {ι ι' : Type*} [Fintype �
   intro f
   apply NovikovSeries.ext
   intro d
-  change (substitute φ f).val (scaleCoordinate (Λ := Λ) j d) = (substitute φ f).val d
+  change (substitute φ f).coeff (scaleCoordinate (Λ := Λ) j d) = (substitute φ f).coeff d
   simp only [substitute, substituteFun]
   apply Finset.sum_congr
   · ext g
@@ -89,8 +90,8 @@ lemma coordinateFrobenius_comp_substitute_of_injective {ι ι' : Type*} [Fintype
   intro f
   apply NovikovSeries.ext
   intro d
-  change (substitute φ f).val (scaleCoordinate (Λ := Λ) (φ i) d) =
-    (substitute φ (coordinateFrobeniusRingHom (Λ := Λ) (R := A) (ι := ι) i f)).val d
+  change (substitute φ f).coeff (scaleCoordinate (Λ := Λ) (φ i) d) =
+    (substitute φ (coordinateFrobeniusRingHom (Λ := Λ) (R := A) (ι := ι) i f)).coeff d
   rw [substitute_apply_of_injective (A := A) (φ := φ) (hφ := hφ) f
       (scaleCoordinate (Λ := Λ) (φ i) d),
     substitute_apply_of_injective (A := A) (φ := φ) (hφ := hφ)

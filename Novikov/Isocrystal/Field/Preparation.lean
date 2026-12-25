@@ -1,5 +1,6 @@
 module
 
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Field
 import Novikov.Series.OneVar -- shake: keep (filtration)
 import Novikov.Series.OneVar.Basic -- shake: keep (least exponents and monomials)
@@ -97,7 +98,7 @@ lemma normalize_coeffs_by_scaling {n : ℕ} (a : Fin n → RealNovikovSeries K)
     ∃ (r : ℝ) (a' : Fin n → RealNovikovSeries K),
       (∀ i, a' i ∈ filtration (⊤ : AddSubgroup ℝ) K 0) ∧
       (∃ i, a' i 0 ≠ 0) ∧
-      (∀ i, a' i = novikovMonomial (1 : K)
+      (∀ i, a' i = NovikovSeries.monomial (1 : K)
         (fun _ : Unit => ⟨r * (Λ ^ n - Λ ^ (i.val : ℕ)), AddSubgroup.mem_top _⟩) * a i) := by
   classical
   have hΛgt1 : 1 < Λ := hΛ1.out

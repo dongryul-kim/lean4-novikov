@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Product.FiberCoordinateTransitions
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -32,7 +33,7 @@ private def generatorTransitionCoeffFiberSupportReal
     (i : I) (j k : Fin (productFiberRankBoundN K M)) : Set (ℝ × ℝ) :=
   {p | ∃ d : Fin 2 → (⊤ : AddSubgroup ℝ),
     (coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
-      (generatorTransitionCoeff K M j k)).val d ≠ 0 ∧
+      (generatorTransitionCoeff K M j k)).coeff d ≠ 0 ∧
     p = ((d 0 : ℝ), (d 1 : ℝ))}
 
 omit [∀ i, IsAlgClosed (K i)] in
@@ -44,7 +45,7 @@ private lemma generatorTransitionCoeffFiberSupportReal_exists_weight_lower_bound
   refine ⟨C, ?_⟩
   intro i j k p hp
   rcases hp with ⟨d, hd_eval, rfl⟩
-  have hd_orig : (generatorTransitionCoeff K M j k).val d ≠ 0 := by
+  have hd_orig : (generatorTransitionCoeff K M j k).coeff d ≠ 0 := by
     intro hzero
     apply hd_eval
     exact congrFun hzero i
@@ -59,7 +60,7 @@ private def generatorInverseTransitionCoeffFiberSupportReal
     (i : I) (j k : Fin (productFiberRankBoundN K M)) : Set (ℝ × ℝ) :=
   {p | ∃ d : Fin 2 → (⊤ : AddSubgroup ℝ),
     (coeffwiseEvalRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
-      (generatorInverseTransitionCoeff K M j k)).val d ≠ 0 ∧
+      (generatorInverseTransitionCoeff K M j k)).coeff d ≠ 0 ∧
     p = ((d 0 : ℝ), (d 1 : ℝ))}
 
 omit [∀ i, IsAlgClosed (K i)] in

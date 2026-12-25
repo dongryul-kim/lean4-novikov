@@ -6,6 +6,7 @@ public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (constant obje
 public import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (Hom comparison)
 public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
@@ -123,14 +124,14 @@ lemma constIsocrystalToRealSeries_tmul
     (P : FiniteProjectiveModule.{u, v} A)
     (r : RealNovikovSeries A) (p : P.M) :
     constIsocrystalToRealSeries (Λ := Λ) P (r ⊗ₜ[A] p) =
-      r • (novikovMonomial p 0 : RealNovikovSeries P.M) :=
+      r • (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) :=
   rfl
 
 @[simp]
 lemma constIsocrystalToRealSeries_symm_monomial
     (P : FiniteProjectiveModule.{u, v} A) (p : P.M) :
     (constIsocrystalToRealSeries (Λ := Λ) P).symm
-        (novikovMonomial p 0 : RealNovikovSeries P.M) =
+        (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) =
       (1 : RealNovikovSeries A) ⊗ₜ[A] p := by
   apply (constIsocrystalToRealSeries (Λ := Λ) P).symm_apply_eq.mpr
   rw [constIsocrystalToRealSeries_tmul, one_smul]

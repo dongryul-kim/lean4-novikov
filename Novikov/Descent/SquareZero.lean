@@ -6,6 +6,7 @@ public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization.EndBaseChange
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.RingTheory.SquareZero -- shake: keep (direct API dependency)
+public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict
 public import Novikov.Series.SquareZero -- shake: keep (direct API dependency)
@@ -38,8 +39,8 @@ noncomputable def firstAxis
 lemma firstAxis_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
-    (firstAxis x).val d =
-      x.val (fun i : Fin 2 => if i = 0 then d () else 0) :=
+    (firstAxis x).coeff d =
+      x.coeff (fun i : Fin 2 => if i = 0 then d () else 0) :=
   Novikov.restrictFirstAxis_apply x d
 
 /-- Restriction to the first axis commutes with additive maps on coefficients. -/
@@ -51,8 +52,8 @@ lemma firstAxis_map (f : H →+ K)
 private lemma substitute_π₁_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) Unit H)
     (d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :
-    (substitute (fun _ : Unit => (0 : Fin 2)) x).val d =
-      if d 1 = 0 then x.val (fun _ : Unit => d 0) else 0 := by
+    (substitute (fun _ : Unit => (0 : Fin 2)) x).coeff d =
+      if d 1 = 0 then x.coeff (fun _ : Unit => d 0) else 0 := by
   rw [substitute_const_apply]
   have hcond : (∀ j : Fin 2, j ≠ 0 → d j = 0) ↔ d 1 = 0 := by
     constructor
@@ -67,8 +68,8 @@ private lemma substitute_π₁_apply
 private lemma substitute_π₂_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) Unit H)
     (d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :
-    (substitute (fun _ : Unit => (1 : Fin 2)) x).val d =
-      if d 0 = 0 then x.val (fun _ : Unit => d 1) else 0 := by
+    (substitute (fun _ : Unit => (1 : Fin 2)) x).coeff d =
+      if d 0 = 0 then x.coeff (fun _ : Unit => d 1) else 0 := by
   rw [substitute_const_apply]
   have hcond : (∀ j : Fin 2, j ≠ 1 → d j = 0) ↔ d 0 = 0 := by
     constructor
@@ -83,15 +84,15 @@ private lemma substitute_π₂_apply
 private lemma substitute_π₁₂_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
-    (substitute Fin.castSucc x).val d =
-      if d 2 = 0 then x.val (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
+    (substitute Fin.castSucc x).coeff d =
+      if d 2 = 0 then x.coeff (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
   rw [substitute_apply_singleton_compl (Fin.castSucc_injective 2) 2 (by decide) x d]
 
 private lemma substitute_π₁₃_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
-    (substitute (Fin.succAbove 1) x).val d =
-      if d 1 = 0 then x.val (fun i : Fin 2 => if i = 0 then d 0 else d 2) else 0 := by
+    (substitute (Fin.succAbove 1) x).coeff d =
+      if d 1 = 0 then x.coeff (fun i : Fin 2 => if i = 0 then d 0 else d 2) else 0 := by
   rw [substitute_apply_singleton_compl Fin.succAbove_right_injective 1 (by decide) x d,
     show (fun i : Fin 2 => d (Fin.succAbove 1 i)) =
       (fun i : Fin 2 => if i = 0 then d 0 else d 2) by ext i; fin_cases i <;> rfl]
@@ -99,8 +100,8 @@ private lemma substitute_π₁₃_apply
 private lemma substitute_π₂₃_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
-    (substitute Fin.succ x).val d =
-      if d 0 = 0 then x.val (fun i : Fin 2 => if i = 0 then d 1 else d 2) else 0 := by
+    (substitute Fin.succ x).coeff d =
+      if d 0 = 0 then x.coeff (fun i : Fin 2 => if i = 0 then d 1 else d 2) else 0 := by
   rw [substitute_apply_singleton_compl (fun _ _ h => Fin.succ_injective _ h) 0 (by decide) x d,
     show (fun i : Fin 2 => d (Fin.succ i)) =
       (fun i : Fin 2 => if i = 0 then d 1 else d 2) by ext i; fin_cases i <;> rfl]
@@ -115,30 +116,30 @@ theorem additive_cocycle_eq_coboundary
       substitute (fun _ : Unit => (0 : Fin 2)) (firstAxis x) -
         substitute (fun _ : Unit => (1 : Fin 2)) (firstAxis x) := by
   have hcoeff (d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
-      (substitute (Fin.succAbove 1) x).val d₃ =
-        (substitute Fin.succ x).val d₃ + (substitute Fin.castSucc x).val d₃ := by
-    have h := congrArg (fun y => y.val d₃) hx
+      (substitute (Fin.succAbove 1) x).coeff d₃ =
+        (substitute Fin.succ x).coeff d₃ + (substitute Fin.castSucc x).coeff d₃ := by
+    have h := congrArg (fun y => y.coeff d₃) hx
     exact h
   have h_off_axis (a b : ↥(⊤ : AddSubgroup ℝ)) (ha : a ≠ 0) (hb : b ≠ 0) :
-      x.val (fun i : Fin 2 => if i = 0 then a else b) = 0 := by
+      x.coeff (fun i : Fin 2 => if i = 0 then a else b) = 0 := by
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) :=
       fun i => if i = 0 then a else if i = 1 then 0 else b
     have h := hcoeff d₃
     rw [substitute_π₁₃_apply, substitute_π₂₃_apply, substitute_π₁₂_apply] at h
     simpa [d₃, ha, hb] using h
-  have h_origin : x.val (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) = 0 := by
-    change x.val (fun _ : Fin 2 => 0) = 0
+  have h_origin : x.coeff (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) = 0 := by
+    change x.coeff (fun _ : Fin 2 => 0) = 0
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) := 0
     have h := hcoeff d₃
     rw [substitute_π₁₃_apply, substitute_π₂₃_apply, substitute_π₁₂_apply] at h
-    have h' : x.val (fun _ : Fin 2 => 0) =
-        x.val (fun _ : Fin 2 => 0) + x.val (fun _ : Fin 2 => 0) := by
+    have h' : x.coeff (fun _ : Fin 2 => 0) =
+        x.coeff (fun _ : Fin 2 => 0) + x.coeff (fun _ : Fin 2 => 0) := by
       simpa [d₃] using h
-    apply add_left_cancel (a := x.val (fun _ : Fin 2 => 0))
+    apply add_left_cancel (a := x.coeff (fun _ : Fin 2 => 0))
     simpa using h'.symm
   have h_axes (d : ↥(⊤ : AddSubgroup ℝ)) (hd : d ≠ 0) :
-      x.val (fun i : Fin 2 => if i = 0 then 0 else d) =
-        -x.val (fun i : Fin 2 => if i = 0 then d else 0) := by
+      x.coeff (fun i : Fin 2 => if i = 0 then 0 else d) =
+        -x.coeff (fun i : Fin 2 => if i = 0 then d else 0) := by
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) :=
       fun i => if i = 0 then 0 else if i = 1 then d else 0
     have h := hcoeff d₃
@@ -150,14 +151,14 @@ theorem additive_cocycle_eq_coboundary
       ext i
       fin_cases i <;> simp
     have h' : 0 =
-        x.val (fun i : Fin 2 => if i = 0 then d else 0) +
-          x.val (fun i : Fin 2 => if i = 0 then 0 else d) := by
+        x.coeff (fun i : Fin 2 => if i = 0 then d else 0) +
+          x.coeff (fun i : Fin 2 => if i = 0 then 0 else d) := by
       simpa [d₃, hd, hcast] using h
     exact eq_neg_of_add_eq_zero_right h'.symm
   ext e
-  change x.val e =
-    (substitute (fun _ : Unit => (0 : Fin 2)) (firstAxis x)).val e -
-      (substitute (fun _ : Unit => (1 : Fin 2)) (firstAxis x)).val e
+  change x.coeff e =
+    (substitute (fun _ : Unit => (0 : Fin 2)) (firstAxis x)).coeff e -
+      (substitute (fun _ : Unit => (1 : Fin 2)) (firstAxis x)).coeff e
   rw [substitute_π₁_apply, substitute_π₂_apply]
   simp only [firstAxis_apply]
   by_cases he0 : e 0 = 0

@@ -4,6 +4,8 @@ public import Novikov.Descent.Recovery.RingEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius -- shake: keep (F₂)
 public import Novikov.Isocrystal.Field
 public import Novikov.Isocrystal.Equiv -- shake: keep (bundling linear equivalences)
+import Novikov.Series.Multiplication -- shake: keep (convolution)
+import Novikov.Series.Ring -- shake: keep (coefficient formulas)
 import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
 public import Novikov.Series.Module -- shake: keep (direct API dependency)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
@@ -36,12 +38,12 @@ noncomputable local instance instAlgebraR₂RealC : Algebra K (realC K).R₂ := 
 private lemma F2_eigen_coeff (c : K) (x : (realC K).R₂)
     (h : x = (algebraMap K (realC K).R₂ c) * F2 (Λ := Λ) K x)
     (d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :
-    x.val d = c * x.val (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) := by
+    x.coeff d = c * x.coeff (scaleCoordinate (Λ := Λ) (1 : Fin 2) d) := by
   have h' : x = c • (F2 (Λ := Λ) K x) := by
     simpa [Algebra.smul_def] using h
-  have hv := congrFun (congrArg Subtype.val h') d
+  have hv := congrFun (congrArg NovikovSeries.coeff h') d
   rw [hv]
-  change c * (F2 (Λ := Λ) K x).val d = _
+  change c * (F2 (Λ := Λ) K x).coeff d = _
   rfl
 
 /-- A nonzero `F₂`-eigenvector with constant eigenvalue has no support on
@@ -49,8 +51,8 @@ exponents whose second coordinate is nonzero. -/
 lemma F2_eigen_vanish_of_second_ne_zero (c : K) (x : (realC K).R₂)
     (h : x = (algebraMap K (realC K).R₂ c) * F2 (Λ := Λ) K x)
     {d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)} (hd1 : d 1 ≠ 0) :
-    x.val d = 0 :=
-  coordinateFrobenius_vanish_of_scale_preserves_nonzero (Λ := Λ) (1 : Fin 2) x.prop
+    x.coeff d = 0 :=
+  coordinateFrobenius_vanish_of_scale_preserves_nonzero (Λ := Λ) (1 : Fin 2) x.isNovikovSeries
     (fun d hd => by rw [F2_eigen_coeff (Λ := Λ) c x h d, hd, mul_zero]) hd1
 
 /-- If a nonzero element of `R₂` satisfies `x = c F₂(x)` for a constant unit
@@ -59,12 +61,12 @@ lemma F2_eigen_constant_scalar_eq_one (c : Kˣ) (x : (realC K).R₂)
     (hx : x ≠ 0)
     (h : x = (algebraMap K (realC K).R₂ (c : K)) * F2 (Λ := Λ) K x) :
     c = 1 := by
-  obtain ⟨d, hd⟩ : ∃ d, x.val d ≠ 0 := by
+  obtain ⟨d, hd⟩ : ∃ d, x.coeff d ≠ 0 := by
     by_contra hno
     apply hx
     apply NovikovSeries.ext
     intro d
-    by_cases hxd : x.val d = 0
+    by_cases hxd : x.coeff d = 0
     · exact hxd
     · exact (hno ⟨d, hxd⟩).elim
   have hd1 : d 1 = 0 := by
@@ -80,7 +82,7 @@ lemma F2_eigen_constant_scalar_eq_one (c : Kˣ) (x : (realC K).R₂)
     · simp [scaleCoordinate, hi]
   have hc := F2_eigen_coeff (Λ := Λ) (c : K) x h d
   rw [hscale] at hc
-  have heq : (c : K) * x.val d = 1 * x.val d := by
+  have heq : (c : K) * x.coeff d = 1 * x.coeff d := by
     rw [← hc]
     simp
   apply Units.ext
@@ -108,7 +110,7 @@ noncomputable def extractTDegreeZero (y : (realC K).R₂) : RealNovikovSeries K 
 @[simp] lemma extract_t_degree_zero_apply (y : (realC K).R₂)
     (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
     extractTDegreeZero y d =
-      y.val (fun i : Fin 2 => if i = 0 then 0 else d ()) :=
+      y.coeff (fun i : Fin 2 => if i = 0 then 0 else d ()) :=
   Novikov.restrictSecondAxis_apply y d
 
 @[simp] lemma extract_t_degree_zero_add (x y : (realC K).R₂) :
@@ -145,18 +147,16 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
   let sl : Fin 2 → ↥(⊤ : AddSubgroup ℝ) := fun i => if i = 0 then 0 else d ()
   let emb : (Unit → ↥(⊤ : AddSubgroup ℝ)) → (Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :=
     fun v i => if i = 0 then 0 else v ()
-  change (((realC K).π₂ a * y).val sl) = (a * extractTDegreeZero y).val d
-  have hmul : Novikov.novikovMulFun ((realC K).π₂ a) y sl =
-      Novikov.novikovMulFun a (extractTDegreeZero y) d := by
-    unfold Novikov.novikovMulFun
+  change (((realC K).π₂ a * y).coeff sl) = (a * extractTDegreeZero y).coeff d
+  have hmul : NovikovSeries.mulCoeff ((realC K).π₂ a) y sl =
+      NovikovSeries.mulCoeff a (extractTDegreeZero y) d := by
+    unfold NovikovSeries.mulCoeff
     let S2 : Finset (((Fin 2 → ↥(⊤ : AddSubgroup ℝ)) × (Fin 2 → ↥(⊤ : AddSubgroup ℝ)))) :=
-      (finite_pair_sum_eq (T1 := fnSupport ((realC K).π₂ a).val) (T2 := fnSupport y.val)
-        ((realC K).π₂ a).prop y.prop sl).toFinset
+      (((realC K).π₂ a).finite_pairs y sl).toFinset
     let S1 : Finset (((Unit → ↥(⊤ : AddSubgroup ℝ)) × (Unit → ↥(⊤ : AddSubgroup ℝ)))) :=
-      (finite_pair_sum_eq (T1 := fnSupport a.val) (T2 := fnSupport (extractTDegreeZero y).val)
-        a.prop (extractTDegreeZero y).prop d).toFinset
-    change Finset.sum S2 (fun p => ((realC K).π₂ a).val p.1 * y.val p.2) =
-      Finset.sum S1 (fun q => a.val q.1 * (extractTDegreeZero y).val q.2)
+      (a.finite_pairs (extractTDegreeZero y) d).toFinset
+    change Finset.sum S2 (fun p => ((realC K).π₂ a).coeff p.1 * y.coeff p.2) =
+      Finset.sum S1 (fun q => a.coeff q.1 * (extractTDegreeZero y).coeff q.2)
     -- `π₂ a` is supported on first exponent `0`, and `sl` has first exponent `0`,
     -- so both factors of every contributing pair vanish in their first coordinate.
     have hzero : ∀ p ∈ S2, p.1 0 = 0 ∧ p.2 0 = 0 := by
@@ -191,7 +191,7 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
       · erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a] at hp1
         simpa [hp10] using hp1
       · rw [extract_t_degree_zero_apply]
-        change y.val (emb (fun _ : Unit => p.2 1)) ≠ 0
+        change y.coeff (emb (fun _ : Unit => p.2 1)) ≠ 0
         rw [← hp2e]
         exact hp2
     · intro p1 hp1mem p2 hp2mem hq
@@ -216,20 +216,20 @@ lemma extract_t_degree_zero_π₂_mul (a : RealNovikovSeries K) (y : (realC K).R
           simpa using congrArg Subtype.val h
         · erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a]
           simp [emb, hq1]
-        · show y.val (emb q.2) ≠ 0
+        · change y.coeff (emb q.2) ≠ 0
           simpa [emb] using hq2
       · simp [emb]
     · intro p hp
       obtain ⟨hp10, _⟩ := hzero p hp
       erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) a]
       simp only [Fin.isValue, hp10, ↓reduceIte, extract_t_degree_zero_apply, mul_eq_mul_left_iff]
-      rw [show y.val p.2 = (extractTDegreeZero y).val (fun _ : Unit => p.2 1) from by
+      rw [show y.coeff p.2 = (extractTDegreeZero y).coeff (fun _ : Unit => p.2 1) from by
         rw [extract_t_degree_zero_apply]
-        exact congrArg y.val (hp2emb p hp)]
+        exact congrArg y.coeff (hp2emb p hp)]
       left
       rw [extract_t_degree_zero_apply]
-  exact (Novikov.novikovMul_val ((realC K).π₂ a) y sl).trans
-    (hmul.trans (Novikov.novikovMul_val a (extractTDegreeZero y) d).symm)
+  exact (NovikovSeries.coeff_mul ((realC K).π₂ a) y sl).trans
+    (hmul.trans (NovikovSeries.coeff_mul a (extractTDegreeZero y) d).symm)
 
 /-- Extraction commutes with the second-coordinate Frobenius. -/
 lemma extract_t_degree_zero_F2 (y : (realC K).R₂) :
@@ -237,14 +237,15 @@ lemma extract_t_degree_zero_F2 (y : (realC K).R₂) :
       frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y) := by
   refine NovikovSeries.ext fun d => ?_
   rw [extract_t_degree_zero_apply]
-  change (F2 (Λ := Λ) K y).val (fun i : Fin 2 => if i = 0 then 0 else d ()) =
-    (frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y)).val d
-  change (F2 (Λ := Λ) K y).val (fun i : Fin 2 => if i = 0 then 0 else d ()) =
-    (frobenius (Λ := Λ) (extractTDegreeZero y)).val d
+  change (F2 (Λ := Λ) K y).coeff (fun i : Fin 2 => if i = 0 then 0 else d ()) =
+    (frobeniusRingHom (Λ := Λ) (A := K) (extractTDegreeZero y)).coeff d
+  change (F2 (Λ := Λ) K y).coeff (fun i : Fin 2 => if i = 0 then 0 else d ()) =
+    (frobenius (Λ := Λ) (extractTDegreeZero y)).coeff d
   rw [frobenius_apply_val, extract_t_degree_zero_apply]
-  change y.val (scaleCoordinate (Λ := Λ) (1 : Fin 2) (fun i : Fin 2 => if i = 0 then 0 else d ())) =
-    y.val (fun i : Fin 2 => if i = 0 then 0 else ⟨(d () : ℝ) / Λ, AddSubgroup.mem_top _⟩)
-  apply congrArg y.val
+  change y.coeff (scaleCoordinate (Λ := Λ) (1 : Fin 2)
+    (fun i : Fin 2 => if i = 0 then 0 else d ())) =
+    y.coeff (fun i : Fin 2 => if i = 0 then 0 else ⟨(d () : ℝ) / Λ, AddSubgroup.mem_top _⟩)
+  apply congrArg y.coeff
   funext i
   fin_cases i <;> simp [scaleCoordinate]
 
@@ -409,10 +410,10 @@ lemma constPiLinearEquiv_tmul_apply (n : ℕ) (r : RealNovikovSeries K) (v : Fin
       (Novikov.novikovPiEquiv (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) (A := K) (M := K)) s) hbc) i
   rw [h1]
   rw [Novikov.novikovBaseChangeMap_tmul]
-  change (Novikov.novikovSeriesMul r
-      (Novikov.novikovMonomial v (0 : Unit → ↥(⊤ : AddSubgroup ℝ))) Novikov.smulAddHom d) i =
+  change (NovikovSeries.convolution r
+      (NovikovSeries.monomial v (0 : Unit → ↥(⊤ : AddSubgroup ℝ))) Novikov.smulAddHom d) i =
       v i * r d
-  have hright := Novikov.novikovSeriesMul_right_monomial r v Novikov.smulAddHom
+  have hright := NovikovSeries.convolution_monomial r v Novikov.smulAddHom
     (0 : Unit → ↥(⊤ : AddSubgroup ℝ)) d
   simp only [add_zero] at hright
   have hi := congrFun hright i

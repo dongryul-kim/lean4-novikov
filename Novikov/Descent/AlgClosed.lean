@@ -238,10 +238,8 @@ lemma matrixFixedSpans_exists_fixed_coord_ne_zero {n : ℕ}
     exact hno y hy
   have hval := LinearMap.congr_fun hproj (Pi.single k (1 : (realC K).R₂))
   have h1 : (1 : (realC K).R₂) = 0 := by simpa using hval
-  have hv := congrFun (congrArg Subtype.val h1) (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ))
-  change (Novikov.novikovOne : (realC K).R₂).val (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) =
-      (0 : K) at hv
-  simp [Novikov.novikovOne, Novikov.novikovMonomial] at hv
+  change (1 : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) K) = 0 at h1
+  exact one_ne_zero h1
 
 /-- For an upper-triangular matrix with constant diagonal and spanning fixed
 solutions, the last diagonal scalar is `1`. -/

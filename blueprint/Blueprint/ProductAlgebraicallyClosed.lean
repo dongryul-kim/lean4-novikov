@@ -125,7 +125,7 @@ lean := [
   Novikov.coeffwisePiRingHom_injective,
   Novikov.Descent.coeffwiseSupportUnion,
   Novikov.Descent.InCoeffwiseRange,
-  Novikov.Descent.inCoeffwiseRange_iff_hasNovikovFiniteness_supportUnion
+  Novikov.Descent.inCoeffwiseRange_iff_isNovikovFinite_supportUnion
 ]
 uses := ["def:novikov_series"]
 %%%

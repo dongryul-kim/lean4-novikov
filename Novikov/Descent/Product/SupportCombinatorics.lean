@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Product.Ring
+import Novikov.Series.Multiplication -- shake: keep (convolution)
 public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
 public import Mathlib.Data.Set.Finite.Basic
@@ -42,7 +43,7 @@ variable {I : Type u} (K : I → Type v) [∀ i, CommRing (K i)]
 /-- The union of the supports of a family of Novikov series over the factors of a
 product ring. -/
 def coeffwiseSupportUnion (x : ∀ i, NovikovSeries Γ ι (K i)) : Set (ι → Γ) :=
-  {d | ∃ i, (x i).val d ≠ 0}
+  {d | ∃ i, (x i).coeff d ≠ 0}
 
 /-- A family of fiberwise Novikov series lies in the coefficientwise image if it
 comes from a single Novikov series over the product coefficient ring. -/
@@ -62,17 +63,17 @@ lemma coeffwiseRangeLift_spec (x : ∀ i, NovikovSeries Γ ι (K i))
 
 /-- If the union of the fiber supports is Novikov-finite, then the family comes
 from a Novikov series over the product ring. -/
-private lemma inCoeffwiseRange_of_hasNovikovFiniteness_supportUnion
+private lemma inCoeffwiseRange_of_isNovikovFinite_supportUnion
     (x : ∀ i, NovikovSeries Γ ι (K i))
-    (hx : hasNovikovFiniteness (coeffwiseSupportUnion K x)) :
+    (hx : IsNovikovFinite (coeffwiseSupportUnion K x)) :
     InCoeffwiseRange K x := by
-  let yFun : (ι → Γ) → (∀ i, K i) := fun d i => (x i).val d
-  have hy : isNovikovSeries yFun := by
+  let yFun : (ι → Γ) → (∀ i, K i) := fun d i => (x i).coeff d
+  have hy : IsNovikovSeries yFun := by
     refine hx.subset ?_
     intro d hd
     change yFun d ≠ 0 at hd
     by_contra hnot
-    change ¬ ∃ i, (x i).val d ≠ 0 at hnot
+    change ¬ ∃ i, (x i).coeff d ≠ 0 at hnot
     simp only [not_exists, not_ne_iff] at hnot
     exact hd (funext hnot)
   refine ⟨⟨yFun, hy⟩, ?_⟩
@@ -80,16 +81,16 @@ private lemma inCoeffwiseRange_of_hasNovikovFiniteness_supportUnion
   rfl
 
 /-- Any family in the coefficientwise range has Novikov-finite union support. -/
-private lemma hasNovikovFiniteness_supportUnion_of_inCoeffwiseRange
+private lemma isNovikovFinite_supportUnion_of_inCoeffwiseRange
     {x : ∀ i, NovikovSeries Γ ι (K i)} (hx : InCoeffwiseRange K x) :
-    hasNovikovFiniteness (coeffwiseSupportUnion K x) := by
+    IsNovikovFinite (coeffwiseSupportUnion K x) := by
   rcases hx with ⟨y, hy⟩
-  refine y.prop.subset ?_
+  refine y.isNovikovFinite_support.subset ?_
   intro d hd
   rcases hd with ⟨i, hi⟩
-  have hcomp : ((coeffwiseEvalRingHom K i y).val d) = (x i).val d := by
-    change ((coeffwisePiRingHom K y) i).val d = (x i).val d
-    exact congrArg (fun z => (z i).val d) hy
+  have hcomp : ((coeffwiseEvalRingHom K i y).coeff d) = (x i).coeff d := by
+    change ((coeffwisePiRingHom K y) i).coeff d = (x i).coeff d
+    exact congrArg (fun z => (z i).coeff d) hy
   intro hy0
   apply hi
   rw [← hcomp]
@@ -97,11 +98,11 @@ private lemma hasNovikovFiniteness_supportUnion_of_inCoeffwiseRange
 
 /-- A family of fiber Novikov series is in the coefficientwise image iff its union
 support is Novikov-finite. -/
-lemma inCoeffwiseRange_iff_hasNovikovFiniteness_supportUnion
+lemma inCoeffwiseRange_iff_isNovikovFinite_supportUnion
     (x : ∀ i, NovikovSeries Γ ι (K i)) :
-    InCoeffwiseRange K x ↔ hasNovikovFiniteness (coeffwiseSupportUnion K x) :=
-  ⟨hasNovikovFiniteness_supportUnion_of_inCoeffwiseRange K,
-    inCoeffwiseRange_of_hasNovikovFiniteness_supportUnion K x⟩
+    InCoeffwiseRange K x ↔ IsNovikovFinite (coeffwiseSupportUnion K x) :=
+  ⟨isNovikovFinite_supportUnion_of_inCoeffwiseRange K,
+    inCoeffwiseRange_of_isNovikovFinite_supportUnion K x⟩
 
 lemma inCoeffwiseRange_finset_sum {α : Type*} (s : Finset α)
     (x : α → ∀ i, NovikovSeries Γ ι (K i))
@@ -163,10 +164,10 @@ private lemma lower_bound_of_transition_relation {I J : Type*}
 
 /-- In one exponent variable, Novikov finiteness follows from finiteness below
 each strict cutoff. -/
-private lemma hasNovikovFiniteness_unit_of_finite_below
+private lemma isNovikovFinite_unit_of_finite_below
     {T : Set (Unit → Γ)}
     (h : ∀ C : ℝ, {d ∈ T | (d () : ℝ) < C}.Finite) :
-    hasNovikovFiniteness T := by
+    IsNovikovFinite T := by
   intro s hs C
   refine Set.Finite.subset (h (C / s ())) ?_
   intro d hd
@@ -177,11 +178,11 @@ private lemma hasNovikovFiniteness_unit_of_finite_below
 
 /-- In one exponent variable, Novikov finiteness follows from finiteness below
 each closed cutoff. -/
-private lemma hasNovikovFiniteness_unit_of_finite_le
+private lemma isNovikovFinite_unit_of_finite_le
     {T : Set (Unit → Γ)}
     (h : ∀ C : ℝ, {d ∈ T | (d () : ℝ) ≤ C}.Finite) :
-    hasNovikovFiniteness T :=
-  hasNovikovFiniteness_unit_of_finite_below (fun C =>
+    IsNovikovFinite T :=
+  isNovikovFinite_unit_of_finite_below (fun C =>
     Set.Finite.subset (h C) (fun _ hd => ⟨hd.1, le_of_lt hd.2⟩))
 
 /-- Real-valued support of a one-variable Novikov series. -/
@@ -196,8 +197,8 @@ private lemma oneVarSupportReal_exists_min_for_family {J A : Type*} [Finite J]
     (hne : ∃ r, ∃ j, r ∈ oneVarSupportReal (x j)) :
     ∃ D, (∃ j, D ∈ oneVarSupportReal (x j)) ∧
       ∀ r j, r ∈ oneVarSupportReal (x j) → D ≤ r := by
-  have hT : hasNovikovFiniteness (⋃ j, (x j).support) :=
-    Novikov.hasNovikovFiniteness.iUnion fun j => (x j).prop
+  have hT : IsNovikovFinite (⋃ j, (x j).support) :=
+    Novikov.IsNovikovFinite.iUnion fun j => (x j).isNovikovSeries
   obtain ⟨_, j, d, hd, _⟩ := hne
   obtain ⟨e, he, hmin⟩ := hT.exists_min_unit ⟨d, Set.mem_iUnion.2 ⟨j, hd⟩⟩
   obtain ⟨k, hk⟩ := Set.mem_iUnion.1 he
@@ -233,8 +234,8 @@ private lemma twoVarSupportRealUnion_finite_weighted_le {J A : Type*} [Fintype J
     (a : J → NovikovSeries Γ (Fin 2) A) (C : ℝ) :
     {p ∈ twoVarSupportRealUnion a | p.1 + p.2 ≤ C}.Finite := by
   let T := ⋃ j, (a j).support
-  have hT : hasNovikovFiniteness T :=
-    Novikov.hasNovikovFiniteness.iUnion fun j => (a j).prop
+  have hT : IsNovikovFinite T :=
+    Novikov.IsNovikovFinite.iUnion fun j => (a j).isNovikovSeries
   have hfin := hT.northcott (fun _ => 1) (fun _ => zero_lt_one) |>.finite_le C
   refine (hfin.image (fun d : T => ((d.val 0 : ℝ), (d.val 1 : ℝ)))).subset ?_
   rintro _ ⟨⟨j, d, hd, rfl⟩, hle⟩
@@ -269,33 +270,18 @@ lemma unitExponentReal_preimage_finite (Y : Set ℝ) (hY : Y.Finite) :
   subst hu
   exact hde
 
-/-- Coefficient of a finite sum of Novikov series. -/
-private lemma novikovSeries_univ_sum_apply {ι A α : Type*} [Fintype ι] [AddCommGroup A] [Fintype α]
-    (f : α → NovikovSeries Γ ι A) (d : ι → Γ) :
-    (∑ a : α, f a).val d = ∑ a : α, (f a).val d := by
-  classical
-  simp
-
 /-- A nonzero coefficient of a finite sum of products has a supporting
 summand and a decomposition of its exponent. -/
 private lemma exists_mul_support_of_sum_coeff_ne
     {ι J A : Type*} [Fintype ι] [Fintype J] [CommRing A]
     [AddSubmonoidClass S ℝ]
     (a b : J → NovikovSeries Γ ι A) (d : ι → Γ)
-    (h : ((∑ k : J, a k * b k) : NovikovSeries Γ ι A).val d ≠ 0) :
-    ∃ k e q, (a k).val e ≠ 0 ∧ (b k).val q ≠ 0 ∧ e + q = d := by
-  have hsum_eval :
-      ((∑ k : J, a k * b k) : NovikovSeries Γ ι A).val d =
-        ∑ k : J, ((a k * b k) : NovikovSeries Γ ι A).val d :=
-    novikovSeries_univ_sum_apply (fun k : J => a k * b k) d
-  have hsum_ne :
-      (∑ k : J, ((a k * b k) : NovikovSeries Γ ι A).val d) ≠ 0 := by
-    intro hzero
-    apply h
-    rw [hsum_eval, hzero]
-  rcases Finset.exists_ne_zero_of_sum_ne_zero hsum_ne with ⟨k, _hk_mem, hk_ne⟩
+    (h : ((∑ k : J, a k * b k) : NovikovSeries Γ ι A).coeff d ≠ 0) :
+    ∃ k e q, (a k).coeff e ≠ 0 ∧ (b k).coeff q ≠ 0 ∧ e + q = d := by
+  rw [NovikovSeries.coeff_sum] at h
+  rcases Finset.exists_ne_zero_of_sum_ne_zero h with ⟨k, _hk_mem, hk_ne⟩
   have hprod_mem : d ∈ ((a k * b k) : NovikovSeries Γ ι A).support := hk_ne
-  have hsub := support_mul_subset (a k) (b k) (AddMonoidHom.mul) hprod_mem
+  have hsub := NovikovSeries.support_convolution_subset (a k) (b k) (AddMonoidHom.mul) hprod_mem
   rw [Set.mem_add] at hsub
   rcases hsub with ⟨e, he, q, hq, heq⟩
   rw [NovikovSeries.mem_support] at he hq
@@ -308,7 +294,7 @@ lemma forward_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
     (hcoord : ∀ j, (realC A).π₁ (g j) = ∑ k : J, a j k * (realC A).π₂ (g k)) :
     ∀ j x, x ∈ oneVarSupportReal (Γ := (⊤ : AddSubgroup ℝ)) (g j) →
       ∃ k p y,
-        (∃ d : Fin 2 → (⊤ : AddSubgroup ℝ), (a j k).val d ≠ 0 ∧
+        (∃ d : Fin 2 → (⊤ : AddSubgroup ℝ), (a j k).coeff d ≠ 0 ∧
           p = ((d 0 : ℝ), (d 1 : ℝ))) ∧
         y ∈ oneVarSupportReal (Γ := (⊤ : AddSubgroup ℝ)) (g k) ∧
         p.1 = x ∧ p.2 + y = 0 := by
@@ -319,11 +305,11 @@ lemma forward_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
   have hd2_dx : (fun _ : Unit => d2 0) = dx := by
     ext u
     simp [d2]
-  have hπ1_ne : ((realC A).π₁ (g j)).val d2 ≠ 0 := by
+  have hπ1_ne : ((realC A).π₁ (g j)).coeff d2 ≠ 0 := by
     rw [novikovCosimplicialRing_π₁_apply]
     simp [hd2_zero, hd2_dx, hdx]
-  have hval := congrArg (fun z : (realC A).R₂ => z.val d2) (hcoord j)
-  have hrhs_ne : ((∑ k : J, a j k * (realC A).π₂ (g k)) : (realC A).R₂).val d2 ≠ 0 := by
+  have hval := congrArg (fun z : (realC A).R₂ => z.coeff d2) (hcoord j)
+  have hrhs_ne : ((∑ k : J, a j k * (realC A).π₂ (g k)) : (realC A).R₂).coeff d2 ≠ 0 := by
     intro hzero
     apply hπ1_ne
     simpa using hval.trans hzero
@@ -334,7 +320,7 @@ lemma forward_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
   have hq0 : q 0 = 0 := by
     by_contra hq0
     simp [hq0] at hqπ2
-  have hgq : (g k).val (fun _ : Unit => q 1) ≠ 0 := by
+  have hgq : (g k).coeff (fun _ : Unit => q 1) ≠ 0 := by
     simpa [hq0] using hqπ2
   let p : ℝ × ℝ := ((e 0 : ℝ), (e 1 : ℝ))
   let y : ℝ := (q 1 : ℝ)
@@ -358,7 +344,7 @@ lemma inverse_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
     (hcoord : ∀ j, (realC A).π₂ (g j) = ∑ k : J, b j k * (realC A).π₁ (g k)) :
     ∀ j y, y ∈ oneVarSupportReal (Γ := (⊤ : AddSubgroup ℝ)) (g j) →
       ∃ k p x,
-        (∃ d : Fin 2 → (⊤ : AddSubgroup ℝ), (b j k).val d ≠ 0 ∧
+        (∃ d : Fin 2 → (⊤ : AddSubgroup ℝ), (b j k).coeff d ≠ 0 ∧
           p = ((d 0 : ℝ), (d 1 : ℝ))) ∧
         x ∈ oneVarSupportReal (Γ := (⊤ : AddSubgroup ℝ)) (g k) ∧
         p.1 + x = 0 ∧ p.2 = y := by
@@ -369,11 +355,11 @@ lemma inverse_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
   have hd2_dy : (fun _ : Unit => d2 1) = dy := by
     ext u
     simp [d2]
-  have hπ2_ne : ((realC A).π₂ (g j)).val d2 ≠ 0 := by
+  have hπ2_ne : ((realC A).π₂ (g j)).coeff d2 ≠ 0 := by
     rw [novikovCosimplicialRing_π₂_apply]
     simp [hd2_zero, hd2_dy, hdy]
-  have hval := congrArg (fun z : (realC A).R₂ => z.val d2) (hcoord j)
-  have hrhs_ne : ((∑ k : J, b j k * (realC A).π₁ (g k)) : (realC A).R₂).val d2 ≠ 0 := by
+  have hval := congrArg (fun z : (realC A).R₂ => z.coeff d2) (hcoord j)
+  have hrhs_ne : ((∑ k : J, b j k * (realC A).π₁ (g k)) : (realC A).R₂).coeff d2 ≠ 0 := by
     intro hzero
     apply hπ2_ne
     simpa using hval.trans hzero
@@ -384,7 +370,7 @@ lemma inverse_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
   have hq1 : q 1 = 0 := by
     by_contra hq1
     simp [hq1] at hqπ1
-  have hgq : (g k).val (fun _ : Unit => q 0) ≠ 0 := by
+  have hgq : (g k).coeff (fun _ : Unit => q 0) ≠ 0 := by
     simpa [hq1] using hqπ1
   let p : ℝ × ℝ := ((e 0 : ℝ), (e 1 : ℝ))
   let x : ℝ := (q 0 : ℝ)
@@ -409,8 +395,8 @@ lemma inCoeffwiseRange_unit_of_finite_le [AddSubmonoidClass S ℝ]
     {x : ∀ i, NovikovSeries Γ Unit (K i)}
     (h : ∀ C : ℝ, {d ∈ coeffwiseSupportUnion K x | (d () : ℝ) ≤ C}.Finite) :
     InCoeffwiseRange K x := by
-  rw [inCoeffwiseRange_iff_hasNovikovFiniteness_supportUnion]
-  exact hasNovikovFiniteness_unit_of_finite_le h
+  rw [inCoeffwiseRange_iff_isNovikovFinite_supportUnion]
+  exact isNovikovFinite_unit_of_finite_le h
 
 end
 

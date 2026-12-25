@@ -3,6 +3,7 @@ module
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.RingTheory.SquareZero
+import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Module
 public import Novikov.Series.SquareZero
 public import Novikov.Series.Substitute
@@ -97,12 +98,12 @@ private noncomputable def novikovMapSemilinear
   toFun := mapRingHom q
   map_add' x y := by
     ext d
-    simp only [mapRingHom_apply, map_add, AddSubgroup.coe_add, Pi.add_apply]
+    simp only [mapRingHom_apply, map_add, NovikovSeries.coeff_add]
   map_smul' c x := by
     ext d
     simp only [mapRingHom_apply]
-    change q (c * x.val d) = q c * q (x.val d)
-    exact map_mul q c (x.val d)
+    change q (c * x.coeff d) = q c * q (x.coeff d)
+    exact map_mul q c (x.coeff d)
 
 /-- Base change of coefficient-linear endomorphisms as a semilinear map. -/
 noncomputable def endBaseChangeSemilinear
@@ -396,7 +397,7 @@ theorem novikovModule_base_change_equiv_coefficient_naturality
       ext d p
       simp only [Novikov.map_apply, mapRingHom_apply]
       exact congrArg (fun v : Module.End D (P.baseChange q).M => v p)
-        ((endBaseChangeSemilinear q P).map_smul' (r.val d) u).symm
+        ((endBaseChangeSemilinear q P).map_smul' (r.coeff d) u).symm
 
 /-- Coefficient base change of tensor representatives commutes with substitution
 of variables. -/
