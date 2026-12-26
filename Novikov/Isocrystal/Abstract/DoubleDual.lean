@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Dual
+public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Double-dual reflexivity for semilinear modules

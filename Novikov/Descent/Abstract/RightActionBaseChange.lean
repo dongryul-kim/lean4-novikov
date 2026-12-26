@@ -5,7 +5,8 @@ public import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (face 
 public import Novikov.Descent.Abstract.RightAction
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension generators)
 import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (underlying module)
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (semilinear scalar extension)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
 
 /-!
 # Right actions and base change

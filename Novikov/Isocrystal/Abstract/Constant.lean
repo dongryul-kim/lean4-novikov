@@ -1,10 +1,11 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (finite projective modules)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (finite projective modules)
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (fixed coefficients)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange
 
 /-!
 # Extended abstract isocrystal coefficients

@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Product.ConstantCoordinateCompatibility
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 public import Novikov.Descent.Product.EssentialSurj
 
 /-!

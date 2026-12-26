@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Isocrystal.BaseChange
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 public import Novikov.Isocrystal.Dual
 public import Novikov.Isocrystal.Abstract.DualBaseChange -- shake: keep (direct API dependency)
 

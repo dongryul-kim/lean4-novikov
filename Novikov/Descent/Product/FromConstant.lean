@@ -3,6 +3,7 @@ module
 public import Novikov.Descent.Product.ToConstant
 public import Novikov.Descent.Product.Dual
 public import Novikov.Descent.Abstract.DoubleDual
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
 
 /-!
 # The reverse comparison for product descent

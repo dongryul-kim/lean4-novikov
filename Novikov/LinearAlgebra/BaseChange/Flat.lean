@@ -7,10 +7,11 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
-# Equalizers and flat base change
+# Injectivity and equalizers under flat base change
 
-Flat tensor products preserve linear fixed-point equalizers. For an algebra map
-as the incoming arrow, the resulting image consists of the tensors `1 ⊗ n`.
+Tensoring with a flat module preserves injectivity and linear fixed-point equalizers.
+For an algebra map as the incoming arrow, the resulting image consists of the tensors
+`1 ⊗ n`.
 -/
 
 public section
@@ -28,6 +29,33 @@ lemma Module.Flat.rTensor_exact_mk {R S T : Type*} [CommRing R]
     (Module.Flat.rTensor_exact M h)
 
 namespace Novikov.LinearAlgebra
+
+section FaithfulBaseChange
+
+/-- If `R → S` is injective and `M` is flat over `R`, then `m ↦ 1 ⊗ m` is
+injective after base change to `S`. -/
+lemma one_tmul_injective_of_injective
+    {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [Module.Flat R M]
+    (hAlg : Function.Injective (algebraMap R S)) :
+    Function.Injective (fun m : M => ((1 : S) ⊗ₜ[R] m : S ⊗[R] M)) := by
+  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
+  exact Module.Flat.tensorProduct_mk_injective R M S
+
+/-- Base change along an injective ring map reflects equality of linear maps
+whose codomain is flat. -/
+lemma linearMap_eq_of_baseChange_eq_of_injective
+    {R S X Y : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+    [Module.Flat R Y]
+    (hAlg : Function.Injective (algebraMap R S))
+    {f g : X →ₗ[R] Y}
+    (h : LinearMap.baseChange S f = LinearMap.baseChange S g) :
+    f = g := by
+  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
+  exact (LinearMap.baseChange_inj R X S).mp h
+
+end FaithfulBaseChange
 
 /-- An additive map with unique preimages on a subgroup identifies its source with
 that subgroup. This also works for semilinear fixed points without a scalar action. -/

@@ -5,7 +5,8 @@ public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API de
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Basic -- shake: keep (real cosimplicial ring)
 public import Novikov.Descent.Isocrystal.FaceFrobenius
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (action on coefficients)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (fixed coefficients)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (action on coefficients)
 
 /-!
 # Frobenius on pullbacks of real Novikov descent data

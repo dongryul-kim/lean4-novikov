@@ -1,8 +1,10 @@
 module
 
 public import Novikov.Descent.Product.FiberCompatibility
+import Novikov.Descent.Product.Trivialization -- shake: keep (fiber coordinates)
 public import Novikov.Descent.Product.GeneratorTransitions
 import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent association)
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 import Novikov.LinearAlgebra.ProdModule.Coordinates -- shake: keep (fiber coordinates)
 
 /-!
@@ -112,9 +114,8 @@ private noncomputable def fiberConstPullbackCoordπ₁
   letI : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
   change (E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] (fiberConstModule K M i).M)) →ₗ[E.R₂]
       (Fin (productFiberRankBoundN K M) → E.R₂)
-  exact (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-    (productFiberRankBoundN K M) i E.R₂).comp
-      (baseChangeAssocOfEq E.π₀ E.π₁ rfl (fiberConstModule K M i).M).toLinearMap
+  exact (fiberConstCoord K M i E.R₂).comp
+    (baseChangeAssocOfEq E.π₀ E.π₁ rfl (fiberConstModule K M i).M).toLinearMap
 
 /-- Coordinates on the `π₂`-pullback of a constant fiber object, obtained by
 associating to the same composite `π₁.comp π₀` as on the `π₁` side. -/
@@ -131,10 +132,8 @@ private noncomputable def fiberConstPullbackCoordπ₂
   letI : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
   change (E.R₂ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] (fiberConstModule K M i).M)) →ₗ[E.R₂]
       (Fin (productFiberRankBoundN K M) → E.R₂)
-  exact (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-    (productFiberRankBoundN K M) i E.R₂).comp
-      (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm
-        (fiberConstModule K M i).M).toLinearMap
+  exact (fiberConstCoord K M i E.R₂).comp
+    (baseChangeAssocOfEq E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm (fiberConstModule K M i).M).toLinearMap
 
 /-- The `π₁`-pullback coordinate of `1 ⊗ y` is obtained by applying `π₁` to the
 coordinate of `y`. -/
@@ -148,11 +147,11 @@ private lemma fiberConstPullbackCoordπ₁_one_tmul
     (realC (K i)).π₁
       ((letI : Algebra (K i) (realC (K i)).R₁ :=
         (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-       FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁ y c)) := by
+       fiberConstCoord K M i (realC (K i)).R₁ y c)) := by
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
   have h := FiniteProjectiveModule.fiberBaseChangeCoord_baseChange_assoc_eq K
-    (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁ E.R₂ E.π₀ E.π₁ rfl y
+    (fiberConstModule K M) (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M)
+    i E.R₁ E.R₂ E.π₀ E.π₁ rfl y
   exact congrFun h c
 
 /-- The `π₂`-pullback coordinate of `1 ⊗ y` is obtained by applying `π₂` to the
@@ -167,12 +166,11 @@ private lemma fiberConstPullbackCoordπ₂_one_tmul
     (realC (K i)).π₂
       ((letI : Algebra (K i) (realC (K i)).R₁ :=
         (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-       FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁ y c)) := by
+       fiberConstCoord K M i (realC (K i)).R₁ y c)) := by
   let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)
   have h := FiniteProjectiveModule.fiberBaseChangeCoord_baseChange_assoc_eq K
-    (fiberConstModule K M) (productFiberRankBoundN K M) i E.R₁ E.R₂ E.π₀ E.π₂
-    E.π₁_π₀_eq_π₂_π₀.symm y
+    (fiberConstModule K M) (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M)
+    i E.R₁ E.R₂ E.π₀ E.π₂ E.π₁_π₀_eq_π₂_π₀.symm y
   exact congrFun h c
 
 /-- Both pullback coordinate maps use the same scalar extension, so the descent
@@ -188,8 +186,8 @@ private lemma fiberConstPullbackCoord_φ
   let : Module.Finite E.R₀ P.M := P.instFinite
   let : Module.Projective E.R₀ P.M := P.instProjective
   let : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
-  exact congrArg (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-    (productFiberRankBoundN K M) i E.R₂) (constantDescentDatum_baseChange_assoc_φ_apply E P.M z)
+  exact congrArg (fiberConstCoord K M i E.R₂)
+    (constantDescentDatum_baseChange_assoc_φ_apply E P.M z)
 
 /-- Pullback coordinates of a `π₂` constant-generator pullback are the `π₂`
 images of the trivialized generator coordinates. -/

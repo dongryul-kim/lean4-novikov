@@ -3,7 +3,11 @@ module
 public import Novikov.Descent.Abstract.Descent.Basic
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (pullback naturality)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension)
-public import Novikov.LinearAlgebra.Semilinear
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
+public import Novikov.LinearAlgebra.Semilinear.Coherence
 
 /-!
 # Semilinear actions and descent pullbacks

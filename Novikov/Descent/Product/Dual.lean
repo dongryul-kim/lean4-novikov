@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Product.Fiber
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom and duality)
 public import Novikov.Descent.Abstract.Dual -- shake: keep (dual isomorphisms)
 public import Novikov.Descent.Abstract.DualBaseChange
 public import Mathlib.LinearAlgebra.Dual.Lemmas

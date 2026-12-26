@@ -336,9 +336,9 @@ private lemma trivializedCoordLiftVector_projector
           change FiniteProjectiveModule.fiberBaseChangeProjectorCoord K
               (fiberConstModule K M) N hN i (realC (K i)).R₁
               (fun c => FiniteProjectiveModule.fiberBaseChangeCoord K
-                (fiberConstModule K M) N i (realC (K i)).R₁ y c) d =
+                (fiberConstModule K M) N hN i (realC (K i)).R₁ y c) d =
             FiniteProjectiveModule.fiberBaseChangeCoord K
-              (fiberConstModule K M) N i (realC (K i)).R₁ y d
+              (fiberConstModule K M) N hN i (realC (K i)).R₁ y d
           exact hfix
     _ = (coeffwiseRealCHom K).f₁ (trivializedCoordLiftVector K M m d) i := by
           rw [← congrFun hw_lift d]

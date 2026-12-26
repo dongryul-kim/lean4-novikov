@@ -9,6 +9,7 @@ public import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (second-fa
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (base-changed maps)
+import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!

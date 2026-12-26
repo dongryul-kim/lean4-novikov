@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Abstract.BaseChange.Functor
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (unit and tetrahedron)
 
 /-!
 # Functorial coherence for descent base change

@@ -1,7 +1,8 @@
 module
 
 public import Novikov.Descent.Exponent.Support
-import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.BaseChange -- shake: keep (base-changed maps)
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (ambient algebra action)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Exponent -- shake: keep (exponent restriction and extension)
 public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)

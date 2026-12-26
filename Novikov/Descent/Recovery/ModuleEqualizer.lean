@@ -3,9 +3,10 @@ module
 public import Novikov.Descent.Recovery.RingEqualizer
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Isocrystal.FaceEqualizer
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (split injections)
-public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (flat base change)
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (action on coefficients)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (unit of scalar extension)
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)
+public import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (flat base change)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (action on coefficients)
 public import Novikov.Series.Substitute -- shake: keep (retractions)
 
 /-!

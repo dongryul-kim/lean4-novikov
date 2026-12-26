@@ -1,9 +1,9 @@
 module
 
 public import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Flat
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (action on coefficients)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!

@@ -4,8 +4,9 @@ public import Novikov.Descent.Abstract.Transport
 public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization.EndBaseChange
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.RingTheory.SquareZero -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (endomorphism comparison)
+public import Novikov.RingTheory.ModuleLifting -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Map -- shake: keep (coefficient maps)
 public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)

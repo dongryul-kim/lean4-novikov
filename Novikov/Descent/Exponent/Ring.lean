@@ -4,6 +4,10 @@ public import Novikov.Descent.Basic -- shake: keep (Novikov cosimplicial rings)
 public import Novikov.Descent.Abstract.ConstantBaseChange.Naturality
 public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison -- shake: keep (tensor formula)
 public import Novikov.Series.Exponent
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (identity comparison)
+import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying composition)
+import Novikov.Descent.Abstract.Constant.Functor -- shake: keep (constant morphisms)
+import Novikov.LinearAlgebra.BaseChange -- shake: keep (baseChangeMap_tmul)
 
 /-!
 # Inclusion of Novikov exponent rings
@@ -172,20 +176,9 @@ lemma exponentConstantBaseChangeIso_hom_tmul
         letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
         change D.R₁ ⊗[D.R₀] P.M
         exact (extendExponents (exponentsToReal Γ) t * s) ⊗ₜ[D.R₀] p) := by
-  dsimp only [exponentConstantBaseChangeIso, Iso.trans_hom]
-  let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-  let : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-  let : Algebra A D.R₁ := by
-    change Algebra D.R₀ D.R₁
-    infer_instance
-  change (LinearMap.baseChange D.R₁
-      ((FiniteProjectiveModule.baseChangeIdIso A).app P).hom)
-    ((constantDescentDatumBaseChangeEquiv
-      (exponentInclusionExtendedCHom Γ A) P) _) = _
-  have hbase := constantDescentDatumBaseChangeEquiv_tmul
-    (exponentInclusionExtendedCHom Γ A) P s t p
-  erw [hbase]
-  erw [LinearMap.baseChange_tmul]
+  erw [exponentConstantBaseChangeIso, Iso.trans_hom, DescentDatum.comp_toLinearMap,
+    LinearMap.comp_apply, constantDescentDatum_baseChangeIso_hom_tmul,
+    Functor.mapIso_hom, constantDescentDatumMap_toLinearMap, baseChangeMap_tmul]
   congr 1
   change (TensorProduct.lid A P.M) (1 ⊗ₜ[A] p) = p
   simp

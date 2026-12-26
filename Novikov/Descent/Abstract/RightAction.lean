@@ -5,7 +5,9 @@ public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face map
 public import Novikov.Descent.Abstract.PullbackBaseChange
 public import Novikov.Descent.Abstract.Semilinear
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
+public import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Right semilinear actions

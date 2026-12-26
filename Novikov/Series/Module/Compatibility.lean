@@ -1,9 +1,11 @@
 module
 
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (Hom comparison)
-public import Novikov.RingTheory.SquareZero
+public import Novikov.LinearAlgebra.BaseChange.AlongHom
+public import Novikov.LinearAlgebra.Projective -- shake: keep (finite projective modules)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient modules)
+public import Novikov.LinearAlgebra.Projective.Hom
+public import Novikov.LinearAlgebra.BaseChange.Hom
+public import Novikov.RingTheory.ModuleLifting
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Map -- shake: keep (coefficient maps)
 import Novikov.Series.Module -- shake: keep (action on constants)
@@ -16,6 +18,7 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.Algebra.Group.Equiv.Defs
 
 /-!
 # Compatibility of Novikov module base change
@@ -191,8 +194,8 @@ theorem comp_eq_zero_of_coefficientEndBaseChange_eq_zero
     mapRingHom_ker_sq q hq_sq
   change e.conjRingEquiv (LinearMap.baseChange S u) = 0 at hu
   change e.conjRingEquiv (LinearMap.baseChange S v) = 0 at hv
-  exact comp_eq_zero_of_conj_baseChange_eq_zero
-    qR hqR_surj hqR_sq e u v hu hv
+  rw [EmbeddingLike.map_eq_zero_iff] at hu hv
+  exact comp_eq_zero_of_baseChangeMap_eq_zero qR hqR_surj hqR_sq u v hu hv
 
 /-- The tensor-Hom base-change equivalence commutes with coefficient base
 change. -/

@@ -6,6 +6,8 @@ public import Novikov.Descent.Abstract.Transport
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Normalization.EndBaseChange
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (cancellation in towers)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.OneVar.Basic

@@ -6,13 +6,16 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.CategoryTheory.Iso
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Free -- shake: keep (finrank_le_iff_exists_linearMap)
 
 /-!
 # Uniformly bounded products of finite projective modules
 
-This file constructs explicit finite-free splittings for uniformly bounded
-products of finite-dimensional vector spaces and packages those products as
-finite projective modules over the product ring.
+This file chooses finite-free splittings for uniformly bounded products of
+finite-dimensional vector spaces and packages those products as finite projective
+modules over the product ring.
 -/
 
 @[expose] public section
@@ -28,92 +31,51 @@ variable (P : I → Type*) [∀ i, AddCommGroup (P i)] [∀ i, Module (K i) (P i
 variable [∀ i, Module.Finite (K i) (P i)]
 variable (N : ℕ) (hN : ∀ i, Module.finrank (K i) (P i) ≤ N)
 
-private noncomputable def fiberEquiv (i : I) : P i ≃ₗ[K i]
-    (Fin (Module.finrank (K i) (P i)) → K i) :=
-  (Module.finBasis (K i) (P i)).equivFun
-
-private noncomputable def fiberExtend (i : I) :
-    (Fin (Module.finrank (K i) (P i)) → K i) →ₗ[K i] (Fin N → K i) where
-  toFun v j := if h : (j : ℕ) < Module.finrank (K i) (P i) then v ⟨j, h⟩ else 0
-  map_add' v w := by
-    ext j
-    by_cases h : (j : ℕ) < Module.finrank (K i) (P i)
-    · simp [h]
-    · simp [h]
-  map_smul' a v := by
-    ext j
-    by_cases h : (j : ℕ) < Module.finrank (K i) (P i)
-    · simp [h]
-    · simp [h]
-
-private noncomputable def fiberTruncate (i : I) :
-    (Fin N → K i) →ₗ[K i] (Fin (Module.finrank (K i) (P i)) → K i) where
-  toFun v j := v ⟨j, lt_of_lt_of_le j.isLt (hN i)⟩
-  map_add' v w := by
-    ext j
-    rfl
-  map_smul' a v := by
-    ext j
-    rfl
+include hN in
+private lemma exists_fiberSplit (i : I) :
+    ∃ (f : P i →ₗ[K i] (Fin N → K i)) (g : (Fin N → K i) →ₗ[K i] P i),
+      g.comp f = LinearMap.id := by
+  have h : Module.finrank (K i) (P i) ≤ Module.finrank (K i) (Fin N → K i) := by
+    rw [Module.finrank_fin_fun]
+    exact hN i
+  obtain ⟨f, hf⟩ := finrank_le_iff_exists_linearMap.mp h
+  exact ⟨f, f.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)⟩
 
 private noncomputable def fiberIntoFree (i : I) : P i →ₗ[K i] (Fin N → K i) :=
-  (fiberExtend K P N i).comp (fiberEquiv K P i).toLinearMap
+  (exists_fiberSplit K P N hN i).choose
 
 private noncomputable def fiberFromFree (i : I) : (Fin N → K i) →ₗ[K i] P i :=
-  (fiberEquiv K P i).symm.toLinearMap.comp (fiberTruncate K P N hN i)
-
-omit [∀ i, Module.Finite (K i) (P i)] in
-private lemma fiberTruncate_comp_fiberExtend (i : I) :
-    (fiberTruncate K P N hN i).comp (fiberExtend K P N i) = LinearMap.id := by
-  ext v j
-  simp [fiberTruncate, fiberExtend, j.isLt]
+  (exists_fiberSplit K P N hN i).choose_spec.choose
 
 private lemma fiberFromFree_comp_fiberIntoFree (i : I) :
-    (fiberFromFree K P N hN i).comp (fiberIntoFree K P N i) = LinearMap.id := by
-  ext p
-  change (fiberEquiv K P i).symm
-      ((fiberTruncate K P N hN i) ((fiberExtend K P N i) ((fiberEquiv K P i) p))) = p
-  rw [← LinearMap.comp_apply, fiberTruncate_comp_fiberExtend]
-  exact LinearEquiv.symm_apply_apply (fiberEquiv K P i) p
+    (fiberFromFree K P N hN i).comp (fiberIntoFree K P N hN i) = LinearMap.id :=
+  (exists_fiberSplit K P N hN i).choose_spec.choose_spec
 
 /-- The split injection from a product of uniformly bounded finite-dimensional
 fibers into a finite free module over the product ring. -/
 @[no_expose]
 noncomputable def prodModuleIntoFree :
     (∀ i, P i) →ₗ[∀ i, K i] (Fin N → ∀ i, K i) where
-  toFun p j i := fiberIntoFree K P N i (p i) j
-  map_add' p q := by
-    ext j i
-    change (fiberIntoFree K P N i ((p + q) i)) j =
-      (fiberIntoFree K P N i (p i) + fiberIntoFree K P N i (q i)) j
-    rw [Pi.add_apply, map_add]
-  map_smul' a p := by
-    ext j i
-    change (fiberIntoFree K P N i (a i • p i)) j =
-      (a i • fiberIntoFree K P N i (p i)) j
-    rw [map_smul]
+  toFun p j i := fiberIntoFree K P N hN i (p i) j
+  map_add' p q := funext fun j => funext fun i =>
+    congrFun (map_add (fiberIntoFree K P N hN i) (p i) (q i)) j
+  map_smul' a p := funext fun j => funext fun i =>
+    congrFun (map_smul (fiberIntoFree K P N hN i) (a i) (p i)) j
 
 /-- A retraction from the finite free module onto the product module. -/
 @[no_expose]
 noncomputable def prodModuleFromFree :
     (Fin N → ∀ i, K i) →ₗ[∀ i, K i] (∀ i, P i) where
   toFun v i := fiberFromFree K P N hN i (fun j => v j i)
-  map_add' v w := by
-    ext i
-    change fiberFromFree K P N hN i (fun j => v j i + w j i) =
-      fiberFromFree K P N hN i (fun j => v j i) +
-        fiberFromFree K P N hN i (fun j => w j i)
-    exact map_add (fiberFromFree K P N hN i) (fun j => v j i) (fun j => w j i)
-  map_smul' a v := by
-    ext i
-    change fiberFromFree K P N hN i (fun j => a i • v j i) =
-      a i • fiberFromFree K P N hN i (fun j => v j i)
-    exact map_smul (fiberFromFree K P N hN i) (a i) (fun j => v j i)
+  map_add' v w := funext fun i =>
+    map_add (fiberFromFree K P N hN i) (fun j => v j i) (fun j => w j i)
+  map_smul' a v := funext fun i =>
+    map_smul (fiberFromFree K P N hN i) (a i) (fun j => v j i)
 
-/-- The explicit retraction is left inverse to the explicit injection. -/
+/-- The chosen retraction is left inverse to the chosen injection. -/
 lemma prodModuleFromFree_comp_prodModuleIntoFree :
     (prodModuleFromFree K P N hN).comp
-      (prodModuleIntoFree K P N) = LinearMap.id := by
+      (prodModuleIntoFree K P N hN) = LinearMap.id := by
   ext p i
   exact LinearMap.ext_iff.mp (fiberFromFree_comp_fiberIntoFree K P N hN i) (p i)
 
@@ -124,7 +86,7 @@ lemma prodModule_finite_of_uniform_finrank :
     Module.Finite (∀ i, K i) (∀ i, P i) := by
   exact Module.Finite.of_surjective
     (prodModuleFromFree K P N hN)
-    (fun x => ⟨prodModuleIntoFree K P N x,
+    (fun x => ⟨prodModuleIntoFree K P N hN x,
       LinearMap.congr_fun (prodModuleFromFree_comp_prodModuleIntoFree K P N hN) x⟩)
 
 include N hN in
@@ -133,7 +95,7 @@ projective over the product ring. -/
 lemma prodModule_projective_of_uniform_finrank :
     Module.Projective (∀ i, K i) (∀ i, P i) := by
   exact Module.Projective.of_split
-    (prodModuleIntoFree K P N)
+    (prodModuleIntoFree K P N hN)
     (prodModuleFromFree K P N hN)
     (prodModuleFromFree_comp_prodModuleIntoFree K P N hN)
 
@@ -194,17 +156,17 @@ module. -/
 @[no_expose]
 noncomputable def fiberCoordIntoFree (i : I) :
     (P i).M →ₗ[K i] (Fin N → K i) :=
-  fiberIntoFree K (fun i => (P i).M) N i
+  fiberIntoFree K (fun i => (P i).M) N hN i
 
 /-- The split injection of `piOfUniformFinrank` into a finite free module. -/
 noncomputable def piUniformIntoFree :
     (piOfUniformFinrank K P N hN).M →ₗ[∀ i, K i] (Fin N → ∀ i, K i) :=
-  prodModuleIntoFree K (fun i => (P i).M) N
+  prodModuleIntoFree K (fun i => (P i).M) N hN
 
 @[simp]
 lemma piUniformIntoFree_apply
     (p : (piOfUniformFinrank K P N hN).M) (c : Fin N) (i : I) :
-    piUniformIntoFree K P N hN p c i = fiberCoordIntoFree K P N i (p i) c := by
+    piUniformIntoFree K P N hN p c i = fiberCoordIntoFree K P N hN i (p i) c := by
   rfl
 
 /-- The retraction from the finite free module onto `piOfUniformFinrank`. -/
@@ -230,7 +192,7 @@ lemma piUniformFromFree_apply (v : Fin N → ∀ i, K i) (i : I) :
 
 /-- The fiber free-module retraction is left inverse to the fiber injection. -/
 lemma fiberCoordFromFree_comp_fiberCoordIntoFree (i : I) :
-    (fiberCoordFromFree K P N hN i).comp (fiberCoordIntoFree K P N i) = LinearMap.id :=
+    (fiberCoordFromFree K P N hN i).comp (fiberCoordIntoFree K P N hN i) = LinearMap.id :=
   fiberFromFree_comp_fiberIntoFree K (fun i => (P i).M) N hN i
 
 end FiniteProjectiveModule

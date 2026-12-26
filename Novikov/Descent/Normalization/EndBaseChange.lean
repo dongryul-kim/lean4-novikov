@@ -1,6 +1,7 @@
 module
 
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (endomorphism comparison)
 public import Novikov.Series.Module.Compatibility
 
 /-!

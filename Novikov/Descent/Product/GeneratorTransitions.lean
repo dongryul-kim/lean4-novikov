@@ -395,9 +395,7 @@ lemma trivializedCoordFamily_generator_apply
     trivializedCoordFamily K M (productFiberGenerator K M j) c i =
       (letI : Algebra (K i) (realC (K i)).R₁ :=
         (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-       FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁
-          (fiberGeneratorConstTriv K M i j) c) := by
+       fiberConstCoord K M i (realC (K i)).R₁ (fiberGeneratorConstTriv K M i j) c) := by
   rw [trivializedCoordFamily_apply]
   erw [prodTrivializationCoord_apply K M _ c i]
   erw [prodBaseChangeFiberEquiv_tmul K M 1 (productFiberGenerator K M j) i]

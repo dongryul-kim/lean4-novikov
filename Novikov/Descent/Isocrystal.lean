@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Isocrystal.DescendedFrobenius
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
 public import Novikov.Isocrystal.Basic
 
 /-!

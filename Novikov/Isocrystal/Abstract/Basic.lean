@@ -1,6 +1,6 @@
 module
 
-public import Novikov.LinearAlgebra.Projective.Basic
+public import Novikov.LinearAlgebra.Projective
 public import Novikov.LinearAlgebra.Semilinear
 
 /-!

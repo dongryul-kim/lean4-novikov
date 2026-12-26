@@ -14,9 +14,10 @@ public import Novikov.Series.OneVar -- shake: keep (filtration topology)
 public import Novikov.Series.OneVar.Basic -- shake: keep (real series)
 import Novikov.Series.Projective
 import Mathlib.Algebra.Module.End
-public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
+import Novikov.Topology.ModuleTopology -- shake: keep (closed embeddings under base change)
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (semilinear universal property)
-import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (finite projective modules)
+import Novikov.LinearAlgebra.Projective -- shake: keep (finite projective modules)
 
 /-!
 # Descent of constant isocrystals along injections
@@ -48,9 +49,9 @@ need not be finite or projective. -/
 theorem isConstant_of_isClosedEmbedding {N : Type v} [AddCommGroup N] [Module A N]
     (ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries N)
     (hψ : @Topology.IsClosedEmbedding M.M (RealNovikovSeries N)
-      (canonicalTopology (RealNovikovSeries A) M.M) inferInstance ψ)
+      (moduleTopology (RealNovikovSeries A) M.M) inferInstance ψ)
     (hF : ∀ m, frobenius Λ (ψ m) = ψ (M.frobeniusEquiv m)) : IsConstant.{u, v} M := by
-  let : TopologicalSpace M.M := canonicalTopology (RealNovikovSeries A) M.M
+  let := moduleTopology (RealNovikovSeries A) M.M
   let S := (LinearMap.range ψ).restrictScalars A
   let P := constantTermSubmodule S
   have hS : FrobeniusLimitHyp (Λ := Λ) S := {
@@ -76,20 +77,21 @@ theorem isConstant_of_isClosedEmbedding {N : Type v} [AddCommGroup N] [Module A 
     change ((LinearEquiv.ofInjective ι hι.injective) (e m)).val = ψ m
     simp only [e, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
     rfl
-  -- Both topologies on series over P are induced from the same ambient space.
-  have hcomp : ψ ∘ e.symm = ι := by
-    funext s
-    rw [Function.comp_apply, ← he, e.apply_symm_apply]
-  have htop : canonicalTopology (RealNovikovSeries A) (RealNovikovSeries P) =
-      (inferInstance : TopologicalSpace (RealNovikovSeries P)) := by
-    rw [canonicalTopology_linearEquiv e.symm, hψ.isInducing.eq_induced, induced_compose,
-      hcomp, ← hι.isInducing.eq_induced]
+  -- Both topologies are induced from the ambient series module; no finiteness of P yet.
+  have hcont : Continuous e := by
+    rw [hι.isInducing.continuous_iff, show ι ∘ e = ψ from funext he]
+    exact hψ.continuous
+  have hinv : Continuous e.symm := by
+    rw [hψ.isInducing.continuous_iff, show ψ ∘ e.symm = ι by
+      funext s
+      rw [Function.comp_apply, ← he, e.apply_symm_apply]]
+    exact hι.continuous
+  have : IsModuleTopology (RealNovikovSeries A) (RealNovikovSeries P) :=
+    IsModuleTopology.iso (ContinuousLinearEquiv.mk e hcont hinv)
   have : Module.Finite (RealNovikovSeries A) (RealNovikovSeries P) := Module.Finite.equiv e
   have : Module.Projective (RealNovikovSeries A) (RealNovikovSeries P) :=
     Module.Projective.of_equiv e
-  obtain ⟨hfin, hproj⟩ := projective_of_realNovikovSeries (A := A) (M := P) fun g => by
-    have h := canonicalTopology.continuous_linearMap (RealNovikovSeries A) _ _ g
-    rwa [htop, canonicalTopology_self_eq] at h
+  obtain ⟨hfin, hproj⟩ := projective_of_realNovikovSeries (A := A) (M := P)
   let P₀ : FiniteProjectiveModule A := { M := P }
   -- Transport Frobenius across the identification with series over P.
   have heF (m : M.M) : frobenius Λ (e m) = e (M.frobeniusEquiv m) := by
@@ -122,18 +124,15 @@ theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
       map_add' := g.map_add
       map_smul' := fun a m => (g.map_smulₛₗ a m).trans (hsmul a (g m)) }
   apply isConstant_of_isClosedEmbedding ψ
-  · let : TopologicalSpace M.M := canonicalTopology (RealNovikovSeries A) M.M
-    let : TopologicalSpace (Novikov.baseChange f M).M := canonicalTopology (RealNovikovSeries B) _
+  · let := moduleTopology (RealNovikovSeries A) M.M
+    let := moduleTopology (RealNovikovSeries B) (Novikov.baseChange f M).M
+    have := IsModuleTopology.toContinuousAdd (RealNovikovSeries B) (Novikov.baseChange f M).M
     have hq : Topology.IsClosedEmbedding q :=
       isClosedEmbedding_map (Γ := (⊤ : AddSubgroup ℝ)) f.toAddMonoidHom hf
-    have he : Topology.IsClosedEmbedding e := by
-      refine ⟨⟨⟨?_⟩, e.injective⟩, ?_⟩
-      · exact (canonicalTopology_linearEquiv e).trans
-          (congrArg (TopologicalSpace.induced ⇑e)
-            (canonicalTopology_realNovikovSeries_eq (A := B)))
-      · rw [Set.range_eq_univ.mpr e.surjective]
-        exact isClosed_univ
-    exact he.comp (isClosedEmbedding_baseChange hq M.M)
+    let homeo := ContinuousLinearEquiv.mk e
+      (IsModuleTopology.continuous_of_linearMap e.toLinearMap)
+      (IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap)
+    exact homeo.toHomeomorph.isClosedEmbedding.comp (isClosedEmbedding_baseChange hq M.M)
   · intro m
     let x : (Novikov.baseChange f M).M := (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m
     have hx : (Novikov.baseChange f M).frobeniusEquiv x =

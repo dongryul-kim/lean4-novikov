@@ -1,6 +1,7 @@
 module
 
-public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Novikov.Isocrystal.Basic
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Module -- shake: keep (novikovPiEquiv)
@@ -15,14 +16,14 @@ public import Novikov.Series.Projective
 This file defines finite power-series lattices in Novikov isocrystals. A split
 finite-free presentation identifies monomial shifts of a lattice with the
 images of source filtrations. Consequently, the shifts form a neighborhood
-basis for the canonical module topology. The same presentation proves
-Hausdorffness and transports convergence from a complete finite-free source.
+basis for the module topology. The same presentation transports convergence
+from a complete finite-free source.
 -/
 
 @[expose] public section
 
 open Filter Topology
-open Novikov.LinearAlgebra Novikov.Topology
+open Novikov.LinearAlgebra
 
 namespace Novikov
 
@@ -178,179 +179,49 @@ private lemma presentationMap_surjective (L : M.Lattice) :
   obtain ⟨x, hx, hxy⟩ := hy_image
   exact ⟨x, hxy⟩
 
-private noncomputable def presentationSection (L : M.Lattice) :
-    M.M →ₗ[RealNovikovSeries A]
-      RealNovikovSeries (Fin (presentationRank L) → A) :=
-  Classical.choose (Module.projective_lifting_property
-    (presentationMap L) LinearMap.id (presentationMap_surjective L))
+variable [TopologicalSpace M.M] [IsModuleTopology (RealNovikovSeries A) M.M]
 
-private lemma presentationMap_comp_presentationSection (L : M.Lattice) :
-    (presentationMap L).comp (presentationSection L) = LinearMap.id :=
-  Classical.choose_spec (Module.projective_lifting_property
-    (presentationMap L) LinearMap.id (presentationMap_surjective L))
-
-private lemma source_nhds_zero_hasBasis (L : M.Lattice) :
-    (𝓝 (0 : RealNovikovSeries (Fin (presentationRank L) → A))).HasBasis
-      (fun _ : ℝ => True)
-      (fun d => (filtration (⊤ : AddSubgroup ℝ)
-        (Fin (presentationRank L) → A) d :
-          Set (RealNovikovSeries (Fin (presentationRank L) → A)))) := by
-  apply (filtrationBasis (⊤ : AddSubgroup ℝ)
-    (Fin (presentationRank L) → A)).nhds_zero_hasBasis.to_hasBasis
-  · intro V hV
-    rcases hV with ⟨d, rfl⟩
-    exact ⟨d, trivial, Set.Subset.rfl⟩
-  · intro d hd
-    exact ⟨filtration (⊤ : AddSubgroup ℝ)
-      (Fin (presentationRank L) → A) d, ⟨d, rfl⟩, Set.Subset.rfl⟩
-
-private lemma presentationMap_continuous (L : M.Lattice) :
-    @Continuous
-      (RealNovikovSeries (Fin (presentationRank L) → A)) M.M
-      inferInstance
-      (canonicalTopology (RealNovikovSeries A) M.M)
-      (presentationMap L) := by
-  have h := canonicalTopology.continuous_linearMap
-    (RealNovikovSeries A)
-    (RealNovikovSeries (Fin (presentationRank L) → A)) M.M
-    (presentationMap L)
-  rw [canonicalTopology_realNovikovSeries_eq
-    (A := A) (M := Fin (presentationRank L) → A)] at h
-  exact h
-
-private lemma presentationSection_continuous (L : M.Lattice) :
-    @Continuous M.M
-      (RealNovikovSeries (Fin (presentationRank L) → A))
-      (canonicalTopology (RealNovikovSeries A) M.M)
-      inferInstance
-      (presentationSection L) := by
-  have h := canonicalTopology.continuous_linearMap
-    (RealNovikovSeries A) M.M
-    (RealNovikovSeries (Fin (presentationRank L) → A))
-    (presentationSection L)
-  rw [canonicalTopology_realNovikovSeries_eq
-    (A := A) (M := Fin (presentationRank L) → A)] at h
-  exact h
-
-private lemma presentationMap_isOpenMap (L : M.Lattice) :
-    @IsOpenMap
-      (RealNovikovSeries (Fin (presentationRank L) → A)) M.M
-      inferInstance
-      (canonicalTopology (RealNovikovSeries A) M.M)
-      (presentationMap L) := by
-  have h := canonicalTopology.isOpenMap_of_surjective_of_projective
-    (RealNovikovSeries A)
-    (RealNovikovSeries (Fin (presentationRank L) → A)) M.M
-    (presentationMap L) (presentationMap_surjective L)
-  rw [canonicalTopology_realNovikovSeries_eq
-    (A := A) (M := Fin (presentationRank L) → A)] at h
-  exact h
-
-/-- The shifted lattices form a neighborhood basis of zero for the canonical
-module topology. -/
+/-- The shifted lattices form a neighborhood basis of zero for the module topology. -/
 lemma nhds_zero_hasBasis (L : M.Lattice) :
-    letI : TopologicalSpace M.M :=
-      canonicalTopology (RealNovikovSeries A) M.M
-    (𝓝 (0 : M.M)).HasBasis (fun _ : ℝ => True)
-      (fun d => (L.shift d : Set M.M)) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  have hmap := (source_nhds_zero_hasBasis L).map (presentationMap L)
-  have hfilter : Filter.map (presentationMap L)
-      (𝓝 (0 : RealNovikovSeries (Fin (presentationRank L) → A))) =
-      𝓝 (0 : M.M) := by
-    simpa using (presentationMap_isOpenMap L).map_nhds_eq
-      (x := (0 : RealNovikovSeries (Fin (presentationRank L) → A)))
-      (presentationMap_continuous L).continuousAt
-  rw [hfilter] at hmap
+    (𝓝 (0 : M.M)).HasBasis (fun _ : ℝ => True) (fun d => (L.shift d : Set M.M)) := by
+  have hq := IsModuleTopology.isOpenQuotientMap_of_surjective (presentationMap_surjective L)
+  have hmap := OneVarNovikovSeries.hasBasis_nhds_zero.map (presentationMap L)
+  rw [hq.isOpenMap.map_nhds_eq hq.continuous.continuousAt, map_zero] at hmap
   refine hmap.congr (fun _ => Iff.rfl) ?_
   intro d hd
   exact presentationMap_image_filtration L d
 
-/-- Every shifted lattice is open in the canonical module topology. -/
-lemma shift_isOpen (L : M.Lattice) (d : ℝ) :
-    letI : TopologicalSpace M.M :=
-      canonicalTopology (RealNovikovSeries A) M.M
-    IsOpen (L.shift d : Set M.M) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let : IsTopologicalAddGroup M.M :=
-    canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
+/-- Every shifted lattice is open in the module topology. -/
+lemma shift_isOpen (L : M.Lattice) (d : ℝ) : IsOpen (L.shift d : Set M.M) := by
+  have := IsModuleTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isOpen_of_mem_nhds
     (L.nhds_zero_hasBasis.mem_of_mem (i := d) trivial)
 
-/-- Every shifted lattice is closed in the canonical module topology. -/
-lemma shift_isClosed (L : M.Lattice) (d : ℝ) :
-    letI : TopologicalSpace M.M :=
-      canonicalTopology (RealNovikovSeries A) M.M
-    IsClosed (L.shift d : Set M.M) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let : IsTopologicalAddGroup M.M :=
-    canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
+/-- Every shifted lattice is closed in the module topology. -/
+lemma shift_isClosed (L : M.Lattice) (d : ℝ) : IsClosed (L.shift d : Set M.M) := by
+  have := IsModuleTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
   exact (L.shift d).toAddSubgroup.isClosed_of_isOpen (L.shift_isOpen d)
 
-/-- The canonical module topology is Hausdorff in the presence of a lattice. -/
-lemma canonicalTopology_t2 (L : M.Lattice) :
-    @T2Space M.M (canonicalTopology (RealNovikovSeries A) M.M) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  have hleft : Function.LeftInverse (presentationMap L) (presentationSection L) := by
-    intro x
-    simpa using LinearMap.congr_fun
-      (presentationMap_comp_presentationSection L) x
-  have hemb : Topology.IsEmbedding (presentationSection L) :=
-    hleft.isEmbedding (presentationMap_continuous L)
-      (presentationSection_continuous L)
-  exact hemb.t2Space
-
 /-- A sequence whose successive differences eventually lie in every lattice
-shift converges for the canonical module topology. -/
+shift converges for the module topology. -/
 lemma exists_limit_of_succ_diff_shift (L : M.Lattice) (x : ℕ → M.M)
     (h : ∀ D : ℝ, ∃ N : ℕ, ∀ n ≥ N,
       x (n + 1) - x n ∈ L.shift D) :
-    letI : TopologicalSpace M.M :=
-      canonicalTopology (RealNovikovSeries A) M.M
-    ∃ y : M.M, Filter.Tendsto x Filter.atTop (𝓝 y) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let s := presentationSection L
-  have hs_cont : Continuous s := presentationSection_continuous L
-  have hs_cauchy : CauchySeq (fun n => s (x n)) := by
-    apply cauchySeq_of_succ_diff_filtration
-    intro D
-    have hFD :
-        (filtration (⊤ : AddSubgroup ℝ) (Fin (presentationRank L) → A) D :
-          Set (RealNovikovSeries (Fin (presentationRank L) → A))) ∈
-          𝓝 (0 : RealNovikovSeries (Fin (presentationRank L) → A)) :=
-      (source_nhds_zero_hasBasis L).mem_of_mem (i := D) trivial
-    have hpre : s ⁻¹'
-        (filtration (⊤ : AddSubgroup ℝ) (Fin (presentationRank L) → A) D :
-          Set (RealNovikovSeries (Fin (presentationRank L) → A))) ∈
-          𝓝 (0 : M.M) := by
-      have hs_at : ContinuousAt s (0 : M.M) := hs_cont.continuousAt
-      apply hs_at.preimage_mem_nhds
-      simpa only [map_zero] using hFD
-    obtain ⟨E, hE, hEsub⟩ := L.nhds_zero_hasBasis.mem_iff.mp hpre
-    obtain ⟨N, hN⟩ := h E
-    refine ⟨N, fun n hn => ?_⟩
-    have hsn := hEsub (hN n hn)
-    change s (x (n + 1)) - s (x n) ∈
-      filtration (⊤ : AddSubgroup ℝ) (Fin (presentationRank L) → A) D
-    rw [← map_sub]
-    exact hsn
-  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hs_cauchy
+    ∃ y : M.M, Tendsto x atTop (𝓝 y) := by
+  have := IsModuleTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property (presentationMap L) LinearMap.id
+    (presentationMap_surjective L)
+  have hdiff : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 0) :=
+    L.nhds_zero_hasBasis.tendsto_right_iff.mpr fun D _ => eventually_atTop.mpr (h D)
+  have hc : CauchySeq (s ∘ x) := by
+    apply NonarchimedeanAddGroup.cauchySeq_of_tendsto_sub_nhds_zero
+    simpa only [Function.comp_def, map_zero, map_sub] using
+      ((IsModuleTopology.continuous_of_linearMap s).tendsto 0).comp hdiff
+  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hc
   refine ⟨presentationMap L z, ?_⟩
-  have hqz : Filter.Tendsto
-      (fun n => presentationMap L (s (x n))) Filter.atTop
-      (𝓝 (presentationMap L z)) := by
-    simpa [Function.comp_def] using
-      (presentationMap_continuous L).tendsto z |>.comp hz
-  have hqs : (fun n => presentationMap L (s (x n))) = x := by
-    funext n
-    simpa [s] using LinearMap.congr_fun
-      (presentationMap_comp_presentationSection L) (x n)
-  rwa [hqs] at hqz
+  have hleft : Function.LeftInverse (presentationMap L) s := fun y => LinearMap.congr_fun hs y
+  simpa only [← Function.comp_assoc, hleft.id, Function.id_comp] using
+    ((IsModuleTopology.continuous_of_linearMap (presentationMap L)).tendsto z).comp hz
 
 end Lattice
 

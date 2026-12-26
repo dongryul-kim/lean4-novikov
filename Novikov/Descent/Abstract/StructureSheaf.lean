@@ -4,7 +4,9 @@ public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.Constant
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (rank-one module)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (iterated extension)
+public import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (commutative squares)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (rank-one module)
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.CategoryTheory.Iso

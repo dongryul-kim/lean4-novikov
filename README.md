@@ -201,14 +201,17 @@ For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and open `Noviko
 Use `open scoped ChangeOfRings` to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`.
 This works even when two face maps share a source and target. `baseChangeHomEquiv f`
 linearizes an `f`-semilinear map. `baseChange_ext f` reduces equality of linear or semilinear
-maps to their values on `baseChangeUnit f m`. Use `baseChange_ext₂` and `baseChange_ext₃`
-for successive extensions.
+maps to their values on `baseChangeUnit f m`. For successive extensions, import
+`Novikov.LinearAlgebra.BaseChange.Assoc` for `baseChangeAssoc`, `baseChange_ext₂` and
+`baseChange_ext₃`.
 
-For `g : S →+* T` and `hh : g.comp f = h`, `baseChangeAlongHom f g hh M` is the
-`g`-semilinear map `s ⊗ m ↦ g s ⊗ m`. Use `map_smulₛₗ` for scalar multiplication and
-`simp` for generators. For automorphisms, `Novikov.LinearAlgebra.Semilinear` takes a
-`RingEquiv` with a `RingEquivFixes` or `RingEquivIntertwines` proof; the corresponding
-inverse law follows from `.symm`.
+For `g : S →+* T` and `hh : g.comp f = h`, import `Novikov.LinearAlgebra.BaseChange.AlongHom`.
+The `g`-semilinear map `baseChangeAlongHom f g hh M` sends `s ⊗ m` to `g s ⊗ m`.
+Use `map_smulₛₗ` for scalar multiplication and `simp` for generators.
+
+`Novikov.LinearAlgebra.Semilinear` provides `RingEquivFixes` and `RingEquivIntertwines`
+for ring automorphisms; the inverse law follows from `.symm`. Import
+`Novikov.LinearAlgebra.Semilinear.BaseChange` to extend semilinear equivalences.
 
 Both `DescentDatum C` and `SemilinearModule D` extend `FiniteProjectiveModule`, over `C.R₁`
 and `D.R` respectively. Use `M.toFiniteProjectiveModule` for the bundled module and `M.M` for
@@ -282,17 +285,20 @@ abstract descent and Novikov-specific arguments, and candidates for reuse in Mat
 ## Repository layout
 
 Append a module name to its prefix, for example `Novikov.Descent.Abstract.Descent.Basic`.
-The first three prefixes are also imports that collect several branches of their subject.
+The `Descent.Abstract.Descent` and `Descent.Abstract.Constant` prefixes also collect the
+modules listed for them.
 
 | Prefix | Modules |
 | --- | --- |
-| `Novikov.LinearAlgebra.Projective` | `Basic`, `HomBaseChange`, `Dual`, `BaseChange` |
 | `Novikov.Descent.Abstract.Descent` | `Pullback`, `Basic`, `Category`, `InternalHom` |
 | `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
+| `Novikov.LinearAlgebra.BaseChange` | `Assoc`, `AlongHom`, `Coherence`, `Flat`, `Split`, `Hom` |
+| `Novikov.LinearAlgebra.Semilinear` | `BaseChange`, `Coherence` |
+| `Novikov.LinearAlgebra.Projective` | `BaseChange`, `Hom` |
+| `Novikov.LinearAlgebra.ProdModule` | `Basic`, `Tensor`, `Coordinates`, `Projector` |
 | `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
 | `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
 | `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `FixedPoints` |
-| `Novikov.LinearAlgebra.ProdModule` | `Basic`, `Tensor`, `Coordinates`, `Projector` |
 
 For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.InternalHomFunctor`.
 In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `DoubleDual`
@@ -302,12 +308,20 @@ comparison requires the other.
 The generic results are grouped by subject:
 
 - [`Novikov.LinearAlgebra`](Novikov/LinearAlgebra/) — scalar extension, semilinear maps,
-  equalizers, finite projectivity and products of modules.
-- [`Novikov.RingTheory`](Novikov/RingTheory/SquareZero.lean) — reduction modulo square-zero
-  ideals and lifting. The lifting theorems for `FiniteProjectiveModule` live in that type's
-  namespace, `Novikov.LinearAlgebra.FiniteProjectiveModule`.
-- [`Novikov.Topology`](Novikov/Topology/CanonicalModule.lean) — the module topology
-  `canonicalTopology` detected by linear functionals.
+  equalizers, finite projectivity and products of modules. `BaseChange`, `Semilinear` and
+  `Projective` are the starting points of their branches, not umbrella imports. Use
+  `BaseChange.Flat` for injectivity and equalizers, `BaseChange.Split` for descent along a
+  split extension, and `SplitEmbedding` for finite-free coordinates. `LinearMap` proves
+  naturality of the Hom comparison without finiteness assumptions. `BaseChange.Hom` gives
+  the equivalence for finite projective sources. `Projective.Hom` bundles Hom and duals.
+- [`Novikov.RingTheory.ModuleLifting`](Novikov/RingTheory/ModuleLifting.lean) — reduction
+  along surjections, lifting projective modules and equivalences across nilpotent ideals,
+  and vanishing of composites for square-zero ideals. The lifting theorems for
+  `FiniteProjectiveModule` live in `Novikov.LinearAlgebra.FiniteProjectiveModule`.
+- [`Novikov.Topology.ModuleTopology`](Novikov/Topology/ModuleTopology.lean) — Mathlib’s
+  `moduleTopology` on projective modules over topological commutative semirings, its
+  characterization by linear functionals in the finite case, and closed embeddings under
+  base change.
 
 The Novikov-specific development is organized as follows:
 
@@ -407,7 +421,8 @@ With Lean, Python 3, Node.js (or Bun), Bash and `flock` installed, run:
 
 The script checks imports and the build lock, builds the full library with
 warnings treated as errors, and compiles the [root](test/RootSmoke.lean),
-[foundational](test/APISmoke.lean), [substitution](test/SubstitutionSmoke.lean),
+[linear algebra](test/LinearAlgebraSmoke.lean), [series and isocrystal](test/APISmoke.lean),
+[substitution](test/SubstitutionSmoke.lean),
 [one-variable](test/OneVarSmoke.lean), and [descent](test/DescentSmoke.lean) API examples.
 It checks the principal descent theorems for `sorryAx` dependencies and verifies the
 blueprint graph and its Lean references while rendering the HTML. It then
@@ -478,5 +493,5 @@ comparison under similar load before treating it as a regression.
 
 ## Acknowledgements
 
-The formalization was developed with substantial assistance from several AI
-models, under human guidance and review.
+The formalization was developed primarily with AI agents, under human guidance
+and review.

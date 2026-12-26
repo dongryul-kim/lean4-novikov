@@ -1,6 +1,6 @@
 module
 
-public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
+public import Novikov.RingTheory.ModuleLifting -- shake: keep (module reduction)
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Reduced
 public import Novikov.Isocrystal.Lattice

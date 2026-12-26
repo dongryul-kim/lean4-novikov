@@ -4,7 +4,9 @@ import Novikov.Series.OneVar.Basic -- shake: keep (coefficients and support)
 import Novikov.Series.Map -- shake: keep (coefficientwise maps)
 import Novikov.Series.OneVar -- shake: keep (filtration topology)
 import Novikov.Series.OneVar.Filtration -- shake: keep (filtration)
-import Novikov.Series.OneVar.Module
+import Novikov.Series.OneVar.Module -- shake: keep (continuous scalar action)
+import Novikov.Series.Projective
+import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Novikov.Series.Convolution -- shake: keep (biadditive convolution)
 import Novikov.Series.OneVar.Truncation -- shake: keep (truncation and summation)
 import Novikov.Series.Finite -- shake: keep (one-variable sublevel sets)
@@ -32,6 +34,10 @@ namespace Novikov
 
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
 variable {A : Type*} [AddCommGroup A]
+
+example {R : Type*} [CommRing R] [Module R A] [Module.Finite R A] [Module.Projective R A]
+    {Γ : AddSubgroup ℝ} :
+    IsModuleTopology (OneVarNovikovSeries Γ R) (OneVarNovikovSeries Γ A) := inferInstance
 
 example (f g : RealNovikovSeries A) (d : ℝ) :
     (f + g).coefficient d = f.coefficient d + g.coefficient d := by simp

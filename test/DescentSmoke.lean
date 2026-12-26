@@ -1,8 +1,18 @@
 module
 
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
-import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (commutative squares)
+import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
+import Novikov.LinearAlgebra.BaseChange.Split -- shake: keep (independent descent criteria)
+import Novikov.LinearAlgebra.LinearMap -- shake: keep (Hom laws)
+import Novikov.LinearAlgebra.Projective -- shake: keep (finite projective modules)
+import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (underlying module)
+import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom)
+import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
+import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear actions)
+import Novikov.LinearAlgebra.Semilinear.Coherence -- shake: keep (iterated actions)
 import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
 import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
@@ -48,6 +58,20 @@ Compile examples of base change, duality, semilinear actions and Frobenius compa
 -/
 
 namespace Novikov
+
+section SplitBaseChange
+
+open LinearAlgebra TensorProduct
+
+variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+
+example (σ : S →ₗ[R] R) (h : σ 1 = 1) [Module.Finite S (S ⊗[R] M)] : Module.Finite R M :=
+  finite_of_split_baseChange σ h
+
+example (σ : S →ₗ[R] R) (h : σ 1 = 1) [Module.Projective S (S ⊗[R] M)] : Module.Projective R M :=
+  projective_of_split_baseChange σ h
+
+end SplitBaseChange
 
 section HomConjugation
 
@@ -334,10 +358,6 @@ example {C : CosimplicialRing.{u, u, u}} {A B C₀ : DescentDatum.{u, u, u, u} C
   let : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra
   have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_apply_tmul (R := C.R₁) (S := C.R₂)
     (M := A.M) (N := B.M) r f r m
-  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_precomp_id (R := C.R₁) (S := C.R₂)
-    (M := A.M) (N := B.M) (r ⊗ₜ[C.R₁] f)
-  have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_postcomp_id (R := C.R₁) (S := C.R₂)
-    (M := A.M) (N := B.M) (r ⊗ₜ[C.R₁] f)
   have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_lcomp (R := C.R₁) (S := C.R₂)
     (M := B.M) (M' := A.M) (N := B.M) f (r ⊗ₜ[C.R₁] (LinearMap.id : B.M →ₗ[C.R₁] B.M))
   have _ := Novikov.LinearAlgebra.homBaseChangeEquiv_llcomp (R := C.R₁) (S := C.R₂)

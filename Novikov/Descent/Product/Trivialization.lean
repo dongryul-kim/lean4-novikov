@@ -135,6 +135,14 @@ lemma fiberTrivializationLinearEquiv_commute_φ
         (fiberDescentDatum K M i).φ.toLinearMap := by
   exact (fiberConstIso K M i).inv.commute_φ
 
+/-- Coordinates of a constant fiber after scalar extension, using the bound supplied by
+its common presentation. -/
+noncomputable abbrev fiberConstCoord
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
+    (i : I) (S : Type*) [CommRing S] [Algebra (K i) S] :=
+  FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
+    (productFiberRankBoundN K M) (fiberConstModule_finrank_le K M) i S
+
 /-- Finite-free coordinates on the product of the chosen constant fiber objects. -/
 noncomputable def prodFiberConstCoord
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) :
@@ -150,22 +158,13 @@ noncomputable def prodFiberConstCoord
     infer_instance
   letI : ∀ i, Algebra (K i) (realC (K i)).R₁ := fun i =>
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
-  refine
-    { toFun := fun y c i =>
-        FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-          (productFiberRankBoundN K M) i (realC (K i)).R₁ (y i) c
-      map_add' := ?_
-      map_smul' := ?_ }
-  · intro y z
-    ext c i
-    exact congrFun (map_add
-      (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁) (y i) (z i)) c
-  · intro a y
-    ext c i
-    exact congrFun (map_smul
-      (FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁) (a i) (y i)) c
+  let coord := fun i => fiberConstCoord K M i (realC (K i)).R₁
+  exact
+    { toFun := fun y c i => coord i (y i) c
+      map_add' := fun y z => funext fun c => funext fun i =>
+        congrFun (map_add (coord i) (y i) (z i)) c
+      map_smul' := fun a y => funext fun c => funext fun i =>
+        congrFun (map_smul (coord i) (a i) (y i)) c }
 
 /-- Finite-free coordinates of the product fiber trivialization of `M`. -/
 noncomputable def prodTrivializationCoord
@@ -189,8 +188,7 @@ lemma prodFiberConstCoord_apply
     letI : Algebra (K i) (realC (K i)).R₁ :=
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
     prodFiberConstCoord K M y c i =
-      FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁ (y i) c :=
+      fiberConstCoord K M i (realC (K i)).R₁ (y i) c :=
   rfl
 
 @[simp]
@@ -201,9 +199,8 @@ lemma prodTrivializationCoord_apply
     letI : Algebra (K i) (realC (K i)).R₁ :=
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
     prodTrivializationCoord K M x c i =
-      FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁
-          ((fiberConstIso K M i).inv.toLinearMap ((prodBaseChangeFiberEquiv K M x) i)) c := by
+      fiberConstCoord K M i (realC (K i)).R₁
+        ((fiberConstIso K M i).inv.toLinearMap ((prodBaseChangeFiberEquiv K M x) i)) c := by
   rfl
 
 end

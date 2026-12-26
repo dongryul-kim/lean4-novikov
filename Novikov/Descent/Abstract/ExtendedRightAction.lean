@@ -1,5 +1,6 @@
 module
 
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
 public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.ConstantBaseChange.RingHom
 public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)

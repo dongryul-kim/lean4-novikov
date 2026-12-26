@@ -3,8 +3,9 @@ module
 public import Novikov.Descent.Abstract.Constant.Basic
 public import Novikov.Descent.Abstract.Descent.Category
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (coefficient modules)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (fixed coefficients)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange
+public import Novikov.LinearAlgebra.Projective -- shake: keep (coefficient modules)
 public import Mathlib.CategoryTheory.Iso
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 

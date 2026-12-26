@@ -6,7 +6,8 @@ public import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (pullb
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (isomorphism constructor)
 public import Novikov.Descent.Abstract.Descent.InternalHom -- shake: keep (internal Hom)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (Hom comparison)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (iterated extension)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.TensorProduct.Tower

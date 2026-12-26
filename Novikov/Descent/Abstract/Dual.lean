@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Descent.InternalHomFunctor
 public import Novikov.Descent.Abstract.StructureSheaf
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (conjugation)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (conjugation)
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 

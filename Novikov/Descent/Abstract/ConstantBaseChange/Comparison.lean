@@ -6,6 +6,8 @@ public import Novikov.Descent.Abstract.Constant.Basic -- shake: keep (constant o
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient base change)
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (bundling isomorphisms)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar-extension comparison)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (iterated extension)
+public import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (commutative squares)
 public import Mathlib.CategoryTheory.Iso
 
 /-!

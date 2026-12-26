@@ -4,7 +4,8 @@ public import Novikov.Descent.Abstract.Constant.Basic
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (descent isomorphisms)
 public import Novikov.Descent.Abstract.Descent.InternalHom
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (iterated extension)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 
 /-!
 # Internal Hom of constant descent data

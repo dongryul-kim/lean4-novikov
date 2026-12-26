@@ -3,7 +3,8 @@ module
 public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison
 public import Novikov.Descent.Abstract.Constant.Functor
 public import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (scalar extension)
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (naturality of the square)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension)
+import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (naturality of the square)
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient functor)
 
 /-!

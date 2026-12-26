@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Descent.Pullback
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.LinearAlgebra.Span.Basic

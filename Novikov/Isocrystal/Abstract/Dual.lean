@@ -1,7 +1,9 @@
 module
 
 public import Novikov.Isocrystal.Abstract.Category
-public import Novikov.LinearAlgebra.Projective.HomBaseChange
+public import Novikov.LinearAlgebra.Projective.Hom
+public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 

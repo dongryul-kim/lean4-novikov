@@ -6,11 +6,11 @@ public import Novikov.Isocrystal.Abstract.Real
 public import Novikov.Isocrystal.Abstract.RealFixedRing -- shake: keep (fixed coefficients)
 public import Novikov.Isocrystal.Abstract.Category -- shake: keep (isomorphism constructor)
 public import Novikov.Isocrystal.Constant
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (ambient algebra action)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
-import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.Semilinear.Coherence -- shake: keep (ambient algebra action)
 
 /-!
 # Constant real-Novikov semilinear modules

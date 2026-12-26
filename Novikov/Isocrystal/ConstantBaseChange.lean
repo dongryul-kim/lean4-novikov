@@ -3,6 +3,7 @@ module
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient functor)
 public import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
 
 /-!

@@ -3,7 +3,8 @@ module
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)
+public import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (equalizers)
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Restrict
 import Mathlib.LinearAlgebra.TensorProduct.Map

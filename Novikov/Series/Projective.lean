@@ -1,7 +1,8 @@
 module
 
-public import Novikov.LinearAlgebra.Split
-public import Novikov.Topology.CanonicalModule
+public import Novikov.LinearAlgebra.BaseChange.Split
+import Novikov.Topology.ModuleTopology
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Novikov.Series.Convolution -- shake: keep (convolution)
 public import Novikov.Series.Module -- shake: keep (series modules and novikovPiEquiv)
 import Novikov.Series.Module.BaseChange -- shake: keep (novikovModuleBaseChangeEquiv)
@@ -34,18 +35,9 @@ import Mathlib.Topology.Maps.Basic
 
 /-! # Descent of finite projectivity along Novikov series
 
-This file shows two things:
-
-1. If `RealNovikovSeries M` is a finite projective `RealNovikovSeries A`-module
-   and every `RealNovikovSeries A`-linear map `RealNovikovSeries M → RealNovikovSeries A`
-   is continuous (i.e., the canonical topology agrees with the natural t-adic topology),
-   then `M` itself is a finite projective `A`-module (`projective_of_realNovikovSeries`).
-
-2. Conversely, if `M` is a finite projective `A`-module, then the canonical topology
-   on `RealNovikovSeries M` automatically equals its natural t-adic topology
-   (`canonicalTopology_realNovikovSeries_eq`).  In particular, every
-   `RealNovikovSeries A`-linear functional on `RealNovikovSeries M` is continuous
-   (`realNovikovSeries_functional_continuous`).
+For finite projective coefficients the filtration topology is the module topology.
+Conversely, if real Novikov series form a finite projective module with the module
+topology, `projective_of_realNovikovSeries` descends finite projectivity to the coefficients.
 -/
 
 @[expose] public section
@@ -56,6 +48,20 @@ namespace Novikov
 
 variable {A : Type*} [CommRing A]
 variable {M : Type*} [AddCommGroup M] [Module A M]
+
+/-- For finite projective coefficients the filtration topology is the module topology.
+Lift a splitting into a finite free module coefficientwise, where the assertion follows
+from the finite product description of the filtration topology. -/
+instance OneVarNovikovSeries.instIsModuleTopology {Γ : AddSubgroup ℝ}
+    [Module.Finite A M] [Module.Projective A M] :
+    IsModuleTopology (OneVarNovikovSeries Γ A) (OneVarNovikovSeries Γ M) := by
+  obtain ⟨n, p, i, _, _, hp⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
+  let R := OneVarNovikovSeries Γ A
+  let e : OneVarNovikovSeries Γ (Fin n → A) ≃L[R] (Fin n → R) :=
+    novikovPiContinuousLinearEquiv (A := A) (P := fun _ : Fin n => A) Γ
+  have : IsModuleTopology R (OneVarNovikovSeries Γ (Fin n → A)) := IsModuleTopology.iso e.symm
+  exact Topology.isModuleTopology_of_split (lmapNovikov Γ i) (lmapNovikov Γ p)
+    (fun x => NovikovSeries.ext fun d => LinearMap.congr_fun hp (x.coeff d)) (continuous_lmap i)
 
 /-- Auxiliary: if `a` is a one-variable Novikov series in `A` supported on the
 non-negative half-line (i.e. lies in `filtration Γ A 0`), then for any one-variable
@@ -79,15 +85,13 @@ private lemma novikovSMul_apply_mem_span_below
   have h₀ : (0 : ℝ) ≤ (p.1 () : ℝ) := le_of_not_gt fun h => ha_nz (ha p.1 h)
   exact (le_add_of_nonneg_left h₀).trans_eq (coe_add_apply h_sum ())
 
+variable [Module.Finite (RealNovikovSeries A) (RealNovikovSeries M)]
+  [Module.Projective (RealNovikovSeries A) (RealNovikovSeries M)]
+  [IsModuleTopology (RealNovikovSeries A) (RealNovikovSeries M)]
+
 /-- Under the hypothesis that `RealNovikovSeries M` is a finite projective
-`RealNovikovSeries A`-module whose canonical topology agrees with the natural
-topology, the `A`-module `M` is finitely generated. -/
-lemma module_finite_of_realNovikovSeries
-    [Module.Finite (RealNovikovSeries A) (RealNovikovSeries M)]
-    [Module.Projective (RealNovikovSeries A) (RealNovikovSeries M)]
-    (h_canonical : ∀ (f : RealNovikovSeries M →ₗ[RealNovikovSeries A]
-        RealNovikovSeries A), Continuous f) :
-    Module.Finite A M := by
+`RealNovikovSeries A`-module with the module topology, `M` is finitely generated. -/
+lemma module_finite_of_realNovikovSeries : Module.Finite A M := by
   classical
   set R := RealNovikovSeries A with hR_def
   -- Step 1: Get a finite presentation `π` of `RealNovikovSeries M` and a
@@ -96,7 +100,8 @@ lemma module_finite_of_realNovikovSeries
     Module.Finite.exists_comp_eq_id_of_projective R (RealNovikovSeries M)
   -- Step 2: Each component of `σ` is `R`-linear, hence continuous.
   let σi : Fin n → (RealNovikovSeries M →ₗ[R] R) := fun i => (LinearMap.proj i).comp σ
-  have hσi_cont : ∀ i, Continuous (σi i) := fun i => h_canonical (σi i)
+  have hσi_cont : ∀ i, Continuous (σi i) := fun i =>
+    IsModuleTopology.continuous_of_linearMap (σi i)
   -- Steps 3–5: Find a uniform filtration depth `N` working for all components.
   obtain ⟨N, hN⟩ : ∃ N : ℝ, ∀ i x, x ∈ filtration (⊤ : AddSubgroup ℝ) M N →
       σi i x ∈ filtration (⊤ : AddSubgroup ℝ) A 0 := by
@@ -177,26 +182,12 @@ lemma module_finite_of_realNovikovSeries
     refine Set.Finite.mem_toFinset _ |>.mpr ?_
     exact ⟨hxq, hq⟩
 
-/-- For the free `A`-module `Fin n → A`, every `R_A`-linear functional on
-`RealNovikovSeries (Fin n → A)` is continuous (i.e. canonical topology ⊆ t-adic
-topology on the free case). -/
-lemma every_linearMap_continuous_pi {n : ℕ}
-    (g : RealNovikovSeries (Fin n → A) →ₗ[RealNovikovSeries A] RealNovikovSeries A) :
-    Continuous g := by
-  let π := novikovPiContinuousLinearEquiv (A := A) (P := fun _ : Fin n => A) (⊤ : AddSubgroup ℝ)
-  exact (g ∘ₗ π.symm.toLinearEquiv.toLinearMap).continuous_on_pi.comp π.continuous
-
 /-- Under the same hypotheses as `module_finite_of_realNovikovSeries`, the
 `A`-module `M` is finitely presented. After passing to series, the kernel of a
 finite free surjection onto `M` becomes a direct summand, so the same finiteness
 argument applies to the kernel. -/
-lemma module_finitePresentation_of_realNovikovSeries
-    [Module.Finite (RealNovikovSeries A) (RealNovikovSeries M)]
-    [Module.Projective (RealNovikovSeries A) (RealNovikovSeries M)]
-    (h_canonical : ∀ (f : RealNovikovSeries M →ₗ[RealNovikovSeries A]
-        RealNovikovSeries A), Continuous f) :
-    Module.FinitePresentation A M := by
-  have : Module.Finite A M := module_finite_of_realNovikovSeries h_canonical
+lemma module_finitePresentation_of_realNovikovSeries : Module.FinitePresentation A M := by
+  have : Module.Finite A M := module_finite_of_realNovikovSeries
   obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' A M
   refine Module.finitePresentation_of_free_of_surjective π hπ ?_
   let Γ := (⊤ : AddSubgroup ℝ)
@@ -215,24 +206,16 @@ lemma module_finitePresentation_of_realNovikovSeries
   have : Module.Finite R (RealNovikovSeries K) :=
     Module.Finite.of_surjective s (LinearMap.surjective_of_comp_eq_id i s hs)
   have : Module.Projective R (RealNovikovSeries K) := Module.Projective.of_split i s hs
-  apply (Submodule.fg_top K).mp
-  suffices Module.Finite A K from this.fg_top
-  apply module_finite_of_realNovikovSeries
-  intro f
-  have hc : Continuous ((f ∘ₗ s) ∘ₗ i) :=
-    (every_linearMap_continuous_pi (f ∘ₗ s)).comp (continuous_lmap K.subtype)
-  simpa only [LinearMap.comp_assoc, hs, LinearMap.comp_id] using hc
+  have : IsModuleTopology R (RealNovikovSeries K) :=
+    Topology.isModuleTopology_of_split i s (fun x => LinearMap.congr_fun hs x)
+      (continuous_lmap K.subtype)
+  have : Module.Finite A K := module_finite_of_realNovikovSeries
+  exact (Submodule.fg_top K).mp this.fg_top
 
 /-- The main theorem: if `RealNovikovSeries M` is a finite projective
-`RealNovikovSeries A`-module with canonical topology agreeing with the natural one,
-then `M` is a finite projective `A`-module. -/
-theorem projective_of_realNovikovSeries
-    [Module.Finite (RealNovikovSeries A) (RealNovikovSeries M)]
-    [Module.Projective (RealNovikovSeries A) (RealNovikovSeries M)]
-    (h_canonical : ∀ (f : RealNovikovSeries M →ₗ[RealNovikovSeries A]
-        RealNovikovSeries A), Continuous f) :
-    Module.Finite A M ∧ Module.Projective A M := by
-  have : Module.FinitePresentation A M := module_finitePresentation_of_realNovikovSeries h_canonical
+`RealNovikovSeries A`-module with the module topology, then `M` is finite projective. -/
+theorem projective_of_realNovikovSeries : Module.Finite A M ∧ Module.Projective A M := by
+  have : Module.FinitePresentation A M := module_finitePresentation_of_realNovikovSeries
   let iso := novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit) (⊤ : AddSubgroup ℝ)
   have : Module.Finite (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) :=
     Module.Finite.equiv iso.symm
@@ -240,81 +223,6 @@ theorem projective_of_realNovikovSeries
     Module.Projective.of_equiv iso.symm
   exact Novikov.LinearAlgebra.finite_projective_of_split_baseChange
     (M := M) (B := RealNovikovSeries A) (OneVarNovikovSeries.constantCoeffLinearMap A)
-    OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
-
-/-- Canonical topology agreement, as noted just before
-[Lemma 2.16](https://arxiv.org/abs/2402.17852).
-If `M` is a finite projective `A`-module, then the canonical `RealNovikovSeries A`-module
-topology on `RealNovikovSeries M` coincides with its natural t-adic topology.
-
-The proof lifts an A-linear projective splitting `σ_A : M → (Fin n → A)` via `lmap`
-to an R-linear t-adic embedding `σ_R : RealNovikovSeries M → RealNovikovSeries (Fin n → A)`
-and uses that the canonical and t-adic topologies agree on the free module
-(by `canonicalTopology_pi_eq` and `novikovPiEquiv`). -/
-lemma canonicalTopology_realNovikovSeries_eq
-    {A : Type*} [CommRing A]
-    {M : Type*} [AddCommGroup M] [Module A M]
-    [Module.Finite A M]
-    [Module.Projective A M] :
-    Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M) =
-      (inferInstance : TopologicalSpace (RealNovikovSeries M)) := by
-  classical
-  set R := RealNovikovSeries A
-  set M_seq := RealNovikovSeries M
-  let Γ := (⊤ : AddSubgroup ℝ)
-  -- Get A-linear projective splitting: M is a direct summand of (Fin n → A)
-  obtain ⟨n, π_A, σ_A, _, _, hπσ⟩ :=
-    Module.Finite.exists_comp_eq_id_of_projective A M
-  let F' := RealNovikovSeries (Fin n → A)
-  -- Lift to R-linear maps σ_R : M_seq → F', π_R : F' → M_seq with π_R ∘ σ_R = id
-  let σ_R : M_seq →ₗ[R] F' := lmapNovikov (Γ := Γ) (ι := Unit) σ_A
-  let π_R : F' →ₗ[R] M_seq := lmapNovikov (Γ := Γ) (ι := Unit) π_A
-  have hπσ_R : Function.LeftInverse π_R σ_R := by
-    intro x
-    exact NovikovSeries.ext fun d => LinearMap.congr_fun hπσ (x.coeff d)
-  have hσR_emb : Topology.IsEmbedding σ_R :=
-    hπσ_R.isEmbedding (continuous_lmap (Γ := Γ) π_A) (continuous_lmap (Γ := Γ) σ_A)
-  -- canonical F' = t-adic on F' (free module case)
-  have h_canon_F'_eq : Novikov.Topology.canonicalTopology R F' =
-      (inferInstance : TopologicalSpace F') := by
-    let φ := novikovPiContinuousLinearEquiv (A := A) (P := fun _ : Fin n => A) Γ
-    rw [Novikov.Topology.canonicalTopology_linearEquiv φ.toLinearEquiv]
-    exact (congrArg (TopologicalSpace.induced (φ : F' → Fin n → R))
-      (Novikov.Topology.canonicalTopology_pi_eq R n)).trans
-      φ.toHomeomorph.isInducing.eq_induced.symm
-  -- canonical M_seq = induced σ_R (canonical F') because σ_R has left inverse π_R
-  have h_canon_subspace : Novikov.Topology.canonicalTopology R M_seq =
-      TopologicalSpace.induced (σ_R : M_seq → F') (Novikov.Topology.canonicalTopology R F') := by
-    let : TopologicalSpace M_seq := Novikov.Topology.canonicalTopology R M_seq
-    let : TopologicalSpace F' := Novikov.Topology.canonicalTopology R F'
-    have he : Topology.IsEmbedding σ_R :=
-      hπσ_R.isEmbedding
-        (Novikov.Topology.canonicalTopology.continuous_linearMap R F' M_seq π_R)
-        (Novikov.Topology.canonicalTopology.continuous_linearMap R M_seq F' σ_R)
-    exact he.isInducing.eq_induced
-  rw [h_canon_subspace, h_canon_F'_eq]
-  exact hσR_emb.isInducing.eq_induced.symm
-
-/-- Every `RealNovikovSeries A`-linear functional `RealNovikovSeries M → RealNovikovSeries A`
-is continuous in the t-adic topology, when `M` is a finite projective `A`-module.
-Follows from `canonicalTopology_realNovikovSeries_eq` together with
-`canonicalTopology.continuous_linearMap`. -/
-lemma realNovikovSeries_functional_continuous
-    {A : Type*} [CommRing A]
-    {M : Type*} [AddCommGroup M] [Module A M]
-    [Module.Finite A M]
-    [Module.Projective A M]
-    (g : RealNovikovSeries M →ₗ[RealNovikovSeries A] RealNovikovSeries A) :
-    Continuous g := by
-  have h_can :
-      @Continuous _ _
-        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries M))
-        (Novikov.Topology.canonicalTopology (RealNovikovSeries A) (RealNovikovSeries A))
-        g :=
-    Novikov.Topology.canonicalTopology.continuous_linearMap (RealNovikovSeries A)
-      (RealNovikovSeries M) (RealNovikovSeries A) g
-  have h_eq_src := canonicalTopology_realNovikovSeries_eq (A := A) (M := M)
-  have h_eq_tgt := Novikov.Topology.canonicalTopology_self_eq (A := RealNovikovSeries A)
-  convert h_can <;> [exact h_eq_src.symm; exact h_eq_tgt.symm]
+    (by simp [OneVarNovikovSeries.constantCoeff, OneVarNovikovSeries.coefficient_one])
 
 end Novikov

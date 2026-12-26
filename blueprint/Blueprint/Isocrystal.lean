@@ -341,8 +341,8 @@ uses := [
   "lem:frobenius_limit",
   "def:novikov_filtration",
   "thm:novikov_topology",
-  "def:canonical_topology",
-  "thm:canonical_topology_properties",
+  "def:module_topology",
+  "thm:module_topology_properties",
   "thm:projective_novikov_series",
   "thm:novikov_base_change",
   "def:frobenius",
@@ -371,14 +371,15 @@ injective. This argument does not require $`R_B` to be flat over $`R_A`.
 
 Through the assumed constant trivialization, this embeds $`M` in $`N_0((t^{\mathbb{R}}))`. The
 coefficient map $`R_A\to R_B` is also a closed embedding for the filtration topologies. Finite
-projectivity promotes the one-tensor map to a closed embedding for the canonical module
+projectivity promotes the one-tensor map to a closed embedding for the module
 topologies; the constant trivialization is a homeomorphism for those topologies. Thus the image
 of $`M` is a closed $`A`-submodule, stable under Frobenius and every monomial shift.
 {bpref "lem:frobenius_limit"}[] identifies it with $`M_0((t^{\mathbb{R}}))` for an
 $`A`-submodule $`M_0\subseteq N_0`.
 
 The resulting isomorphism $`M\cong M_0((t^{\mathbb{R}}))` makes the latter finite projective
-over $`R_A` and identifies its canonical topology with its Novikov filtration topology.
+over $`R_A`. Its module topology and its filtration topology are both induced by the same
+embedding into $`N_0((t^{\mathbb{R}}))`, so they agree.
 {bpref "thm:projective_novikov_series"}[] now shows that $`M_0` is finite projective over $`A`.
 Frobenius acts coefficientwise under the isomorphism, so it identifies $`M` with the constant
 isocrystal on $`M_0`.
@@ -393,8 +394,8 @@ uses := [
   "lem:frobenius_limit",
   "def:novikov_filtration",
   "thm:novikov_topology",
-  "def:canonical_topology",
-  "thm:canonical_topology_properties",
+  "def:module_topology",
+  "thm:module_topology_properties",
   "thm:projective_novikov_series",
   "lem:split_base_change_descent",
   "thm:novikov_base_change",
@@ -418,7 +419,7 @@ then $`M` is isomorphic to a constant Novikov isocrystal.
 
 :::proof "prop:lattice_isocrystal"
 A split finite-free presentation of $`M` shows that the shifts $`t^dL`, $`d\in\mathbb{R}`, form
-a neighborhood basis of zero for the canonical topology. Frobenius sends differences in $`t^dL`
+a neighborhood basis of zero for the module topology. Frobenius sends differences in $`t^dL`
 into $`t^{\lambda d}L`. Consequently, the Frobenius orbit of every lattice element converges to
 a fixed element congruent to it modulo the ideal of positive-degree power series. By
 {bpref "prop:novikov_power_series_units"}[], this ideal lies in the Jacobson radical of $`P`,

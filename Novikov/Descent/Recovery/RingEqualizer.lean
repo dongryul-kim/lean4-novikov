@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
-public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Series.Frobenius.Coordinate -- shake: keep (vanishing away from fixed coordinates)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)

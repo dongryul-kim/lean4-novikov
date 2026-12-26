@@ -1,10 +1,11 @@
 module
 
-public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
+import Novikov.Topology.ModuleTopology -- shake: keep (Hausdorffness)
+import Novikov.Series.Frobenius -- shake: keep (continuity of Frobenius)
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Novikov.Isocrystal.Lattice.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.RingTheory.Nakayama
-import Mathlib.Tactic.FieldSimp
 
 /-!
 # Frobenius contraction on a Novikov-isocrystal lattice
@@ -26,9 +27,18 @@ namespace Novikov
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 variable {A : Type*} [CommRing A]
 
+variable {M : NovikovIsocrystal (Λ := Λ) A}
+
+/-- Frobenius on any isocrystal is continuous for the module topology. -/
+lemma NovikovIsocrystal.continuous_frobeniusEquiv (M : NovikovIsocrystal (Λ := Λ) A)
+    [TopologicalSpace M.M] [IsModuleTopology (RealNovikovSeries A) M.M] :
+    Continuous M.frobeniusEquiv := by
+  have := IsModuleTopology.toContinuousAdd (RealNovikovSeries A) M.M
+  exact IsModuleTopology.continuous_of_linearMapₛₗ (σ := frobeniusRingHom (Λ := Λ) (A := A))
+    (frobenius_continuous (Λ := Λ)) M.frobeniusEquiv.toLinearMap
+
 namespace NovikovIsocrystal.Lattice
 
-variable {M : NovikovIsocrystal (Λ := Λ) A}
 variable (L : M.Lattice)
 variable (hF : ∀ m : M.M, m ∈ L.carrier →
   ∃ ε : ℝ, 0 < ε ∧ M.frobeniusEquiv m - m ∈ L.shift ε)
@@ -87,39 +97,15 @@ lemma eventually_iterate_succ_sub_mem_shift {m : M.M} {ε : ℝ}
   exact L.shift_mono (hN k hk)
     (frobenius_iterate_succ_sub_mem_shift L hF hm k)
 
-/-- Frobenius is continuous for the canonical module topology induced by a
-contracting lattice. -/
-lemma frobenius_continuous :
-    letI : TopologicalSpace M.M :=
-      canonicalTopology (RealNovikovSeries A) M.M
-    Continuous M.frobeniusEquiv := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let : IsTopologicalAddGroup M.M :=
-    canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
-  apply continuous_of_continuousAt_zero
-  rw [ContinuousAt, map_zero,
-    (L.nhds_zero_hasBasis).tendsto_iff (L.nhds_zero_hasBasis)]
-  intro D _
-  refine ⟨D / Λ, trivial, ?_⟩
-  intro x hx
-  have hshift := frobenius_shift L hF (x := x) (y := 0) (d := D / Λ) (by
-    simpa using hx)
-  have hΛ0 : Λ ≠ 0 := ne_of_gt (lt_trans zero_lt_one hΛ1.out)
-  have heq : Λ * (D / Λ) = D := by field_simp
-  simpa [heq] using hshift
-
 /-- A lattice element whose Frobenius error has positive depth can be corrected
 to a nearby Frobenius-fixed lattice element. -/
 lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
     {ε : ℝ} (hε : 0 < ε) (hm : M.frobeniusEquiv m - m ∈ L.shift ε) :
     ∃ m' : M.M, m' ∈ L.carrier ∧ M.frobeniusEquiv m' = m' ∧
       m' - m ∈ L.shift ε := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let : IsTopologicalAddGroup M.M :=
-    canonicalTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
-  let : T2Space M.M := L.canonicalTopology_t2
+  let := moduleTopology (RealNovikovSeries A) M.M
+  have := IsModuleTopology.isTopologicalAddGroup (RealNovikovSeries A) M.M
+  have := t2Space_of_projective (RealNovikovSeries A) M.M
   let orbit : ℕ → M.M := fun k => (M.frobeniusEquiv^[k]) m
   have horbit_diff (k : ℕ) : orbit (k + 1) - orbit k ∈
       L.shift (Λ ^ k * ε) := by
@@ -143,7 +129,7 @@ lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
     have hF_lim : Filter.Tendsto (fun k => M.frobeniusEquiv (orbit k)) Filter.atTop
         (𝓝 (M.frobeniusEquiv m')) := by
       simpa [Function.comp_def] using
-        (frobenius_continuous L hF).tendsto m' |>.comp hm'_lim
+        M.continuous_frobeniusEquiv.tendsto m' |>.comp hm'_lim
     have hshift_lim : Filter.Tendsto (fun k => orbit (k + 1)) Filter.atTop
         (𝓝 m') :=
       (Filter.tendsto_add_atTop_iff_nat 1).2 hm'_lim

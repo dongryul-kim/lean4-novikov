@@ -5,7 +5,9 @@ public import Novikov.Isocrystal.Abstract.RealFixedRing
 public import Novikov.Isocrystal.Abstract.Constant -- shake: keep (constant objects)
 public import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (Hom comparison)
 public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
@@ -15,7 +17,7 @@ public import Mathlib.RingTheory.Flat.Basic -- shake: keep (flat tensor factors)
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor -- shake: keep (additive functors)
-import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (flat equalizers)
+import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (flat equalizers)
 
 /-!
 # Constant Novikov isocrystals and the `ConstIsocrystal` functor

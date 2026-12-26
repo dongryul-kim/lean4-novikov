@@ -1,6 +1,8 @@
 module
 
-public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
+import Novikov.Topology.ModuleTopology -- shake: keep (split embeddings and Hausdorffness)
+import Mathlib.Topology.Algebra.Module.ModuleTopology
+import Novikov.LinearAlgebra.BaseChange.Split -- shake: keep (split descent)
 public import Novikov.Isocrystal.Lattice.Contraction
 public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
@@ -96,19 +98,14 @@ private noncomputable def fixedGeneratorKernelZero {n : ℕ} (m : Fin n → M.M)
     Submodule A (Fin n → A) :=
   constantTermSubmodule (fixedGeneratorKernel m)
 
-private lemma fixedGeneratorKernel_eq {n : ℕ} (L : M.Lattice)
+private lemma fixedGeneratorKernel_eq {n : ℕ}
     (m : Fin n → M.M) (hm : ∀ i, M.frobeniusEquiv (m i) = m i) :
     fixedGeneratorKernel m = submoduleSeries (fixedGeneratorKernelZero m) := by
-  let : TopologicalSpace M.M :=
-    canonicalTopology (RealNovikovSeries A) M.M
-  let : T2Space M.M := L.canonicalTopology_t2
+  let := moduleTopology (RealNovikovSeries A) M.M
+  have := t2Space_of_projective (RealNovikovSeries A) M.M
+  have := IsModuleTopology.toContinuousAdd (RealNovikovSeries A) M.M
   let q := fixedGeneratorMap m
-  have hq_cont : Continuous q := by
-    have h := canonicalTopology.continuous_linearMap
-      (RealNovikovSeries A) (RealNovikovSeries (Fin n → A)) M.M q
-    rw [canonicalTopology_realNovikovSeries_eq
-      (A := A) (M := Fin n → A)] at h
-    exact h
+  have hq_cont := IsModuleTopology.continuous_of_linearMap q
   have hK : FrobeniusLimitHyp (Λ := Λ) (fixedGeneratorKernel m) := by
     refine ⟨?_, ?_, ?_⟩
     · change IsClosed (q ⁻¹' {0})
@@ -246,7 +243,7 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
   have : Module.Projective R KR :=
     Module.Projective.of_equiv kernelEquiv.symm
   have hK_eq : KA = submoduleSeries K0 := by
-    simpa [KA, K0, mM] using fixedGeneratorKernel_eq L mM (by
+    simpa [KA, K0, mM] using fixedGeneratorKernel_eq mM (by
       simpa [mM] using hm_fixed)
   let liftMap : RealNovikovSeries K0 →ₗ[R]
       RealNovikovSeries (Fin n → A) :=
@@ -278,27 +275,14 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     Module.Finite.equiv φKEquiv.symm
   have : Module.Projective R (RealNovikovSeries K0) :=
     Module.Projective.of_equiv φKEquiv.symm
-  have hcanonical : ∀ f : RealNovikovSeries K0 →ₗ[R] R, Continuous f := by
-    intro f
-    let g : KR →ₗ[R] R := f.comp φKEquiv.symm.toLinearMap
-    let gext : RealNovikovSeries (Fin n → A) →ₗ[R] R := g.comp pK
-    have hgext : Continuous gext := every_linearMap_continuous_pi gext
-    have hlift : Continuous liftMap :=
-      continuous_lmap (Γ := (⊤ : AddSubgroup ℝ)) K0.subtype
-    have heq : (f : RealNovikovSeries K0 → R) =
-        (gext : RealNovikovSeries (Fin n → A) → R) ∘ liftMap := by
-      funext x
-      have hp_lift : pK (liftMap x) = φK x := by
-        change pK (KR.subtype (φK x)) = φK x
-        exact LinearMap.congr_fun hp_split (φK x)
-      change f x = g (pK (liftMap x))
-      rw [hp_lift]
-      change f x = f (φKEquiv.symm (φKEquiv x))
-      rw [LinearEquiv.symm_apply_apply]
-    rw [heq]
-    exact hgext.comp hlift
+  have : IsModuleTopology R (RealNovikovSeries K0) := by
+    refine isModuleTopology_of_split liftMap (φKEquiv.symm.toLinearMap.comp pK) ?_
+      (continuous_lmap K0.subtype)
+    intro x
+    have hp : pK (liftMap x) = φKEquiv x := LinearMap.congr_fun hp_split (φK x)
+    rw [LinearMap.comp_apply, hp, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   have hresult : Module.Finite A K0 ∧ Module.Projective A K0 :=
-    projective_of_realNovikovSeries hcanonical
+    projective_of_realNovikovSeries
   simpa [K0, mM] using hresult
 
 private noncomputable abbrev coefficientQuotient {n : ℕ} (m : Fin n → M.M) :=
@@ -314,7 +298,7 @@ private noncomputable def seriesQuotientMap {n : ℕ} (m : Fin n → M.M) :
   lmapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit)
     (coefficientQuotientMap m)
 
-private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
+private lemma seriesQuotientMap_ker_eq {n : ℕ}
     (m : Fin n → M.M) (hm : ∀ i, M.frobeniusEquiv (m i) = m i) :
     LinearMap.ker (seriesQuotientMap m) =
       LinearMap.ker (fixedGeneratorMap m) := by
@@ -323,7 +307,7 @@ private lemma seriesQuotientMap_ker_eq {n : ℕ} (L : M.Lattice)
     coefficientQuotientMap m
   let qSeries := seriesQuotientMap m
   have hK_eq : fixedGeneratorKernel m = submoduleSeries K0 := by
-    simpa [K0] using fixedGeneratorKernel_eq L m hm
+    simpa [K0] using fixedGeneratorKernel_eq m hm
   have hexact : Function.Exact
       (lmapNovikov (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K0.subtype)
       qSeries := by
@@ -377,7 +361,7 @@ private noncomputable def fixedGeneratorSeriesEquiv {n : ℕ}
     exact Submodule.mkQ_surjective _
   have hker : LinearMap.ker qSeries = LinearMap.ker q := by
     simpa [qSeries, q, mM] using
-      seriesQuotientMap_ker_eq L mM (by simpa [mM] using hm_fixed)
+      seriesQuotientMap_ker_eq mM (by simpa [mM] using hm_fixed)
   exact (qSeries.quotKerEquivOfSurjective hqSeries_surj).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ hker ≪≫ₗ
     q.quotKerEquivOfSurjective hq_surj
@@ -495,7 +479,7 @@ theorem lattice_isocrystal
     Novikov.LinearAlgebra.finite_projective_of_split_baseChange
       (M := N0) (B := RealNovikovSeries A)
       (OneVarNovikovSeries.constantCoeffLinearMap A)
-      OneVarNovikovSeries.constantCoeffLinearMap_comp_algebraMap
+      (by simp [OneVarNovikovSeries.constantCoeff, OneVarNovikovSeries.coefficient_one])
   let : Module.Finite A N0 := hN0.1
   let : Module.Projective A N0 := hN0.2
   let M0 : FiniteProjectiveModule A := { M := N0 }

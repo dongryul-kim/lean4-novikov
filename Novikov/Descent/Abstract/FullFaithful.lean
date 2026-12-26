@@ -6,8 +6,8 @@ public import Novikov.Descent.Abstract.Descent -- shake: keep (fixed elements)
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (fixed sections of isos)
 public import Novikov.Descent.Abstract.Descent.InternalHom -- shake: keep (fixed sections of Hom)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension generators)
-public import Novikov.LinearAlgebra.ModuleEqualizer
-public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (injectivity of the unit)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+public import Novikov.LinearAlgebra.BaseChange.Flat
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 

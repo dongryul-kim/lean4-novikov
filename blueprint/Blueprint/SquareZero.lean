@@ -8,7 +8,7 @@ public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
 public import Novikov.Descent.SquareZeroDeformation
-public import Novikov.RingTheory.SquareZero
+public import Novikov.RingTheory.ModuleLifting
 public import Novikov.Series.Ring
 public import Novikov.Series.SquareZero
 
@@ -36,6 +36,7 @@ lean := [
   Novikov.RingTheory.reductionMap,
   Novikov.RingTheory.reductionMap_surjective,
   Novikov.RingTheory.reductionMap_ker,
+  Novikov.RingTheory.baseChangeMap_eq_zero_iff,
   Novikov.RingTheory.comp_eq_zero_of_baseChangeMap_eq_zero
 ]
 uses := []
@@ -53,10 +54,11 @@ M` and $`u\colon M\to N` both become zero after base change to $`B`, then $`u\ci
 
 :::proof "lem:square_zero_base_change"
 Surjectivity follows by writing a pure tensor $`b\otimes m` as $`1\otimes am` after choosing
-$`a\in A` with $`q(a)=b`. The kernel statement is obtained by factoring $`q` through $`A/K` and
-using the canonical identification
+$`a\in A` with $`q(a)=b`. Tensoring $`K\to A\to B\to 0` with $`M` gives an exact sequence
 
-$$`(A/K)\otimes_A M\cong M/KM.`
+$$`K\otimes_A M\longrightarrow M\longrightarrow B\otimes_A M\longrightarrow 0.`
+
+The first map has image $`KM`, which proves the kernel statement.
 
 If $`u` becomes zero, its image is contained in $`KN`; similarly, the image of $`v` is
 contained in $`KM`. Hence the image of $`u\circ v` is contained in $`K^2N=0`.
@@ -65,8 +67,11 @@ contained in $`KM`. Hence the image of $`u\circ v` is contained in $`K^2N=0`.
 :::lem "lem:vect_square_zero_deform"
 %%%
 lean := [
-  Novikov.RingTheory.exists_linearEquiv_lift_of_surjective_of_ker_sq,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq,
+  Novikov.RingTheory.baseChangeMap_surjective_of_projective,
+  Novikov.RingTheory.isNilpotent_of_baseChangeMap_eq_zero,
+  Novikov.RingTheory.bijective_of_baseChangeMap_bijective,
+  Novikov.RingTheory.exists_linearEquiv_lift_of_isNilpotent_ker,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_isNilpotent_ker,
   Novikov.RingTheory.exists_linearEquiv_lift_of_quotient_sq,
   Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_quotient_sq
 ]
@@ -76,7 +81,7 @@ uses := ["lem:square_zero_base_change"]
 
 Let $`I\subseteq A` satisfy $`I^2=0`.
 
-1. If $`M` and $`N` are finite projective $`A`-modules, every $`A/I`-linear isomorphism
+1. If $`M` and $`N` are projective $`A`-modules, every $`A/I`-linear isomorphism
 
    $$`(A/I)\otimes_A M\xrightarrow{\sim}(A/I)\otimes_A N`
 
@@ -86,7 +91,7 @@ Let $`I\subseteq A` satisfy $`I^2=0`.
    for some finite projective $`A`-module $`M`.
 
 More generally, both assertions hold for any surjection $`A\twoheadrightarrow B` with
-square-zero kernel.
+nilpotent kernel.
 :::
 
 :::proof "lem:vect_square_zero_deform"
@@ -95,17 +100,18 @@ $`g\colon N\to M`. Set
 
 $$`a=gf-1_M,\qquad b=fg-1_N.`
 
-Both $`a` and $`b` vanish after base change. By {bpref "lem:square_zero_base_change"}[],
-$`a^2=b^2=0`. Moreover $`fa=bf`. Replacing $`g` by
+Both $`a` and $`b` vanish after base change. If $`K` is the kernel of the surjection, the
+image calculation in {bpref "lem:square_zero_base_change"}[] gives $`a(M)\subseteq KM`.
+By linearity $`a^n(M)\subseteq K^nM`, and likewise for $`b`. Thus both endomorphisms are
+nilpotent, so $`gf=1_M+a` and $`fg=1_N+b` are units. The first implies that $`f` is
+injective and the second that it is surjective.
 
-$$`g'=(1_M-a)g`
-
-gives $`g'f=1_M` and $`fg'=1_N`, so $`f` is the required lift.
-
-For (2), present $`\overline M` as the image of an idempotent matrix over $`A/I`. The entrywise
-map on matrix rings is surjective and its kernel is nilpotent, so the idempotent lifts to an
-idempotent matrix over $`A`. The image of the corresponding endomorphism of a finite free
-$`A`-module is finite projective, and its reduction is $`\overline M`.
+For (2), present $`\overline M` as the image of an idempotent endomorphism of the reduction
+of a finite free module $`F`. Projectivity of $`F` makes the reduction homomorphism on
+endomorphism rings surjective. Every element of its kernel is nilpotent by the same
+image calculation, so the idempotent lifts to an idempotent of
+$`\operatorname{End}_A(F)`. Its image is finite projective, and reducing the splitting
+identifies its reduction with $`\overline M`.
 :::
 
 # Additive Novikov Čech cocycles

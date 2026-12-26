@@ -1,6 +1,7 @@
 module
 
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 public import Novikov.Descent.Abstract.Descent.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Module.RingHom

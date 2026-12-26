@@ -3,7 +3,9 @@ module
 public import Novikov.Descent.Abstract.Descent.InternalHom
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (morphisms)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (composition)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (naturality)
+public import Novikov.LinearAlgebra.LinearMap -- shake: keep (composition)
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom)
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 

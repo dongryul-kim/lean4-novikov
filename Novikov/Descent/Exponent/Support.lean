@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Exponent.Ring
+public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
+import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (injectivity of the unit)
 public import Novikov.Descent.Real
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (descent square)

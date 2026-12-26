@@ -1,11 +1,10 @@
 module
 
-public import Novikov.LinearAlgebra.Projective.Basic
-public import Novikov.LinearAlgebra.BaseChange
+public import Novikov.LinearAlgebra.Projective
+public import Novikov.LinearAlgebra.BaseChange.Assoc
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Finite
-public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
@@ -17,33 +16,6 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 namespace Novikov.LinearAlgebra
 
 open CategoryTheory LinearMap TensorProduct
-
-section FaithfulBaseChange
-
-/-- If `R → S` is injective and `M` is flat over `R`, then `m ↦ 1 ⊗ m` is
-injective after base change to `S`. -/
-lemma one_tmul_injective_of_injective
-    {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [AddCommGroup M] [Module R M] [Module.Flat R M]
-    (hAlg : Function.Injective (algebraMap R S)) :
-    Function.Injective (fun m : M => ((1 : S) ⊗ₜ[R] m : S ⊗[R] M)) := by
-  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
-  exact Module.Flat.tensorProduct_mk_injective R M S
-
-/-- Base change along an injective ring map reflects equality of linear maps
-whose codomain is flat. -/
-lemma linearMap_eq_of_baseChange_eq_of_injective
-    {R S X Y : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-    [Module.Flat R Y]
-    (hAlg : Function.Injective (algebraMap R S))
-    {f g : X →ₗ[R] Y}
-    (h : LinearMap.baseChange S f = LinearMap.baseChange S g) :
-    f = g := by
-  have := (faithfulSMul_iff_algebraMap_injective R S).mpr hAlg
-  exact (LinearMap.baseChange_inj R X S).mp h
-
-end FaithfulBaseChange
 
 /-- Base change of a finite projective module along a ring homomorphism. -/
 noncomputable def FiniteProjectiveModule.baseChange {A B : Type*} [CommRing A] [CommRing B]

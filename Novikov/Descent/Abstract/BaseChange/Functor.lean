@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.BaseChange.Pullback
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (bundled base change)
 public import Mathlib.CategoryTheory.Functor.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor

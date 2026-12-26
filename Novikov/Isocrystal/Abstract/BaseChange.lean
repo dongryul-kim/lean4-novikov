@@ -2,7 +2,11 @@ module
 
 public import Novikov.Isocrystal.Abstract.Category
 public import Novikov.LinearAlgebra.Projective.BaseChange
-public import Novikov.LinearAlgebra.Semilinear -- shake: keep (scalar extension)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (scalar extension)
+public import Novikov.LinearAlgebra.Semilinear.Coherence
 
 /-!
 # Base change of abstract semilinear modules

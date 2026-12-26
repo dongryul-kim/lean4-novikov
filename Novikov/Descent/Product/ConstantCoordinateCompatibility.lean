@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Product.Fiber
 public import Novikov.LinearAlgebra.ProdModule.Coordinates
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 import Mathlib.Tactic.Ring
 
 /-!

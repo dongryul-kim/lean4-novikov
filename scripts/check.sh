@@ -37,6 +37,7 @@ fi
 
 step "Compile the public API smoke tests"
 lake lean test/RootSmoke.lean -- -DwarningAsError=true
+lake lean test/LinearAlgebraSmoke.lean -- -DwarningAsError=true
 lake lean test/APISmoke.lean -- -DwarningAsError=true
 lake lean test/SubstitutionSmoke.lean -- -DwarningAsError=true
 lake lean test/OneVarSmoke.lean -- -DwarningAsError=true

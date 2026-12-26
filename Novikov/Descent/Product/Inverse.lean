@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Product.FiberwiseComparison
 import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (base change of morphisms)
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
+import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
 
 /-!
 # Reverse fiber comparison and inverse identities for product descent

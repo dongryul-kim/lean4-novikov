@@ -1,5 +1,6 @@
 module
 
+public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
 public import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API dependency)
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Isocrystal

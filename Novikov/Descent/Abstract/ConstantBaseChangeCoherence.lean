@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Abstract.BaseChangeCoherence
 public import Novikov.Descent.Abstract.ConstantBaseChange.Naturality
 public import Novikov.Descent.Abstract.StructureSheaf
+public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (unit and composition)
+import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (pasting of squares)
 
 /-!
 # Coherence for constant descent and the structure sheaf

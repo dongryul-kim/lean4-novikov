@@ -5,7 +5,7 @@ public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (delta)
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (bottom inclusion)
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
-public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (additive equivalence)
+public import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (additive equivalence)
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Subgroup.Ker
 

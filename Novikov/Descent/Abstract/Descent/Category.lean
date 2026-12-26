@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.Descent.Basic
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
+public import Novikov.LinearAlgebra.LinearMap -- shake: keep (inverting a square)
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.CategoryTheory.Iso
 public import Mathlib.CategoryTheory.Preadditive.Basic

@@ -1,5 +1,9 @@
 module
 
+import Novikov.Descent.Product.Trivialization -- shake: keep (fiber coordinates)
+import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (injectivity of the unit)
+import Novikov.LinearAlgebra.ProdModule.Tensor -- shake: keep (evaluation on a pure tensor)
+import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (fiber duals)
 public import Novikov.Descent.Product.FromConstant
 
 /-!
@@ -315,15 +319,7 @@ lemma productConstFiberBaseChangeLinearEquiv_tmul_tmul
   let : IsScalarTower A R S := IsScalarTower.of_algebraMap_eq (by
     intro a
     exact fiberRealCHom_f₁_π₀_apply K i a)
-  change (productConstFiberBaseChangeLinearEquiv K M i)
-      (s ⊗ₜ[R] (r ⊗ₜ[A] p : R ⊗[A] (∀ i, (fiberConstModule K M i).M))) =
-    (r • s) ⊗ₜ[K i] p i
-  dsimp [productConstFiberBaseChangeLinearEquiv]
-  change (evalTensorPiEquiv K (fun i => (fiberConstModule K M i).M) i S)
-      ((TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S
-        (∀ i, (fiberConstModule K M i).M)) (s ⊗ₜ[R] (r ⊗ₜ[A] p))) =
-    (r • s) ⊗ₜ[K i] p i
-  rfl
+  exact evalTensorPiEquiv_tmul K (fun i => (fiberConstModule K M i).M) i S (r • s) p
 
 /-- Pairing formula for the explicit fiber description of the product constant
 object, when the fiber functional is represented by a pure tensor in the chosen
@@ -431,8 +427,7 @@ private lemma fiberConstIso_inv_tmul_coord
     (s : (realC (K i)).R₁) (m : M.M) (c : Fin (productFiberRankBoundN K M)) :
     (letI : Algebra (K i) (realC (K i)).R₁ :=
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra;
-    FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i (realC (K i)).R₁
+    fiberConstCoord K M i (realC (K i)).R₁
       ((fiberConstIso K M i).inv.toLinearMap
         ((letI : Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ :=
             (fiberRealCHom K i).f₁.toAlgebra;
@@ -443,8 +438,7 @@ private lemma fiberConstIso_inv_tmul_coord
   let : Algebra (K i) S :=
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).π₀.toAlgebra
   let : Algebra R S := (fiberRealCHom K i).f₁.toAlgebra
-  let coord := FiniteProjectiveModule.fiberBaseChangeCoord K (fiberConstModule K M)
-        (productFiberRankBoundN K M) i S
+  let coord := fiberConstCoord K M i S
   change coord ((fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m)) c =
     s * trivializedCoordFamily K M m c i
   have hmap : (fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m) =
@@ -513,9 +507,9 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
     (TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S (∀ i, (P i).M))
       (s ⊗ₜ[R] (toConstantModuleElement K M m))
   have hcoord := FiniteProjectiveModule.fiberBaseChangeCoord_evalTensorPiEquiv K P N hN i S z c
-  change FiniteProjectiveModule.fiberBaseChangeCoord K P N i S
+  change FiniteProjectiveModule.fiberBaseChangeCoord K P N hN i S
       ((evalTensorPiEquiv K (fun i => (P i).M) i S) z) c =
-    FiniteProjectiveModule.fiberBaseChangeCoord K P N i S
+    FiniteProjectiveModule.fiberBaseChangeCoord K P N hN i S
       ((fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m)) c
   rw [hcoord]
   let z1 : S ⊗[A] (∀ i, (P i).M) :=
@@ -543,7 +537,7 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
           exact congrArg (s * ·) (congrFun
             (FiniteProjectiveModule.piUniformBaseChangeCoord_cancelBaseChange
               K P N hN R S (toConstantModuleElement K M m)) c)
-    _ = FiniteProjectiveModule.fiberBaseChangeCoord K P N i S
+    _ = FiniteProjectiveModule.fiberBaseChangeCoord K P N hN i S
         ((fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m)) c := by
           have hconst := toConstantModuleElement_coord_apply K M m c
           have hconst' :
@@ -553,7 +547,7 @@ private lemma productConstFiberBaseChangeLinearEquiv_tmul_toConstant
             rfl
           rw [hconst']
           change s * ((coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) i) =
-            FiniteProjectiveModule.fiberBaseChangeCoord K P N i S
+            FiniteProjectiveModule.fiberBaseChangeCoord K P N hN i S
               ((fiberConstIso K M i).inv.toLinearMap (s ⊗ₜ[R] m)) c
           rw [coeffwiseRealCHom_f₁_trivializedCoordLift_apply]
           rw [fiberConstIso_inv_tmul_coord]

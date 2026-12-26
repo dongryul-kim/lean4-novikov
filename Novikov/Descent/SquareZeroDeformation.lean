@@ -1,6 +1,7 @@
 module
 
-public import Novikov.RingTheory.SquareZero -- shake: keep (module reduction)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (baseChangeLinearEquiv)
+public import Novikov.RingTheory.ModuleLifting -- shake: keep (module lifting)
 public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
@@ -199,9 +200,7 @@ private theorem exists_lifted_constant_reduction
             (⊤ : AddSubgroup ℝ) A).obj P).baseChange
               (realCCoeffHom q)) := by
   rcases hM with ⟨Q, ⟨eBar⟩⟩
-  rcases FiniteProjectiveModule.exists_lift_of_surjective_of_ker_sq
-      q hq hq_sq Q with
-    ⟨P, ⟨eQ⟩⟩
+  obtain ⟨P, ⟨eQ⟩⟩ := FiniteProjectiveModule.exists_lift_of_isNilpotent_ker q hq ⟨2, hq_sq⟩ Q
   refine ⟨P, ⟨?_⟩⟩
   exact eBar.symm ≪≫
     (vectToNovikovDescent (⊤ : AddSubgroup ℝ) B).mapIso eQ.symm ≪≫
@@ -233,8 +232,8 @@ private theorem exists_underlying_linearEquiv_lift
   have hF_sq : RingHom.ker F.f₁ ^ 2 = ⊥ := by
     rw [show F.f₁ = mapRingHom q from realCCoeffHom_f₁ q]
     exact mapRingHom_ker_sq q hq_sq
-  obtain ⟨θ, hθ⟩ := exists_linearEquiv_lift_of_surjective_of_ker_sq
-    F.f₁ hF_surj hF_sq (Abstract.DescentDatum.isoToLinearEquiv eRed)
+  obtain ⟨θ, hθ⟩ := exists_linearEquiv_lift_of_isNilpotent_ker
+    F.f₁ hF_surj ⟨2, hF_sq⟩ (Abstract.DescentDatum.isoToLinearEquiv eRed)
   exact ⟨θ, hθ, ⟨M.transportIso θ⟩⟩
 
 /-- Coefficient base change of a normalized descent isomorphism depends only

@@ -3,7 +3,8 @@ module
 public import Novikov.Descent.Abstract.Descent.Category
 public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (conjugation)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
-public import Novikov.LinearAlgebra.Projective.HomBaseChange -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
+public import Novikov.LinearAlgebra.Projective.Hom
 import Mathlib.Algebra.Module.Equiv.Defs
 
 /-!

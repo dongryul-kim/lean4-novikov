@@ -1,6 +1,8 @@
 module
 
 public import Novikov.Descent.Exponent.Restrict
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
+import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (reflection of equality)
 import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.DoubleDual -- shake: keep (evaluation)

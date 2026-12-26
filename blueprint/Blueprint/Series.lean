@@ -4,8 +4,9 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.LinearAlgebra.Split
-public import Novikov.Topology.CanonicalModule
+public import Novikov.LinearAlgebra.BaseChange.Split
+public import Novikov.Topology.ModuleTopology
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Novikov.Series.Basic
 public import Novikov.Series.Convolution
 public import Novikov.Series.Exact
@@ -416,79 +417,74 @@ geometric series in $`xy` converges in $`P` and inverts $`1-xy`. Thus the kernel
 Jacobson radical, so units lift from the quotient and maximal ideals correspond.
 :::
 
-# Canonical module topology
+# Module topology
 
-:::defn "def:canonical_topology"
+:::defn "def:module_topology"
 %%%
-lean := [Novikov.Topology.canonicalTopology]
+lean := [moduleTopology, IsModuleTopology]
 uses := []
 %%%
-*(Canonical module topology)*
+*(Module topology)*
 
-Let $`A` be a topological commutative ring, and let $`M` be an $`A`-module. The _canonical
-topology_ on $`M` is the initial topology with respect to all $`A`-linear maps $`M \to A`. That
-is, it is the coarsest topology on $`M` for which every $`A`-linear map $`f \colon M \to A` is
-continuous.
+Let $`A` be a topological commutative ring. The _module topology_ on an $`A`-module $`M`
+is the finest topology making addition and scalar multiplication continuous. No separation
+axiom is imposed.
 :::
 
-:::thm "thm:canonical_topology_properties"
+:::thm "thm:module_topology_properties"
 %%%
 lean := [
-  Novikov.Topology.canonicalTopology.continuousAdd,
-  Novikov.Topology.canonicalTopology.continuousSMul,
-  Novikov.Topology.canonicalTopology_self_eq,
-  Novikov.Topology.canonicalTopology.continuous_linearMap,
-  Novikov.Topology.canonicalTopology_prod_eq
+  IsModuleTopology.continuous_of_linearMap,
+  IsModuleTopology.isOpenMap_of_surjective,
+  Novikov.Topology.isModuleTopology_of_split,
+  Novikov.Topology.isWeak_of_finite_projective,
+  Novikov.Topology.t2Space_of_projective
 ]
-uses := ["def:canonical_topology"]
+uses := ["def:module_topology"]
 %%%
-*(Basic properties of the canonical topology)*
+*(Module topology on projective modules)*
 
-Let $`A` be a topological commutative ring, and let $`M`, $`N` be $`A`-modules.
-
-1. The canonical topology makes $`M` into a topological $`A`-module.
-2. On $`A` itself, the canonical topology coincides with the original topology.
-3. Every $`A`-linear map $`M \to N` is continuous with respect to the canonical topologies.
-4. The canonical topology on $`M \times N` coincides with the product topology of the canonical
-   topologies on $`M` and $`N`.
+Every linear map between modules with their module topologies is continuous, and every
+surjective linear map between them is open. For a finite projective module $`M`, the module
+topology is the initial topology for all linear functionals $`M\to A`. If $`A` is Hausdorff,
+then every projective module is Hausdorff, even without finiteness.
 :::
 
-:::proof "thm:canonical_topology_properties"
-(1) By the defining initial property, continuity may be tested after composing with each
-$`f\colon M\to A`. For addition, use
+:::proof "thm:module_topology_properties"
+Pulling a topological module structure back along a linear map gives a topological module
+structure, proving continuity by maximality. For a surjection, the quotient topology is
+also a module topology in the sense of making the operations continuous: the quotient map
+is open, as are its products with itself and the identity on $`A`. Thus the quotient topology
+agrees with the finest such topology.
 
-$$`f(x+y)=f(x)+f(y),`
+On $`A^n` the module topology is the product topology: projections are linear and the map
+assembling coordinates is a finite sum of continuous scalar multiples of basis vectors.
+For a finite projective $`M`, choose a splitting $`M\xrightarrow{i}A^n\xrightarrow{p}M`.
+The components of $`i` are linear functionals, and $`p` is continuous into the module
+topology. Thus even the topology induced by these finitely many functionals makes the
+identity into the module topology continuous. The reverse comparison follows from continuity
+of all linear functionals.
 
-together with continuity of $`f` on each factor and continuity of addition on $`A`. Negation is
-similar. For scalar multiplication, the composite $`A\times M\to M\xrightarrow{f}A` is
-$`(a,x)\mapsto a f(x)`, which factors through $`\mathrm{id}_A\times f\colon A\times M\to
-A\times A` followed by multiplication on $`A`.
-
-(2) The identity map $`\mathrm{id}_A\colon A\to A` is $`A`-linear, so the canonical topology on
-$`A` is finer than the original topology. Conversely, every $`A`-linear map $`f\colon A\to A`
-is given by $`f(x)=f(1)x`, which is continuous in the original topology because $`A` is a
-topological ring. Hence the two topologies coincide.
-
-(3) For any $`A`-linear $`f\colon N\to A`, the composition $`f\circ\varphi\colon M\to A` is
-$`A`-linear and therefore continuous in the canonical topology on $`M`. The initial property of
-the canonical topology on $`N` then makes $`\varphi` continuous.
-
-(4) Any $`A`-linear map $`f\colon M\times N\to A` decomposes as $`f(x,y)=f_1(x)+f_2(y)`, where
-$`f_1=f\circ\iota_M` and $`f_2=f\circ\iota_N`. Thus every such $`f` is continuous for the
-product topology, giving one comparison. Conversely, the two projections are linear and hence
-continuous for the canonical topology, giving the reverse comparison.
+Finally, a projective module is a summand of a possibly infinite free module, so its linear
+functionals separate points. The evaluation map into a product of copies of $`A` is a
+continuous injection, which proves the Hausdorff assertion.
 :::
 
 :::lem "lem:split_base_change_descent"
 %%%
-lean := [Novikov.LinearAlgebra.finite_projective_of_split_baseChange]
+lean := [
+  Novikov.LinearAlgebra.finite_of_split_baseChange,
+  Novikov.LinearAlgebra.projective_of_split_baseChange,
+  Novikov.LinearAlgebra.finite_projective_of_split_baseChange
+]
 uses := []
 %%%
 *(Split descent of finite projectivity)*
 
 Let $`A` be a commutative ring, let $`M` be an $`A`-module, and let $`B` be a commutative
 $`A`-algebra whose structure map admits an $`A`-linear retraction $`B\to A`. If $`B\otimes_A M`
-is a finite projective $`B`-module, then $`M` is a finite projective $`A`-module.
+is finite over $`B`, then $`M` is finite over $`A`. Independently, if $`B\otimes_A M` is
+projective over $`B`, then $`M` is projective over $`A`.
 :::
 
 :::proof "lem:split_base_change_descent"
@@ -507,13 +503,13 @@ For projectivity, let $`\varepsilon\colon P\twoheadrightarrow Q` be an $`A`-line
 and let $`u\colon M\to Q`. Projectivity of $`B\otimes_A M` lifts the base change of $`u`
 through $`B\otimes_A\varepsilon`. Composing this lift with $`m\mapsto1\otimes m` and then with
 $`\sigma\otimes\mathrm{id}_P` gives an $`A`-linear lift of $`u` through $`\varepsilon`. Hence
-$`M` is projective as well as finite.
+$`M` is projective.
 :::
 
 :::lem "lem:finite_generation_real_novikov_series"
 %%%
 lean := [Novikov.module_finite_of_realNovikovSeries]
-uses := ["thm:novikov_topology"]
+uses := ["thm:novikov_topology", "thm:module_topology_properties"]
 %%%
 *(Finite generation from real Novikov series)*
 
@@ -521,9 +517,8 @@ Let $`A` be a commutative ring, let $`M` be an $`A`-module, and put
 
 $$`R=A((t^{\mathbb{R}})),\qquad \widetilde M=M((t^{\mathbb{R}})).`
 
-Suppose that $`\widetilde M` is a finite projective $`R`-module and that every $`R`-linear
-functional $`\widetilde M\to R` is continuous for the Novikov filtration topologies. Then $`M`
-is finitely generated over $`A`.
+Suppose that $`\widetilde M` is a finite projective $`R`-module and that its Novikov
+filtration topology is the module topology. Then $`M` is finitely generated over $`A`.
 :::
 
 :::proof "lem:finite_generation_real_novikov_series"
@@ -574,19 +569,18 @@ whose kernel is canonically $`K((t^{\mathbb{R}}))`, by exactness of Novikov seri
 Projectivity of $`\widetilde M` splits $`\widetilde p`, so $`K((t^{\mathbb{R}}))` is a finite
 projective direct summand of $`R^m`.
 
-Every $`R`-linear functional on this kernel extends along the direct-summand projection to a
-functional on $`R^m`. This extension is a finite linear combination of coordinate projections,
-so it is continuous for the product topology. By {bpref "lem:novikov_finite_products"}[], the
-identification $`(A^m)((t^{\mathbb{R}}))\cong R^m` is a homeomorphism. The inclusion of $`K`
-into $`A^m` induces a filtration-preserving map on series, so the original functional is
-continuous.
+By {bpref "lem:novikov_finite_products"}[], the identification
+$`(A^m)((t^{\mathbb{R}}))\cong R^m` is a homeomorphism. The inclusion of $`K` into $`A^m`
+induces a filtration-preserving map on series. This continuous inclusion has a linear
+retraction, so the filtration topology on the kernel is its module topology by
+{bpref "thm:module_topology_properties"}[] (the same splitting argument).
 Applying {bpref "lem:finite_generation_real_novikov_series"}[] to $`K` shows that it is
 finitely generated, so $`M` is finitely presented.
 :::
 
 :::thm "thm:projective_novikov_series"
 %%%
-lean := [Novikov.projective_of_realNovikovSeries]
+lean := [Novikov.projective_of_realNovikovSeries, Novikov.OneVarNovikovSeries.instIsModuleTopology]
 uses := [
   "lem:finite_presentation_real_novikov_series",
   "lem:split_base_change_descent",
@@ -596,12 +590,13 @@ uses := [
 *(Lemma 2.16: finite projectivity descends from Novikov series)*
 
 Let $`A` be a commutative ring and let $`M` be an $`A`-module. If $`M((t^{\mathbb{R}}))` is a
-finite projective $`A((t^{\mathbb{R}}))`-module and its canonical topology coincides with the
-natural filtration topology, then $`M` is a finite projective $`A`-module.
+finite projective $`A((t^{\mathbb{R}}))`-module and its module topology coincides with the
+natural filtration topology, then $`M` is a finite projective $`A`-module. Conversely, for
+finite projective $`M` these two topologies agree.
 :::
 
 :::proof "thm:projective_novikov_series"
-Equality of the canonical and filtration topologies makes every $`A((t^{\mathbb{R}}))`-linear
+Equality of the module and filtration topologies makes every $`A((t^{\mathbb{R}}))`-linear
 functional continuous. Hence {bpref "lem:finite_presentation_real_novikov_series"}[] shows that
 $`M` is finitely presented. The base-change isomorphism of {bpref "thm:novikov_base_change"}[]
 now identifies
@@ -612,4 +607,8 @@ so this scalar extension is finite projective. Finally, extraction of the degree
 coefficient gives an $`A`-linear retraction $`A((t^{\mathbb{R}}))\to A` of the constant-series
 inclusion. Apply {bpref "lem:split_base_change_descent"}[] to conclude that $`M` is finite
 projective over $`A`.
+
+Conversely, a splitting of $`M` into a finite free module induces a splitting on series by
+applying both maps to coefficients. As above, the inclusion is continuous and the finite free
+series module has the product topology, so the filtration topology is the module topology.
 :::

@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Abstract.BaseChange.RingHom
 public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.PullbackBaseChange
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
+public import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (commutative squares)
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (bundled base change)
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
