@@ -20,6 +20,10 @@ isocrystals. The remaining sections prove essential surjectivity by passing succ
 through algebraically closed fields, products of such fields, reduced rings, arbitrary
 coefficient rings, and finally arbitrary exponent monoids.
 
+The {ref "sec:direct_descent"}[appendix] gives an alternative proof by extracting coefficients
+from the cocycle matrix. It works directly over $`A` and $`\Gamma` and requires only the
+sections on Novikov series and descent data.
+
 # Numbering convention
 
 Statements are numbered locally within each blueprint section. A parenthetical label such as
@@ -41,7 +45,7 @@ category of Novikov descent data. This is proved in
 
 # Proof architecture
 
-The argument has three stages.
+The proof following the paper has three stages.
 
 1. The sections on Novikov series, isocrystals, and descent establish the algebraic foundations,
    full faithfulness of constant objects, and the fully faithful comparison from real-exponent

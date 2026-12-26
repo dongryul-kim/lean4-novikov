@@ -23,7 +23,7 @@ run_cmd do
       unless targets.toList.Nodup do
         throwError "duplicate dependency in {label}: {targets}"
 
-/-- The published nodes must be fully formalized and form one DAG rooted at the main theorem. -/
+/-- The published nodes must be fully formalized and form a DAG rooted at the two proofs. -/
 private def checkSite (expected : Nat) : BlueprintExtraStep := fun site => do
   let some files := site.previewFiles? | throw <| IO.userError "missing blueprint manifest"
   let manifest := files.manifest
@@ -37,18 +37,21 @@ private def checkSite (expected : Nat) : BlueprintExtraStep := fun site => do
   unless missing.isEmpty do
     throw <| IO.userError s!"unknown blueprint dependencies: {missing}"
   let graph : Lean.NameMap (List Lean.Name) := rows.foldl (fun g (n, ds) => g.insert n ds) {}
-  let root := `«thm:novikov_descent_equivalence»
-  unless graph.contains root do
-    throw <| IO.userError s!"missing main theorem: {root}"
-  -- Tarjan's algorithm visits exactly the prerequisites reachable from the given seed.
-  let components := Lean.SCC.scc [root] (fun n => graph.getD n [])
+  let roots := [`«thm:novikov_descent_equivalence», `«thm:direct_descent_equivalence»]
+  for root in roots do
+    unless graph.contains root do
+      throw <| IO.userError s!"missing main theorem: {root}"
+    if rows.any (fun (_, deps) => deps.contains root) then
+      throw <| IO.userError s!"{root} must be a root of the dependency graph"
+  -- The two proofs share prerequisites, but neither depends on the other.
+  let components := Lean.SCC.scc roots (fun n => graph.getD n [])
   for component in components do
     unless component.length == 1 do
       throw <| IO.userError s!"dependency cycle: {component}"
   let reachable := components.flatten
   for row in manifest.nodes do
     unless reachable.contains row.label do
-      throw <| IO.userError s!"{row.label} is not a dependency of {root}"
+      throw <| IO.userError s!"{row.label} is not used by either proof of Novikov descent"
 
 /-- Generate the manual, checking the rendered graph before publishing the site. -/
 def main (args : List String) : IO UInt32 := do

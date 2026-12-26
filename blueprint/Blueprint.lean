@@ -15,6 +15,7 @@ public import Blueprint.Reduced
 public import Blueprint.SquareZero
 public import Blueprint.Real
 public import Blueprint.Exponent
+public import Blueprint.Direct
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -43,6 +44,7 @@ This is the blueprint for the Lean formalization of
 {include 0 Blueprint.SquareZero}
 {include 0 Blueprint.Real}
 {include 0 Blueprint.Exponent}
+{include 0 Blueprint.Direct}
 
 {blueprint_graph}
 {blueprint_summary}

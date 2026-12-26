@@ -171,6 +171,15 @@ Numbering follows the [accepted version](https://arxiv.org/pdf/2402.17852v2).
   reduce to zero](Novikov/Descent/Real.lean). As in the paper, the nonpositive-degree
   coefficients of the Frobenius errors then generate a nilpotent ideal.
 
+## An AI-discovered direct proof
+
+In October 2026, the author asked GPT-6 Pro if there is a direct proof of the
+main theorem, and it succeeded in finding [a new proof](Novikov/GPTDirect/Descent.lean)
+without too much effort. It works uniformly for all `A` and `Γ`, without reducing to
+fields or using isocrystals. The [blueprint appendix](blueprint/Blueprint/Direct.lean)
+explains how the coefficients of the cocycle matrix yield a finite set of fixed
+generators and dual functionals.
+
 ## Using the library
 
 ```lean

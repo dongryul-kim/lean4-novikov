@@ -2,6 +2,7 @@ module
 
 public import Novikov
 public import Novikov.Descent.Abstract.BaseChange.Dual
+public import Novikov.GPTDirect.Descent
 public import Novikov.Isocrystal.Abstract.DualBaseChange
 public import Novikov.Isocrystal.ConstantBaseChange
 public import Novikov.LinearAlgebra.BaseChange.Split
