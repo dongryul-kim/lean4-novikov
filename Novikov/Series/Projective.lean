@@ -1,13 +1,10 @@
 module
 
-public import Novikov.LinearAlgebra.BaseChange.Split
 import Novikov.Topology.ModuleTopology
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Novikov.Series.Convolution -- shake: keep (convolution)
 public import Novikov.Series.Module -- shake: keep (series modules and novikovPiEquiv)
-import Novikov.Series.Module.BaseChange -- shake: keep (novikovModuleBaseChangeEquiv)
 import Novikov.Series.Map -- shake: keep (coefficientwise linear maps)
-import Novikov.Series.Exact -- shake: keep (lmap_exact)
 import Novikov.Series.Basic -- shake: keep (exponent vectors and monomials)
 import Novikov.Series.Finite -- shake: keep (finite sublevel sets)
 public import Novikov.Series.OneVar -- shake: keep (filtration topology)
@@ -19,15 +16,12 @@ public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.FinitePresentation
-import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Module.End
 import Mathlib.Algebra.Module.LinearMap.Defs
 import Mathlib.Algebra.Module.Submodule.Ker
 import Mathlib.Algebra.Module.Submodule.LinearMap
 import Mathlib.Algebra.Order.Monoid.NatCast
 import Mathlib.Data.Fintype.Order
-import Mathlib.Data.List.TFAE
-import Mathlib.LinearAlgebra.TensorProduct.Defs
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Basic
@@ -45,6 +39,23 @@ topology, `projective_of_realNovikovSeries` descends finite projectivity to the 
 open scoped Topology
 
 namespace Novikov
+
+/-- Projectivity descends from module-valued Novikov series to their coefficients.
+A section of a coefficientwise surjection induces a section on constant coefficients. -/
+lemma module_projective_of_novikovSeries {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
+    (Γ : S) (ι : Type*) [Fintype ι] {A M : Type*} [CommSemiring A] [AddCommMonoid M]
+    [Module A M] [Module.Projective (NovikovSeries Γ ι A) (NovikovSeries Γ ι M)] :
+    Module.Projective A M := by
+  apply Module.Projective.of_lifting_property''
+  intro f hf
+  let q := lmapNovikov (ι := ι) Γ f
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property q LinearMap.id (lmap_surjective f hf)
+  let c : M →ₗ[A] NovikovSeries Γ ι M := toNovikovSeriesLinear Γ
+  let π : NovikovSeries Γ ι (M →₀ A) →ₗ[A] (M →₀ A) := NovikovSeries.coefficientLinearMap A 0
+  refine ⟨π.comp ((s.restrictScalars A).comp c), LinearMap.ext fun x => ?_⟩
+  have h := DFunLike.congr_fun (LinearMap.congr_fun hs (c x)) 0
+  change f (s (c x) 0) = x
+  exact h.trans (by simp [c, toNovikovSeriesLinear])
 
 variable {A : Type*} [CommRing A]
 variable {M : Type*} [AddCommGroup M] [Module A M]
@@ -182,47 +193,15 @@ lemma module_finite_of_realNovikovSeries : Module.Finite A M := by
     refine Set.Finite.mem_toFinset _ |>.mpr ?_
     exact ⟨hxq, hq⟩
 
-/-- Under the same hypotheses as `module_finite_of_realNovikovSeries`, the
-`A`-module `M` is finitely presented. After passing to series, the kernel of a
-finite free surjection onto `M` becomes a direct summand, so the same finiteness
-argument applies to the kernel. -/
-lemma module_finitePresentation_of_realNovikovSeries : Module.FinitePresentation A M := by
-  have : Module.Finite A M := module_finite_of_realNovikovSeries
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' A M
-  refine Module.finitePresentation_of_free_of_surjective π hπ ?_
-  let Γ := (⊤ : AddSubgroup ℝ)
-  let R := RealNovikovSeries A
-  let K := LinearMap.ker π
-  let i := lmapNovikov (ι := Unit) Γ K.subtype
-  let p := lmapNovikov (ι := Unit) Γ π
-  have he : Function.Exact i p := lmap_exact _ _ (LinearMap.exact_subtype_ker_map π)
-  have hi : Function.Injective i := lmap_injective K.subtype K.subtype_injective
-  have hp : Function.Surjective p := lmap_surjective π hπ
-  obtain ⟨s, hs⟩ := ((he.split_tfae hi hp).out 1 2).mp
-    (Module.projective_lifting_property p LinearMap.id hp)
-  let e : RealNovikovSeries (Fin n → A) ≃ₗ[R] (Fin n → R) := novikovPiEquiv Γ
-  have : Module.Finite R (RealNovikovSeries (Fin n → A)) := Module.Finite.equiv e.symm
-  have : Module.Projective R (RealNovikovSeries (Fin n → A)) := Module.Projective.of_equiv e.symm
-  have : Module.Finite R (RealNovikovSeries K) :=
-    Module.Finite.of_surjective s (LinearMap.surjective_of_comp_eq_id i s hs)
-  have : Module.Projective R (RealNovikovSeries K) := Module.Projective.of_split i s hs
-  have : IsModuleTopology R (RealNovikovSeries K) :=
-    Topology.isModuleTopology_of_split i s (fun x => LinearMap.congr_fun hs x)
-      (continuous_lmap K.subtype)
-  have : Module.Finite A K := module_finite_of_realNovikovSeries
-  exact (Submodule.fg_top K).mp this.fg_top
+/-- If `RealNovikovSeries M` is a finite projective `RealNovikovSeries A`-module with the
+module topology, then `M` is finite projective. -/
+theorem projective_of_realNovikovSeries : Module.Finite A M ∧ Module.Projective A M :=
+  ⟨module_finite_of_realNovikovSeries, module_projective_of_novikovSeries (⊤ : AddSubgroup ℝ) Unit⟩
 
-/-- The main theorem: if `RealNovikovSeries M` is a finite projective
-`RealNovikovSeries A`-module with the module topology, then `M` is finite projective. -/
-theorem projective_of_realNovikovSeries : Module.Finite A M ∧ Module.Projective A M := by
-  have : Module.FinitePresentation A M := module_finitePresentation_of_realNovikovSeries
-  let iso := novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-  have : Module.Finite (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) :=
-    Module.Finite.equiv iso.symm
-  have : Module.Projective (RealNovikovSeries A) (TensorProduct A (RealNovikovSeries A) M) :=
-    Module.Projective.of_equiv iso.symm
-  exact Novikov.LinearAlgebra.finite_projective_of_split_baseChange
-    (M := M) (B := RealNovikovSeries A) (OneVarNovikovSeries.constantCoeffLinearMap A)
-    (by simp [OneVarNovikovSeries.constantCoeff, OneVarNovikovSeries.coefficient_one])
+/-- Under the same hypotheses as `module_finite_of_realNovikovSeries`, the coefficient
+module is finitely presented, since it is finite projective. -/
+lemma module_finitePresentation_of_realNovikovSeries : Module.FinitePresentation A M := by
+  let ⟨hfinite, hprojective⟩ := projective_of_realNovikovSeries (A := A) (M := M)
+  exact Module.finitePresentation_of_projective A M
 
 end Novikov

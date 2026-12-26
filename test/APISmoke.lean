@@ -9,21 +9,14 @@ import Novikov.Isocrystal.Abstract.Basic -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.Category -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.BaseChange -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.Dual -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.DoubleDual -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.DualBaseChange -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.ConstantInternalHom -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Abstract.ConstantFullFaithful -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.Real -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.RealFixedRing -- shake: keep (fixed coefficients)
-import Novikov.Isocrystal.Abstract.RealConstant -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Abstract.RealConstantFunctor -- shake: keep (direct API dependency)
+import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.BaseChange -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.Dual -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.DualBaseChange -- shake: keep (direct API dependency)
-import Novikov.Isocrystal.BaseChangeCoherence -- shake: keep (direct API dependency)
+import Novikov.Series.Projective -- shake: keep (projectivity descent)
+import Novikov.Series.Frobenius.Submodule -- shake: keep (coefficientwise submodules)
 import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.ConstantBaseChange -- shake: keep (direct API dependency)
 import Novikov.Isocrystal.Field.Contraction -- shake: keep (contraction operator)
@@ -34,9 +27,12 @@ import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Order.Northcott
+import Mathlib.CategoryTheory.Equivalence
 import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.Algebra.Category.Grp.Basic
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 import Mathlib.Algebra.Module.End
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
@@ -156,6 +152,26 @@ noncomputable example (f : M ⟶ N) (g h : N ⟶ P) :
     f ≫ (g + h) = f ≫ g + f ≫ h := by
   rw [Preadditive.comp_add]
 
+example : (SemilinearModule.forgetAut.{u, v} C).Faithful := inferInstance
+example : (SemilinearModule.forgetAut.{u, v} C).Additive := inferInstance
+example (f : M ⟶ N) : (SemilinearModule.forgetAut C).map f = f.toLinearMap :=
+  SemilinearModule.forgetAut_map C f
+example (f : M ⟶ N) (x y : M.M) : f (x + y) = f x + f y := map_add f x y
+example (f : M ⟶ N) (r : C.R) (x : M.M) : f (r • x) = r • f x := map_smul f r x
+example (f : M ⟶ N) : (M.internalHom N).semilinearAut f.toLinearMap = f.toLinearMap :=
+  f.internalHom_semilinearAut_toLinearMap
+
+example : (SemilinearModule.fixedSectionsFunctor.{u, v} C).Additive := inferInstance
+example (x : M.M) : x ∈ M.fixedSections ↔ M.semilinearAut x = x := by simp
+example (f : M ⟶ N) (x : M.fixedSections) : (f.mapFixedSections x : N.M) = f x := by simp
+example (e : M ≅ N) (y : N.fixedSections) :
+    ((SemilinearModule.fixedSectionsCongr e).symm y : M.M) = e.inv y := by simp
+example (f : M ⟶ N) : (SemilinearModule.homAddEquivFixedSections M N f).val = f.toLinearMap :=
+  SemilinearModule.coe_homAddEquivFixedSections_apply f
+example (x : (M.internalHom N).fixedSections) :
+    ((SemilinearModule.homAddEquivFixedSections M N).symm x).toLinearMap = x.val :=
+  SemilinearModule.homAddEquivFixedSections_symm_apply_toLinearMap x
+
 end AbstractSemilinearModules
 
 section AbstractSemilinearBaseChange
@@ -199,6 +215,7 @@ noncomputable example :
 noncomputable example (φ : M ⟶ N) :
     (SemilinearModule.baseChangeFunctor F).map φ = φ.baseChange F := by
   simp
+  rfl
 noncomputable example (C : RingWithAut.{u})
     (M : SemilinearModule.{u, max u w} C) (c : C.R) (m : M.M) :
     SemilinearModule.baseChangeIdLinearEquiv M
@@ -278,9 +295,12 @@ noncomputable example (g : N₁ ⟶ N')
       SemilinearModule.Hom.internalHomPostcomp M₁ g h) x = g (h x) :=
   SemilinearModule.Hom.internalHomPostcomp_apply M₁ g h x
 noncomputable example (C : RingWithAut.{u}) :
-    (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, v} C ⥤
-      SemilinearModule.{u, v} C :=
+    (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, w} C ⥤
+      SemilinearModule.{u, max v w} C :=
   SemilinearModule.internalHomFunctor C
+example {N₂ : SemilinearModule.{u, w} C} (e : M ≅ M') (i : N ≅ N₂) :
+    (SemilinearModule.internalHomCongr e i).hom =
+      SemilinearModule.Hom.internalHomMap e.inv i.hom := by simp
 example : M.dual.M = Module.Dual C.R M.M :=
   SemilinearModule.dual_M M
 example (f : Module.Dual C.R M.M) (x : M.M) :
@@ -307,11 +327,30 @@ noncomputable example (C : RingWithAut.{u}) :
 noncomputable example (P : SemilinearModule.{u, max u v} C) :
     P ≅ P.dual.dual :=
   SemilinearModule.doubleDualIso P
-noncomputable example {D : RingWithAut.{w}} (F : RingWithAut.Hom C D)
-    (P Q : SemilinearModule.{u, max u (max v w)} C) : True := by
-  let _ := SemilinearModule.baseChangeInternalHomIso.{u, v, w} F P Q
-  let _ := SemilinearModule.baseChangeDualIso.{u, v, w} F P
-  trivial
+example (e : M ≅ M') : (SemilinearModule.dualIso e).hom = e.hom.dual := by simp
+example (f : M ⟶ M') (g : M' ⟶ M₁) : (f ≫ g).dual = g.dual ≫ f.dual := by simp
+example (f g : M ⟶ M') : (f + g).dual = f.dual + g.dual := by simp
+example {P Q : SemilinearModule.{u, max u v} C} (f : P ⟶ Q) :
+    f ≫ Q.doubleDualHom = P.doubleDualHom ≫ f.dual.dual :=
+  SemilinearModule.doubleDualHom_naturality f
+example (P : SemilinearModule.{u, max u v} C) :
+    (SemilinearModule.doubleDualNatIso C).hom.app P = P.doubleDualHom :=
+  SemilinearModule.doubleDualNatIso_hom_app C P
+example (P : SemilinearModule.{u, max u v} C) :
+    P.doubleDualIso.hom.dual = P.dual.doubleDualIso.inv := by simp
+example : (SemilinearModule.dualFunctor.{u, max u v} C).IsEquivalence := inferInstance
+
+universe x
+
+variable {D : RingWithAut.{x}} (F : RingWithAut.Hom C D)
+
+example : (SemilinearModule.baseChangeInternalHomNatIso F).hom.app (Opposite.op M, N) =
+    (SemilinearModule.baseChangeInternalHomIso F M N).hom :=
+  SemilinearModule.baseChangeInternalHomNatIso_hom_app F (Opposite.op M, N)
+example (P : SemilinearModule.{u, max u v} C) :
+    (SemilinearModule.baseChangeDualNatIso F).inv.app (Opposite.op P) =
+      (SemilinearModule.baseChangeDualIso F P).inv :=
+  SemilinearModule.baseChangeDualNatIso_inv_app F (Opposite.op P)
 
 end AbstractSemilinearDuality
 
@@ -431,6 +470,10 @@ noncomputable example (hE : E.IsFixedRing) :
         SemilinearModule.{u, max u v} E.toRingWithAut).FullyFaithful :=
   constantSemilinearModuleFunctorOfAlgebra.fullyFaithful E ha hE
 
+example : (constantSemilinearModuleFunctorOfAlgebra.{u, v, u₀} E ha).Additive := inferInstance
+example : constantSemilinearModuleFunctorOfAlgebra.{u, v, u₀} E ha =
+    constantSemilinearModuleFunctor E := constantSemilinearModuleFunctorOfAlgebra_eq E ha
+
 end AbstractSemilinearConstants
 
 section AbstractSemilinearConstantFullFaithfulness
@@ -455,6 +498,9 @@ example : E.fixedRing.toAddSubgroup =
       (AddMonoidHom.id E.R - E.σ.toAddEquiv.toAddMonoidHom) :=
   E.fixedRing_toAddSubgroup_eq_ker
 
+example (M : SemilinearModule.{u, v} E.toRingWithAut) :
+    (M.fixedSectionsSubmodule E).toAddSubgroup = M.fixedSections := by simp
+
 variable (hE : E.IsFixedRing)
 
 example : Function.Injective E.ι :=
@@ -475,11 +521,20 @@ noncomputable example :
         SemilinearModule.{u, max u v} E.toRingWithAut).FullyFaithful :=
   constantSemilinearModuleFunctor.fullyFaithful E hE
 
+example (P : FiniteProjectiveModule.{u₀, v} E.R₀) (p : P.M) :
+    (constantSemilinearModuleFixedSectionsEquiv E hE P p).val =
+      (letI := E.ι.toAlgebra; (1 : E.R) ⊗ₜ[E.R₀] p) :=
+  coe_constantSemilinearModuleFixedSectionsEquiv_apply E hE P p
+example (P Q : FiniteProjectiveModule.{u₀, v} E.R₀) (f : P ⟶ Q) :
+    constantSemilinearModuleHomEquiv E hE P Q f = (constantSemilinearModuleFunctor E).map f :=
+  constantSemilinearModuleHomEquiv_apply E hE f
+
 end AbstractSemilinearConstantFullFaithfulness
 
 section RealNovikovSemilinearSpecialization
 
-open CategoryTheory Isocrystal.Abstract LinearAlgebra TensorProduct
+open CategoryTheory Isocrystal.Abstract LinearAlgebra TensorProduct NovikovIsocrystal
+open scoped ChangeOfRings
 
 universe u v w
 
@@ -500,8 +555,7 @@ noncomputable example (f : A →+* B) :
   realNovikovRingWithAutHom f
 example (f : A →+* B) :
     (realNovikovRingWithAutHom (Λ := Λ) f).toRingHom =
-      mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f := by
-  simp
+      mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f := rfl
 
 variable (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
 
@@ -509,51 +563,28 @@ variable (M N : NovikovIsocrystal.{u, v} (Λ := Λ) A)
 example : NovikovIsocrystal.{u, v} (Λ := Λ) A =
     SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) := rfl
 example (f : M ⟶ N) : SemilinearModule.Hom M N := f
-example (f : A →+* B) : baseChange f M =
+example (f : A →+* B) : M.baseChange f =
     SemilinearModule.baseChange (realNovikovRingWithAutHom f) M := rfl
 example : M.dual = SemilinearModule.dual M := rfl
 example : M.internalHom N = SemilinearModule.internalHom M N := rfl
 
-example : M.toSemilinearModule.toNovikovIsocrystal = M := by
-  simp
-example : (M.internalHom N).toSemilinearModule =
-    SemilinearModule.internalHom M.toSemilinearModule N.toSemilinearModule :=
-  NovikovIsocrystal.toSemilinearModule_internalHom M N
-example : M.dual.toSemilinearModule =
-    SemilinearModule.dual M.toSemilinearModule :=
-  NovikovIsocrystal.toSemilinearModule_dual M
-noncomputable example :
-    NovikovIsocrystal.{u, v} (Λ := Λ) A ≌
-      SemilinearModule.{u, v} (realNovikovRingWithAut (Λ := Λ) A) :=
-  NovikovIsocrystal.semilinearModuleEquivalence A
-example (f : A →+* B) (M₀ : NovikovIsocrystal.{u, w} (Λ := Λ) A) :
-    (baseChange f M₀).toSemilinearModule =
-      SemilinearModule.baseChange (realNovikovRingWithAutHom f)
-        M₀.toSemilinearModule :=
-  NovikovIsocrystal.toSemilinearModule_baseChange f M₀
-example (f : A →+* B) (g : M ⟶ N) : (baseChangeMap f g).toLinearMap =
+example (f : A →+* B) (g : M ⟶ N) : (Hom.baseChange f g).toLinearMap =
     LinearAlgebra.baseChangeMap (mapRingHom f) g.toLinearMap :=
-  NovikovIsocrystal.baseChangeMap_toLinearMap f g
+  Hom.baseChange_toLinearMap f g
 example (f : A →+* B) (g : M ⟶ N) (b : RealNovikovSeries B) (m : M.M) :
     letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    baseChangeMap f g (b ⊗ₜ[RealNovikovSeries A] m) =
+    Hom.baseChange f g (b ⊗ₜ[RealNovikovSeries A] m) =
       b ⊗ₜ[RealNovikovSeries A] g m :=
-  NovikovIsocrystal.baseChangeMap_tmul f g b m
+  Hom.baseChange_tmul f g b m
 example (f : A →+* B) (b : RealNovikovSeries B) (m : M.M) :
     letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    (baseChange f M).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
+    (M.baseChange f).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
       frobeniusRingHom (Λ := Λ) b ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m :=
   NovikovIsocrystal.baseChange_frobeniusEquiv_tmul f M b m
 noncomputable example (f : A →+* B) (g h : M ⟶ N) :
     (baseChangeFunctor f).map (g + h) =
       (baseChangeFunctor f).map g + (baseChangeFunctor f).map h := by
   simp
-noncomputable example (f : A →+* B) :
-    baseChangeFunctor (Λ := Λ) f ⋙
-        NovikovIsocrystal.toSemilinearModuleFunctor (Λ := Λ) B ≅
-      NovikovIsocrystal.toSemilinearModuleFunctor (Λ := Λ) A ⋙
-        SemilinearModule.baseChangeFunctor (realNovikovRingWithAutHom f) :=
-  NovikovIsocrystal.baseChangeToSemilinearModuleIso f
 noncomputable example :
     baseChangeFunctor (Λ := Λ) (RingHom.id A) ≅
       𝟭 (NovikovIsocrystal.{u, max u w} (Λ := Λ) A) :=
@@ -571,135 +602,114 @@ noncomputable example {C : Type w} [CommRing C]
           NovikovIsocrystal.{w, max u (max v w)} (Λ := Λ) C) :=
   NovikovIsocrystal.baseChangeCompIso f g
 noncomputable example {D : Type u} [CommRing D] (q : A →+* D) :
-    (NovikovIsocrystal.vectToNovIsoc.{u, w} (Λ := Λ) (A := A) ⋙
-      baseChangeFunctor q) ≅
-      (FiniteProjectiveModule.baseChangeFunctor q ⋙
-        NovikovIsocrystal.vectToNovIsoc.{u, max u w} (Λ := Λ) (A := D)) :=
-  NovikovIsocrystal.constIsocrystalBaseChangeIso q
+    (constantFunctor.{u, w} (Λ := Λ) A ⋙ baseChangeFunctor q) ≅
+      (FiniteProjectiveModule.baseChangeFunctor q ⋙ constantFunctor (Λ := Λ) D) :=
+  constantBaseChangeIso q
 example {D : Type u} [CommRing D] (q : A →+* D)
     (M₀ : NovikovIsocrystal.{u, max u w} (Λ := Λ) A)
     (hM₀ : M₀.IsConstant) :
-    NovikovIsocrystal.IsConstant.{u, max u w} (baseChange q M₀) :=
+    NovikovIsocrystal.IsConstant.{u, max u w} (M₀.baseChange q) :=
   hM₀.baseChange q
 example (M₀ : NovikovIsocrystal.{u, max u w} (Λ := Λ) A)
-    (r : RealNovikovSeries A) (m : M₀.M) : True := by
-  have _ := NovikovIsocrystal.baseChangeIdLinearEquiv_tmul A M₀ r m
-  have _ := NovikovIsocrystal.baseChangeIdLinearEquiv_symm_apply A M₀ m
-  trivial
+    (r : RealNovikovSeries A) (m : M₀.M) :
+    (baseChangeIdIso (Λ := Λ) A).hom.app M₀
+        (r ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (RingHom.id A)] m) = r • m ∧
+      (baseChangeIdIso (Λ := Λ) A).inv.app M₀ m =
+        (1 : RealNovikovSeries A) ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (RingHom.id A)]
+          m := by
+  simp
+  rfl
 example {C : Type w} [CommRing C] (f : A →+* B) (g : B →+* C)
     (M₀ : NovikovIsocrystal.{u, max u (max v w)} (Λ := Λ) A)
-    (c : RealNovikovSeries C) (b : RealNovikovSeries B) (m : M₀.M) : True := by
-  have _ := NovikovIsocrystal.baseChangeCompLinearEquiv_tmul f g M₀ c b m
-  have _ := NovikovIsocrystal.baseChangeCompLinearEquiv_symm_tmul f g M₀ c m
-  trivial
+    (c : RealNovikovSeries C) (b : RealNovikovSeries B) (m : M₀.M) :
+    (baseChangeCompIso (Λ := Λ) f g).hom.app M₀
+        (c ⊗ₜ[RealNovikovSeries B,realNovikovSeriesMap g]
+          (b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] m)) =
+        (realNovikovSeriesMap g b * c) ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (g.comp f)] m ∧
+      (baseChangeCompIso (Λ := Λ) f g).inv.app M₀
+        (c ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (g.comp f)] m) =
+        c ⊗ₜ[RealNovikovSeries B,realNovikovSeriesMap g]
+          (baseChangeUnit (realNovikovSeriesMap f) m) := by
+  simp only [baseChangeFunctor_obj, ↓baseChangeCompIso_hom_tmul, Functor.comp_obj,
+    ↓baseChangeCompIso_inv_tmul]
+  exact ⟨rfl, rfl⟩
 example {D : Type u} [CommRing D] (q : A →+* D)
     (P₀ : FiniteProjectiveModule.{u, w} A) (s : RealNovikovSeries D)
-    (r : RealNovikovSeries A) (p : P₀.M) : True := by
-  have _ := NovikovIsocrystal.constIsocrystalBaseChangeIso_hom_tmul
-    (Λ := Λ) q P₀ s r p
-  have _ := NovikovIsocrystal.constIsocrystalBaseChangeTensor (Λ := Λ) q P₀ s p
-  trivial
+    (r : RealNovikovSeries A) (p : P₀.M) :
+    letI := realNovikovSeriesAlgebra q
+    (constantBaseChangeIso (Λ := Λ) q).hom.app P₀ (s ⊗ₜ[RealNovikovSeries A] (r ⊗ₜ[A] p)) =
+      (realNovikovSeriesMap q r * s) ⊗ₜ[D] baseChangeUnit q p :=
+  constantBaseChangeIso_hom_tmul q P₀ s r p
 example (f : Module.Dual (RealNovikovSeries A) M.M) (x : M.M) :
     (show Module.Dual (RealNovikovSeries A) M.M from M.dual.frobeniusEquiv f) x =
       frobeniusRingHom (Λ := Λ) (f (M.frobeniusEquiv.symm x)) :=
-  NovikovIsocrystal.dual_F_apply M f x
+  dual_frobeniusEquiv_apply M f x
 example (f : M.M →ₗ[RealNovikovSeries A] N.M) (x : M.M) :
     (show M.M →ₗ[RealNovikovSeries A] N.M from (M.internalHom N).frobeniusEquiv f) x =
       N.frobeniusEquiv (f (M.frobeniusEquiv.symm x)) :=
-  NovikovIsocrystal.internalHom_F_apply M N f x
+  internalHom_frobeniusEquiv_apply M N f x
 noncomputable example (f : M ⟶ N) : N.dual ⟶ M.dual := f.dual
-example (f : M ⟶ N) : (NovikovIsocrystal.Hom.dual f).toLinearMap = f.toLinearMap.dualMap := by
-  simp
-  rfl
-noncomputable example (f : M ⟶ N) : True := by
-  let _ := NovikovIsocrystal.Hom.internalHomPrecomp f N
-  let _ := NovikovIsocrystal.Hom.internalHomPostcomp M f
-  trivial
+example (f : M ⟶ N) : f.dual.toLinearMap = f.toLinearMap.dualMap := rfl
+example (f : M.M →ₗ[RealNovikovSeries A] N.M) :
+    (∀ x, N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x)) ↔
+      (M.internalHom N).frobeniusEquiv f = f := commute_frobenius_iff M N f
 noncomputable example :
     (NovikovIsocrystal.{u, v} (Λ := Λ) A)ᵒᵖ ×
         NovikovIsocrystal.{u, v} (Λ := Λ) A ⥤
       NovikovIsocrystal.{u, v} (Λ := Λ) A :=
-  NovikovIsocrystal.internalHomFunctor
+  SemilinearModule.internalHomFunctor (realNovikovRingWithAut A)
 noncomputable example :
-    (NovikovIsocrystal.dualFunctor (Λ := Λ) (A := A) :
+    (SemilinearModule.dualFunctor (realNovikovRingWithAut (Λ := Λ) A) :
       (NovikovIsocrystal.{u, v} (Λ := Λ) A)ᵒᵖ ⥤
         NovikovIsocrystal.{u, max u v} (Λ := Λ) A).Additive :=
   inferInstance
 noncomputable example (M₀ : NovikovIsocrystal.{u, max u w} (Λ := Λ) A) :
     M₀ ≅ M₀.dual.dual :=
-  NovikovIsocrystal.doubleDualIso M₀
+  SemilinearModule.doubleDualIso M₀
+noncomputable example :
+    (NovikovIsocrystal.{u, max u v} (Λ := Λ) A)ᵒᵖ ≌ NovikovIsocrystal.{u, max u v} (Λ := Λ) A :=
+  SemilinearModule.dualEquivalence (realNovikovRingWithAut A)
+example (M₀ : NovikovIsocrystal.{u, max u v} (Λ := Λ) A) (h : M₀.IsConstant) :
+    IsConstant.{u, max u v} M₀.dual := h.dual
+example (M₀ : NovikovIsocrystal.{u, u} (Λ := Λ) A) : M₀.dual.IsConstant ↔ M₀.IsConstant :=
+  isConstant_dual_iff M₀
+example (M₀ : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
+    (N₀ : NovikovIsocrystal.{u, max u w} (Λ := Λ) A) (hM : M₀.IsConstant) (hN : N₀.IsConstant) :
+    IsConstant.{u, max v w} (M₀.internalHom N₀) := hM.internalHom hN
 noncomputable example (q : A →+* B)
-    (M₀ N₀ : NovikovIsocrystal.{u, max u (max v w)} (Λ := Λ) A)
+    (M₀ : NovikovIsocrystal.{u, max u w} (Λ := Λ) A) (N₀ : NovikovIsocrystal.{u, w} (Λ := Λ) A)
     (s t : RealNovikovSeries B)
     (f : M₀.M →ₗ[RealNovikovSeries A] N₀.M)
     (g : Module.Dual (RealNovikovSeries A) M₀.M) (m : M₀.M) : True := by
-  let _ := NovikovIsocrystal.baseChangeInternalHomIso.{u, w, v} q M₀ N₀
-  let _ := NovikovIsocrystal.baseChangeDualIso.{u, w, v} q M₀
-  have _ := NovikovIsocrystal.baseChangeInternalHomLinearEquiv_tmul_apply.{u, w, v}
-    q M₀ N₀ s t f m
-  have _ := NovikovIsocrystal.baseChangeDualLinearEquiv_tmul_apply.{u, w, v}
-    q M₀ s t g m
-  have _ := NovikovIsocrystal.baseChangeInternalHomIso_naturality.{u, w, v}
-    q (𝟙 M₀) (𝟙 N₀)
-  have _ := NovikovIsocrystal.baseChangeDualIso_naturality.{u, w, v} q (𝟙 M₀)
+  let F := realNovikovRingWithAutHom (Λ := Λ) q
+  let _ : (M₀.internalHom N₀).baseChange q ≅ (M₀.baseChange q).internalHom (N₀.baseChange q) :=
+    SemilinearModule.baseChangeInternalHomIso F M₀ N₀
+  let _ : M₀.dual.baseChange q ≅ (M₀.baseChange q).dual :=
+    SemilinearModule.baseChangeDualIso F M₀
+  have _ := SemilinearModule.baseChangeInternalHomLinearEquiv_tmul_apply F M₀ N₀ s t f m
+  have _ := SemilinearModule.baseChangeDualLinearEquiv_tmul_apply F M₀ s t g m
+  have _ := SemilinearModule.baseChangeInternalHomIso_naturality F (𝟙 M₀) (𝟙 N₀)
+  have _ := SemilinearModule.baseChangeDualIso_naturality F (𝟙 M₀)
   trivial
 
 variable (P : FiniteProjectiveModule.{u, v} A)
 
-example : NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P =
+example : NovikovIsocrystal.constant (Λ := Λ) P =
     constantSemilinearModuleOfAlgebra (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl P := rfl
 
 example (Q : FiniteProjectiveModule.{u, w} A) :
-    NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q =
+    NovikovIsocrystal.constantInternalHomIso (Λ := Λ) P Q =
       constantSemilinearModuleInternalHomIsoOfAlgebra
         (realNovikovExtendedRingWithAut (Λ := Λ) A) rfl P Q := rfl
 
-noncomputable example (r : RealNovikovSeries A) (p : P.M) :
-    (constantSemilinearModule
-      (realNovikovExtendedRingWithAut (Λ := Λ) A) P).M :=
-  realNovikovConstantTensor P r p
 example (r : RealNovikovSeries A) (p : P.M) :
-    (constantSemilinearModule
-      (realNovikovExtendedRingWithAut (Λ := Λ) A) P).semilinearAut
-        (realNovikovConstantTensor P r p) =
-      realNovikovConstantTensor P
-        (frobeniusRingHom (Λ := Λ) (A := A) r) p :=
-  realNovikovConstantTensor_semilinearAut P r p
-noncomputable example :
-    (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).toSemilinearModule ≅
-      constantSemilinearModule
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) P :=
-  NovikovIsocrystal.constIsocrystalToSemilinearModuleIso P
-example (r : RealNovikovSeries A) (p : P.M) :
-    (NovikovIsocrystal.constIsocrystalToSemilinearModuleIso
-      (Λ := Λ) P).hom (r ⊗ₜ[A] p) =
-        realNovikovConstantTensor P r p :=
-  NovikovIsocrystal.constIsocrystalToSemilinearModuleIso_hom_tmul P r p
-example (r : RealNovikovSeries A) (p : P.M) :
-    (NovikovIsocrystal.constIsocrystalToSemilinearModuleIso
-      (Λ := Λ) P).inv (realNovikovConstantTensor P r p) = r ⊗ₜ[A] p :=
-  NovikovIsocrystal.constIsocrystalToSemilinearModuleIso_inv_tmul P r p
-noncomputable example :
-    NovikovIsocrystal.vectToNovIsoc.{u, v} (Λ := Λ) (A := A) ⋙
-        NovikovIsocrystal.toSemilinearModuleFunctor (Λ := Λ) A ≅
-      constantSemilinearModuleFunctor
-        (realNovikovExtendedRingWithAut (Λ := Λ) A) :=
-  NovikovIsocrystal.vectToNovIsocToSemilinearModuleIso A
-noncomputable example :
-    (constantSemilinearModuleFunctor
-      (realNovikovExtendedRingWithAut (Λ := Λ) A) :
-        FiniteProjectiveModule.{u, v} A ⥤
-          SemilinearModule.{u, max u v}
-            (realNovikovRingWithAut (Λ := Λ) A)).FullyFaithful :=
-  realNovikovConstantSemilinearModuleFunctorFullyFaithful A
-noncomputable example :
-    (NovikovIsocrystal.vectToNovIsoc.{u, v}
-      (Λ := Λ) (A := A)).FullyFaithful :=
-  NovikovIsocrystal.vectToNovIsoc.fullyFaithfulViaSemilinear
-example :
-    NovikovIsocrystal.vectToNovIsoc.fullyFaithfulViaSemilinear.{u, v}
-        (Λ := Λ) (A := A) = NovikovIsocrystal.vectToNovIsoc.fullyFaithful :=
-  NovikovIsocrystal.vectToNovIsoc_fullyFaithfulViaSemilinear_eq
+    (constant (Λ := Λ) P).frobeniusEquiv (r ⊗ₜ[A] p) =
+      frobeniusRingHom (Λ := Λ) r ⊗ₜ[A] p := by
+  simp
+  rfl
+example : constantFunctor.{u, v} (Λ := Λ) A =
+    constantSemilinearModuleFunctor (realNovikovExtendedRingWithAut (Λ := Λ) A) :=
+  constantSemilinearModuleFunctorOfAlgebra_eq _ rfl
 
 end RealNovikovSemilinearSpecialization
 
@@ -711,19 +721,20 @@ variable {Λ : ℝ} [Fact (Λ > 1)]
 variable {A : Type*} [CommRing A]
 variable {M N P : NovikovIsocrystal (Λ := Λ) A}
 
-example : M.toFiniteProjectiveModule.M = M.M := by
-  simp
+example : M.toFiniteProjectiveModule.M = M.M := rfl
 example : NovikovIsocrystal.mk (Λ := Λ) (A := A) (NovikovIsocrystal.M M) M.frobeniusEquiv =
     M := rfl
 example (f : NovikovIsocrystal.Hom M N) :
-    NovikovIsocrystal.Hom.mk f.toLinearMap f.commute_frobenius = f := rfl
-example (f : NovikovIsocrystal.Hom M N) (x : M.M) :
-    N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x) := by
-  simp
+    Isocrystal.Abstract.SemilinearModule.Hom.mk f.toLinearMap f.commute_frobenius = f := rfl
+example (f : M ⟶ N) (x y : M.M) : f (x + y) = f x + f y := map_add f x y
+example (f : M ⟶ N) (g : N ⟶ P) (x : M.M) : (f ≫ g) x = g (f x) := by simp
+example (f g : M ⟶ N) (x : M.M) :
+    (𝟙 M) x = x ∧ (0 : M ⟶ N) x = 0 ∧ (f + g) x = f x + g x ∧
+      (f - g) x = f x - g x ∧ (-f) x = -f x := by simp
 example (f : M ⟶ N) (x : M.M) : N.frobeniusEquiv (f x) = f (M.frobeniusEquiv x) := by
   simp
 example (f g : M ⟶ N) (h : ∀ x, f x = g x) : f = g :=
-  NovikovIsocrystal.Hom.ext h
+  DFunLike.ext _ _ h
 example (f : M ⟶ N) (g : N ⟶ P) :
     (f ≫ g).toLinearMap = g.toLinearMap.comp f.toLinearMap := by
   simp
@@ -735,8 +746,9 @@ example (f g : M ⟶ N) :
   simp
 example (e : M ≅ N) (x : M.M) (y : N.M) :
     NovikovIsocrystal.isoToLinearEquiv e x = e.hom x ∧
-      (NovikovIsocrystal.isoToLinearEquiv e).symm y = e.inv y := by
-  simp
+      (NovikovIsocrystal.isoToLinearEquiv e).symm y = e.inv y :=
+  ⟨Isocrystal.Abstract.SemilinearModule.isoToLinearEquiv_apply e x,
+    Isocrystal.Abstract.SemilinearModule.isoToLinearEquiv_symm_apply e y⟩
 example (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
     (h : ∀ x, N.frobeniusEquiv (e x) = e (M.frobeniusEquiv x)) (x : M.M) :
     (NovikovIsocrystal.isoOfLinearEquiv e h).hom x = e x := by
@@ -744,7 +756,7 @@ example (e : M.M ≃ₗ[RealNovikovSeries A] N.M)
 example (e : M ≅ N) :
     NovikovIsocrystal.isoOfLinearEquiv
       (NovikovIsocrystal.isoToLinearEquiv e)
-      (NovikovIsocrystal.isoToLinearEquiv_commute_frobenius e) = e := by
+      e.hom.commute = e := by
   simp
 
 end IsocrystalCore
@@ -759,21 +771,26 @@ variable {Λ : ℝ} [Fact (Λ > 1)]
 variable {A : Type u} [CommRing A]
 
 example (P : FiniteProjectiveModule.{u, v} A) :
-    (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).IsConstant :=
-  NovikovIsocrystal.constIsocrystal_isConstant P
+    (NovikovIsocrystal.constant (Λ := Λ) P).IsConstant :=
+  NovikovIsocrystal.constant_isConstant P
 example {M N : NovikovIsocrystal.{u, max u v} (Λ := Λ) A}
     (hM : M.IsConstant) (e : M ≅ N) : N.IsConstant :=
   hM.of_iso e
 example {M N : NovikovIsocrystal.{u, max u v} (Λ := Λ) A}
     (e : M ≅ N) : M.IsConstant ↔ N.IsConstant :=
   NovikovIsocrystal.isConstant_iff_of_iso e
+example {M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A} (hM : M.IsConstant) :
+    Module.Finite A M.fixedSubmodule ∧ Module.Projective A M.fixedSubmodule :=
+  hM.finite_projective_fixedSubmodule
+example {M : NovikovIsocrystal.{u, v} (Λ := Λ) A} (x : M.M) :
+    x ∈ M.fixedSubmodule ↔ M.frobeniusEquiv x = x := by simp
 
 example (M : NovikovIsocrystal.{u, u} (Λ := Λ) A)
     (L : M.Lattice)
     (hF : ∀ m : L.carrier, ∃ ε : ℝ, 0 < ε ∧
       M.frobeniusEquiv (m : M.M) - (m : M.M) ∈ L.shift ε) :
     M.IsConstant :=
-  lattice_isocrystal_isConstant M L hF
+  L.isConstant hF
 
 example (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
     {N : Type v} [AddCommGroup N] [Module A N]
@@ -788,7 +805,7 @@ variable {B : Type u} [CommRing B]
 
 example (f : A →+* B) (hf : Function.Injective f)
     (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
-    (hM : NovikovIsocrystal.IsConstant.{u, v} (baseChange f M)) :
+    (hM : NovikovIsocrystal.IsConstant.{u, v} (M.baseChange f)) :
     NovikovIsocrystal.IsConstant.{u, v} M :=
   hM.of_baseChange hf
 
@@ -805,38 +822,45 @@ variable {A : Type u} [CommRing A]
 variable (P : FiniteProjectiveModule.{u, v} A)
 
 example :
-    NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P =
+    NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P =
       (letI : Module.FinitePresentation A P.M :=
         Module.finitePresentation_of_projective A P.M
        novikovModuleBaseChangeEquiv (A := A) (M := P.M) (ι := Unit)
         (⊤ : AddSubgroup ℝ)) :=
-  NovikovIsocrystal.constIsocrystalToRealSeries_eq_novikovModuleBaseChangeEquiv P
+  rfl
 
 example (r : RealNovikovSeries A) (p : P.M) :
-    NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P (r ⊗ₜ[A] p) =
+    NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P (r ⊗ₜ[A] p) =
       r • (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) := by
   simp
 
 example (p : P.M) :
-    (NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P).symm
+    (NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P).symm
         (NovikovSeries.monomial p 0 : RealNovikovSeries P.M) =
       (1 : RealNovikovSeries A) ⊗ₜ[A] p := by
   simp
   rfl
 
-example (x : (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).M) :
-    NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P
-        ((NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).frobeniusEquiv x) =
+example (x : (NovikovIsocrystal.constant (Λ := Λ) P).M) :
+    NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P
+        ((NovikovIsocrystal.constant (Λ := Λ) P).frobeniusEquiv x) =
       frobenius Λ
-        (NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P x) :=
-  NovikovIsocrystal.constIsocrystalToRealSeries_frobenius P x
+        (NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P x) :=
+  NovikovIsocrystal.constantSeriesEquiv_frobeniusEquiv P x
 
 example (x : RealNovikovSeries P.M) :
-    (NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P).symm
+    (NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P).symm
         (frobenius Λ x) =
-      (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P).frobeniusEquiv
-        ((NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P).symm x) :=
-  NovikovIsocrystal.constIsocrystalToRealSeries_symm_frobenius P x
+      (NovikovIsocrystal.constant (Λ := Λ) P).frobeniusEquiv
+        ((NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P).symm x) :=
+  NovikovIsocrystal.constantSeriesEquiv_symm_frobenius P x
+
+example (p : P.M) :
+    (NovikovIsocrystal.constantFixedSectionsEquiv (Λ := Λ) P p).val =
+      (1 : RealNovikovSeries A) ⊗ₜ[A] p := rfl
+example (x : (NovikovIsocrystal.constant (Λ := Λ) P).fixedSubmodule) :
+    (NovikovIsocrystal.constantFixedSectionsEquiv (Λ := Λ) P).symm x =
+      NovikovIsocrystal.constantSeriesEquiv (Λ := Λ) P x.val 0 := by simp
 
 end ConstantSeriesEquivalence
 
@@ -855,84 +879,74 @@ example {M : Type v} [AddCommGroup M] [Module A M] [Module.Flat A M]
     (x : RealNovikovSeries A ⊗[A] M)
     (hx : TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x = x) :
     ∃ m : M, x = (1 : RealNovikovSeries A) ⊗ₜ[A] m :=
-  NovikovIsocrystal.frobenius_fixed_points_tensor M x hx
+  NovikovIsocrystal.exists_one_tmul_of_frobenius_eq M x hx
 
 example :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P =
-      NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P :=
-  NovikovIsocrystal.vectToNovIsoc_obj P
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).obj P =
+      NovikovIsocrystal.constant (Λ := Λ) P :=
+  NovikovIsocrystal.constantFunctor_obj P
 
 example (f : P ⟶ Q) :
-    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f).toLinearMap =
+    ((NovikovIsocrystal.constantFunctor (Λ := Λ) A).map f).toLinearMap =
       f.baseChange (RealNovikovSeries A) := by
   simp
   rfl
 
 example (f : P ⟶ Q)
-    (x : ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M) :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f x =
+    (x : ((NovikovIsocrystal.constantFunctor (Λ := Λ) A).obj P).M) :
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map f x =
       f.baseChange (RealNovikovSeries A) x := by
   simp
   rfl
 
 example (f : P ⟶ Q) (r : RealNovikovSeries A) (p : P.M) :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map f
         (r ⊗ₜ[A] p) =
       r ⊗ₜ[A] (show P.M →ₗ[A] Q.M from f) p :=
-  (NovikovIsocrystal.vectToNovIsoc_map_apply (Λ := Λ) f (r ⊗ₜ[A] p)).trans
+  (NovikovIsocrystal.constantFunctor_map_apply (Λ := Λ) f (r ⊗ₜ[A] p)).trans
     (LinearMap.baseChange_tmul f r p)
 
 example :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).Additive :=
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).Additive :=
   inferInstance
 
 example (f g : P ⟶ Q) :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map (f + g) =
-      (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f +
-        (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map g := by
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map (f + g) =
+      (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map f +
+        (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map g := by
   simp
 
 example :
-    (NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q).hom.toLinearMap =
-      (NovikovIsocrystal.ConstIsocrystalHomIsoModule
-        (Λ := Λ) P Q).toLinearMap := by
-  simp
-  rfl
+    (NovikovIsocrystal.constantInternalHomIso (Λ := Λ) P Q).hom.toLinearMap =
+      (homBaseChangeEquiv (R := A) (M := P.M) (N := Q.M) (RealNovikovSeries A)).toLinearMap :=
+  NovikovIsocrystal.constantInternalHomIso_hom_toLinearMap P Q
 
 example :
-    (NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q).inv.toLinearMap =
-      (NovikovIsocrystal.ConstIsocrystalHomIsoModule
-        (Λ := Λ) P Q).symm.toLinearMap := by
-  simp
-  rfl
-
-example (x : (NovikovIsocrystal.ConstIsocrystal
-    (Λ := Λ) (P.homModule Q)).M) :
-    (NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q).hom x =
-      NovikovIsocrystal.ConstIsocrystalHomIsoModule (Λ := Λ) P Q x := by
-  simp
-  rfl
-
-example (f : (NovikovIsocrystal.internalHom
-    (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) P)
-    (NovikovIsocrystal.ConstIsocrystal (Λ := Λ) Q)).M) :
-    (NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q).inv f =
-      (NovikovIsocrystal.ConstIsocrystalHomIsoModule
-        (Λ := Λ) P Q).symm f := by
-  simp
-  rfl
+    (NovikovIsocrystal.constantInternalHomIso (Λ := Λ) P Q).inv.toLinearMap =
+      (homBaseChangeEquiv (R := A) (M := P.M) (N := Q.M) (RealNovikovSeries A)).symm.toLinearMap :=
+  NovikovIsocrystal.constantInternalHomIso_inv_toLinearMap P Q
 
 example (r : RealNovikovSeries A) (f : P.M →ₗ[A] Q.M) :
-    (NovikovIsocrystal.ConstIsocrystalHomIso (Λ := Λ) P Q).hom
+    (NovikovIsocrystal.constantInternalHomIso (Λ := Λ) P Q).hom
         (r ⊗ₜ[A] f) =
       r • f.baseChange (RealNovikovSeries A) :=
-  NovikovIsocrystal.ConstIsocrystalHomIso_hom_tmul P Q r f
+  NovikovIsocrystal.constantInternalHomIso_hom_tmul P Q r f
+
+example (r : RealNovikovSeries A) (f : Module.Dual A P.M) :
+    (NovikovIsocrystal.constantDualIso (Λ := Λ) P).hom (r ⊗ₜ[A] f) =
+      r • Module.Dual.baseChange (RealNovikovSeries A) f :=
+  NovikovIsocrystal.constantDualIso_hom_tmul P r f
 
 noncomputable example :
-    (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).FullyFaithful :=
-  NovikovIsocrystal.vectToNovIsoc.fullyFaithful
+    (NovikovIsocrystal.constantFunctor (Λ := Λ) A).FullyFaithful :=
+  NovikovIsocrystal.constantFunctor.fullyFaithful
 
 end ConstantFunctorAPI
+
+example {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
+    {S : Submodule A (RealNovikovSeries M)} {Λ : ℝ} [Fact (Λ > 1)]
+    (h : FrobeniusLimitHyp (Λ := Λ) S) : S = submoduleSeries (constantTermSubmodule S) :=
+  h.eq_submoduleSeries
 
 section Multivariable
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
@@ -1019,6 +1033,10 @@ example {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
   map_exact f g h
 
 variable [AddSubmonoidClass S ℝ]
+
+example {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+    [Module.Projective (NovikovSeries Γ ι A) (NovikovSeries Γ ι M)] : Module.Projective A M :=
+  module_projective_of_novikovSeries Γ ι
 
 open scoped Pointwise in
 example {A : Type*} [AddCommMonoid A] (f g : NovikovSeries Γ ι A) (α : A →+ A →+ A) :

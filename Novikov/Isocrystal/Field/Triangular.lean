@@ -1,9 +1,14 @@
 module
 
+public import Novikov.Isocrystal.Basic -- shake: keep (underlying module and constructor)
 public import Novikov.Isocrystal.Field
+public import Novikov.Series.Frobenius -- shake: keep (Frobenius on coordinates)
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Triangularization of Novikov isocrystals over algebraically closed fields
@@ -14,66 +19,28 @@ Frobenius eigenvalues are constants `c_i : Kˣ`.
 
 Since `RealNovikovSeries K` is a field when `K` is, the underlying module of an
 isocrystal is a finite-dimensional vector space, and the eigenvector
-`exists_frobenius_eigenvector` lets us peel off a rank-one sub-line and induct on
+`NovikovIsocrystal.exists_eigenvector` lets us peel off a rank-one sub-line and induct on
 the quotient.
 
-## Main definitions / results
-
-* `quotSemilinearEquiv`: a semilinear automorphism stabilizing a submodule
-  descends to the quotient.
-* `semilinear_eq_mulVec`: a semilinear endomorphism of `Fin N → R` is matrix
-  multiplication on the `σ`-twisted coordinate vector.
-* `exists_upperTriangular_of_finrank_eq`: the triangularization, by induction on the finrank.
-* `NovikovIsocrystal.exists_upperTriangular`: the triangularization for an isocrystal.
+The main result is `NovikovIsocrystal.exists_upperTriangular`.
 -/
 
 @[expose] public section
 
 open scoped BigOperators
-open TensorProduct Novikov.LinearAlgebra Matrix
+open Matrix
 
 namespace Novikov
 
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 variable {K : Type*} [Field K] [IsAlgClosed K]
 
-section Quot
-variable {R : Type*} [CommRing R] {σ : R →+* R} {σ' : R →+* R}
-  [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-variable {V : Type*} [AddCommGroup V] [Module R V]
-
-/-- A semilinear automorphism `Φ` of `V` that stabilizes a submodule `L` (both
-forward and backward) descends to a semilinear automorphism of `V ⧸ L`. -/
-noncomputable def quotSemilinearEquiv (Φ : V ≃ₛₗ[σ] V) (L : Submodule R V)
-    (hf : L ≤ Submodule.comap Φ.toLinearMap L)
-    (hg : L ≤ Submodule.comap Φ.symm.toLinearMap L) :
-    (V ⧸ L) ≃ₛₗ[σ] (V ⧸ L) where
-  toFun := Submodule.mapQ L L Φ.toLinearMap hf
-  invFun := Submodule.mapQ L L Φ.symm.toLinearMap hg
-  map_add' x y := by simp
-  map_smul' r x := by simp
-  left_inv y := by
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective L y
-    rw [Submodule.mapQ_apply, Submodule.mapQ_apply]; simp
-  right_inv y := by
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective L y
-    rw [Submodule.mapQ_apply, Submodule.mapQ_apply]; simp
-
-@[simp] lemma quotSemilinearEquiv_mk (Φ : V ≃ₛₗ[σ] V) (L : Submodule R V)
-    (hf : L ≤ Submodule.comap Φ.toLinearMap L)
-    (hg : L ≤ Submodule.comap Φ.symm.toLinearMap L) (x : V) :
-    quotSemilinearEquiv Φ L hf hg (Submodule.Quotient.mk x) = Submodule.Quotient.mk (Φ x) := by
-  change Submodule.mapQ L L Φ.toLinearMap hf (Submodule.Quotient.mk x) = _
-  exact Submodule.mapQ_apply L L Φ.toLinearMap x
-
-end Quot
-
 section SemilinearMatrix
 variable {R : Type*} [CommRing R] {σ : R →+* R} {N : ℕ}
 
 /-- Any `σ`-semilinear endomorphism of `Fin N → R` is given by its matrix acting on
 the `σ`-twisted coordinate vector. -/
-lemma semilinear_eq_mulVec (Ψ : (Fin N → R) →ₛₗ[σ] (Fin N → R)) (w : Fin N → R) :
+private lemma semilinear_eq_mulVec (Ψ : (Fin N → R) →ₛₗ[σ] (Fin N → R)) (w : Fin N → R) :
     Ψ w = (Matrix.of fun i j => Ψ (Pi.single j 1) i) *ᵥ (fun j => σ (w j)) := by
   have hw : w = ∑ j, Pi.single j (w j) := (Finset.univ_sum_single w).symm
   conv_lhs => rw [hw]
@@ -94,15 +61,15 @@ end SemilinearMatrix
 section Triangular
 
 /-- Triangularization induction over the finrank. -/
-theorem exists_upperTriangular_of_finrank_eq :
+private theorem exists_upperTriangular_of_finrank_eq :
     ∀ (n : ℕ) (V : Type*) [AddCommGroup V] [Module (RealNovikovSeries K) V]
       [Module.Finite (RealNovikovSeries K) V]
       (Φ : V ≃ₛₗ[frobeniusRingHom (Λ := Λ) (A := K)] V),
       Module.finrank (RealNovikovSeries K) V = n →
       ∃ (e : V ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K))
         (c : Fin n → Kˣ) (T : Matrix (Fin n) (Fin n) (RealNovikovSeries K)),
-        (∀ i j, j < i → T i j = 0) ∧
-        (∀ i, T i i = algebraMap K (RealNovikovSeries K) ((c i : K))) ∧
+        T.IsUpperTriangular ∧
+        (∀ i, T i i = algebraMap K (RealNovikovSeries K) (c i : K)) ∧
         (∀ x, e (Φ x) =
           T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) := by
   intro n
@@ -124,31 +91,15 @@ theorem exists_upperTriangular_of_finrank_eq :
     have hpos : 0 < Module.finrank R V := by rw [hdim]; omega
     have : Nontrivial V := Module.nontrivial_of_finrank_pos hpos
     obtain ⟨m, hm, c₀, hEig⟩ :
-        ∃ (m : V) (_ : m ≠ 0) (c : Kˣ), Φ m = algebraMap K R ((c : K)) • m :=
-      exists_frobenius_eigenvector (Λ := Λ)
-        ({ M := V, semilinearAut := Φ } : NovikovIsocrystal (Λ := Λ) K) inferInstance
-    -- hEig : Φ m = algebraMap K R (c₀ : K) • m
-    set a₀ := algebraMap K R ((c₀ : K)) with ha₀
+        ∃ (m : V) (_ : m ≠ 0) (c : Kˣ), Φ m = algebraMap K R (c : K) • m :=
+      (NovikovIsocrystal.mk V Φ).exists_eigenvector inferInstance
+    set a₀ := algebraMap K R (c₀ : K)
     have ha₀u : IsUnit a₀ := (Units.isUnit c₀).map (algebraMap K R)
-    have ha₀0 : a₀ ≠ 0 := ha₀u.ne_zero
     set L := Submodule.span R {m} with hL
-    -- L is Φ- and Φ⁻¹-stable
-    have hσa : frobeniusRingHom (Λ := Λ) (A := K) a₀ = a₀ := by
-      rw [ha₀]; exact frobenius_algebraMap _
-    have hcoef : frobeniusRingHom (Λ := Λ) (A := K) (a₀⁻¹) * a₀ = 1 := by
-      rw [map_inv₀, hσa]; exact inv_mul_cancel₀ ha₀0
-    have hf : L ≤ Submodule.comap Φ.toLinearMap L := by
-      rw [hL, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
-        Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hEig]
-      exact (Submodule.span R {m}).smul_mem a₀ (Submodule.mem_span_singleton_self m)
-    have hsymm : Φ.symm m = a₀⁻¹ • m := by
-      apply Φ.injective
-      rw [LinearEquiv.apply_symm_apply, map_smulₛₗ, hEig, smul_smul, hcoef, one_smul]
-    have hg : L ≤ Submodule.comap Φ.symm.toLinearMap L := by
-      rw [hL, Submodule.span_le, Set.singleton_subset_iff, SetLike.mem_coe,
-        Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hsymm]
-      exact (Submodule.span R {m}).smul_mem _ (Submodule.mem_span_singleton_self m)
-    let Φ_W := quotSemilinearEquiv Φ L hf hg
+    have hmap : L.map Φ.toLinearMap = L := by
+      rw [hL, Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap, hEig,
+        Submodule.span_singleton_smul_eq ha₀u]
+    let Φ_W := Submodule.Quotient.equiv L L Φ hmap
     -- quotient has finrank n
     have hWdim : Module.finrank R (V ⧸ L) = n := by
       have hL1 : Module.finrank R ↥L = 1 := by rw [hL]; exact finrank_span_singleton hm
@@ -246,7 +197,7 @@ theorem exists_upperTriangular_of_finrank_eq :
       rw [hlink (Φ (b j'.succ)) i',
         show (Submodule.Quotient.mk (Φ (b j'.succ)) : V ⧸ L)
           = Φ_W (Submodule.Quotient.mk (b j'.succ)) from
-          (quotSemilinearEquiv_mk Φ L hf hg (b j'.succ)).symm,
+          by simp [Φ_W],
         hπbsucc j', hfrob' (e'.symm (Pi.single j' 1)), LinearEquiv.apply_symm_apply]
       have hσsingle : (fun j => frobeniusRingHom (Λ := Λ) (A := K)
             ((Pi.single j' (1:R) : Fin n → R) j)) = (Pi.single j' (1:R) : Fin n → R) := by
@@ -272,7 +223,7 @@ theorem exists_upperTriangular_of_finrank_eq :
           rw [hcol0 i'.succ, Pi.single_apply, ite_eq_right (Fin.succ_ne_zero i'), mul_zero]
         · change b.equivFun (Φ (b j'.succ)) i'.succ = 0
           rw [hcol j' i']
-          exact htri' i' j' (Fin.succ_lt_succ_iff.mp hji)
+          exact htri' (Fin.succ_lt_succ_iff.mp hji)
     · -- diagonal
       intro i
       rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩
@@ -307,8 +258,8 @@ diagonal `algebraMap (c i)` so that the Frobenius is `v ↦ T *ᵥ (σ ∘ v)`. 
 theorem NovikovIsocrystal.exists_upperTriangular (I : NovikovIsocrystal (Λ := Λ) K) :
     ∃ (n : ℕ) (e : I.M ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K))
       (c : Fin n → Kˣ) (T : Matrix (Fin n) (Fin n) (RealNovikovSeries K)),
-      (∀ i j, j < i → T i j = 0) ∧
-      (∀ i, T i i = algebraMap K (RealNovikovSeries K) ((c i : K))) ∧
+      T.IsUpperTriangular ∧
+      (∀ i, T i i = algebraMap K (RealNovikovSeries K) (c i : K)) ∧
       (∀ x, e (I.frobeniusEquiv x) =
         T *ᵥ (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :=
   ⟨Module.finrank (RealNovikovSeries K) I.M,

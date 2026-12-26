@@ -5,7 +5,7 @@ public import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direc
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Isocrystal
 public import Novikov.Isocrystal.BaseChange
-public import Novikov.Isocrystal.Equiv
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (equivariant isomorphisms)
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius -- shake: keep (one-variable ring homomorphism)
 import Novikov.Series.Frobenius.Coordinate -- shake: keep (coordinate scaling)
@@ -89,7 +89,7 @@ theorem realFrobeniusExtendedRightActionHom (f : A →+* B) :
       (realFrobeniusExtendedRightAction (Λ := Λ) B)
       (realExtendedCoeffHom f) where
   σ₁_intertwines_f₁ := by
-    exact ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) f⟩
+    exact (Novikov.Isocrystal.Abstract.realNovikovRingWithAutHom (Λ := Λ) f).intertwines
   σ₂_intertwines_f₂ := F2Equiv_intertwines_realCCoeffHom_f₂ (Λ := Λ) f
   σ₃_intertwines_f₃ := F3Equiv_intertwines_realCCoeffHom_f₃ (Λ := Λ) f
 
@@ -319,7 +319,7 @@ lemma descentFrobenius_baseChange
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A)
     (x : baseChangeAlong (realCCoeffHom f).f₁ M.M) :
     descentFrobeniusToFun (Λ := Λ) B (M.baseChange (realCCoeffHom f)) x =
-      (Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)).frobeniusEquiv x := by
+      (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
   have h :=
     (realFrobeniusExtendedRightActionHom (Λ := Λ) f).descendedAction_baseChange
       (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A)
@@ -341,7 +341,7 @@ lemma descendedAction_baseChange
     (realFrobeniusRightAction (Λ := Λ) B).descendedAction
         (realEffectiveSecondFace B) (realEffectiveSecondFaceEqualizer B)
         (M.baseChange (realCCoeffHom f)) x =
-      (Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)).frobeniusEquiv x := by
+      (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
   rw [descendedAction_apply_eq_descentFrobeniusToFun (Λ := Λ) B
     (M.baseChange (realCCoeffHom f)) x]
   exact descentFrobenius_baseChange (Λ := Λ) f M x
@@ -357,10 +357,10 @@ constructions. -/
 lemma descentToIsocrystal_baseChange_frobenius
     (f : A →+* B)
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A)
-    (x : (Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)).M) :
+    (x : (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).M) :
     ((descentToIsocrystal (Λ := Λ) B).obj
         (M.baseChange (realCCoeffHom f))).frobeniusEquiv x =
-      (Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)).frobeniusEquiv x := by
+      (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
   dsimp only [descentToIsocrystal, descentToIsocrystalObj]
   erw [descentFrobenius_apply (Λ := Λ) B
     (M.baseChange (realCCoeffHom f))]
@@ -372,10 +372,10 @@ with extension of the coefficient ring. -/
 noncomputable def descentToIsocrystalBaseChangeIso
     (f : A →+* B)
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A) :
-    Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M) ≅
+    ((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f ≅
       (descentToIsocrystal (Λ := Λ) B).obj
         (M.baseChange (realCCoeffHom f)) := by
-  let X := Novikov.baseChange f ((descentToIsocrystal (Λ := Λ) A).obj M)
+  let X := ((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f
   exact NovikovIsocrystal.isoOfLinearEquiv (LinearEquiv.refl (RealNovikovSeries B) X.M)
     (descentToIsocrystal_baseChange_frobenius (Λ := Λ) f M)
 

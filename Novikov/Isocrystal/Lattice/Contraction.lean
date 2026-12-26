@@ -5,6 +5,7 @@ import Novikov.Series.Frobenius -- shake: keep (continuity of Frobenius)
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Novikov.Isocrystal.Lattice.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 public import Mathlib.RingTheory.Nakayama
 
 /-!
@@ -125,19 +126,8 @@ lemma exists_fixed_point_of_sub_mem_shift {m : M.M} (hmL : m ∈ L.carrier)
       (L.shift_isClosed 0).mem_of_tendsto hm'_lim
         (Filter.Eventually.of_forall fun k => by simpa using horbit_mem k)
     simpa using hm'0
-  have hm'_fixed : M.frobeniusEquiv m' = m' := by
-    have hF_lim : Filter.Tendsto (fun k => M.frobeniusEquiv (orbit k)) Filter.atTop
-        (𝓝 (M.frobeniusEquiv m')) := by
-      simpa [Function.comp_def] using
-        M.continuous_frobeniusEquiv.tendsto m' |>.comp hm'_lim
-    have hshift_lim : Filter.Tendsto (fun k => orbit (k + 1)) Filter.atTop
-        (𝓝 m') :=
-      (Filter.tendsto_add_atTop_iff_nat 1).2 hm'_lim
-    have hF_orbit : (fun k => M.frobeniusEquiv (orbit k)) = fun k => orbit (k + 1) := by
-      funext k
-      simp [orbit, Function.iterate_succ_apply']
-    rw [hF_orbit] at hF_lim
-    exact tendsto_nhds_unique hF_lim hshift_lim
+  have hm'_fixed : M.frobeniusEquiv m' = m' :=
+    isFixedPt_of_tendsto_iterate hm'_lim M.continuous_frobeniusEquiv.continuousAt
   have horbit_sub_mem (k : ℕ) : orbit k - m ∈ L.shift ε := by
     induction k with
     | zero => simp [orbit]
@@ -179,8 +169,7 @@ lemma exists_fixed_generators :
       Submodule.span (RealNovikovPowerSeries A)
         (Set.range fun i => (m i : M.M)) = L.carrier := by
   let : Module.Finite (RealNovikovPowerSeries A) L.carrier := L.finite
-  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin
-    (R := RealNovikovPowerSeries A) (M := L.carrier)
+  obtain ⟨n, g, hg⟩ := L.exists_generators
   have hcorrect (i : Fin n) :
       ∃ m' : L.carrier, M.frobeniusEquiv (m' : M.M) = m' ∧
         (m' : M.M) - g i ∈
@@ -204,20 +193,9 @@ lemma exists_fixed_generators :
     rw [heq]
     exact (N ⊔ I • L.carrier).sub_mem hmSup hdiffSup
   have hL_sup : L.carrier ≤ N ⊔ I • L.carrier := by
-    intro y hy
-    let Q : Submodule (RealNovikovPowerSeries A) L.carrier :=
-      (N ⊔ I • L.carrier).comap L.carrier.subtype
-    have hspan_le : Submodule.span (RealNovikovPowerSeries A)
-        (Set.range g) ≤ Q := by
-      apply Submodule.span_le.2
-      rintro z ⟨i, rfl⟩
-      exact hg_sup i
-    have hy_span : (⟨y, hy⟩ : L.carrier) ∈
-        Submodule.span (RealNovikovPowerSeries A) (Set.range g) := by
-      rw [hg]
-      exact Submodule.mem_top
-    have hyQ := hspan_le hy_span
-    exact hyQ
+    refine hg.ge.trans (Submodule.span_le.2 ?_)
+    rintro _ ⟨i, rfl⟩
+    exact hg_sup i
   have hLfg : L.carrier.FG :=
     (Submodule.fg_top L.carrier).mp Module.Finite.fg_top
   have hL_N : L.carrier ≤ N :=

@@ -2,6 +2,7 @@ module
 
 public import Novikov.LinearAlgebra.Projective
 public import Novikov.LinearAlgebra.Semilinear
+import Mathlib.Tactic.Simps.Basic
 
 /-!
 # Abstract isocrystal coefficients
@@ -48,23 +49,17 @@ structure Hom (C : RingWithAut.{u}) (D : RingWithAut.{v}) where
 namespace Hom
 
 /-- The identity morphism of a ring with automorphism. -/
+@[simps toRingHom]
 def id (C : RingWithAut.{u}) : Hom C C where
   toRingHom := RingHom.id C.R
   intertwines := RingEquivIntertwines.id C.σ
 
 /-- Composition of morphisms of rings with automorphism. -/
+@[simps toRingHom]
 def comp {C : RingWithAut.{u}} {D : RingWithAut.{v}} {E : RingWithAut.{w}}
     (G : Hom D E) (F : Hom C D) : Hom C E where
   toRingHom := G.toRingHom.comp F.toRingHom
   intertwines := G.intertwines.comp F.intertwines
-
-@[simp]
-lemma id_toRingHom (C : RingWithAut.{u}) : (id C).toRingHom = RingHom.id C.R := rfl
-
-@[simp]
-lemma comp_toRingHom {C : RingWithAut.{u}} {D : RingWithAut.{v}}
-    {E : RingWithAut.{w}} (G : Hom D E) (F : Hom C D) :
-    (G.comp F).toRingHom = G.toRingHom.comp F.toRingHom := rfl
 
 /-- Pointwise compatibility of a morphism with the distinguished automorphisms. -/
 lemma intertwines_apply {C : RingWithAut.{u}} {D : RingWithAut.{v}}
@@ -128,17 +123,16 @@ noncomputable instance funLike (M N : SemilinearModule.{u, v} C) :
     FunLike (Hom M N) M.M N.M where
   coe f := f.toLinearMap
   coe_injective f g h := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact congrFun h x
+    exact hom_ext f g (LinearMap.ext (congrFun h))
 
 /-- Two raw semilinear-module morphisms are equal when they agree pointwise. -/
 lemma ext {M N : SemilinearModule.{u, v} C} {f g : Hom M N}
-    (h : ∀ x, f x = g x) : f = g := by
-  apply hom_ext
-  apply LinearMap.ext
-  exact h
+    (h : ∀ x, f x = g x) : f = g :=
+  DFunLike.ext _ _ h
+
+instance {M N : SemilinearModule.{u, v} C} : LinearMapClass (Hom M N) C.R M.M N.M where
+  map_add f := f.toLinearMap.map_add
+  map_smulₛₗ f := f.toLinearMap.map_smul
 
 /-- Pointwise compatibility with the semilinear automorphisms. -/
 lemma commute_apply {M N : SemilinearModule.{u, v} C}
@@ -146,8 +140,13 @@ lemma commute_apply {M N : SemilinearModule.{u, v} C}
     N.semilinearAut (f x) = f (M.semilinearAut x) :=
   f.commute x
 
-end Hom
+/-- Equivariance also holds for the inverse automorphisms. -/
+lemma commute_symm_apply {M N : SemilinearModule.{u, v} C} (f : Hom M N) (x : M.M) :
+    N.semilinearAut.symm (f x) = f (M.semilinearAut.symm x) := by
+  apply N.semilinearAut.injective
+  rw [N.semilinearAut.apply_symm_apply, f.commute_apply, M.semilinearAut.apply_symm_apply]
 
+end Hom
 
 end SemilinearModule
 end Novikov.Isocrystal.Abstract

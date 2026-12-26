@@ -5,7 +5,9 @@ public import Novikov.Descent.Constant
 public import Novikov.Descent.FullFaithful
 public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
 public import Novikov.Descent.Recovery.Diagram -- shake: keep (Frobenius on generators)
+public import Novikov.Isocrystal.Constant -- shake: keep (essential image)
 public import Novikov.Isocrystal.Field.Triangular
+public import Mathlib.LinearAlgebra.Matrix.Block -- shake: keep (upper triangular matrices)
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,7 +19,7 @@ algebraically closed field, then the constant-descent functor
 to real Novikov descent data over `K` is an equivalence.
 
 The constant-functor compatibility used here (the natural isomorphism
-`vectToNovikovDescent ⊤ K ⋙ descentToIsocrystal K ≅ vectToNovIsoc K`) is
+`vectToNovikovDescent ⊤ K ⋙ descentToIsocrystal K ≅ constantFunctor K`) is
 provided by `Novikov.Descent.Constant`; do not reprove it here.
 -/
 
@@ -42,7 +44,7 @@ upper triangular, the last coordinate of `(T.map π₂) *ᵥ y` only sees the la
  diagonal entry. -/
 lemma upper_triangular_last_coordinate {n : ℕ}
     (T : Matrix (Fin (n + 1)) (Fin (n + 1)) (realC K).R₁)
-    (htri : ∀ i j, j < i → T i j = 0)
+    (htri : T.IsUpperTriangular)
     (y : Fin (n + 1) → (realC K).R₂) :
     ((T.map (realC K).π₂) *ᵥ y) (Fin.last n) =
       (realC K).π₂ (T (Fin.last n) (Fin.last n)) * y (Fin.last n) := by
@@ -51,7 +53,7 @@ lemma upper_triangular_last_coordinate {n : ℕ}
   · simp
   · intro j _ hj
     have hjlt : j < Fin.last n := Fin.lt_last_iff_ne_last.mpr hj
-    rw [Matrix.map_apply, htri (Fin.last n) j hjlt]
+    rw [Matrix.map_apply, show T (Fin.last n) j = 0 from htri hjlt]
     have h0 : (realC K).π₂ (0 : (realC K).R₁) = 0 := map_zero (realC K).π₂
     rw [h0, zero_mul]
   · intro hlast
@@ -247,7 +249,7 @@ lemma matrixFixedSpans_last_scalar_eq_one {n : ℕ}
     (T : Matrix (Fin (n + 1)) (Fin (n + 1)) (realC K).R₁)
     (c : Fin (n + 1) → Kˣ)
     (hspan : matrixFixedSpans (Λ := Λ) (K := K) T)
-    (htri : ∀ i j, j < i → T i j = 0)
+    (htri : T.IsUpperTriangular)
     (hdiag : ∀ i, T i i = algebraMap K (RealNovikovSeries K) ((c i : K))) :
     c (Fin.last n) = 1 := by
   obtain ⟨y, hfix, hyne⟩ :=
@@ -426,7 +428,7 @@ lemma triangular_matrix_conjugates_to_identity :
     ∀ {n : ℕ} (T : Matrix (Fin n) (Fin n) (RealNovikovSeries K))
       (c : Fin n → Kˣ),
       matrixFixedSpans (Λ := Λ) (K := K) T →
-      (∀ i j, j < i → T i j = 0) →
+      T.IsUpperTriangular →
       (∀ i, T i i = algebraMap K (RealNovikovSeries K) ((c i : K))) →
       ∃ B : (Fin n → RealNovikovSeries K) ≃ₗ[RealNovikovSeries K]
           (Fin n → RealNovikovSeries K),
@@ -456,9 +458,9 @@ lemma triangular_matrix_conjugates_to_identity :
       have hlastdiag : T (Fin.last n) (Fin.last n) = 1 := by
         rw [hdiag (Fin.last n), hc]
         simp
-      have hAtri : ∀ i j : Fin n, j < i → A i j = 0 := by
+      have hAtri : A.IsUpperTriangular := by
         intro i j hij
-        exact htri i.castSucc j.castSucc (by simpa using hij)
+        exact htri (by simpa using hij : j.castSucc < i.castSucc)
       have hAdiag : ∀ i : Fin n, A i i = algebraMap K (RealNovikovSeries K) ((cA i : K)) := by
         intro i
         exact hdiag i.castSucc
@@ -510,9 +512,7 @@ lemma triangular_matrix_conjugates_to_identity :
 Novikov descent datum is constant. -/
 theorem descentToIsocrystal_obj_is_const_of_algClosed [IsAlgClosed K]
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) K) :
-    ∃ P : FiniteProjectiveModule.{u,u} K,
-      Nonempty ((descentToIsocrystal.{u,u} (Λ := Λ) K).obj M ≅
-        (NovikovIsocrystal.vectToNovIsoc.{u,u} (Λ := Λ) (A := K)).obj P) := by
+    ((descentToIsocrystal.{u, u} (Λ := Λ) K).obj M).IsConstant := by
   let I := (descentToIsocrystal.{u,u} (Λ := Λ) K).obj M
   obtain ⟨n, e, c, T, htri, hdiag, hF⟩ := NovikovIsocrystal.exists_upperTriangular (Λ := Λ) I
   have hF' : ∀ m, e (descentFrobeniusToFun (Λ := Λ) K M m) =
@@ -523,7 +523,7 @@ theorem descentToIsocrystal_obj_is_const_of_algClosed [IsAlgClosed K]
     matrixFixedSpans_of_descent (Λ := Λ) M e T hF'
   obtain ⟨B, hB⟩ := triangular_matrix_conjugates_to_identity (Λ := Λ) T c hspan htri hdiag
   refine ⟨{ M := Fin n → K }, ⟨?_⟩⟩
-  exact coordinateIsoToConst (Λ := Λ) I e T B hB hF
+  exact (coordinateIsoToConst (Λ := Λ) I e T B hB hF).symm
 
 /-- Over an algebraically closed field, constant real Novikov descent data are an
 equivalence.  Essential surjectivity lifts the isocrystal-constancy theorem
@@ -544,7 +544,7 @@ theorem vectToNovikovDescent_isEquivalence_algClosed
     refine ⟨P, ⟨?_⟩⟩
     let α := descentToIsocrystalCompVectToNovikovDescentIso.{u,u} (Λ := (2 : ℝ)) (A := K)
     exact (descentToIsocrystalFullyFaithful.{u,u} (Λ := (2 : ℝ)) (A := K)).preimageIso
-      ((α.app P).trans e.symm)
+      ((α.app P).trans e)
   exact ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The corresponding bundled categorical equivalence. -/

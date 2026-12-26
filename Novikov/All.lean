@@ -2,10 +2,9 @@ module
 
 public import Novikov
 public import Novikov.Descent.Abstract.ConstantBaseChangeCoherence
-public import Novikov.Isocrystal.Abstract.RealConstantFunctor
-public import Novikov.Isocrystal.BaseChangeCoherence
+public import Novikov.Isocrystal.Abstract.DualBaseChange
 public import Novikov.Isocrystal.ConstantBaseChange
-public import Novikov.Isocrystal.DualBaseChange
+public import Novikov.LinearAlgebra.BaseChange.Split
 public import Novikov.Series.Functor
 
 /-!

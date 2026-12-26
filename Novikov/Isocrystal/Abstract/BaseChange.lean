@@ -7,6 +7,7 @@ public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativi
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
 public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (scalar extension)
 public import Novikov.LinearAlgebra.Semilinear.Coherence
+import Mathlib.Tactic.Simps.Basic
 
 /-!
 # Base change of abstract semilinear modules
@@ -103,6 +104,7 @@ lemma baseChange_tmul (F : RingWithAut.Hom C D)
 end Hom
 
 /-- Coefficient base change as a functor on semilinear modules. -/
+@[simps obj map]
 noncomputable def baseChangeFunctor (F : RingWithAut.Hom C D) :
     SemilinearModule.{u, w} C ⥤ SemilinearModule.{v, max v w} D where
   obj M := M.baseChange F
@@ -115,18 +117,6 @@ noncomputable def baseChangeFunctor (F : RingWithAut.Hom C D) :
     apply hom_ext
     let : Algebra C.R D.R := F.toRingHom.toAlgebra
     exact LinearMap.baseChange_comp (A := D.R) φ.toLinearMap ψ.toLinearMap
-
-@[simp]
-lemma baseChangeFunctor_obj (F : RingWithAut.Hom C D)
-    (M : SemilinearModule.{u, w} C) :
-    (baseChangeFunctor F).obj M = M.baseChange F :=
-  rfl
-
-@[simp]
-lemma baseChangeFunctor_map (F : RingWithAut.Hom C D)
-    {M N : SemilinearModule.{u, w} C} (φ : M ⟶ N) :
-    (baseChangeFunctor F).map φ = φ.baseChange F :=
-  rfl
 
 /-- Coefficient base change is additive on semilinear-module morphisms. -/
 noncomputable instance baseChangeFunctorAdditive (F : RingWithAut.Hom C D) :

@@ -4,16 +4,18 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
+public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.Isocrystal.Abstract.Dual
 public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Field
 public import Novikov.Isocrystal.Field.Contraction
 public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Injective
-public import Novikov.Isocrystal.Injective.Submodule
 public import Novikov.Isocrystal.Lattice
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Frobenius.Coordinate
+public import Novikov.Series.Frobenius.Submodule
 public import Novikov.Series.Frobenius.Substitute
 
 open Verso.Genre
@@ -134,46 +136,88 @@ lean := [
   Novikov.NovikovIsocrystal.Hom,
   Novikov.Isocrystal.Abstract.SemilinearModule.instCategory,
   Novikov.Isocrystal.Abstract.SemilinearModule.instPreadditive,
-  Novikov.NovikovIsocrystal.internalHom
+  Novikov.NovikovIsocrystal.internalHom,
+  Novikov.Isocrystal.Abstract.SemilinearModule.homAddEquivFixedSections,
+  Novikov.Isocrystal.Abstract.SemilinearModule.doubleDualNatIso,
+  Novikov.Isocrystal.Abstract.SemilinearModule.dualEquivalence
 ]
 uses := ["def:novikov_isocrystal"]
 %%%
 *(The category of Novikov isocrystals)*
 
-Novikov isocrystals over $`A` form a preadditive category with internal Hom.
+Novikov isocrystals over $`A` form a preadditive category with internal Hom. The morphisms
+from $`M` to $`N` form the additive group of fixed sections of their internal Hom.
+Linear duality gives an equivalence with the opposite category.
 :::
 
 :::proof "lem:novikov_isocrystal_category"
 Given two isocrystals $`M` and $`N`, the module $`\operatorname{Hom}_{A((t^{\mathbb{R}}))}(M,
-N)` is finite projective and inherits a Frobenius action from those on $`M` and $`N`.
+N)` is finite projective. Its Frobenius sends $`f` to $`F_N\circ f\circ F_M^{-1}`. Thus
+$`f` is fixed exactly when $`F_N\circ f=f\circ F_M`, the compatibility required of a morphism.
+
+Taking the scalar isocrystal as the target gives the dual $`M^\vee`. The conjugation formula
+makes evaluation $`M\to M^{\vee\vee}` Frobenius-equivariant. This map is natural in $`M` and
+is an isomorphism by finite projectivity, so duality is its own contravariant inverse.
+:::
+
+:::lem "lem:constant_isocrystal_internal_hom"
+%%%
+lean := [
+  Novikov.NovikovIsocrystal.constantInternalHomIso,
+  Novikov.NovikovIsocrystal.IsConstant.internalHom,
+  Novikov.NovikovIsocrystal.constantDualIso,
+  Novikov.NovikovIsocrystal.isConstant_dual_iff
+]
+uses := ["lem:novikov_isocrystal_category"]
+%%%
+*(Internal Hom and duality for constant isocrystals)*
+
+Write $`R=A((t^{\mathbb{R}}))` and $`C(P)=R\otimes_A P` with Frobenius acting on the first
+factor. An isocrystal is _constant_ if it is isomorphic to some $`C(P)` for a finite projective
+$`A`-module $`P`. There is a canonical isomorphism
+
+$$`C(\operatorname{Hom}_A(P,Q)) \cong \underline{\operatorname{Hom}}(C(P),C(Q)).`
+
+Thus constant isocrystals are closed under internal Hom. Moreover, an isocrystal $`M` is
+constant if and only if $`M^\vee` is constant.
+:::
+
+:::proof "lem:constant_isocrystal_internal_hom"
+The map sends $`r\otimes f` to $`s\otimes p\mapsto rs\otimes f(p)`. It is an isomorphism
+because $`P` is finite projective, and it intertwines Frobenius by the conjugation formula.
+Taking $`Q=A` shows that the dual of a constant isocrystal is constant. Conversely, if
+$`M^\vee` is constant, so is its dual, which is isomorphic to $`M` by
+{bpref "lem:novikov_isocrystal_category"}[].
 :::
 
 :::thm "thm:vect_to_isoc_full_faith"
 %%%
-lean := [Novikov.NovikovIsocrystal.vectToNovIsoc.fullyFaithful]
-uses := ["def:novikov_isocrystal", "lem:novikov_isocrystal_category"]
+lean := [
+  Novikov.NovikovIsocrystal.constantFixedSectionsEquiv,
+  Novikov.NovikovIsocrystal.constantFunctor.fullyFaithful
+]
+uses := ["lem:novikov_isocrystal_category", "lem:constant_isocrystal_internal_hom"]
 %%%
 *(Proposition 3.3: full faithfulness of constant isocrystals)*
 
 The functor $`\mathsf{Vect}(A)\to\mathsf{NovIsoc}(A)` sending a finite projective $`A`-module
-$`M` to its constant isocrystal $`M((t^{\mathbb{R}}))=M\otimes_A A((t^{\mathbb{R}}))` is fully
-faithful.
+$`M` to its constant isocrystal $`A((t^{\mathbb{R}}))\otimes_A M` is fully faithful. The map
+$`m\mapsto 1\otimes m` identifies $`M` with the Frobenius-fixed submodule of this isocrystal.
 :::
 
 :::proof "thm:vect_to_isoc_full_faith"
-A morphism $`g` of constant isocrystals corresponds to an $`A((t^{\mathbb{R}}))`-linear map
-
-$$`M\otimes_A A((t^{\mathbb{R}})) \longrightarrow N\otimes_A A((t^{\mathbb{R}}))`
-
-commuting with $`\mathrm{id}\otimes F`. Via the internal Hom, this yields an element of
-$`A((t^{\mathbb{R}}))\otimes_A\operatorname{Hom}_A(M,N)` fixed by $`F`.
-
 The fixed subring of $`A((t^{\mathbb{R}}))` is $`A`: invariance of a series $`h` gives
 $`h_d=h_{d/\lambda}` for every $`d`. A nonzero coefficient at $`d\ne 0` would force the
 infinite orbit $`d,d/\lambda,d/\lambda^2,\ldots` into the support, contradicting Novikov
-finiteness. Tensoring this equalizer with the finite projective, hence flat, module
-$`\operatorname{Hom}_A(M,N)` preserves exactness and injectivity. The fixed tensors are
-therefore exactly $`1\otimes f` for a unique $`f\in\operatorname{Hom}_A(M,N)`.
+finiteness. Tensoring this equalizer with the finite projective, hence flat, module $`M`
+preserves exactness and injectivity. The fixed tensors are therefore exactly $`1\otimes m`
+for a unique $`m\in M`.
+
+By {bpref "lem:novikov_isocrystal_category"}[], morphisms of constant isocrystals are fixed
+sections of their internal Hom. By {bpref "lem:constant_isocrystal_internal_hom"}[], this
+internal Hom is the constant extension of $`\operatorname{Hom}_A(M,N)`. Applying the preceding
+identification to that module recovers each morphism uniquely as the scalar extension of an
+$`A`-linear map.
 :::
 
 # Some lemmas
@@ -256,7 +300,7 @@ recurrence for the $`\beta_i`; all terms telescope to give $`F_M(m')=c\,m'`.
 
 :::thm "thm:frobenius_eigenvector"
 %%%
-lean := [Novikov.exists_frobenius_eigenvector]
+lean := [Novikov.NovikovIsocrystal.exists_eigenvector]
 uses := [
   "def:novikov_isocrystal",
   "thm:novikov_field",
@@ -278,7 +322,9 @@ $$`F_M^nm_0=\sum_{i=0}^{n-1}a_iF_M^im_0;`
 
 the preceding iterates are linearly independent. Scale $`m_0` by a monomial $`t^r` so that the
 resulting coefficients $`a'_i` lie in the zero filtration and at least one constant coefficient
-$`\bar a_i` is nonzero. Algebraic closedness supplies $`c\in K^\times` satisfying
+$`\bar a_i` is nonzero. The polynomial $`p(X)=\sum_{i=0}^{n-1}\bar a_i X^{n-i}` is
+nonconstant, so algebraic closedness supplies $`u` with $`p(u)=1`. Since $`p(0)=0`, we
+can take $`c=u^{-1}\in K^\times`, giving
 
 $$`c^n=\sum_{i=0}^{n-1}\bar a_i c^i.`
 
@@ -292,7 +338,7 @@ independent and satisfy the relation with coefficients $`a'_i`.
 
 :::lem "lem:frobenius_limit"
 %%%
-lean := [Novikov.frobenius_limit]
+lean := [Novikov.FrobeniusLimitHyp.eq_submoduleSeries]
 uses := [
   "def:novikov_series",
   "def:frobenius",
@@ -387,7 +433,7 @@ isocrystal on $`M_0`.
 
 :::thm "prop:lattice_isocrystal"
 %%%
-lean := [Novikov.lattice_isocrystal]
+lean := [Novikov.NovikovIsocrystal.Lattice.isConstant]
 uses := [
   "def:novikov_isocrystal",
   "prop:novikov_power_series_units",
@@ -396,8 +442,8 @@ uses := [
   "thm:novikov_topology",
   "def:module_topology",
   "thm:module_topology_properties",
-  "thm:projective_novikov_series",
-  "lem:split_base_change_descent",
+  "lem:projective_of_novikov_series",
+  "lem:novikov_exact",
   "thm:novikov_base_change",
   "def:frobenius",
   "thm:frobenius_properties",
@@ -429,13 +475,11 @@ generating family.
 The corrected generators define a Frobenius-compatible surjection
 $`(A^n)((t^{\mathbb{R}}))\twoheadrightarrow M`. Its kernel is closed and stable under Frobenius
 and every monomial shift, so {bpref "lem:frobenius_limit"}[] identifies it with
-$`K_0((t^{\mathbb{R}}))` for an $`A`-submodule $`K_0\subseteq A^n`. The splitting of the
-surjection and the induced topology show, via {bpref "thm:projective_novikov_series"}[], that
-$`K_0` is finite projective.
+$`K_0((t^{\mathbb{R}}))` for an $`A`-submodule $`K_0\subseteq A^n`.
 
-Set $`N_0=A^n/K_0`. Exactness of the Novikov-series functor identifies $`N_0((t^{\mathbb{R}}))`
-with $`M`, compatibly with Frobenius. The module $`N_0` is finitely presented, and split
-base-change descent along the constant-term retraction $`A((t^{\mathbb{R}}))\to A` makes it
-finite projective. Hence the preceding identification is an isomorphism from the constant
-isocrystal attached to $`N_0` to $`M`.
+Set $`N_0=A^n/K_0`. By {bpref "lem:novikov_exact"}[], $`N_0((t^{\mathbb{R}}))` is isomorphic
+to $`M`, compatibly with Frobenius. Thus its series module is projective, and
+{bpref "lem:projective_of_novikov_series"}[] makes $`N_0` projective over $`A`. It is already
+finitely generated as a quotient of $`A^n`. By {bpref "thm:novikov_base_change"}[], the
+identification is therefore an isomorphism from the constant isocrystal on $`N_0` to $`M`.
 :::

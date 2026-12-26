@@ -7,6 +7,7 @@ public import Blueprint.Statements
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Real
+public import Novikov.Isocrystal.Lattice
 public import Novikov.Descent.SquareZeroDeformation
 
 open Verso.Genre
@@ -114,7 +115,7 @@ $`a\in\mathcal O_C`.
 
 :::lem "lem:positive_error_lattice_isocrystal_const"
 %%%
-lean := [Novikov.Descent.isocrystal_const_of_positive_lattice]
+lean := [Novikov.NovikovIsocrystal.Lattice.isConstant_of_positiveIdeal]
 uses := ["prop:lattice_isocrystal"]
 %%%
 *(A positive-error lattice gives a constant isocrystal)*

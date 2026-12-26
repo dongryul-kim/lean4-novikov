@@ -3,6 +3,7 @@ module
 public import Novikov.Descent.CoefficientBaseChange
 public import Novikov.Descent.ProdAlgClosed
 public import Novikov.Isocrystal.Injective
+public import Novikov.Isocrystal.Constant -- shake: keep (constant functor)
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Spectrum.Prime.Basic
@@ -67,11 +68,7 @@ theorem descentToIsocrystal_obj_is_const_of_reduced
     {Λ : ℝ} [Fact (Λ > 1)]
     (A : Type u) [CommRing A] [IsReduced A]
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A) :
-    ∃ P : FiniteProjectiveModule.{u, u} A,
-      Nonempty
-        ((descentToIsocrystal.{u, u} (Λ := Λ) A).obj M ≅
-          (NovikovIsocrystal.vectToNovIsoc.{u, u}
-            (Λ := Λ) (A := A)).obj P) := by
+    ((descentToIsocrystal.{u, u} (Λ := Λ) A).obj M).IsConstant := by
   let K : PrimeSpectrum A → Type u := fun p => algClosedResidueField A p
   let B : Type u := ∀ p : PrimeSpectrum A, K p
   let f : A →+* B := reducedEmbedding A
@@ -86,12 +83,8 @@ theorem descentToIsocrystal_obj_is_const_of_reduced
   let α_B := descentToIsocrystalCompVectToNovikovDescentIso.{u, u}
     (Λ := Λ) (A := B)
   let β := descentToIsocrystalBaseChangeIso (Λ := Λ) f M
-  let iso_over_B : Novikov.baseChange f (D_A.obj M) ≅
-      (NovikovIsocrystal.vectToNovIsoc.{u, u}
-        (Λ := Λ) (A := B)).obj P_B :=
-    β ≪≫ D_B.mapIso ε_B.symm ≪≫ α_B.app P_B
   exact NovikovIsocrystal.IsConstant.of_baseChange (M := D_A.obj M)
-    (reducedEmbedding_injective A) ⟨P_B, ⟨iso_over_B⟩⟩
+    (reducedEmbedding_injective A) ⟨P_B, ⟨(α_B.app P_B).symm ≪≫ D_B.mapIso ε_B ≪≫ β.symm⟩⟩
 
 /-- Constant real Novikov descent over a reduced ring is an equivalence. -/
 theorem vectToNovikovDescent_isEquivalence_reduced
@@ -113,7 +106,7 @@ theorem vectToNovikovDescent_isEquivalence_reduced
     let α := descentToIsocrystalCompVectToNovikovDescentIso.{u, u}
       (Λ := (2 : ℝ)) (A := A)
     exact (descentToIsocrystalFullyFaithful.{u, u}
-      (Λ := (2 : ℝ)) (A := A)).preimageIso ((α.app P).trans e.symm)
+      (Λ := (2 : ℝ)) (A := A)).preimageIso ((α.app P).trans e)
   exact ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The bundled equivalence for constant real Novikov descent over a reduced

@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Isocrystal
+import Novikov.Isocrystal.Abstract.Basic -- shake: keep (underlying linear maps)
 public import Novikov.Descent.Recovery.FixedPoints
 public import Novikov.Descent.Recovery.Diagram -- shake: keep (fixed points and injectivity)
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (recovery square)
@@ -159,7 +160,7 @@ noncomputable def descentToIsocrystalFullyFaithful :
     constructor
     intro M N f g hfg
     apply DescentDatum.hom_ext
-    exact congr_arg NovikovIsocrystal.Hom.toLinearMap hfg
+    exact congrArg Novikov.Isocrystal.Abstract.SemilinearModule.Hom.toLinearMap hfg
   letI := hFull
   letI := hFaithful
   exact Functor.FullyFaithful.ofFullyFaithful (descentToIsocrystal (Λ := Λ) A)

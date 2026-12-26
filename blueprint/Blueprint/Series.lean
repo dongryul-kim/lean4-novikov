@@ -4,7 +4,6 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.LinearAlgebra.BaseChange.Split
 public import Novikov.Topology.ModuleTopology
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Novikov.Series.Basic
@@ -470,42 +469,6 @@ functionals separate points. The evaluation map into a product of copies of $`A`
 continuous injection, which proves the Hausdorff assertion.
 :::
 
-:::lem "lem:split_base_change_descent"
-%%%
-lean := [
-  Novikov.LinearAlgebra.finite_of_split_baseChange,
-  Novikov.LinearAlgebra.projective_of_split_baseChange,
-  Novikov.LinearAlgebra.finite_projective_of_split_baseChange
-]
-uses := []
-%%%
-*(Split descent of finite projectivity)*
-
-Let $`A` be a commutative ring, let $`M` be an $`A`-module, and let $`B` be a commutative
-$`A`-algebra whose structure map admits an $`A`-linear retraction $`B\to A`. If $`B\otimes_A M`
-is finite over $`B`, then $`M` is finite over $`A`. Independently, if $`B\otimes_A M` is
-projective over $`B`, then $`M` is projective over $`A`.
-:::
-
-:::proof "lem:split_base_change_descent"
-Write $`\sigma\colon B\to A` for the $`A`-linear retraction. Choose finite $`B`-module
-generators $`z_1,\ldots,z_r` of $`B\otimes_A M`, and express each one as a finite sum
-
-$$`z_j=\sum_k b_{jk}\otimes m_{jk}.`
-
-If $`m\in M`, write $`1\otimes m=\sum_jc_jz_j`. Applying $`\sigma\otimes\mathrm{id}_M` gives
-
-$$`m=\sum_{j,k}\sigma(c_jb_{jk})m_{jk},`
-
-so the finite family $`(m_{jk})` generates $`M` over $`A`.
-
-For projectivity, let $`\varepsilon\colon P\twoheadrightarrow Q` be an $`A`-linear surjection
-and let $`u\colon M\to Q`. Projectivity of $`B\otimes_A M` lifts the base change of $`u`
-through $`B\otimes_A\varepsilon`. Composing this lift with $`m\mapsto1\otimes m` and then with
-$`\sigma\otimes\mathrm{id}_P` gives an $`A`-linear lift of $`u` through $`\varepsilon`. Hence
-$`M` is projective.
-:::
-
 :::lem "lem:finite_generation_real_novikov_series"
 %%%
 lean := [Novikov.module_finite_of_realNovikovSeries]
@@ -545,46 +508,38 @@ at most $`N`, all belonging to $`G`. The coefficient on the left is $`m`, so $`G
 $`M`.
 :::
 
-:::lem "lem:finite_presentation_real_novikov_series"
+:::lem "lem:projective_of_novikov_series"
 %%%
-lean := [Novikov.module_finitePresentation_of_realNovikovSeries]
-uses := [
-  "lem:finite_generation_real_novikov_series",
-  "lem:novikov_exact",
-  "lem:novikov_finite_products"
-]
+lean := [Novikov.module_projective_of_novikovSeries]
+uses := ["thm:novikov_module", "lem:novikov_exact"]
 %%%
-*(Finite presentation from real Novikov series)*
+*(Projectivity descends from series)*
 
-Under the hypotheses of the preceding lemma, the $`A`-module $`M` is finitely presented.
+Let $`A` be a commutative semiring and $`M` an $`A`-module. If the Novikov series with
+coefficients in $`M` are projective over the corresponding series semiring with coefficients
+in $`A`, then $`M` is projective over $`A`. No topology or finiteness hypothesis is needed.
 :::
 
-:::proof "lem:finite_presentation_real_novikov_series"
-The preceding lemma makes $`M` finitely generated. Choose a surjection $`p\colon
-A^m\twoheadrightarrow M` and set $`K=\ker(p)`. Applying real Novikov series gives a surjection
-
-$$`\widetilde p\colon R^m\twoheadrightarrow\widetilde M`
-
-whose kernel is canonically $`K((t^{\mathbb{R}}))`, by exactness of Novikov series.
-Projectivity of $`\widetilde M` splits $`\widetilde p`, so $`K((t^{\mathbb{R}}))` is a finite
-projective direct summand of $`R^m`.
-
-By {bpref "lem:novikov_finite_products"}[], the identification
-$`(A^m)((t^{\mathbb{R}}))\cong R^m` is a homeomorphism. The inclusion of $`K` into $`A^m`
-induces a filtration-preserving map on series. This continuous inclusion has a linear
-retraction, so the filtration topology on the kernel is its module topology by
-{bpref "thm:module_topology_properties"}[] (the same splitting argument).
-Applying {bpref "lem:finite_generation_real_novikov_series"}[] to $`K` shows that it is
-finitely generated, so $`M` is finitely presented.
+:::proof "lem:projective_of_novikov_series"
+Choose a surjection $`q\colon P\twoheadrightarrow M` from a free module. The induced map on
+series is surjective: lift each nonzero coefficient and leave all other coefficients zero.
+Projectivity gives a linear section $`s` on series. Sending $`m` to the constant term of
+$`s(m t^0)` gives an $`A`-linear section of $`q`, since applying $`q` commutes with taking
+the constant term. Thus $`M` is a retract of a free module, hence projective.
 :::
 
 :::thm "thm:projective_novikov_series"
 %%%
-lean := [Novikov.projective_of_realNovikovSeries, Novikov.OneVarNovikovSeries.instIsModuleTopology]
+lean := [
+  Novikov.projective_of_realNovikovSeries,
+  Novikov.module_finitePresentation_of_realNovikovSeries,
+  Novikov.OneVarNovikovSeries.instIsModuleTopology
+]
 uses := [
-  "lem:finite_presentation_real_novikov_series",
-  "lem:split_base_change_descent",
-  "thm:novikov_base_change"
+  "lem:finite_generation_real_novikov_series",
+  "lem:projective_of_novikov_series",
+  "lem:novikov_finite_products",
+  "thm:module_topology_properties"
 ]
 %%%
 *(Lemma 2.16: finite projectivity descends from Novikov series)*
@@ -596,17 +551,9 @@ finite projective $`M` these two topologies agree.
 :::
 
 :::proof "thm:projective_novikov_series"
-Equality of the module and filtration topologies makes every $`A((t^{\mathbb{R}}))`-linear
-functional continuous. Hence {bpref "lem:finite_presentation_real_novikov_series"}[] shows that
-$`M` is finitely presented. The base-change isomorphism of {bpref "thm:novikov_base_change"}[]
-now identifies
-
-$$`A((t^{\mathbb{R}}))\otimes_A M\cong M((t^{\mathbb{R}})),`
-
-so this scalar extension is finite projective. Finally, extraction of the degree-zero
-coefficient gives an $`A`-linear retraction $`A((t^{\mathbb{R}}))\to A` of the constant-series
-inclusion. Apply {bpref "lem:split_base_change_descent"}[] to conclude that $`M` is finite
-projective over $`A`.
+By {bpref "lem:finite_generation_real_novikov_series"}[], the topology hypothesis gives
+finite generation of $`M`. Independently, {bpref "lem:projective_of_novikov_series"}[] gives
+projectivity. In particular $`M` is finitely presented.
 
 Conversely, a splitting of $`M` into a finite free module induces a splitting on series by
 applying both maps to coefficients. As above, the inclusion is continuous and the finite free

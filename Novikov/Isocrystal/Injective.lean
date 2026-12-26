@@ -1,10 +1,10 @@
 module
 
 public import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
-public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
+import Novikov.Isocrystal.Abstract.Category -- shake: keep (linear equivalences)
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.BaseChange
-import Novikov.Isocrystal.Injective.Submodule
+import Novikov.Series.Frobenius.Submodule
 import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
 import Novikov.Series.Ring -- shake: keep (coefficient maps)
 public import Novikov.Series.Frobenius -- shake: keep (Frobenius on series)
@@ -56,7 +56,7 @@ theorem isConstant_of_isClosedEmbedding {N : Type v} [AddCommGroup N] [Module A 
   let P := constantTermSubmodule S
   have hS : FrobeniusLimitHyp (Λ := Λ) S := {
     closed := hψ.isClosed_range
-    stable_F := by
+    stable_frobenius := by
       rintro _ ⟨m, rfl⟩
       exact ⟨M.frobeniusEquiv m, (hF m).symm⟩
     stable_shift d s hs := (LinearMap.range ψ).smul_mem _ hs
@@ -69,7 +69,7 @@ theorem isConstant_of_isClosedEmbedding {N : Type v} [AddCommGroup N] [Module A 
   have hrange : LinearMap.range ψ = LinearMap.range ι := by
     ext s
     change s ∈ S ↔ s ∈ LinearMap.range ι
-    rw [frobenius_limit (Λ := Λ) S hS]
+    rw [hS.eq_submoduleSeries]
     exact mem_submoduleSeries_iff_mem_range
   let e := (LinearEquiv.ofInjective ψ hψ.injective).trans
     ((LinearEquiv.ofEq _ _ hrange).trans (LinearEquiv.ofInjective ι hι.injective).symm)
@@ -99,21 +99,21 @@ theorem isConstant_of_isClosedEmbedding {N : Type v} [AddCommGroup N] [Module A 
     have h (s : RealNovikovSeries P) : ι (frobenius Λ s) = frobenius Λ (ι s) :=
       (frobenius_comp_map (Λ := Λ) P.subtype.toAddMonoidHom s).symm
     rw [h, he, he, hF]
-  let ε := constIsocrystalToRealSeries (Λ := Λ) P₀
+  let ε := constantSeriesEquiv (Λ := Λ) P₀
+  apply (isConstant_iff_exists M).mpr
   refine ⟨P₀, ⟨isoOfLinearEquiv (e.trans ε.symm) fun m => ?_⟩⟩
-  change (ConstIsocrystal (Λ := Λ) P₀).frobeniusEquiv (ε.symm (e m)) =
-    ε.symm (e (M.frobeniusEquiv m))
+  change (constant (Λ := Λ) P₀).frobeniusEquiv (ε.symm (e m)) = ε.symm (e (M.frobeniusEquiv m))
   rw [← heF]
-  exact (constIsocrystalToRealSeries_symm_frobenius P₀ (e m)).symm
+  exact (constantSeriesEquiv_symm_frobenius P₀ (e m)).symm
 
 /-- Constantness descends along an injective map of coefficient rings. -/
 theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
-    (hM : IsConstant.{u, v} (Novikov.baseChange f M)) : IsConstant.{u, v} M := by
-  obtain ⟨P, ⟨i⟩⟩ := hM
+    (hM : IsConstant.{u, v} (M.baseChange f)) : IsConstant.{u, v} M := by
+  obtain ⟨P, ⟨i⟩⟩ := (isConstant_iff_exists _).mp hM
   let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
   let : Module A P.M := Module.compHom P.M f
   let q := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f
-  let e := (isoToLinearEquiv i).trans (constIsocrystalToRealSeries (Λ := Λ) P)
+  let e := (isoToLinearEquiv i).trans (constantSeriesEquiv (Λ := Λ) P)
   -- Restrict the trivialization along the unit of scalar extension.
   let g : M.M →ₛₗ[q] RealNovikovSeries P.M := (baseChangeHomEquiv q).symm e.toLinearMap
   have hsmul (a : RealNovikovSeries A) (s : RealNovikovSeries P.M) : q a • s = a • s := by
@@ -125,8 +125,8 @@ theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
       map_smul' := fun a m => (g.map_smulₛₗ a m).trans (hsmul a (g m)) }
   apply isConstant_of_isClosedEmbedding ψ
   · let := moduleTopology (RealNovikovSeries A) M.M
-    let := moduleTopology (RealNovikovSeries B) (Novikov.baseChange f M).M
-    have := IsModuleTopology.toContinuousAdd (RealNovikovSeries B) (Novikov.baseChange f M).M
+    let := moduleTopology (RealNovikovSeries B) (M.baseChange f).M
+    have := IsModuleTopology.toContinuousAdd (RealNovikovSeries B) (M.baseChange f).M
     have hq : Topology.IsClosedEmbedding q :=
       isClosedEmbedding_map (Γ := (⊤ : AddSubgroup ℝ)) f.toAddMonoidHom hf
     let homeo := ContinuousLinearEquiv.mk e
@@ -134,13 +134,13 @@ theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
       (IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap)
     exact homeo.toHomeomorph.isClosedEmbedding.comp (isClosedEmbedding_baseChange hq M.M)
   · intro m
-    let x : (Novikov.baseChange f M).M := (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m
-    have hx : (Novikov.baseChange f M).frobeniusEquiv x =
+    let x : (M.baseChange f).M := (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] m
+    have hx : (M.baseChange f).frobeniusEquiv x =
         (1 : RealNovikovSeries B) ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m := by
       dsimp only [x]
       rw [baseChange_frobeniusEquiv_tmul, map_one]
-    change frobenius Λ (constIsocrystalToRealSeries (Λ := Λ) P (isoToLinearEquiv i x)) = _
-    rw [← constIsocrystalToRealSeries_frobenius, isoToLinearEquiv_commute_frobenius, hx]
+    change frobenius Λ (constantSeriesEquiv (Λ := Λ) P (i.hom x)) = _
+    rw [← constantSeriesEquiv_frobeniusEquiv, i.hom.commute_frobenius_apply, hx]
     rfl
 
 end Novikov.NovikovIsocrystal

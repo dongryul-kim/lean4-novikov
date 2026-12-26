@@ -199,8 +199,21 @@ lemma baseChangeAssocOfEq_symm_tmul
   subst h
   exact Novikov.LinearAlgebra.baseChangeAssoc_symm_tmul π₀ π c m
 
-/-- Maps out of two successive scalar extensions are determined by the images of
-`1 ⊗ (1 ⊗ m)`. Use the composite base change so that no scalar tower is required on `N`. -/
+/-- Semilinear maps out of two successive scalar extensions are determined by the
+images of `1 ⊗ (1 ⊗ m)`. The two algebra structures need not be part of a tower. -/
+lemma baseChange_ext₂_of_algebra {A R S T M N : Type*} [CommSemiring A] [CommSemiring R]
+    [Semiring S] [Semiring T] [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module T N]
+    [Algebra A R] [Algebra R S] {σ : S →+* T}
+    {u v : (S ⊗[R] (R ⊗[A] M)) →ₛₗ[σ] N}
+    (h : ∀ m : M, u (1 ⊗ₜ[R] (1 ⊗ₜ[A] m)) = v (1 ⊗ₜ[R] (1 ⊗ₜ[A] m))) : u = v := by
+  have he := congrArg (fun p : Submodule A M => (p.baseChange R).baseChange S)
+    (Submodule.span_univ (R := A) (M := M))
+  simp only [Submodule.baseChange_top, Submodule.baseChange_span] at he
+  refine LinearMap.ext_on he ?_
+  rintro _ ⟨_, ⟨x, _, rfl⟩, rfl⟩
+  exact h x
+
+/-- Extensionality for two scalar extensions along explicit ring maps. -/
 lemma baseChange_ext₂ (f : A →+* B) (g : B →+* C)
     {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module C N]
     {u v : baseChangeAlong g (baseChangeAlong f M) →ₗ[C] N}
@@ -209,12 +222,7 @@ lemma baseChange_ext₂ (f : A →+* B) (g : B →+* C)
     u = v := by
   let := f.toAlgebra
   let := g.toAlgebra
-  let := (g.comp f).toAlgebra
-  let e := (baseChangeAssoc f g M).symm
-  apply (LinearMap.cancel_right (g := e.toLinearMap) e.surjective).mp
-  refine baseChange_ext (g.comp f) (M := M) fun m => ?_
-  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeUnit_apply,
-    baseChangeAssoc_symm_tmul] using h m
+  exact baseChange_ext₂_of_algebra (A := A) (R := B) (S := C) (M := M) h
 
 /-- The three-step version of `baseChange_ext₂` for coherence diagrams. -/
 lemma baseChange_ext₃ (f : A →+* B) (g : B →+* C) (k : C →+* D)

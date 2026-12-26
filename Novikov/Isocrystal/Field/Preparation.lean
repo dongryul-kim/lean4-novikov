@@ -7,11 +7,12 @@ import Novikov.Series.OneVar.Basic -- shake: keep (least exponents and monomials
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Order.Group.Unbundled.Basic
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Algebra.Polynomial.Degree.Operations
+import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Preliminary lemmas for the Frobenius eigenvector theorem
@@ -143,79 +144,32 @@ lemma normalize_coeffs_by_scaling {n : ℕ} (a : Fin n → RealNovikovSeries K)
     rw [OneVarNovikovSeries.coefficient_monomial_mul, one_mul, h]
     exact (a j).leadingCoeff_ne_zero hj_nonzero
 
-variable [IsAlgClosed K]
-
-/-- In an algebraically closed field K, for n ≥ 1 and scalars a_i ∈ K (not all zero),
-there exists nonzero c ∈ Kˣ such that c^n = Σ_{i=0}^{n-1} a_i · c^i. -/
-lemma exists_nonzero_solution_of_algClosed {n : ℕ} (hn : 1 ≤ n) (a : Fin n → K)
-    (h_nonzero : ∃ i, a i ≠ 0) : ∃ c : Kˣ, (c : K)^n = ∑ i : Fin n, a i * (c : K)^(i.val) := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    by_cases ha0 : a 0 = 0
-    · -- Case a₀ = 0: shift coefficients and apply induction
-      let b (i : Fin n) : K := a (Fin.succ i)
-      have hb_nonzero : ∃ i, b i ≠ 0 := by
-        rcases h_nonzero with ⟨i, hi⟩
-        by_cases hi0 : i = 0
-        · subst hi0; exact (hi ha0).elim
-        · rcases Fin.exists_succ_eq.mpr hi0 with ⟨j, hj⟩
-          use j; dsimp [b]; rw [hj]; exact hi
-      have hn' : 1 ≤ n := by
-        by_cases hn0 : n = 0
-        · subst hn0
-          rcases hb_nonzero with ⟨j, hj⟩
-          exact Fin.elim0 j
-        · omega
-      rcases ih hn' b hb_nonzero with ⟨c, hc⟩
-      refine ⟨c, ?_⟩
-      calc
-        (c : K)^(n+1) = (c : K) * (c : K)^n := by ring
-        _ = (c : K) * (∑ j : Fin n, b j * (c : K)^(j.val)) := by rw [hc]
-        _ = ∑ j : Fin n, (c : K) * (b j * (c : K)^(j.val)) := by rw [Finset.mul_sum]
-        _ = ∑ j : Fin n, b j * ((c : K) * (c : K)^(j.val)) :=
-          Finset.sum_congr rfl (fun j _ => by ring)
-        _ = ∑ j : Fin n, a (Fin.succ j) * (c : K)^((Fin.succ j).val : ℕ) := by
-          simp [b, Fin.val_succ, pow_succ, mul_comm, mul_left_comm]
-        _ = ∑ i : Fin (n+1), a i * (c : K)^(i.val) := by
-          rw [Fin.sum_univ_succ]
-          simp [ha0]
-    · -- Case a₀ ≠ 0: use polynomial P(x) = x^{n+1} - Σ a_i · x^i
-      let P : Polynomial K := Polynomial.X^(n+1) -
-        ∑ i : Fin (n+1), Polynomial.C (a i) * Polynomial.X^(i.val : ℕ)
-      have h_degree_ne_zero : P.degree ≠ 0 := by
-        have hdeg_sum : Polynomial.degree (∑ i : Fin (n+1),
-            Polynomial.C (a i) * Polynomial.X^(i.val : ℕ)) ≤ (n : ℕ) := by
-          refine (Polynomial.degree_sum_le _ _).trans ?_
-          refine Finset.sup_le fun i _ => ?_
-          calc
-            Polynomial.degree (Polynomial.C (a i) * Polynomial.X^(i.val : ℕ)) ≤ (i.val : ℕ) :=
-              Polynomial.degree_C_mul_X_pow_le (i.val : ℕ) (a i)
-            _ ≤ (n : ℕ) := by exact mod_cast Nat.le_of_lt_succ i.is_lt
-        have h_degsum_lt : Polynomial.degree (∑ i : Fin (n+1),
-            Polynomial.C (a i) * Polynomial.X^(i.val : ℕ)) <
-            Polynomial.degree (Polynomial.X^(n+1 : ℕ) : Polynomial K) := by
-          rw [Polynomial.degree_X_pow (n+1 : ℕ)]
-          exact lt_of_le_of_lt hdeg_sum (WithBot.coe_lt_coe.mpr (Nat.lt_succ_self n))
-        have hdeg_P : Polynomial.degree P =
-            Polynomial.degree (Polynomial.X^(n+1 : ℕ) : Polynomial K) :=
-          Polynomial.degree_sub_eq_left_of_degree_lt h_degsum_lt
-        rw [hdeg_P, Polynomial.degree_X_pow (n+1 : ℕ)]
-        exact mod_cast Nat.succ_ne_zero n
-      rcases IsAlgClosed.exists_root P h_degree_ne_zero with ⟨c, hc⟩
-      have hc_ne_zero : c ≠ 0 := by
-        intro hc0
-        have h_eval : P.eval 0 = - a 0 := by
-          dsimp [P]
-          simp [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-            Polynomial.eval_finsetSum, Fin.sum_univ_succ, Fin.val_succ,
-            zero_pow (Nat.succ_ne_zero _)]
-        have h_root : P.eval c = 0 := hc
-        rw [hc0] at h_root
-        rw [h_eval] at h_root
-        exact ha0 (neg_eq_zero.mp h_root)
-      use Units.mk0 c hc_ne_zero
-      simpa [P, Polynomial.eval_finsetSum, sub_eq_zero] using hc
+open Polynomial in
+/-- A nonzero family of coefficients over an algebraically closed field admits a unit `c`
+satisfying the reciprocal polynomial equation `∑ i, c⁻¹ ^ (n - i) * a i = 1`. -/
+lemma exists_unit_sum_inv_pow_mul_eq_one [IsAlgClosed K] {n : ℕ} (a : Fin n → K)
+    (ha : ∃ i, a i ≠ 0) : ∃ c : Kˣ, ∑ i : Fin n, ((c : K)⁻¹) ^ (n - i.val) * a i = 1 := by
+  let P : K[X] := ∑ j : Fin n, X ^ (n - j.val) * C (a j)
+  obtain ⟨i, hi⟩ := ha
+  have hcoeff : P.coeff (n - i.val) = a i := by
+    dsimp only [P]
+    rw [finsetSum_coeff, Finset.sum_eq_single i]
+    · rw [mul_comm, coeff_C_mul_X_pow, ite_eq_left rfl]
+    · intro j _ hji
+      have hij : i.val ≠ j.val := fun h => hji (Fin.ext h.symm)
+      have hilt := i.is_lt
+      have hjlt := j.is_lt
+      rw [mul_comm, coeff_C_mul_X_pow, ite_eq_right (by omega)]
+    · simp
+  have hdegree : n - i.val ≤ P.natDegree := le_natDegree_of_ne_zero (hcoeff.symm ▸ hi)
+  have hP : P.natDegree ≠ 0 := (lt_of_lt_of_le (Nat.sub_pos_of_lt i.is_lt) hdegree).ne'
+  obtain ⟨z, hz⟩ := IsAlgClosed.eval_surjective hP 1
+  have hsum : ∑ j : Fin n, z ^ (n - j.val) * a j = 1 := by
+    simpa only [P, eval_finsetSum, eval_mul, eval_pow, eval_X, eval_C] using hz
+  have hz₀ : z ≠ 0 := by
+    rintro rfl
+    simp [zero_pow (Nat.sub_ne_zero_of_lt (Fin.is_lt _))] at hsum
+  exact ⟨(Units.mk0 z hz₀)⁻¹, by simpa using hsum⟩
 
 end Normalize
 

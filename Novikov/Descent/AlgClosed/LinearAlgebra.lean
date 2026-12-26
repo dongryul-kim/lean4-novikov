@@ -2,8 +2,9 @@ module
 
 public import Novikov.Descent.Recovery.RingEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius -- shake: keep (F₂)
-public import Novikov.Isocrystal.Field
-public import Novikov.Isocrystal.Equiv -- shake: keep (bundling linear equivalences)
+public import Novikov.Isocrystal.Constant
+public import Novikov.Series.Field -- shake: keep (field of real series)
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (equivariant isomorphisms)
 import Novikov.Series.Ring -- shake: keep (coefficient formulas)
 import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
 public import Novikov.Series.Frobenius -- shake: keep (one-variable ring homomorphism)
@@ -288,8 +289,7 @@ lemma blockShear_conjugates_general {n : ℕ}
 /-- Coordinates for the constant isocrystal attached to the free `K`-module
 `Fin n → K`. -/
 noncomputable def constPiLinearEquiv (n : ℕ) :
-    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-      ({ M := Fin n → K } : FiniteProjectiveModule K)).M ≃ₗ[RealNovikovSeries K]
+    (constant (Λ := Λ) ({ M := Fin n → K } : FiniteProjectiveModule K)).M ≃ₗ[RealNovikovSeries K]
       (Fin n → RealNovikovSeries K) :=
   TensorProduct.piScalarRight K (RealNovikovSeries K) (RealNovikovSeries K) (Fin n)
 
@@ -301,46 +301,20 @@ lemma constPiLinearEquiv_tmul_apply (n : ℕ) (r : RealNovikovSeries K) (v : Fin
 /-- `constPiLinearEquiv` identifies the Frobenius on the constant free
 isocrystal with coordinatewise one-variable Frobenius. -/
 lemma constPiLinearEquiv_commute_frobenius (n : ℕ)
-    (x : ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-      ({ M := Fin n → K } : FiniteProjectiveModule K)).M) :
+    (x : (constant (Λ := Λ) ({ M := Fin n → K } : FiniteProjectiveModule K)).M) :
     constPiLinearEquiv (Λ := Λ) (K := K) n
-      (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-        ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv x) =
-      fun i => frobeniusRingHom (Λ := Λ) (A := K)
-        ((constPiLinearEquiv (Λ := Λ) (K := K) n x) i) := by
+      ((constant (Λ := Λ) ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv x) =
+      fun i => frobeniusRingHom (Λ := Λ) (constPiLinearEquiv (Λ := Λ) (K := K) n x i) := by
+  let P : FiniteProjectiveModule K := { M := Fin n → K }
+  let F := (constant (Λ := Λ) P).frobeniusEquiv
+  let e := constPiLinearEquiv (Λ := Λ) (K := K) n
+  change e (F x) = fun i => frobeniusRingHom (Λ := Λ) (e x i)
   induction x using TensorProduct.inductionOn with
   | add x y hx hy =>
-      rw [show (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-        ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv (x + y)) =
-        (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-          ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv x) +
-        (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-          ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv y) by
-          exact map_add (((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
-            ({ M := Fin n → K } : FiniteProjectiveModule K)).frobeniusEquiv) x y]
-      rw [(constPiLinearEquiv (Λ := Λ) (K := K) n).map_add]
-      rw [hx, hy]
-      funext i
-      change frobeniusRingHom (Λ := Λ) (A := K) ((constPiLinearEquiv (Λ := Λ) (K := K) n x) i) +
-          frobeniusRingHom (Λ := Λ) (A := K) ((constPiLinearEquiv (Λ := Λ) (K := K) n y) i) =
-        frobeniusRingHom (Λ := Λ) (A := K) ((constPiLinearEquiv (Λ := Λ) (K := K) n (x + y)) i)
-      rw [show (constPiLinearEquiv (Λ := Λ) (K := K) n (x + y)) i =
-          (constPiLinearEquiv (Λ := Λ) (K := K) n x) i +
-            (constPiLinearEquiv (Λ := Λ) (K := K) n y) i by
-        exact congrFun ((constPiLinearEquiv (Λ := Λ) (K := K) n).map_add x y) i]
-      rw [map_add]
-  | tmul r v =>
-      change constPiLinearEquiv (Λ := Λ) (K := K) n
-          (frobeniusRingHom (Λ := Λ) (A := K) r ⊗ₜ[K] v) =
-        fun i => frobeniusRingHom (Λ := Λ) (A := K)
-          ((constPiLinearEquiv (Λ := Λ) (K := K) n (r ⊗ₜ[K] v)) i)
-      refine funext fun i => NovikovSeries.ext fun d => ?_
-      rw [constPiLinearEquiv_tmul_apply (Λ := Λ) n]
-      change v i * (frobeniusRingHom (Λ := Λ) (A := K) r) d =
-        (frobeniusRingHom (Λ := Λ) (A := K)
-          ((constPiLinearEquiv (Λ := Λ) (K := K) n (r ⊗ₜ[K] v)) i)) d
-      simp only [frobeniusRingHom, coordinateFrobeniusRingHom_apply]
-      rw [constPiLinearEquiv_tmul_apply (Λ := Λ) n r v i (scaleCoordinate (Λ := Λ) () d)]
+    erw [map_add F, map_add e, hx, hy, map_add e]
+    funext i
+    exact (map_add (frobeniusRingHom (Λ := Λ)) (e x i) (e y i)).symm
+  | tmul r v => rfl
 
 /-- The standard linear equivalence between an `n`-block plus one last coordinate
 and functions on `Fin (n+1)`, implemented using `Fin.snoc`. -/
@@ -415,10 +389,10 @@ noncomputable def coordinateIsoToConst {n : ℕ} (I : NovikovIsocrystal (Λ := �
       fun i => frobeniusRingHom (Λ := Λ) (A := K) (B v i))
     (hF : ∀ x, e (I.frobeniusEquiv x) = T *ᵥ
       (fun j => frobeniusRingHom (Λ := Λ) (A := K) (e x j))) :
-    I ≅ (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj
+    I ≅ constant (Λ := Λ)
       ({ M := Fin n → K } : FiniteProjectiveModule K) := by
   let P : FiniteProjectiveModule K := { M := Fin n → K }
-  let J := (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := K)).obj P
+  let J := constant (Λ := Λ) P
   let Lcoord : I.M ≃ₗ[RealNovikovSeries K] (Fin n → RealNovikovSeries K) := e.trans B
   let L : I.M ≃ₗ[RealNovikovSeries K] J.M :=
     Lcoord.trans (constPiLinearEquiv (Λ := Λ) (K := K) n).symm

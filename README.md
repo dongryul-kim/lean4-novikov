@@ -240,11 +240,27 @@ hypothesis, `constantDescentDatumFixedSectionsEquiv E hEq P` recovers `P` by `p 
 `NovikovIsocrystal` is an abbreviation for `SemilinearModule` over `realNovikovRingWithAut`.
 Concrete and abstract objects and morphisms are interchangeable. In structure literals use
 `semilinearAut` and `commute`; `M.frobeniusEquiv` and `f.commute_frobenius` remain available.
+Morphisms support `map_add`, `map_smul` and pointwise simplification. `SemilinearModule.forgetAut`
+forgets the automorphism and retains the finite projective module.
+
+For semilinear modules, `M.fixedSections` is the additive subgroup of fixed vectors,
+`f.mapFixedSections` restricts a morphism to it, and `SemilinearModule.homAddEquivFixedSections`
+identifies morphisms with fixed sections of the internal Hom. For a Novikov isocrystal,
+`M.fixedSubmodule` retains the coefficient-ring action. `NovikovIsocrystal.constantFixedSectionsEquiv`
+identifies the original module with these fixed vectors by `p ↦ 1 ⊗ p`; its inverse reads the
+constant coefficient in the series presentation.
+
+`SemilinearModule.dualEquivalence` gives contravariant duality, with `doubleDualNatIso`
+induced by evaluation. For proofs of constancy `hM` and `hN`, use `hM.internalHom hN` or
+`hM.dual`. Conversely, `NovikovIsocrystal.isConstant_dual_iff M` lets you check constancy
+on the dual when the module universe contains the coefficient ring.
 
 For constants, `constantSemilinearModuleOfAlgebra` and `constantSemilinearModuleFunctorOfAlgebra`
-use a supplied algebra instance whose ring map is the augmentation. `ConstIsocrystal` and
-`vectToNovIsoc` specialize these constructions to the usual coefficient action. For coefficient
-maps identified with the identity or a composite by an equality, use
+use a supplied algebra instance whose ring map is the augmentation. `NovikovIsocrystal.constant`
+and `NovikovIsocrystal.constantFunctor` specialize them to the usual coefficient action.
+`M.IsConstant` means that `M` belongs to this functor's essential image. Use `M.baseChange f`
+and `NovikovIsocrystal.Hom.baseChange f g` to extend coefficients of objects and morphisms.
+For coefficient maps identified with the identity or a composite by an equality, use
 `SemilinearModule.baseChangeIdIsoOfEq` or `SemilinearModule.baseChangeCompIsoOfEq`.
 
 For the recovery diagram, import `Novikov.Descent.Recovery.Diagram`. The theorem

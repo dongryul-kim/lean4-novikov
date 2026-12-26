@@ -2,270 +2,103 @@ module
 
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Constant
-public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
+public import Novikov.Isocrystal.Basic -- shake: keep (equivariant isomorphisms)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (unit of scalar extension)
+import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (extensionality on generators)
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (coefficient functor)
 public import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
-# Coefficient base change of constant Novikov isocrystals
+# Coefficient base change of constant isocrystals
 
-This file compares coefficient base change of a constant Novikov isocrystal
-with the constant isocrystal attached to the scalar-extended coefficient
-module. The carrier comparison is the canonical two-presentation equivalence
-from `Novikov.Series.Module.Compatibility`.
-
-## Main declarations
-
-* `NovikovIsocrystal.constIsocrystalBaseChangeLinearEquiv`: the carrier
-  comparison.
-* `NovikovIsocrystal.constIsocrystalBaseChangeIso`: the natural comparison of
-  the constant and coefficient-base-change functors.
-* `NovikovIsocrystal.IsConstant.baseChange`: preservation of constantness under
-  coefficient base change.
+`constantBaseChangeIso` compares extending the coefficients of a constant isocrystal with
+forming the constant isocrystal of the extended module. Both equivariance and naturality
+can be tested on the original generators `1 ⊗ (1 ⊗ p)`.
 -/
 
 @[expose] public section
 
 open CategoryTheory TensorProduct
+open scoped ChangeOfRings
 
-namespace Novikov
+namespace Novikov.NovikovIsocrystal
 
 open LinearAlgebra
 
 universe u v
 
-variable {Λ : ℝ} [Fact (Λ > 1)]
+variable {Λ : ℝ} [Fact (Λ > 1)] {A B : Type u} [CommRing A] [CommRing B]
+variable (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A)
 
-namespace NovikovIsocrystal
-
-/-- The carrier equivalence between coefficient base change of a constant
-isocrystal and the constant isocrystal of the scalar-extended module. -/
-noncomputable def constIsocrystalBaseChangeLinearEquiv
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A) :
-    (baseChange f (ConstIsocrystal (Λ := Λ) P)).M ≃ₗ[RealNovikovSeries B]
-      (ConstIsocrystal (Λ := Λ) (P.baseChange f)).M :=
+/-- The comparison between the two tensor presentations. -/
+noncomputable def constantBaseChangeLinearEquiv :
+    ((constant (Λ := Λ) P).baseChange f).M ≃ₗ[RealNovikovSeries B]
+      (constant (Λ := Λ) (P.baseChange f)).M :=
   coefficientModuleBaseChangeEquiv (ι := Unit) f P
 
-/-- The canonical nested pure tensor in the constant target after coefficient
-base change. This facade keeps the scalar structures on the bundled
-finite-projective base change opaque. -/
-noncomputable def constIsocrystalBaseChangeTensor
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A)
-    (s : RealNovikovSeries B) (p : P.M) :
-    (ConstIsocrystal (Λ := Λ) (P.baseChange f)).M := by
-  letI : Algebra A B := f.toAlgebra
-  exact s ⊗ₜ[B] ((1 : B) ⊗ₜ[A] p)
-
-/-- The constant/base-change carrier equivalence on a nested pure tensor. -/
 @[simp]
-lemma constIsocrystalBaseChangeLinearEquiv_tmul
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A)
-    (s : RealNovikovSeries B) (r : RealNovikovSeries A) (p : P.M) :
-    constIsocrystalBaseChangeLinearEquiv (Λ := Λ) f P
-      (letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-        realNovikovSeriesAlgebra f
-       letI : Module (RealNovikovSeries A) (RealNovikovSeries B) :=
-        Algebra.toModule
-       s ⊗ₜ[RealNovikovSeries A] (r ⊗ₜ[A] p)) =
-      constIsocrystalBaseChangeTensor (Λ := Λ) f P
-        (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f r * s) p := by
-  let : Algebra A B := f.toAlgebra
-  dsimp [constIsocrystalBaseChangeLinearEquiv,
-    constIsocrystalBaseChangeTensor, coefficientModuleBaseChangeEquiv]
-  change ((mapRingHom f) r * s) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] p) =
-    ((mapRingHom f) r * s) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] p)
-  rfl
+lemma constantBaseChangeLinearEquiv_tmul (s : RealNovikovSeries B) (r : RealNovikovSeries A)
+    (p : P.M) :
+    constantBaseChangeLinearEquiv (Λ := Λ) f P
+      (s ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] (r ⊗ₜ[A] p)) =
+      (realNovikovSeriesMap f r * s) ⊗ₜ[B] baseChangeUnit f p := rfl
 
-private lemma constIsocrystalBaseChangeLinearEquiv_commute
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A)
-    (x : (baseChange f (ConstIsocrystal (Λ := Λ) P)).M) :
-    (ConstIsocrystal (Λ := Λ) (P.baseChange f)).frobeniusEquiv
-        (constIsocrystalBaseChangeLinearEquiv f P x) =
-      constIsocrystalBaseChangeLinearEquiv f P
-        ((baseChange f (ConstIsocrystal (Λ := Λ) P)).frobeniusEquiv x) := by
+lemma constantBaseChangeLinearEquiv_commute
+    (x : ((constant (Λ := Λ) P).baseChange f).M) :
+    (constant (Λ := Λ) (P.baseChange f)).frobeniusEquiv (constantBaseChangeLinearEquiv f P x) =
+      constantBaseChangeLinearEquiv f P
+        (((constant (Λ := Λ) P).baseChange f).frobeniusEquiv x) := by
   let R := RealNovikovSeries A
   let S := RealNovikovSeries B
   let : Algebra R S := realNovikovSeriesAlgebra f
-  let : Module R S := Algebra.toModule
-  let : Algebra A B := f.toAlgebra
-  let X := baseChange f (ConstIsocrystal (Λ := Λ) P)
-  let Y := ConstIsocrystal (Λ := Λ) (P.baseChange f)
-  let e := constIsocrystalBaseChangeLinearEquiv (Λ := Λ) f P
-  let lhs : (S ⊗[R] (R ⊗[A] P.M)) →+ Y.M := by
-    change X.M →+ Y.M
-    exact Y.frobeniusEquiv.toLinearMap.toAddMonoidHom.comp e.toLinearMap.toAddMonoidHom
-  let rhs : (S ⊗[R] (R ⊗[A] P.M)) →+ Y.M := by
-    change X.M →+ Y.M
-    exact e.toLinearMap.toAddMonoidHom.comp X.frobeniusEquiv.toLinearMap.toAddMonoidHom
-  change lhs x = rhs x
-  suffices h : ∀ z : S ⊗[R] (R ⊗[A] P.M), lhs z = rhs z by
-    exact h x
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => rw [lhs.map_add, rhs.map_add, hx, hy]
-  | tmul s y =>
-      induction y using TensorProduct.inductionOn with
-      | add y₁ y₂ hy₁ hy₂ =>
-          rw [TensorProduct.tmul_add, lhs.map_add, rhs.map_add, hy₁, hy₂]
-      | tmul r p =>
-          change Y.frobeniusEquiv (e (s ⊗ₜ[R] (r ⊗ₜ[A] p))) =
-            e (X.frobeniusEquiv (s ⊗ₜ[R] (r ⊗ₜ[A] p)))
-          rw [constIsocrystalBaseChangeLinearEquiv_tmul]
-          have hF := NovikovIsocrystal.baseChange_frobeniusEquiv_tmul f
-            (ConstIsocrystal (Λ := Λ) P) s (r ⊗ₜ[A] p)
-          erw [hF]
-          dsimp only [constIsocrystalBaseChangeTensor]
-          change (TensorProduct.map
-              (frobeniusAlgHom (Λ := Λ) (A := B)).toLinearMap LinearMap.id)
-              ((mapRingHom f r * s) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] p)) = _
-          rw [TensorProduct.map_tmul, LinearMap.id_apply,
-            AlgHom.toLinearMap_apply, map_mul]
-          change (frobeniusRingHom (Λ := Λ) (A := B) (mapRingHom f r) *
-              frobeniusRingHom (Λ := Λ) (A := B) s) ⊗ₜ[B]
-                ((1 : B) ⊗ₜ[A] p) = _
-          rw [show frobeniusRingHom (Λ := Λ) (A := B) (mapRingHom f r) =
-              mapRingHom f (frobeniusRingHom (Λ := Λ) (A := A) r) from
-            RingHom.congr_fun (frobeniusRingHom_comp_baseChange (Λ := Λ) f) r]
-          change _ = e
-            ((frobeniusRingHom (Λ := Λ) (A := B) s) ⊗ₜ[R]
-              ((frobeniusRingHom (Λ := Λ) (A := A) r) ⊗ₜ[A] p))
-          rw [constIsocrystalBaseChangeLinearEquiv_tmul]
-          rfl
+  let X := (constant (Λ := Λ) P).baseChange f
+  let Y := constant (Λ := Λ) (P.baseChange f)
+  let e := constantBaseChangeLinearEquiv (Λ := Λ) f P
+  suffices Y.frobeniusEquiv.toLinearMap.comp e.toLinearMap =
+      e.toLinearMap.comp X.frobeniusEquiv.toLinearMap from LinearMap.congr_fun this x
+  refine baseChange_ext₂_of_algebra (A := A) (R := R) (S := S) (M := P.M) fun p => ?_
+  let q := realNovikovSeriesMap f
+  let F := frobeniusRingHom (Λ := Λ) (A := B)
+  let G := frobeniusRingHom (Λ := Λ) (A := A)
+  change F (q 1 * 1) ⊗ₜ[B] baseChangeUnit f p = (q (G 1) * F 1) ⊗ₜ[B] baseChangeUnit f p
+  simp
 
-private noncomputable def constIsocrystalBaseChangeIsoApp
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A) :
-    baseChange f (ConstIsocrystal (Λ := Λ) P) ≅
-      ConstIsocrystal (Λ := Λ) (P.baseChange f) :=
-  isoOfLinearEquiv (constIsocrystalBaseChangeLinearEquiv f P)
-    (constIsocrystalBaseChangeLinearEquiv_commute f P)
-
-private lemma constIsocrystalBaseChangeIso_naturality
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) {P Q : FiniteProjectiveModule.{u, v} A}
-    (φ : P ⟶ Q) :
-    baseChangeMap f ((vectToNovIsoc (Λ := Λ) A).map φ) ≫
-        (constIsocrystalBaseChangeIsoApp f Q).hom =
-      (constIsocrystalBaseChangeIsoApp f P).hom ≫
-        (vectToNovIsoc (Λ := Λ) B).map
-          ((FiniteProjectiveModule.baseChangeFunctor f).map φ) := by
+/-- Forming the constant isocrystal commutes naturally with coefficient base change. -/
+noncomputable def constantBaseChangeIso :
+    (constantFunctor.{u, v} (Λ := Λ) A ⋙ baseChangeFunctor f) ≅
+      (FiniteProjectiveModule.baseChangeFunctor f ⋙ constantFunctor (Λ := Λ) B) := by
+  refine NatIso.ofComponents (fun P => isoOfLinearEquiv (constantBaseChangeLinearEquiv f P)
+    (constantBaseChangeLinearEquiv_commute f P)) ?_
+  intro P Q φ
+  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
   apply hom_ext
-  let R := RealNovikovSeries A
-  let S := RealNovikovSeries B
-  let : Algebra R S := realNovikovSeriesAlgebra f
-  let : Module R S := Algebra.toModule
-  let : Algebra A B := f.toAlgebra
-  let XP := baseChange f (ConstIsocrystal (Λ := Λ) P)
-  let YQ := ConstIsocrystal (Λ := Λ) (Q.baseChange f)
-  let eP := constIsocrystalBaseChangeLinearEquiv (Λ := Λ) f P
-  let eQ := constIsocrystalBaseChangeLinearEquiv (Λ := Λ) f Q
-  let lhs : (S ⊗[R] (R ⊗[A] P.M)) →+ YQ.M := by
-    change XP.M →+ YQ.M
-    exact eQ.toLinearMap.toAddMonoidHom.comp
-      (baseChangeMap f
-        ((vectToNovIsoc (Λ := Λ) A).map φ)).toLinearMap.toAddMonoidHom
-  let rhs : (S ⊗[R] (R ⊗[A] P.M)) →+ YQ.M := by
-    change XP.M →+ YQ.M
-    exact ((vectToNovIsoc (Λ := Λ) B).map
-      ((FiniteProjectiveModule.baseChangeFunctor f).map φ)).toLinearMap.toAddMonoidHom.comp
-        eP.toLinearMap.toAddMonoidHom
-  apply LinearMap.ext
-  intro x
-  change lhs x = rhs x
-  suffices h : ∀ z : S ⊗[R] (R ⊗[A] P.M), lhs z = rhs z by
-    exact h x
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => rw [lhs.map_add, rhs.map_add, hx, hy]
-  | tmul s y =>
-      induction y using TensorProduct.inductionOn with
-      | add y₁ y₂ hy₁ hy₂ =>
-          rw [TensorProduct.tmul_add, lhs.map_add, rhs.map_add, hy₁, hy₂]
-      | tmul r p =>
-          change eQ
-              ((baseChangeMap f ((vectToNovIsoc (Λ := Λ) A).map φ))
-                (s ⊗ₜ[R] (r ⊗ₜ[A] p))) =
-            ((vectToNovIsoc (Λ := Λ) B).map
-              ((FiniteProjectiveModule.baseChangeFunctor f).map φ))
-                (eP (s ⊗ₜ[R] (r ⊗ₜ[A] p)))
-          erw [NovikovIsocrystal.baseChangeMap_tmul]
-          change eQ
-              (s ⊗ₜ[R] (LinearMap.baseChange R
-                (show P.M →ₗ[A] Q.M from φ) (r ⊗ₜ[A] p))) = _
-          rw [LinearMap.baseChange_tmul]
-          rw [constIsocrystalBaseChangeLinearEquiv_tmul,
-            constIsocrystalBaseChangeLinearEquiv_tmul]
-          dsimp only [constIsocrystalBaseChangeTensor]
-          change _ = LinearMap.baseChange S
-            (LinearMap.baseChange B (show P.M →ₗ[A] Q.M from φ))
-                (((mapRingHom f) r * s) ⊗ₜ[B] ((1 : B) ⊗ₜ[A] p))
-          rw [LinearMap.baseChange_tmul]
-          change _ = ((mapRingHom f) r * s) ⊗ₜ[B]
-            (LinearMap.baseChange B (show P.M →ₗ[A] Q.M from φ)
-              ((1 : B) ⊗ₜ[A] p))
-          rw [LinearMap.baseChange_tmul]
-          rfl
-
-/-- Coefficient base change of the constant-isocrystal functor agrees naturally
-with scalar extension of the coefficient module followed by the constant
-functor. -/
-@[no_expose]
-noncomputable def constIsocrystalBaseChangeIso
-    {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) :
-    (vectToNovIsoc.{u, v} (Λ := Λ) (A := A) ⋙ baseChangeFunctor f) ≅
-      (FiniteProjectiveModule.baseChangeFunctor f ⋙
-        vectToNovIsoc.{u, max u v} (Λ := Λ) (A := B)) :=
-  NatIso.ofComponents
-    (fun P => constIsocrystalBaseChangeIsoApp f P)
-    (fun φ => constIsocrystalBaseChangeIso_naturality f φ)
-
-@[simp]
-lemma constIsocrystalBaseChangeIso_hom_toLinearMap
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A) :
-    ((constIsocrystalBaseChangeIso (Λ := Λ) f).hom.app P).toLinearMap =
-      (constIsocrystalBaseChangeLinearEquiv f P).toLinearMap := by
+  refine baseChange_ext₂_of_algebra (A := A) (R := RealNovikovSeries A) (S := RealNovikovSeries B)
+    (M := P.M) fun p => ?_
   rfl
 
 @[simp]
-lemma constIsocrystalBaseChangeIso_inv_toLinearMap
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A) :
-    ((constIsocrystalBaseChangeIso (Λ := Λ) f).inv.app P).toLinearMap =
-      (constIsocrystalBaseChangeLinearEquiv f P).symm.toLinearMap := by
-  rfl
+lemma constantBaseChangeIso_hom_toLinearMap :
+    ((constantBaseChangeIso (Λ := Λ) f).hom.app P).toLinearMap =
+      (constantBaseChangeLinearEquiv f P).toLinearMap := rfl
 
-/-- The categorical constant/base-change comparison has the canonical carrier
-formula on nested pure tensors. -/
-lemma constIsocrystalBaseChangeIso_hom_tmul
-    {A B : Type u} [CommRing A] [CommRing B]
-    (f : A →+* B) (P : FiniteProjectiveModule.{u, v} A)
-    (s : RealNovikovSeries B) (r : RealNovikovSeries A) (p : P.M) :
-    (constIsocrystalBaseChangeIso (Λ := Λ) f).hom.app P
-      (letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-        realNovikovSeriesAlgebra f
-       letI : Module (RealNovikovSeries A) (RealNovikovSeries B) :=
-        Algebra.toModule
-       s ⊗ₜ[RealNovikovSeries A] (r ⊗ₜ[A] p)) =
-      constIsocrystalBaseChangeTensor (Λ := Λ) f P
-        (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f r * s) p :=
-  constIsocrystalBaseChangeLinearEquiv_tmul f P s r p
+@[simp]
+lemma constantBaseChangeIso_inv_toLinearMap :
+    ((constantBaseChangeIso (Λ := Λ) f).inv.app P).toLinearMap =
+      (constantBaseChangeLinearEquiv f P).symm.toLinearMap := rfl
+
+@[simp↓]
+lemma constantBaseChangeIso_hom_tmul (s : RealNovikovSeries B) (r : RealNovikovSeries A)
+    (p : P.M) :
+    (constantBaseChangeIso (Λ := Λ) f).hom.app P
+      (s ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] (r ⊗ₜ[A] p)) =
+      (realNovikovSeriesMap f r * s) ⊗ₜ[B] baseChangeUnit f p := rfl
 
 /-- Constantness is preserved by coefficient base change. -/
-lemma IsConstant.baseChange
-    {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B)
-    {M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A}
-    (hM : M.IsConstant) :
-    IsConstant.{u, max u v} (Novikov.baseChange f M) := by
-  obtain ⟨P, ⟨e⟩⟩ := hM
-  refine ⟨P.baseChange f, ⟨?_⟩⟩
-  exact (baseChangeFunctor f).mapIso e ≪≫
-    (constIsocrystalBaseChangeIso (Λ := Λ) f).app P
+lemma IsConstant.baseChange {M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A}
+    (hM : IsConstant.{u, v} M) : IsConstant.{u, max u v} (M.baseChange f) := by
+  obtain ⟨Q, ⟨e⟩⟩ := hM
+  exact ⟨Q.baseChange f, ⟨((constantBaseChangeIso (Λ := Λ) f).app Q).symm ≪≫
+    (baseChangeFunctor f).mapIso e⟩⟩
 
-end NovikovIsocrystal
-
-end Novikov
+end Novikov.NovikovIsocrystal

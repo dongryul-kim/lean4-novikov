@@ -5,7 +5,7 @@ public import Novikov.Descent.Isocrystal
 public import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Basic -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Constant
-public import Novikov.Isocrystal.Equiv
+public import Novikov.Isocrystal.Abstract.Category -- shake: keep (equivariant isomorphisms)
 public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (ambient algebra action)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
@@ -15,13 +15,12 @@ import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API d
 import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
 import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
 import Novikov.LinearAlgebra.Semilinear.Coherence -- shake: keep (ambient algebra action)
-import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Constant descent data recover constant isocrystals
 
 The constant descent datum uses the scalar action induced by `algebraMapNovikov`, whereas
-`ConstIsocrystal` uses the coefficientwise action. `baseChangeAlongAlgebraMapEquiv` compares
+`constant` uses the coefficientwise action. `baseChangeAlongAlgebraMapEquiv` compares
 these presentations without transporting a tensor product along an instance equality.
 The abstract formula for the descended action on a constant datum shows that this comparison
 commutes with Frobenius. Its naturality is the naturality of scalar extension.
@@ -91,7 +90,7 @@ constant isocrystal of the same coefficient module. -/
 noncomputable def cmpEquiv (P : FiniteProjectiveModule A) :
     ((descentToIsocrystal (Λ := Λ) A).obj
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M ≃ₗ[RealNovikovSeries A]
-      ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).M :=
+      ((NovikovIsocrystal.constantFunctor (Λ := Λ) A).obj P).M :=
   baseChangeAlongAlgebraMapEquiv A (RealNovikovSeries A) P.M
 
 @[simp]
@@ -140,19 +139,10 @@ lemma descentFrobeniusToFun_constant_one_tmul
       (1 : RealNovikovSeries A) p) : Mdd.M) := by
   simpa only [map_one] using descentFrobeniusToFun_constant_tmul (Λ := Λ) P 1 p
 
-lemma ConstIsocrystal_F_tmul
-    (P : FiniteProjectiveModule A) (r : RealNovikovSeries A) (p : P.M) :
-    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv (r ⊗ₜ[A] p) =
-      (frobeniusRingHom (Λ := Λ) (A := A) r) ⊗ₜ[A] p := by
-  change TensorProduct.map (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id
-      (r ⊗ₜ[A] p) = _
-  rw [TensorProduct.map_tmul]
-  rfl
-
 lemma cmpEquiv_commute_frobenius (P : FiniteProjectiveModule A)
     (x : ((descentToIsocrystal (Λ := Λ) A).obj
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)).M) :
-    ((NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P).frobeniusEquiv
+    ((NovikovIsocrystal.constantFunctor (Λ := Λ) A).obj P).frobeniusEquiv
         ((cmpEquiv (Λ := Λ) P).toLinearMap x) =
       (cmpEquiv (Λ := Λ) P).toLinearMap
         (((descentToIsocrystal (Λ := Λ) A).obj
@@ -167,17 +157,17 @@ noncomputable def descentToIsocrystalVectToNovikovDescentObjIso
     (P : FiniteProjectiveModule A) :
     (descentToIsocrystal (Λ := Λ) A).obj
         ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P) ≅
-      (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).obj P :=
+      (NovikovIsocrystal.constantFunctor (Λ := Λ) A).obj P :=
   NovikovIsocrystal.isoOfLinearEquiv (cmpEquiv P) (cmpEquiv_commute_frobenius P)
 
 lemma descentToIsocrystal_vectToNovikovDescent_obj_iso_naturality
     (P Q : FiniteProjectiveModule A) (f : P ⟶ Q) :
     (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P).hom ≫
-        (NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A)).map f =
+        (NovikovIsocrystal.constantFunctor (Λ := Λ) A).map f =
       (((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
           (descentToIsocrystal (Λ := Λ) A)).map f ≫
         (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) Q).hom) := by
-  apply NovikovIsocrystal.Hom.ext
+  apply Novikov.Isocrystal.Abstract.SemilinearModule.Hom.ext
   exact baseChangeAlongAlgebraMapEquiv_naturality A (RealNovikovSeries A)
     (show P.M →ₗ[A] Q.M from f)
 
@@ -186,7 +176,7 @@ constant isocrystal of the same finite projective module. -/
 noncomputable def descentToIsocrystalCompVectToNovikovDescentIso :
     (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A) ⋙
         (descentToIsocrystal (Λ := Λ) A) ≅
-      NovikovIsocrystal.vectToNovIsoc (Λ := Λ) (A := A) :=
+      NovikovIsocrystal.constantFunctor (Λ := Λ) A :=
   NatIso.ofComponents
     (fun P => descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P)
     (by

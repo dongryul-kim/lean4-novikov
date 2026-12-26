@@ -2,10 +2,13 @@ module
 
 public import Novikov.Isocrystal.Abstract.Category
 public import Novikov.LinearAlgebra.Projective -- shake: keep (finite projective modules)
+public import Mathlib.Algebra.Module.RingHom
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (fixed coefficients)
 public import Novikov.LinearAlgebra.Semilinear.BaseChange
+import Mathlib.Tactic.Simps.Basic
 
 /-!
 # Extended abstract isocrystal coefficients
@@ -56,12 +59,14 @@ structure Hom (E : ExtendedRingWithAut.{u, u₀})
 namespace Hom
 
 /-- The identity morphism of an extended ring with automorphism. -/
+@[simps toRingWithAutHom toRingHom₀]
 def id (E : ExtendedRingWithAut.{u, u₀}) : Hom E E where
   toRingWithAutHom := RingWithAut.Hom.id E.toRingWithAut
   toRingHom₀ := RingHom.id E.R₀
   comm_ι := rfl
 
 /-- Composition of morphisms of extended rings with automorphism. -/
+@[simps toRingWithAutHom toRingHom₀]
 def comp {E : ExtendedRingWithAut.{u, u₀}}
     {D : ExtendedRingWithAut.{v, v₀}} {H : ExtendedRingWithAut.{w, w₀}}
     (G : Hom D H) (F : Hom E D) : Hom E H where
@@ -71,26 +76,6 @@ def comp {E : ExtendedRingWithAut.{u, u₀}}
     change (G.toRingWithAutHom.toRingHom.comp F.toRingWithAutHom.toRingHom).comp E.ι = _
     rw [RingHom.comp_assoc, F.comm_ι, ← RingHom.comp_assoc, G.comm_ι,
       RingHom.comp_assoc]
-
-@[simp]
-lemma id_toRingWithAutHom (E : ExtendedRingWithAut.{u, u₀}) :
-    (id E).toRingWithAutHom = RingWithAut.Hom.id E.toRingWithAut := rfl
-
-@[simp]
-lemma id_toRingHom₀ (E : ExtendedRingWithAut.{u, u₀}) :
-    (id E).toRingHom₀ = RingHom.id E.R₀ := rfl
-
-@[simp]
-lemma comp_toRingWithAutHom {E : ExtendedRingWithAut.{u, u₀}}
-    {D : ExtendedRingWithAut.{v, v₀}} {H : ExtendedRingWithAut.{w, w₀}}
-    (G : Hom D H) (F : Hom E D) :
-    (G.comp F).toRingWithAutHom = G.toRingWithAutHom.comp F.toRingWithAutHom := rfl
-
-@[simp]
-lemma comp_toRingHom₀ {E : ExtendedRingWithAut.{u, u₀}}
-    {D : ExtendedRingWithAut.{v, v₀}} {H : ExtendedRingWithAut.{w, w₀}}
-    (G : Hom D H) (F : Hom E D) :
-    (G.comp F).toRingHom₀ = G.toRingHom₀.comp F.toRingHom₀ := rfl
 
 /-- Pointwise compatibility with the base-ring extensions. -/
 lemma comm_ι_apply {E : ExtendedRingWithAut.{u, u₀}}
@@ -169,6 +154,46 @@ lemma exists_eq_ι {E : ExtendedRingWithAut.{u, u₀}} (hE : E.IsFixedRing)
 end IsFixedRing
 end ExtendedRingWithAut
 
+section FixedSections
+
+variable (E : ExtendedRingWithAut.{u, u₀}) (M : SemilinearModule.{u, v} E.toRingWithAut)
+
+/-- Fixed sections form a module over any base ring whose image is fixed by `E.σ`.
+The scalar action is restricted along `E.ι` only for this construction. -/
+noncomputable def SemilinearModule.fixedSectionsSubmodule :
+    letI := Module.compHom M.M E.ι
+    Submodule E.R₀ M.M :=
+  letI := Module.compHom M.M E.ι
+  { M.fixedSections.toAddSubmonoid with
+    smul_mem' := by
+      intro r x hx
+      change M.semilinearAut (E.ι r • x) = E.ι r • x
+      change M.semilinearAut x = x at hx
+      rw [map_smulₛₗ, hx]
+      exact congrArg (· • x) (E.fixes.apply r) }
+
+@[simp]
+lemma SemilinearModule.fixedSectionsSubmodule_toAddSubgroup :
+    (M.fixedSectionsSubmodule E).toAddSubgroup = M.fixedSections := rfl
+
+@[simp]
+lemma SemilinearModule.mem_fixedSectionsSubmodule (x : M.M) :
+    x ∈ M.fixedSectionsSubmodule E ↔ M.semilinearAut x = x := Iff.rfl
+
+/-- Transport of fixed sections is linear over the fixed base ring. -/
+noncomputable def SemilinearModule.fixedSectionsSubmoduleCongr
+    {M N : SemilinearModule.{u, v} E.toRingWithAut} (i : M ≅ N) :
+    M.fixedSectionsSubmodule E ≃ₗ[E.R₀] N.fixedSectionsSubmodule E :=
+  { SemilinearModule.fixedSectionsCongr i with
+    map_smul' := fun r x => Subtype.ext (map_smul i.hom (E.ι r) x.val) }
+
+@[simp]
+lemma SemilinearModule.coe_fixedSectionsSubmoduleCongr_apply
+    {M N : SemilinearModule.{u, v} E.toRingWithAut} (i : M ≅ N) (x : M.fixedSectionsSubmodule E) :
+    (SemilinearModule.fixedSectionsSubmoduleCongr E i x : N.M) = i.hom x := rfl
+
+end FixedSections
+
 section Algebra
 
 variable (E : ExtendedRingWithAut.{u, u₀}) [a : Algebra E.R₀ E.R]
@@ -198,6 +223,13 @@ noncomputable def constantSemilinearModuleFunctorOfAlgebra :
   map_comp f g := by
     apply SemilinearModule.hom_ext
     exact LinearMap.baseChange_comp (A := E.R) f g
+
+instance constantSemilinearModuleFunctorOfAlgebraAdditive :
+    (constantSemilinearModuleFunctorOfAlgebra.{u, v, u₀} E ha).Additive where
+  map_add := by
+    intro P Q f g
+    apply SemilinearModule.hom_ext
+    exact LinearMap.baseChange_add f g
 
 end Algebra
 
@@ -286,6 +318,17 @@ noncomputable def constantSemilinearModuleFunctor
   letI : Algebra E.R₀ E.R := E.ι.toAlgebra
   constantSemilinearModuleFunctorOfAlgebra E rfl
 
+/-- A chosen algebra structure gives the same constant functor as the one from the
+augmentation. Use the chosen presentation for computing on ambient pure tensors. -/
+lemma constantSemilinearModuleFunctorOfAlgebra_eq (E : ExtendedRingWithAut.{u, u₀})
+    [a : Algebra E.R₀ E.R] (ha : algebraMap E.R₀ E.R = E.ι) :
+    (constantSemilinearModuleFunctorOfAlgebra E ha :
+      FiniteProjectiveModule.{u₀, v} E.R₀ ⥤ SemilinearModule.{u, max u v} E.toRingWithAut) =
+      constantSemilinearModuleFunctor E := by
+  have he : a = E.ι.toAlgebra := Algebra.algebra_ext _ _ (DFunLike.congr_fun ha)
+  subst a
+  rfl
+
 lemma constantSemilinearModuleFunctor_obj
     (E : ExtendedRingWithAut.{u, u₀})
     (P : FiniteProjectiveModule.{u₀, v} E.R₀) :
@@ -302,15 +345,11 @@ lemma constantSemilinearModuleFunctor_map
   rfl
 
 /-- The constant semilinear-module functor is additive. -/
-noncomputable instance constantSemilinearModuleFunctorAdditive
-    (E : ExtendedRingWithAut.{u, u₀}) :
+instance constantSemilinearModuleFunctorAdditive (E : ExtendedRingWithAut.{u, u₀}) :
     (constantSemilinearModuleFunctor E :
       FiniteProjectiveModule.{u₀, v} E.R₀ ⥤
-        SemilinearModule.{u, max u v} E.toRingWithAut).Additive where
-  map_add := by
-    intro P Q f g
-    apply SemilinearModule.hom_ext
-    let : Algebra E.R₀ E.R := E.ι.toAlgebra
-    exact LinearMap.baseChange_add f g
+        SemilinearModule.{u, max u v} E.toRingWithAut).Additive :=
+  letI := E.ι.toAlgebra
+  constantSemilinearModuleFunctorOfAlgebraAdditive E rfl
 
 end Novikov.Isocrystal.Abstract

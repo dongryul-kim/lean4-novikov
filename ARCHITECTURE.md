@@ -11,7 +11,7 @@ argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not d
 | Why is the constant descent functor fully faithful? | [`constantDescentDatumFunctorFullyFaithful`](Novikov/Descent/Abstract/FullFaithful.lean) | [The two substitutions have equalizer `A`](Novikov/Descent/Basic.lean). |
 | Why does the action descend? | [`RightAction.descendedAction`](Novikov/Descent/Abstract/RightAction.lean) | [Face identities](Novikov/Descent/Isocrystal/FaceFrobenius.lean) and [the second-face equalizer](Novikov/Descent/Isocrystal/FaceEqualizer.lean). |
 | Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/LinearAlgebra/BaseChange/Coherence.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
-| Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Topology/ModuleTopology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Isocrystal/Injective/Submodule.lean). |
+| Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Topology/ModuleTopology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Series/Frobenius/Submodule.lean). |
 
 Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
 `EffectiveSecondFaceEqualizer` separate. The former applies to every module; the latter
@@ -30,12 +30,16 @@ that the exponent-extension map is faithfully flat.
 Tensoring that equalizer with a flat module preserves exactness, so a fixed tensor is of the
 form `1 ⊗ p`. The [concrete](Novikov/Isocrystal/Constant.lean) constant functor specializes
 [abstract full faithfulness](Novikov/Isocrystal/Abstract/ConstantFullFaithful.lean) using the
-[real fixed-ring theorem](Novikov/Isocrystal/Abstract/RealFixedRing.lean).
+[real fixed-ring theorem](Novikov/Isocrystal/Constant.lean).
+The proof recovers the coefficient module as the fixed sections of its constant extension,
+then applies this to the module of linear maps. The internal Hom comparison and
+[`homAddEquivFixedSections`](Novikov/Isocrystal/Abstract/Dual.lean) turn the result into an
+additive equivalence on morphisms. Its inverse is the preimage map for full faithfulness.
 [`rTensor_fixed_iff`](Novikov/LinearAlgebra/BaseChange/Flat.lean) handles arbitrary incoming
 linear maps, including the bottom row of the [recovery diagram](Novikov/Descent/Recovery/Diagram.lean).
 Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the top row. Use
-`frobenius_fixed_points_tensor` for flat modules and
-`ConstIsocrystal.exists_one_tmul_of_frobenius_eq` for vectors of a constant isocrystal.
+`NovikovIsocrystal.exists_one_tmul_of_frobenius_eq` for flat modules and
+`NovikovIsocrystal.constant.exists_one_tmul_of_frobenius_eq` for a constant isocrystal.
 
 **Recovery.** The [face extensions](Novikov/Descent/Abstract/Descent/Pullback.lean)
 `C.π₁₂Star`, `C.π₁₃Star` and `C.π₂₃Star` are instances of the semilinear map
@@ -59,6 +63,14 @@ precomposition and postcomposition independently of the [base-change comparison]
 [Reflexivity](Novikov/Descent/Abstract/DoubleDual.lean) and [base change of duals](Novikov/Descent/Abstract/DualBaseChange.lean)
 are independent consequences. Both use `homBaseChangeEquiv_baseChange_eval_apply`.
 
+For [semilinear modules](Novikov/Isocrystal/Abstract/Dual.lean), evaluation gives the natural
+isomorphism `doubleDualNatIso` and the unit and counit of `dualEquivalence`.
+[Scalar extension](Novikov/Isocrystal/Abstract/DualBaseChange.lean) commutes with internal Hom
+and duality via `baseChangeInternalHomNatIso` and `baseChangeDualNatIso`. For
+[constant isocrystals](Novikov/Isocrystal/Constant.lean), `constantDualIso` specializes
+`constantInternalHomIso` to the coefficient ring and identifies its extension with the
+scalar isocrystal.
+
 **Constant descent and base change.** On `1 ⊗ (1 ⊗ (1 ⊗ p))`, the comparison square
 says that the canonical generator is invariant on both sides. This follows from
 `constantDescentDatum_delta_unit` and `DescentDatum.delta_baseChange_unit`.
@@ -74,11 +86,11 @@ without casts. When comparing objects built using different actions, the equival
 extension to go from the explicit action to the ambient action. Both directions preserve
 `r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean),
 [exponent restriction](Novikov/Descent/Exponent/Restrict.lean) and the
-[descent comparison](Novikov/Descent/Constant.lean) use the forward map. The
-[semilinear comparison](Novikov/Isocrystal/Abstract/RealConstant.lean) uses its inverse.
-Both Frobenius compatibility proofs specialize the same
+[descent comparison](Novikov/Descent/Constant.lean) use the forward map. The latter uses the
 [semilinear identity](Novikov/LinearAlgebra/Semilinear/Coherence.lean): an automorphism fixing the
-coefficient ring acts on the first tensor factor.
+coefficient ring acts on the first tensor factor. To compare the two constant semilinear
+functors, `constantSemilinearModuleFunctorOfAlgebra_eq` instead uses uniqueness of the algebra
+structure with the given ring map. This comparison works over any `ExtendedRingWithAut`.
 
 **Products and scalar extension.** The [tensor comparison](Novikov/LinearAlgebra/ProdModule/Tensor.lean)
 for a finite projective `M` identifies `T ⊗ M` with `Hom(Mᵛ, T)` and uses the universal
@@ -100,12 +112,19 @@ depend on `OneVar`.
 **Injective descent.** [`IsConstant.of_baseChange`](Novikov/Isocrystal/Injective.lean)
 restricts a constant trivialization along the unit of scalar extension. The independent
 criterion `isConstant_of_isClosedEmbedding` only needs a Frobenius-equivariant closed
-embedding into module-valued series. It applies the [limit argument](Novikov/Isocrystal/Injective/Submodule.lean)
+embedding into module-valued series. It applies the [limit argument](Novikov/Series/Frobenius/Submodule.lean)
 to the image and recovers finite projectivity of its coefficient module. Before that
 conclusion, the series module has the module topology because the two embeddings induce
 the same topology. It would be circular to invoke the [finite-projective coefficient
 instance](Novikov/Series/Projective.lean) at this step. Over a Hausdorff ring, projectivity
 alone suffices for the module topology to be Hausdorff.
+
+**Projectivity of coefficients.** [`module_projective_of_novikovSeries`](Novikov/Series/Projective.lean)
+needs neither topology nor finiteness: lift a surjection coefficientwise, split it on series,
+then extract the constant coefficient of the section on constant series. The
+[lattice criterion](Novikov/Isocrystal/Lattice.lean) applies this directly to the coefficient
+quotient, which is already finite. Once injective descent has identified the image with
+coefficientwise series, only the finite-generation step still needs topology.
 
 ## Candidates for Mathlib
 

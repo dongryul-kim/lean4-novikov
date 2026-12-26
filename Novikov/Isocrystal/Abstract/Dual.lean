@@ -3,9 +3,15 @@ module
 public import Novikov.Isocrystal.Abstract.Category
 public import Novikov.LinearAlgebra.Projective.Hom
 public import Mathlib.LinearAlgebra.BilinearMap
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Dual.Defs -- shake: keep (dual maps)
+public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.CategoryTheory.Equivalence
+public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.CategoryTheory.Opposites
 public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Mathlib.CategoryTheory.Products.Basic
+import Mathlib.Tactic.Simps.Basic
 
 /-!
 # Duality and internal Hom for abstract semilinear modules
@@ -13,7 +19,9 @@ public import Mathlib.CategoryTheory.Preadditive.Opposite
 This file equips finite-projective semilinear modules with internal Homs and
 linear duals. It provides precomposition, postcomposition, the internal-Hom
 bifunctor, and the additive contravariant dual functor without imposing a
-monoidal structure.
+monoidal structure. Evaluation identifies the identity functor with the double dual.
+When the module universe contains the coefficient ring, `dualEquivalence` exhibits
+linear duality as an equivalence with the opposite category.
 -/
 
 @[expose] public section
@@ -61,7 +69,43 @@ lemma internalHom_semilinearAut_symm_apply
       N.semilinearAut.symm (f (M.semilinearAut x)) :=
   rfl
 
+/-- The fixed vectors of the internal Hom are exactly the equivariant linear maps. -/
+lemma internalHom_semilinearAut_eq_self_iff (M : SemilinearModule.{u, v} C)
+    (N : SemilinearModule.{u, w} C) (f : M.M →ₗ[C.R] N.M) :
+    (internalHom M N).semilinearAut f = f ↔ ∀ x, N.semilinearAut (f x) = f (M.semilinearAut x) := by
+  change (show M.M →ₗ[C.R] N.M from (internalHom M N).semilinearAut f) = f ↔ _
+  rw [LinearMap.ext_iff]
+  simp only [internalHom_semilinearAut_apply]
+  constructor
+  · intro h x
+    simpa only [M.semilinearAut.symm_apply_apply] using h (M.semilinearAut x)
+  · intro h x
+    simpa only [M.semilinearAut.apply_symm_apply] using h (M.semilinearAut.symm x)
+
+/-- Semilinear-module morphisms are the fixed sections of the internal Hom. -/
+noncomputable def homAddEquivFixedSections (M N : SemilinearModule.{u, v} C) :
+    (M ⟶ N) ≃+ (M.internalHom N).fixedSections where
+  toFun f := ⟨f.toLinearMap, (internalHom_semilinearAut_eq_self_iff M N _).mpr f.commute⟩
+  invFun g := ⟨g.val, (internalHom_semilinearAut_eq_self_iff M N _).mp g.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+lemma coe_homAddEquivFixedSections_apply {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :
+    (homAddEquivFixedSections M N f).val = f.toLinearMap := rfl
+
+@[simp]
+lemma homAddEquivFixedSections_symm_apply_toLinearMap {M N : SemilinearModule.{u, v} C}
+    (g : (M.internalHom N).fixedSections) :
+    ((homAddEquivFixedSections M N).symm g).toLinearMap = g.val := rfl
+
 namespace Hom
+
+@[simp]
+lemma internalHom_semilinearAut_toLinearMap {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :
+    (M.internalHom N).semilinearAut f.toLinearMap = f.toLinearMap :=
+  (homAddEquivFixedSections M N f).property
 
 /-- Precomposition in the source and postcomposition in the target induce a
 morphism between internal Homs. -/
@@ -76,17 +120,10 @@ noncomputable def internalHomMap
       apply LinearMap.ext
       intro x
       let h' : M.M →ₗ[C.R] N.M := h
-      have hf_symm :
-          M.semilinearAut.symm (f x) = f (M'.semilinearAut.symm x) := by
-        apply M.semilinearAut.injective
-        rw [M.semilinearAut.apply_symm_apply]
-        simpa only [M'.semilinearAut.apply_symm_apply] using
-          (SemilinearModule.Hom.commute_apply f
-            (M'.semilinearAut.symm x)).symm
       change N'.semilinearAut
           (g (h' (f (M'.semilinearAut.symm x)))) =
         g (N.semilinearAut (h' (M.semilinearAut.symm (f x))))
-      rw [SemilinearModule.Hom.commute_apply, hf_symm] }
+      rw [g.commute_apply, f.commute_symm_apply] }
 
 @[simp]
 lemma internalHomMap_toLinearMap
@@ -151,44 +188,47 @@ lemma internalHomPostcomp_apply
     (show M.M →ₗ[C.R] N'.M from internalHomPostcomp M g h) x = g (h x) :=
   rfl
 
+@[simp]
+lemma internalHomPrecomp_id (M : SemilinearModule.{u, v} C) (N : SemilinearModule.{u, w} C) :
+    internalHomPrecomp (𝟙 M) N = 𝟙 (M.internalHom N) :=
+  Hom.ext fun _ => LinearMap.ext fun _ => rfl
+
+lemma internalHomPrecomp_comp {M₁ M₂ M₃ : SemilinearModule.{u, v} C}
+    (f : M₁ ⟶ M₂) (g : M₂ ⟶ M₃) (N : SemilinearModule.{u, w} C) :
+    internalHomPrecomp (f ≫ g) N = internalHomPrecomp g N ≫ internalHomPrecomp f N :=
+  Hom.ext fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+lemma internalHomPostcomp_id (M : SemilinearModule.{u, v} C) (N : SemilinearModule.{u, w} C) :
+    internalHomPostcomp M (𝟙 N) = 𝟙 (M.internalHom N) :=
+  Hom.ext fun _ => LinearMap.ext fun _ => rfl
+
+lemma internalHomPostcomp_comp (M : SemilinearModule.{u, v} C)
+    {N₁ N₂ N₃ : SemilinearModule.{u, w} C} (f : N₁ ⟶ N₂) (g : N₂ ⟶ N₃) :
+    internalHomPostcomp M (f ≫ g) = internalHomPostcomp M f ≫ internalHomPostcomp M g :=
+  Hom.ext fun _ => LinearMap.ext fun _ => rfl
+
 end Hom
 
 open Opposite
 
 /-- Internal Hom as a functor, contravariant in its source and covariant in its
 target. -/
+@[simps obj map]
 noncomputable def internalHomFunctor (C : RingWithAut.{u}) :
-    (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, v} C ⥤
-      SemilinearModule.{u, v} C where
+    (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, w} C ⥤
+      SemilinearModule.{u, max v w} C where
   obj X := internalHom (unop X.1) X.2
   map f := Hom.internalHomMap f.1.unop f.2
-  map_id X := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
-  map_comp f g := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
+  map_id _ := Hom.ext fun _ => LinearMap.ext fun _ => rfl
+  map_comp _ _ := Hom.ext fun _ => LinearMap.ext fun _ => rfl
 
-@[simp]
-lemma internalHomFunctor_obj (C : RingWithAut.{u})
-    (X : (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, v} C) :
-    (internalHomFunctor C).obj X = internalHom (unop X.1) X.2 :=
-  rfl
-
-@[simp]
-lemma internalHomFunctor_map (C : RingWithAut.{u})
-    {X Y : (SemilinearModule.{u, v} C)ᵒᵖ × SemilinearModule.{u, v} C}
-    (f : X ⟶ Y) :
-    (internalHomFunctor C).map f = Hom.internalHomMap f.1.unop f.2 :=
-  rfl
+/-- Transport internal Hom along isomorphisms in both variables. -/
+@[simps! hom inv]
+noncomputable def internalHomCongr {M M' : SemilinearModule.{u, v} C}
+    {N N' : SemilinearModule.{u, w} C} (e : M ≅ M') (i : N ≅ N') :
+    M.internalHom N ≅ M'.internalHom N' :=
+  (internalHomFunctor.{u, v, w} C).mapIso (e.symm.op.prod i)
 
 /-- The coefficient ring with its given automorphism as a semilinear module. -/
 noncomputable def scalar (C : RingWithAut.{u}) :
@@ -226,6 +266,24 @@ noncomputable def dual {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :
   internalHomPrecomp f (scalar C)
 
 @[simp]
+lemma dual_id (M : SemilinearModule.{u, v} C) : Hom.dual (𝟙 M) = 𝟙 M.dual :=
+  internalHomPrecomp_id M (scalar C)
+
+@[simp]
+lemma dual_comp {M N P : SemilinearModule.{u, v} C} (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).dual = g.dual ≫ f.dual :=
+  internalHomPrecomp_comp f g (scalar C)
+
+@[simp]
+lemma dual_zero (M N : SemilinearModule.{u, v} C) : Hom.dual (0 : M ⟶ N) = 0 :=
+  hom_ext _ _ (map_zero (Module.Dual.transpose (R := C.R) (M := M.M) (M' := N.M)))
+
+@[simp]
+lemma dual_add {M N : SemilinearModule.{u, v} C} (f g : M ⟶ N) :
+    (f + g).dual = f.dual + g.dual :=
+  hom_ext _ _ (map_add Module.Dual.transpose f.toLinearMap g.toLinearMap)
+
+@[simp]
 lemma dual_toLinearMap {M N : SemilinearModule.{u, v} C} (f : M ⟶ N) :
     f.dual.toLinearMap = f.toLinearMap.dualMap :=
   rfl
@@ -238,55 +296,89 @@ lemma dual_apply {M N : SemilinearModule.{u, v} C} (f : M ⟶ N)
 end Hom
 
 /-- Linear duality as a contravariant functor. -/
+@[simps obj map]
 noncomputable def dualFunctor (C : RingWithAut.{u}) :
     (SemilinearModule.{u, v} C)ᵒᵖ ⥤
       SemilinearModule.{u, max u v} C where
   obj M := (unop M).dual
   map f := Hom.dual f.unop
-  map_id M := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
-  map_comp f g := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
+  map_id M := Hom.dual_id M.unop
+  map_comp f g := Hom.dual_comp g.unop f.unop
 
-@[simp]
-lemma dualFunctor_obj (C : RingWithAut.{u})
-    (M : (SemilinearModule.{u, v} C)ᵒᵖ) :
-    (dualFunctor C).obj M = (unop M).dual :=
-  rfl
-
-@[simp]
-lemma dualFunctor_map (C : RingWithAut.{u})
-    {M N : (SemilinearModule.{u, v} C)ᵒᵖ} (f : M ⟶ N) :
-    (dualFunctor C).map f = Hom.dual f.unop :=
-  rfl
+/-- Duality sends an isomorphism to an isomorphism in the opposite direction. -/
+@[simps! hom inv]
+noncomputable def dualIso {M N : SemilinearModule.{u, v} C} (e : M ≅ N) : N.dual ≅ M.dual :=
+  (dualFunctor C).mapIso e.op
 
 /-- Contravariant linear duality is additive. -/
-noncomputable instance dualFunctorAdditive (C : RingWithAut.{u}) :
-    (dualFunctor C :
-      (SemilinearModule.{u, v} C)ᵒᵖ ⥤
-        SemilinearModule.{u, max u v} C).Additive where
-  map_add := by
-    intro M N f g
-    apply hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
+instance dualFunctorAdditive (C : RingWithAut.{u}) : (dualFunctor.{u, v} C).Additive where
+  map_add {_ _} f g := Hom.dual_add f.unop g.unop
+
+/-- The canonical evaluation morphism into the double dual. -/
+noncomputable def doubleDualHom (M : SemilinearModule.{u, max u v} C) : M ⟶ M.dual.dual where
+  toLinearMap := (Module.evalEquiv C.R M.M).toLinearMap
+  commute := by
     intro x
-    let h' : Module.Dual C.R (unop M).M := h
-    change h' ((f + g).unop.toLinearMap x) =
-      h' (f.unop.toLinearMap x) + h' (g.unop.toLinearMap x)
-    rw [CategoryTheory.unop_add]
-    simp only [add_toLinearMap, LinearMap.add_apply, map_add]
+    apply LinearMap.ext
+    intro f
+    let f' : Module.Dual C.R M.M := f
+    change C.σ ((show Module.Dual C.R M.M from M.dual.semilinearAut.symm f') x) =
+      f' (M.semilinearAut x)
+    rw [dual_semilinearAut_symm_apply, C.σ.apply_symm_apply]
+
+@[simp]
+lemma doubleDualHom_apply (M : SemilinearModule.{u, max u v} C) (x : M.M) :
+    doubleDualHom M x = (Module.evalEquiv C.R M.M) x := rfl
+
+/-- A finite projective semilinear module is canonically reflexive. -/
+noncomputable def doubleDualIso (M : SemilinearModule.{u, max u v} C) : M ≅ M.dual.dual :=
+  isoOfLinearEquiv (Module.evalEquiv C.R M.M) (doubleDualHom M).commute
+
+@[simp]
+lemma doubleDualIso_hom (M : SemilinearModule.{u, max u v} C) :
+    (doubleDualIso M).hom = doubleDualHom M := rfl
+
+@[simp]
+lemma doubleDualHom_toLinearMap (M : SemilinearModule.{u, max u v} C) :
+    (doubleDualHom M).toLinearMap = (Module.evalEquiv C.R M.M).toLinearMap := rfl
+
+@[simp]
+lemma doubleDualIso_inv_toLinearMap (M : SemilinearModule.{u, max u v} C) :
+    (doubleDualIso M).inv.toLinearMap = (Module.evalEquiv C.R M.M).symm.toLinearMap := rfl
+
+lemma doubleDualHom_naturality {M N : SemilinearModule.{u, max u v} C} (f : M ⟶ N) :
+    f ≫ doubleDualHom N = doubleDualHom M ≫ f.dual.dual :=
+  hom_ext _ _ (Module.Dual.eval_naturality f.toLinearMap).symm
+
+/-- Evaluation identifies the identity functor with the double dual. -/
+@[simps! hom_app inv_app]
+noncomputable def doubleDualNatIso (C : RingWithAut.{u}) :
+    𝟭 (SemilinearModule.{u, max u v} C) ≅ (dualFunctor C).rightOp ⋙ dualFunctor C :=
+  NatIso.ofComponents doubleDualIso doubleDualHom_naturality
+
+@[simp]
+lemma dual_doubleDualIso_inv (M : SemilinearModule.{u, max u v} C) :
+    (doubleDualIso M).inv.dual = doubleDualHom M.dual :=
+  hom_ext _ _ (Module.symm_dualMap_evalEquiv C.R M.M)
+
+@[simp]
+lemma dual_doubleDualHom (M : SemilinearModule.{u, max u v} C) :
+    (doubleDualHom M).dual = (doubleDualIso M.dual).inv :=
+  ((dualIso (doubleDualIso M)).hom_eq_inv (doubleDualIso M.dual)).mpr
+    (dual_doubleDualIso_inv M).symm
+
+/-- Contravariant linear duality is an equivalence, with inverse given by duality again. -/
+noncomputable def dualEquivalence (C : RingWithAut.{u}) :
+    (SemilinearModule.{u, max u v} C)ᵒᵖ ≌ SemilinearModule.{u, max u v} C where
+  functor := dualFunctor C
+  inverse := (dualFunctor C).rightOp
+  unitIso := NatIso.op (doubleDualNatIso C).symm
+  counitIso := (doubleDualNatIso C).symm
+  functor_unitIso_comp X :=
+    (doubleDualIso X.unop.dual).comp_inv_eq_id.mpr (dual_doubleDualIso_inv X.unop)
+
+instance : (dualFunctor.{u, max u v} C).IsEquivalence :=
+  (dualEquivalence C).isEquivalence_functor
 
 end SemilinearModule
 end Novikov.Isocrystal.Abstract

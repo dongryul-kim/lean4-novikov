@@ -3,188 +3,167 @@ module
 public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Abstract.BaseChange
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit scalar extension)
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (iterated extension)
 public import Novikov.Series.Frobenius -- shake: keep (coefficientwise naturality)
 public import Novikov.Series.Ring -- shake: keep (coefficient maps)
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
-# Base change of Novikov isocrystals
+# Coefficient base change of Novikov isocrystals
 
-A coefficient-ring homomorphism induces a homomorphism of real Novikov series
-that commutes with Frobenius. This file uses that compatibility to base-change
-Novikov isocrystals and their morphisms and packages the construction as a
-functor.
-
-## Main declarations
-
-* `realNovikovSeriesAlgebra`: the Novikov-series algebra structure induced by a
-  coefficient map.
-* `baseChange`: coefficient base change of a Novikov isocrystal.
-* `NovikovIsocrystal.baseChange_M`: its explicit tensor-product carrier.
-* `NovikovIsocrystal.baseChange_frobeniusEquiv_tmul`: its Frobenius formula on pure tensors.
-* `baseChangeMap`: scalar extension of an isocrystal morphism using the standard
-  explicit-ring-hom base-change map.
-* `NovikovIsocrystal.baseChangeMap_tmul`: its pure-tensor formula.
-* `baseChangeFunctor`: the resulting additive functor on Novikov isocrystals.
+`NovikovIsocrystal.baseChangeFunctor` specializes scalar extension of semilinear modules.
+The identity and composition comparisons use functoriality of the coefficientwise map.
 -/
 
 @[expose] public section
 
-open CategoryTheory
-open TensorProduct
+open CategoryTheory TensorProduct
+open scoped ChangeOfRings
 
 namespace Novikov
-variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
-
-section BaseChange
-
-variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-
-/-- The `A`-algebra structure sending `a` to the constant series with value `f a`. -/
-@[reducible]
-noncomputable def realNovikovSeriesBaseAlgebra : Algebra A (RealNovikovSeries B) :=
-  Algebra.compHom (RealNovikovSeries B) f
-
-/-- The `RealNovikovSeries A`-algebra structure induced by applying `f` coefficientwise. -/
-@[reducible]
-noncomputable def realNovikovSeriesAlgebra : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-  (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f).toAlgebra
-
-lemma frobeniusRingHom_comp_baseChange :
-    (frobeniusRingHom (Λ := Λ) (A := B)).comp
-      (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) =
-    (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f).comp
-      (frobeniusRingHom (Λ := Λ) (A := A)) := by
-  exact RingHom.ext fun s => frobenius_comp_map (Λ := Λ) f.toAddMonoidHom s
-
-end BaseChange
-
-namespace Isocrystal.Abstract
-
-variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-
-/-- A coefficient map induces a compatible map of real Novikov rings with Frobenius. -/
-@[reducible]
-noncomputable def realNovikovRingWithAutHom :
-    RingWithAut.Hom (realNovikovRingWithAut (Λ := Λ) A)
-      (realNovikovRingWithAut (Λ := Λ) B) where
-  toRingHom := mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f
-  intertwines := ⟨frobeniusRingHom_comp_baseChange (Λ := Λ) f⟩
-
-@[simp]
-lemma realNovikovRingWithAutHom_toRingHom :
-    (realNovikovRingWithAutHom (Λ := Λ) f).toRingHom =
-      mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f := rfl
-
-end Isocrystal.Abstract
-
-section BaseChangeFunctor
 
 open Isocrystal.Abstract
 
-variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+universe u v w x
 
-/-- Coefficient base change of a Novikov isocrystal, with Frobenius obtained by
-scalar extension of its semilinear automorphism. -/
-noncomputable def baseChange (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal (Λ := Λ) B :=
-  SemilinearModule.baseChange (realNovikovRingWithAutHom (Λ := Λ) f) M
+variable {Λ : ℝ} [Fact (Λ > 1)]
+variable {A : Type u} {B : Type v} {C : Type w} [CommRing A] [CommRing B] [CommRing C]
+
+/-- The coefficientwise map on real Novikov series. -/
+noncomputable abbrev realNovikovSeriesMap (f : A →+* B) :
+    RealNovikovSeries A →+* RealNovikovSeries B := mapRingHom f
+
+/-- The scalar action on series induced by the specified coefficient map. -/
+noncomputable abbrev realNovikovSeriesAlgebra (f : A →+* B) :
+    Algebra (RealNovikovSeries A) (RealNovikovSeries B) := (realNovikovSeriesMap f).toAlgebra
+
+/-- A coefficient map induces a morphism of rings with Frobenius. -/
+noncomputable abbrev Isocrystal.Abstract.realNovikovRingWithAutHom (f : A →+* B) :
+    RingWithAut.Hom (realNovikovRingWithAut (Λ := Λ) A) (realNovikovRingWithAut (Λ := Λ) B) where
+  toRingHom := realNovikovSeriesMap f
+  intertwines := ⟨RingHom.ext fun s => frobenius_comp_map (Λ := Λ) f.toAddMonoidHom s⟩
 
 namespace NovikovIsocrystal
 
-/-- The carrier of coefficient base change is the standard tensor product. -/
-lemma baseChange_M (M : NovikovIsocrystal (Λ := Λ) A) :
-    (baseChange f M).M =
-      (letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-        realNovikovSeriesAlgebra f
-       RealNovikovSeries B ⊗[RealNovikovSeries A] M.M) :=
-  rfl
+section
 
-/-- The Frobenius on coefficient base change, evaluated on a pure tensor. -/
+variable (f : A →+* B) {M N : NovikovIsocrystal.{u, w} (Λ := Λ) A}
+
+/-- Extend the coefficients of an isocrystal along `f`. -/
+noncomputable def baseChange (M : NovikovIsocrystal (Λ := Λ) A) : NovikovIsocrystal (Λ := Λ) B :=
+  SemilinearModule.baseChange (realNovikovRingWithAutHom f) M
+
+lemma baseChange_M (M : NovikovIsocrystal (Λ := Λ) A) :
+    (M.baseChange f).M = LinearAlgebra.baseChangeAlong (realNovikovSeriesMap f) M.M := rfl
+
 @[simp]
 lemma baseChange_frobeniusEquiv_tmul (M : NovikovIsocrystal (Λ := Λ) A)
     (b : RealNovikovSeries B) (m : M.M) :
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-      realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    (baseChange f M).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A] m) =
-      frobeniusRingHom (Λ := Λ) (A := B) b ⊗ₜ[RealNovikovSeries A] M.frobeniusEquiv m :=
-  rfl
+    (M.baseChange f).frobeniusEquiv (b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] m) =
+      frobeniusRingHom (Λ := Λ) b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f]
+        M.frobeniusEquiv m := rfl
 
-end NovikovIsocrystal
+/-- Extend the coefficients of a morphism of isocrystals. -/
+noncomputable def Hom.baseChange (φ : M ⟶ N) : M.baseChange f ⟶ N.baseChange f :=
+  SemilinearModule.Hom.baseChange (realNovikovRingWithAutHom f) φ
 
-/-- Coefficient base change of an isocrystal morphism. Its underlying map is
-standard scalar extension, and generic semilinear naturality supplies Frobenius
-compatibility. -/
-noncomputable def baseChangeMap {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
-    baseChange f M ⟶ baseChange f N :=
-  SemilinearModule.Hom.baseChange (realNovikovRingWithAutHom (Λ := Λ) f) φ
-
-namespace NovikovIsocrystal
-
-/-- The underlying linear map of coefficient base change is the standard
-scalar extension of the original isocrystal morphism. -/
 @[simp]
-lemma baseChangeMap_toLinearMap {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
-    (baseChangeMap f φ).toLinearMap =
-      Novikov.LinearAlgebra.baseChangeMap
-        (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap :=
-  rfl
+lemma Hom.baseChange_toLinearMap (φ : M ⟶ N) :
+    (Hom.baseChange f φ).toLinearMap =
+      LinearAlgebra.baseChangeMap (realNovikovSeriesMap f) φ.toLinearMap := rfl
 
-/-- Coefficient base change of an isocrystal morphism on a pure tensor. -/
 @[simp]
-lemma baseChangeMap_tmul {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N)
-    (b : RealNovikovSeries B) (m : M.M) :
-    letI : Algebra (RealNovikovSeries A) (RealNovikovSeries B) := realNovikovSeriesAlgebra f
-    letI : Module (RealNovikovSeries A) (RealNovikovSeries B) := Algebra.toModule
-    baseChangeMap f φ (b ⊗ₜ[RealNovikovSeries A] m) =
-      b ⊗ₜ[RealNovikovSeries A] φ m :=
-  Novikov.LinearAlgebra.baseChangeMap_tmul
-    (mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f) φ.toLinearMap b m
+lemma Hom.baseChange_tmul (φ : M ⟶ N) (b : RealNovikovSeries B) (m : M.M) :
+    Hom.baseChange f φ (b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] m) =
+      b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] φ m := rfl
 
-/-- Coefficient base change preserves the zero isocrystal morphism. -/
-@[simp]
-lemma baseChangeMap_zero (M N : NovikovIsocrystal (Λ := Λ) A) :
-    baseChangeMap f (0 : M ⟶ N) = 0 := by
-  apply hom_ext
-  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-    realNovikovSeriesAlgebra f
-  exact LinearMap.baseChange_zero
-
-/-- Coefficient base change preserves addition of isocrystal morphisms. -/
-@[simp]
-lemma baseChangeMap_add {M N : NovikovIsocrystal (Λ := Λ) A} (φ ψ : M ⟶ N) :
-    baseChangeMap f (φ + ψ) = baseChangeMap f φ + baseChangeMap f ψ := by
-  apply hom_ext
-  let : Algebra (RealNovikovSeries A) (RealNovikovSeries B) :=
-    realNovikovSeriesAlgebra f
-  exact LinearMap.baseChange_add φ.toLinearMap ψ.toLinearMap
-
-end NovikovIsocrystal
-
-/-- Coefficient base change as a functor on Novikov isocrystals. -/
-noncomputable def baseChangeFunctor : NovikovIsocrystal (Λ := Λ) A ⥤
-    NovikovIsocrystal (Λ := Λ) B :=
-  SemilinearModule.baseChangeFunctor (realNovikovRingWithAutHom (Λ := Λ) f)
-
-namespace NovikovIsocrystal
+/-- Coefficient base change as an additive functor. -/
+noncomputable def baseChangeFunctor : NovikovIsocrystal.{u, w} (Λ := Λ) A ⥤
+    NovikovIsocrystal.{v, max v w} (Λ := Λ) B :=
+  SemilinearModule.baseChangeFunctor (realNovikovRingWithAutHom f)
 
 @[simp]
 lemma baseChangeFunctor_obj (M : NovikovIsocrystal (Λ := Λ) A) :
-    (baseChangeFunctor f).obj M = baseChange f M :=
-  rfl
+    (baseChangeFunctor f).obj M = M.baseChange f := rfl
 
 @[simp 900]
-lemma baseChangeFunctor_map {M N : NovikovIsocrystal (Λ := Λ) A} (φ : M ⟶ N) :
-    (baseChangeFunctor f).map φ = baseChangeMap f φ :=
-  rfl
+lemma baseChangeFunctor_map (φ : M ⟶ N) :
+    (baseChangeFunctor f).map φ = Hom.baseChange f φ := rfl
 
-/-- Coefficient base change is additive on isocrystal morphisms. -/
-noncomputable instance baseChangeFunctorAdditive :
-    (baseChangeFunctor (Λ := Λ) f).Additive :=
-  SemilinearModule.baseChangeFunctorAdditive (realNovikovRingWithAutHom (Λ := Λ) f)
+instance : (baseChangeFunctor (Λ := Λ) f).Additive :=
+  SemilinearModule.baseChangeFunctorAdditive (realNovikovRingWithAutHom f)
+
+@[simp]
+lemma Hom.baseChange_zero (M N : NovikovIsocrystal (Λ := Λ) A) :
+    Hom.baseChange f (0 : M ⟶ N) = 0 := (baseChangeFunctor f).map_zero _ _
+
+@[simp]
+lemma Hom.baseChange_add (φ ψ : M ⟶ N) :
+    Hom.baseChange f (φ + ψ) = Hom.baseChange f φ + Hom.baseChange f ψ :=
+  (baseChangeFunctor f).map_add (f := φ) (g := ψ)
+
+end
+
+/-! ## Identity and composition -/
+
+variable (A) in
+/-- Base change along the identity is naturally isomorphic to the identity functor. -/
+noncomputable def baseChangeIdIso :
+    baseChangeFunctor (Λ := Λ) (RingHom.id A) ≅ 𝟭 (NovikovIsocrystal.{u, max u v} (Λ := Λ) A) :=
+  SemilinearModule.baseChangeIdIsoOfEq (realNovikovRingWithAutHom (Λ := Λ) (RingHom.id A))
+    (by ext s d; rfl)
+
+section
+
+variable (M : NovikovIsocrystal.{u, max u v} (Λ := Λ) A)
+
+-- Evaluate components before `Functor.id_obj`, `Functor.comp_obj` and `baseChangeFunctor_obj`
+-- simplify the source and target of the morphism coercion.
+@[simp↓]
+lemma baseChangeIdIso_hom_tmul (r : RealNovikovSeries A) (m : M.M) :
+    (baseChangeIdIso (Λ := Λ) A).hom.app M
+      (r ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (RingHom.id A)] m) = r • m :=
+  LinearAlgebra.baseChangeIdLinearEquivOfEq_tmul
+    (f := realNovikovSeriesMap (RingHom.id A)) (by ext s d; rfl) M.M r m
+
+@[simp↓]
+lemma baseChangeIdIso_inv_apply (m : M.M) :
+    (baseChangeIdIso (Λ := Λ) A).inv.app M m =
+      (1 : RealNovikovSeries A) ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (RingHom.id A)] m :=
+  LinearAlgebra.baseChangeIdLinearEquivOfEq_symm_apply
+    (f := realNovikovSeriesMap (RingHom.id A)) (by ext s d; rfl) M.M m
+
+end
+
+variable (f : A →+* B) (g : B →+* C)
+
+/-- Iterated coefficient base change agrees naturally with base change along the composite. -/
+noncomputable def baseChangeCompIso :
+    (baseChangeFunctor f : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A ⥤ _) ⋙
+      baseChangeFunctor g ≅ baseChangeFunctor (g.comp f) :=
+  SemilinearModule.baseChangeCompIsoOfEq (realNovikovRingWithAutHom f)
+    (realNovikovRingWithAutHom g) (realNovikovRingWithAutHom (g.comp f))
+    (mapRingHom_comp f g).symm
+
+variable (M : NovikovIsocrystal.{u, max u (max v (max w x))} (Λ := Λ) A)
+
+@[simp↓]
+lemma baseChangeCompIso_hom_tmul (c : RealNovikovSeries C) (b : RealNovikovSeries B) (m : M.M) :
+    (baseChangeCompIso (Λ := Λ) f g).hom.app M
+      (c ⊗ₜ[RealNovikovSeries B,realNovikovSeriesMap g]
+        (b ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap f] m)) =
+      (realNovikovSeriesMap g b * c) ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (g.comp f)] m :=
+  LinearAlgebra.baseChangeAssocOfEq_tmul (realNovikovSeriesMap f) (realNovikovSeriesMap g)
+    (mapRingHom_comp f g).symm M.M c b m
+
+@[simp↓]
+lemma baseChangeCompIso_inv_tmul (c : RealNovikovSeries C) (m : M.M) :
+    (baseChangeCompIso (Λ := Λ) f g).inv.app M
+      (c ⊗ₜ[RealNovikovSeries A,realNovikovSeriesMap (g.comp f)] m) =
+      c ⊗ₜ[RealNovikovSeries B,realNovikovSeriesMap g]
+        (LinearAlgebra.baseChangeUnit (realNovikovSeriesMap f) m) :=
+  LinearAlgebra.baseChangeAssocOfEq_symm_tmul (realNovikovSeriesMap f) (realNovikovSeriesMap g)
+    (mapRingHom_comp f g).symm M.M c m
 
 end NovikovIsocrystal
-
-end BaseChangeFunctor
-
 end Novikov
