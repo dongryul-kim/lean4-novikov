@@ -4,18 +4,12 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Descent.Abstract.BaseChange.FixedSections
-public import Novikov.Descent.Abstract.BaseChange.Functor
-public import Novikov.Descent.Abstract.BaseChange.InternalHom
 public import Novikov.Descent.Constancy
 public import Novikov.Descent.Product
-public import Novikov.Descent.Product.Basic
 public import Novikov.Descent.Product.Field
 public import Novikov.Descent.Product.FixedSections
 public import Novikov.Descent.Product.FullFaithful
 public import Novikov.Descent.Product.Support
-public import Novikov.LinearAlgebra.ProdModule.Basic
-public import Novikov.LinearAlgebra.Projective.Coordinates
 public import Novikov.Series.Product
 
 open Verso.Genre
@@ -108,18 +102,7 @@ finitely many possible $`x` across all fibers. Apply {bpref "lem:product_coeffic
 
 :::lem "lem:product_fixed_sections"
 %%%
-lean := [
-  Novikov.LinearAlgebra.exists_sum_dual_smul,
-  Novikov.LinearAlgebra.eq_sum_baseChangeDual_smul,
-  Novikov.LinearAlgebra.eq_of_forall_baseChangeUnit_eq,
-  Novikov.Descent.Abstract.DescentDatum.baseChangeFixedSections,
-  Novikov.Descent.Abstract.DescentDatum.mem_fixedSections_iff_forall_baseChange,
-  Novikov.Descent.Abstract.DescentDatum.bijective_pi_baseChangeFixedSections_of_transition,
-  Novikov.Descent.fiberFunctor,
-  Novikov.Descent.mem_fixedSections_iff_forall_fiber,
-  Novikov.Descent.fixedSectionsPi_bijective,
-  Novikov.Descent.fixedSectionsPiEquiv
-]
+lean := [Novikov.Descent.fixedSectionsPiEquiv]
 uses := [
   "def:novikov_descent_datum",
   "lem:product_coefficientwise_range",
@@ -154,13 +137,7 @@ $`x_i` by the reconstruction formula, and is fixed by the first paragraph.
 
 :::thm "thm:product_fiber_fully_faithful"
 %%%
-lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.Hom.baseChangeInternalHomIso,
-  Novikov.Descent.piFiberFunctor,
-  Novikov.Descent.piFiberFunctor.homEquiv,
-  Novikov.Descent.piFiberFunctor.homEquiv_apply,
-  Novikov.Descent.piFiberFunctor.fullyFaithful
-]
+lean := [Novikov.Descent.piFiberFunctor.fullyFaithful]
 uses := ["def:descent_datum", "lem:product_fixed_sections"]
 %%%
 *(Full faithfulness of restriction to the factors)*
@@ -184,11 +161,8 @@ The lifts of a family of isomorphisms and of its inverses are inverse by faithfu
 :::lem "lem:product_fiber_constants"
 %%%
 lean := [
-  Novikov.Descent.NovikovDescentDatum.IsConstant.fixedSectionsModule,
   Novikov.Descent.NovikovDescentDatum.IsConstant.fixedSectionsIso,
   Novikov.Descent.exists_fiber_finrank_bound,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrank,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrankEvalIso,
   Novikov.Descent.fiberFunctorConstantIso
 ]
 uses := [
@@ -223,8 +197,6 @@ idempotent, hence recovers $`P_i`. The constant functor commutes with this base 
 :::thm "thm:product_descent_is_constant"
 %%%
 lean := [
-  Novikov.Descent.constantPiIso,
-  Novikov.Descent.isConstant_of_isConstant_fiber,
   Novikov.Descent.isConstant_iff_forall_fiber,
   Novikov.Descent.isConstant_pi_of_isAlgClosed
 ]
@@ -256,10 +228,7 @@ hypothesis holds by
 
 :::thm "thm:novikov_descent_equivalence_prod_algclosed"
 %%%
-lean := [
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_pi,
-  Novikov.Descent.vectToNovikovDescentEquivalencePi
-]
+lean := [Novikov.Descent.vectToNovikovDescent_isEquivalence_pi]
 uses := ["prop:vect_to_novikov_descent_fully_faithful", "thm:product_descent_is_constant"]
 %%%
 *(Proposition 4.4: Novikov descent over products of algebraically closed fields)*

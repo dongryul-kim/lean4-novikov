@@ -4,11 +4,9 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Real
 public import Novikov.Isocrystal.Lattice
-public import Novikov.Descent.SquareZeroDeformation
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -27,12 +25,7 @@ nilradical itself need not be nilpotent.
 
 :::lem "lem:novikov_descent_nilpotent"
 %%%
-lean := [
-  Novikov.Descent.novikovDescent_squareZero_of_surjective,
-  Novikov.Descent.novikovDescentBaseChangeCompIso,
-  Novikov.Descent.novikovDescent_of_surjective_of_isNilpotent_ker,
-  Novikov.Descent.novikovDescent_nilpotent
-]
+lean := [Novikov.Descent.novikovDescent_nilpotent]
 uses := ["lem:novikov_descent_square_zero"]
 %%%
 *(Descent through a nilpotent thickening)*
@@ -195,10 +188,7 @@ projective $`A/J`-module $`P`.
 
 :::thm "thm:novikov_descent_equivalence_real"
 %%%
-lean := [
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_real,
-  Novikov.Descent.vectToNovikovDescentEquivalenceReal
-]
+lean := [Novikov.Descent.vectToNovikovDescent_isEquivalence_real]
 uses := [
   "prop:vect_to_novikov_descent_fully_faithful",
   "lem:novikov_descent_const_mod_nilpotent",

@@ -5,7 +5,6 @@ public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
 public import Novikov.Descent.CoefficientBaseChange
-public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Reduced
 
 open Verso.Genre
@@ -24,11 +23,7 @@ isocrystals.
 
 :::lem "lem:descent_isocrystal_base_change"
 %%%
-lean := [
-  Novikov.Descent.realCCoeffHom,
-  Novikov.Descent.descentFrobenius_baseChange,
-  Novikov.Descent.descentToIsocrystalBaseChangeIso
-]
+lean := [Novikov.Descent.descentToIsocrystalBaseChangeIso]
 uses := ["def:novikov_descent_datum", "thm:descent_to_isocrystal", "thm:novikov_base_change"]
 %%%
 *(Compatibility with coefficient extension)*
@@ -49,14 +44,7 @@ gives the claimed isomorphism.
 
 :::thm "thm:novikov_descent_equivalence_reduced"
 %%%
-lean := [
-  Novikov.Descent.algClosedResidueField,
-  Novikov.Descent.reducedEmbedding,
-  Novikov.Descent.reducedEmbedding_injective,
-  Novikov.Descent.descentToIsocrystal_obj_is_const_of_reduced,
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_reduced,
-  Novikov.Descent.vectToNovikovDescentEquivalenceReduced
-]
+lean := [Novikov.Descent.vectToNovikovDescent_isEquivalence_reduced]
 uses := [
   "prop:vect_to_novikov_descent_fully_faithful",
   "prop:descent_isoc_constant_compat",

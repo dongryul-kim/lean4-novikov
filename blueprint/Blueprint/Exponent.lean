@@ -4,11 +4,9 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Descent.Abstract.BaseChange.FixedSections
 public import Novikov.Descent.Exponent
 public import Novikov.Descent.Exponent.FullFaithful
 public import Novikov.Descent.Exponent.Ring
-public import Novikov.Descent.Transition
 public import Novikov.Series.Exponent
 
 open Verso.Genre
@@ -30,15 +28,9 @@ cannot acquire new exponents. No faithful flatness hypothesis is needed.
 :::defn "def:exponent_extension"
 %%%
 lean := [
-  Novikov.HasExponentSupport,
   Novikov.extendExponents,
   Novikov.restrictExponents,
-  Novikov.mem_range_extendExponents_iff,
-  Novikov.extendExponentsRingHom,
-  Novikov.extendExponents_trans,
-  Novikov.restrictExponents_trans,
-  Novikov.map_extendExponents,
-  Novikov.map_restrictExponents
+  Novikov.mem_range_extendExponents_iff
 ]
 uses := ["def:novikov_series", "thm:novikov_ring"]
 %%%
@@ -61,12 +53,8 @@ constructions respect composition of inclusions and commute with additive coeffi
 :::prop "prop:exponent_base_change"
 %%%
 lean := [
-  Novikov.extendExponents_substitute,
-  Novikov.Descent.exponentInclusionCHom,
-  Novikov.Descent.exponentInclusionExtendedCHom,
   Novikov.Descent.exponentBaseChangeFunctor,
-  Novikov.Descent.exponentConstantBaseChangeNatIso,
-  Novikov.Descent.exponentConstantBaseChangeIso
+  Novikov.Descent.exponentConstantBaseChangeNatIso
 ]
 uses := ["def:exponent_extension", "def:novikov_descent_datum", "def:constant_descent_datum"]
 %%%
@@ -92,13 +80,7 @@ comparison.
 
 :::lem "lem:exponent_fixed_sections"
 %%%
-lean := [
-  Novikov.Descent.exists_transition_exponent,
-  Novikov.Descent.hasExponentSupport_of_transition,
-  Novikov.Descent.Abstract.DescentDatum.bijective_baseChangeFixedSections_of_transition,
-  Novikov.Descent.bijective_baseChangeFixedSections_exponentInclusion,
-  Novikov.Descent.exponentFixedSectionsEquiv
-]
+lean := [Novikov.Descent.exponentFixedSectionsEquiv]
 uses := ["prop:exponent_base_change", "def:novikov_multiplication", "def:novikov_substitute"]
 %%%
 *(Extension of exponents preserves fixed sections)*
@@ -128,11 +110,7 @@ equation; at level one it gives uniqueness.
 
 :::prop "prop:exponent_fully_faithful"
 %%%
-lean := [
-  Novikov.Descent.exponentBaseChangeFunctor.homEquiv,
-  Novikov.Descent.exponentBaseChangeFunctor.homEquiv_apply,
-  Novikov.Descent.exponentBaseChangeFunctor.fullyFaithful
-]
+lean := [Novikov.Descent.exponentBaseChangeFunctor.fullyFaithful]
 uses := ["lem:exponent_fixed_sections", "def:descent_datum"]
 %%%
 *(Full faithfulness of exponent extension)*
@@ -150,9 +128,7 @@ For an isomorphism, lift both directions; faithfulness reflects the inverse iden
 :::thm "thm:novikov_descent_equivalence"
 %%%
 lean := [
-  Novikov.Descent.vectToNovikovDescent_essSurj,
   Novikov.Descent.vectToNovikovDescent_isEquivalence,
-  Novikov.Descent.vectToNovikovDescentEquivalence,
   Novikov.Descent.exponentBaseChangeFunctor_isEquivalence
 ]
 uses := [

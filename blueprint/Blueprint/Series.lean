@@ -42,7 +42,7 @@ them.
 
 :::defn "def:novikov_series"
 %%%
-lean := [Novikov.IsNovikovFinite, Novikov.IsNovikovSeries, Novikov.NovikovSeries]
+lean := [Novikov.IsNovikovFinite, Novikov.NovikovSeries]
 uses := []
 %%%
 *(Definition 2.4: multivariable Novikov series)*
@@ -165,7 +165,7 @@ and distributivity of the underlying module $`M` over $`A`.
 
 :::thm "thm:novikov_base_change"
 %%%
-lean := [Novikov.isBaseChange_toNovikovSeriesLinear, Novikov.novikovModuleBaseChangeEquiv]
+lean := [Novikov.novikovModuleBaseChangeEquiv]
 uses := ["thm:novikov_module", "lem:novikov_exact"]
 %%%
 *(Base change for Novikov series)*
@@ -210,14 +210,7 @@ $`f_\ast`.
 
 :::thm "thm:novikov_substitute_functorial"
 %%%
-lean := [
-  Novikov.substitute_id,
-  Novikov.substitute_comp,
-  Novikov.substitute_convolution,
-  Novikov.substituteRingHom,
-  Novikov.substitute_smul,
-  Novikov.substituteLinearMap
-]
+lean := [Novikov.substitute_id, Novikov.substitute_comp, Novikov.substitute_convolution]
 uses := ["def:novikov_substitute", "thm:novikov_module"]
 %%%
 *(Functoriality of substitution)*
@@ -252,11 +245,8 @@ finite sums, proving compatibility with convolution.
 %%%
 lean := [
   Novikov.OneVarNovikovSeries.isLeast_minExponent,
-  Novikov.OneVarNovikovSeries.leadingCoeff_ne_zero,
-  Novikov.OneVarNovikovSeries.coefficient_mul_minExponent_add_minExponent,
   Novikov.OneVarNovikovSeries.minExponent_mul,
-  Novikov.OneVarNovikovSeries.leadingCoeff_mul,
-  Novikov.OneVarNovikovSeries.instIsDomain
+  Novikov.OneVarNovikovSeries.leadingCoeff_mul
 ]
 uses := ["thm:novikov_ring"]
 %%%
@@ -292,14 +282,9 @@ series $`f = \sum_{d \in \Gamma} a_d t^d` such that $`a_d = 0` for all $`d < D`.
 :::thm "thm:novikov_topology"
 %%%
 lean := [
-  Novikov.OneVarNovikovSeries.instNonarchimedeanAddGroup,
   Novikov.OneVarNovikovSeries.instCompleteSpace,
-  Novikov.OneVarNovikovSeries.tendsto_iff,
-  Novikov.OneVarNovikovSeries.tendsto_truncLT,
   Novikov.OneVarNovikovSeries.hasSum_monomial,
-  Novikov.OneVarNovikovSeries.continuous_convolution,
-  Novikov.OneVarNovikovSeries.continuous_smul_series,
-  Novikov.OneVarNovikovSeries.instNonarchimedeanRing
+  Novikov.OneVarNovikovSeries.continuous_convolution
 ]
 uses := ["def:novikov_filtration", "thm:novikov_ring"]
 %%%
@@ -393,7 +378,6 @@ shows that $`a^{-1}t^{-d}\sum_{n\ge0}g^n` is an inverse of $`f`.
 :::prop "prop:novikov_power_series_units"
 %%%
 lean := [
-  Novikov.RealNovikovPowerSeries.constantCoeff_surjective,
   Novikov.RealNovikovPowerSeries.positiveIdeal_le_jacobson,
   Novikov.RealNovikovPowerSeries.isUnit_iff_constantCoeff,
   Novikov.RealNovikovPowerSeries.quotientPositiveIdealEquiv
@@ -420,7 +404,7 @@ Jacobson radical, so units lift from the quotient and maximal ideals correspond.
 
 :::defn "def:module_topology"
 %%%
-lean := [moduleTopology, IsModuleTopology]
+lean := [moduleTopology]
 uses := []
 %%%
 *(Module topology)*
@@ -433,9 +417,6 @@ axiom is imposed.
 :::thm "thm:module_topology_properties"
 %%%
 lean := [
-  IsModuleTopology.continuous_of_linearMap,
-  IsModuleTopology.isOpenMap_of_surjective,
-  Novikov.Topology.isModuleTopology_of_split,
   Novikov.Topology.isWeak_of_finite_projective,
   Novikov.Topology.t2Space_of_projective
 ]
@@ -532,7 +513,6 @@ the constant term. Thus $`M` is a retract of a free module, hence projective.
 %%%
 lean := [
   Novikov.projective_of_realNovikovSeries,
-  Novikov.module_finitePresentation_of_realNovikovSeries,
   Novikov.OneVarNovikovSeries.instIsModuleTopology
 ]
 uses := [

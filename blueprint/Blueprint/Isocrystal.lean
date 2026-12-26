@@ -4,7 +4,6 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Isocrystal.Abstract.Category
 public import Novikov.Isocrystal.Abstract.Dual
 public import Novikov.Isocrystal.Basic
 public import Novikov.Isocrystal.Constant
@@ -76,10 +75,7 @@ contribute to each coefficient on the two sides.
 
 :::lem "lem:coordinate_frobenius_fixed"
 %%%
-lean := [
-  Novikov.coordinateFrobenius_fixed_vanish,
-  Novikov.coordinateFrobenius_eq_self_iff_mem_range_substitute
-]
+lean := [Novikov.coordinateFrobenius_eq_self_iff_mem_range_substitute]
 uses := ["lem:coordinate_frobenius_substitute", "def:novikov_series"]
 %%%
 *(Fixed points of coordinate Frobenius)*
@@ -116,11 +112,6 @@ one-variable case ($`\iota = \ast`) of the coordinate Frobenius of
 lean := [
   Novikov.frobeniusRingHom,
   Novikov.frobenius_continuous,
-  Novikov.frobenius_iterate_eq,
-  Novikov.RealNovikovSeries.minExponent_frobenius,
-  Novikov.RealNovikovSeries.leadingCoeff_frobenius,
-  Novikov.RealNovikovSeries.frobenius_truncLT,
-  Novikov.frobenius_iterate_tendsto_zero,
   Novikov.frobenius_iterate_tendsto_const
 ]
 uses := ["def:frobenius", "thm:novikov_ring", "lem:novikov_leading_terms", "thm:novikov_topology"]
@@ -157,12 +148,7 @@ Let $`A` be a commutative ring. A _Novikov isocrystal_ over $`A` consists of
 :::lem "lem:novikov_isocrystal_category"
 %%%
 lean := [
-  Novikov.NovikovIsocrystal.Hom,
-  Novikov.Isocrystal.Abstract.SemilinearModule.instCategory,
-  Novikov.Isocrystal.Abstract.SemilinearModule.instPreadditive,
-  Novikov.NovikovIsocrystal.internalHom,
   Novikov.Isocrystal.Abstract.SemilinearModule.homAddEquivFixedSections,
-  Novikov.Isocrystal.Abstract.SemilinearModule.doubleDualNatIso,
   Novikov.Isocrystal.Abstract.SemilinearModule.dualEquivalence
 ]
 uses := ["def:novikov_isocrystal"]
@@ -188,8 +174,6 @@ is an isomorphism by finite projectivity, so duality is its own contravariant in
 %%%
 lean := [
   Novikov.NovikovIsocrystal.constantInternalHomIso,
-  Novikov.NovikovIsocrystal.IsConstant.internalHom,
-  Novikov.NovikovIsocrystal.constantDualIso,
   Novikov.NovikovIsocrystal.isConstant_dual_iff
 ]
 uses := ["lem:novikov_isocrystal_category"]
@@ -248,11 +232,7 @@ $`A`-linear map.
 
 :::lem "lem:contraction_fixed_point"
 %%%
-lean := [
-  Novikov.contractionOperator,
-  Novikov.contractionOperator_estimate,
-  Novikov.contractionOperator_fixed
-]
+lean := [Novikov.contractionOperator_fixed]
 uses := ["def:frobenius", "def:novikov_filtration", "thm:novikov_topology", "thm:novikov_field"]
 %%%
 *(A fixed point for the contraction operator)*
@@ -288,11 +268,7 @@ filtration eventually identifies the degree-zero coefficients of $`b_j` and $`b`
 
 :::lem "lem:fixed_point_gives_frobenius_eigenvector"
 %%%
-lean := [
-  Novikov.bSeq,
-  Novikov.bSeq_last_eq_contractionOperator,
-  Novikov.exists_frobenius_eigenvector_of_fixed_point
-]
+lean := [Novikov.exists_frobenius_eigenvector_of_fixed_point]
 uses := ["def:novikov_isocrystal", "lem:contraction_fixed_point"]
 %%%
 *(A contraction fixed point gives an eigenvector)*
@@ -402,10 +378,7 @@ the reverse inclusion.
 
 :::thm "prop:injective_descent_of_constancy"
 %%%
-lean := [
-  Novikov.NovikovIsocrystal.isConstant_of_isClosedEmbedding,
-  Novikov.NovikovIsocrystal.IsConstant.of_baseChange
-]
+lean := [Novikov.NovikovIsocrystal.IsConstant.of_baseChange]
 uses := [
   "def:novikov_isocrystal",
   "lem:frobenius_limit",

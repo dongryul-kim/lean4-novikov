@@ -13,6 +13,7 @@ package Blueprint where
     ⟨`warningAsError, true⟩,
     ⟨`weak.verso.blueprint.project, "Novikov"⟩,
     ⟨`weak.verso.blueprint.subNumberingPrefix, "first"⟩,
+    ⟨`weak.verso.blueprint.foldCodeBlocks, true⟩,
     ⟨`weak.verso.blueprint.externalCode.strictResolve, true⟩,
     ⟨`weak.verso.blueprint.policies,
       "[{\"kind\":\"formalization\",\"sourceOrigin\":\"Novikov\",\"sourceFormat\":\"verso\",\

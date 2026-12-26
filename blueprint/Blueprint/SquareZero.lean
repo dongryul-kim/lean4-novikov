@@ -4,13 +4,10 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization
-public import Novikov.Descent.Normalization.EndBaseChange
 public import Novikov.Descent.SquareZero
 public import Novikov.Descent.SquareZeroDeformation
 public import Novikov.RingTheory.ModuleLifting
-public import Novikov.Series.Restrict
 public import Novikov.Series.Ring
 public import Novikov.Series.SquareZero
 
@@ -35,10 +32,8 @@ finite projective modules and an additive Čech calculation for Novikov series.
 :::lem "lem:square_zero_base_change"
 %%%
 lean := [
-  Novikov.RingTheory.reductionMap,
   Novikov.RingTheory.reductionMap_surjective,
   Novikov.RingTheory.reductionMap_ker,
-  Novikov.RingTheory.baseChangeMap_eq_zero_iff,
   Novikov.RingTheory.comp_eq_zero_of_baseChangeMap_eq_zero
 ]
 uses := []
@@ -69,13 +64,8 @@ contained in $`KM`. Hence the image of $`u\circ v` is contained in $`K^2N=0`.
 :::lem "lem:vect_square_zero_deform"
 %%%
 lean := [
-  Novikov.RingTheory.baseChangeMap_surjective_of_projective,
-  Novikov.RingTheory.isNilpotent_of_baseChangeMap_eq_zero,
-  Novikov.RingTheory.bijective_of_baseChangeMap_bijective,
   Novikov.RingTheory.exists_linearEquiv_lift_of_isNilpotent_ker,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_isNilpotent_ker,
-  Novikov.RingTheory.exists_linearEquiv_lift_of_quotient_sq,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_quotient_sq
+  Novikov.LinearAlgebra.FiniteProjectiveModule.exists_lift_of_isNilpotent_ker
 ]
 uses := ["lem:square_zero_base_change"]
 %%%
@@ -143,11 +133,7 @@ two such series is a finite sum of products of elements of $`\ker(q)`, and there
 
 :::lem "lem:additive_novikov_cech_coboundary"
 %%%
-lean := [
-  Novikov.restrictFirstAxis,
-  Novikov.restrictFirstAxis_apply,
-  Novikov.Descent.additive_cocycle_eq_coboundary
-]
+lean := [Novikov.Descent.additive_cocycle_eq_coboundary]
 uses := ["def:novikov_substitute", "thm:novikov_substitute_functorial"]
 %%%
 *(Additive Novikov Čech cocycles are coboundaries)*
@@ -174,10 +160,6 @@ Rearranging gives the desired identity at every $`(a,b)`, including the origin.
 :::lem "lem:endomorphism_novikov_cech_coboundary"
 %%%
 lean := [
-  Novikov.Descent.normalizedEndSeriesEquiv,
-  Novikov.Descent.normalizedEndSeriesEquiv_substitute,
-  Novikov.Descent.normalizedEndSeriesEquiv_coefficientEndBaseChange,
-  Novikov.Descent.firstAxisEnd,
   Novikov.Descent.eq_sub_firstAxisEnd_of_is_add_cocycle,
   Novikov.Descent.coefficientEndBaseChange_firstAxisEnd
 ]
@@ -216,12 +198,7 @@ as well.
 
 :::lem "lem:normalized_constant_descent"
 %%%
-lean := [
-  Novikov.Descent.normalizedPhi,
-  Novikov.Descent.normalizedPhi_constant,
-  Novikov.Descent.normalizedPhi_cocycle,
-  Novikov.Descent.vectToNovikovDescentBaseChangeIso
-]
+lean := [Novikov.Descent.normalizedPhi_constant, Novikov.Descent.normalizedPhi_cocycle]
 uses := ["def:novikov_descent_datum", "def:constant_descent_functor", "thm:novikov_base_change"]
 %%%
 *(Normalization of a constant underlying module)*

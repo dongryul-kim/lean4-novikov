@@ -64,6 +64,7 @@ def main (args : List String) : IO UInt32 := do
   let js ← IO.FS.readFile "theme.js"
   blueprintMainWithPreviewData doc.text args impls
     (config := {
+      htmlDepth := 1
       extraCssFiles := { { filename := "novikov-theme.css", contents := ⟨css⟩ } }
       extraJsFiles := { { filename := "novikov-theme.js", contents := ⟨js⟩, sourceMap? := none } }
     })

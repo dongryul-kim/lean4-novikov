@@ -5,14 +5,10 @@ public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
 public import Novikov.Descent.Abstract.Basic
-public import Novikov.Descent.Abstract.Category
 public import Novikov.Descent.Abstract.CosimplicialRing
 public import Novikov.Descent.Abstract.Constant
-public import Novikov.Descent.Abstract.Effectiveness
 public import Novikov.Descent.Abstract.FullFaithful
 public import Novikov.Descent.Abstract.InternalHom
-public import Novikov.Descent.Abstract.Recovery
-public import Novikov.Descent.Abstract.RightAction
 public import Novikov.Descent.Abstract.StructureSheaf
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Constant
@@ -23,7 +19,6 @@ public import Novikov.Descent.Isocrystal.FaceEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
 public import Novikov.Descent.Recovery.Diagram
-public import Novikov.Descent.Recovery.RingEqualizer
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -73,12 +68,7 @@ For a ring homomorphism $`\pi^\ast \colon R \to S`, we write $`\pi^\ast M = S \o
 %%%
 lean := [
   Novikov.Descent.Abstract.DescentDatum,
-  Novikov.Descent.Abstract.DescentDatum.Hom,
-  Novikov.Descent.Abstract.DescentDatum.instCategory,
-  Novikov.Descent.Abstract.DescentDatum.internalHom,
   Novikov.Descent.Abstract.DescentDatum.fixedSections,
-  Novikov.Descent.Abstract.DescentDatum.forgetDescent,
-  Novikov.Descent.Abstract.DescentDatum.fixedSectionsFunctor,
   Novikov.Descent.Abstract.DescentDatum.homAddEquivFixedSections
 ]
 uses := ["def:cosimplicial_ring"]
@@ -99,12 +89,7 @@ $`\underline{\operatorname{Hom}}(M,N)`.
 
 :::lem "lem:structure_sheaf_fixed_sections"
 %%%
-lean := [
-  Novikov.Descent.Abstract.structureSheaf,
-  Novikov.Descent.Abstract.structureSheaf_delta_one,
-  Novikov.Descent.Abstract.DescentDatum.homStructureSheafEquivFixedSections,
-  Novikov.Descent.Abstract.DescentDatum.homStructureSheafEquivFixedSections_naturality
-]
+lean := [Novikov.Descent.Abstract.DescentDatum.homStructureSheafEquivFixedSections]
 uses := ["def:descent_datum"]
 %%%
 *(The structure sheaf represents fixed sections)*
@@ -150,8 +135,7 @@ the composition of associativity isomorphisms $`\pi_1^\ast(R_1 \otimes_{R_0} M) 
 %%%
 lean := [
   Novikov.Descent.Abstract.DescentDatum.constantFunctor,
-  Novikov.Descent.Abstract.DescentDatum.constantInternalHomIso,
-  Novikov.Descent.Abstract.DescentDatum.constantInternalHomNatIso
+  Novikov.Descent.Abstract.DescentDatum.constantInternalHomIso
 ]
 uses := ["def:constant_descent_datum"]
 %%%
@@ -165,12 +149,7 @@ It preserves internal Hom: $`\underline{\operatorname{Hom}}(\operatorname{Const}
 :::lem "lem:constant_descent_fixed_sections"
 %%%
 lean := [
-  Novikov.Descent.Abstract.DescentDatum.fixedSectionsSubmodule,
-  Novikov.Descent.Abstract.DescentDatum.fixedSectionsModuleFunctor,
-  Novikov.Descent.Abstract.DescentDatum.homOfFixedSections,
   Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections,
-  Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections_naturality_left,
-  Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections_naturality_right,
   Novikov.Descent.Abstract.DescentDatum.fixedSectionsEval
 ]
 uses := ["def:constant_descent_functor", "lem:structure_sheaf_fixed_sections"]
@@ -200,12 +179,7 @@ and postcomposition acts on $`f(p)`, proving naturality in both variables.
 
 :::thm "thm:constant_descent_fully_faithful"
 %%%
-lean := [
-  Novikov.Descent.Abstract.equalizerRingHom,
-  Novikov.Descent.Abstract.DescentDatum.constantFixedSectionsEquiv,
-  Novikov.Descent.Abstract.DescentDatum.constantHomEquiv,
-  Novikov.Descent.Abstract.DescentDatum.constantFunctor.fullyFaithful
-]
+lean := [Novikov.Descent.Abstract.DescentDatum.constantFunctor.fullyFaithful]
 uses := ["lem:constant_descent_fixed_sections"]
 %%%
 *(Abstract constant descent is fully faithful)*
@@ -232,11 +206,7 @@ $`\operatorname{Const}(N)` is therefore the base change of a unique linear map $
 
 :::defn "def:novikov_descent_datum"
 %%%
-lean := [
-  Novikov.Descent.novikovCosimplicialRing,
-  Novikov.Descent.novikovExtendedCosimplicialRing,
-  Novikov.Descent.NovikovDescentDatum
-]
+lean := [Novikov.Descent.novikovCosimplicialRing, Novikov.Descent.NovikovDescentDatum]
 uses := [
   "def:cosimplicial_ring",
   "def:novikov_series",
@@ -264,10 +234,7 @@ cosimplicial ring.
 
 :::lem "lem:novikov_equalizer"
 %%%
-lean := [
-  Novikov.Descent.novikovCosimplicialRing_equalizer,
-  Novikov.Descent.novikovExtendedCosimplicialRing_equalizer_bijective
-]
+lean := [Novikov.Descent.novikovExtendedCosimplicialRing_equalizer_bijective]
 uses := ["def:novikov_descent_datum"]
 %%%
 *(The Novikov equalizer)*
@@ -312,13 +279,7 @@ $`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)` for every commutative ring $`A`.
 
 :::lem "lem:pi2_module_equalizer"
 %%%
-lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.SplitSecondFace.equalizer,
-  Novikov.Descent.novikovSplitSecondFace,
-  Novikov.Descent.mem_range_secondFaceUnit_iff,
-  Novikov.Descent.realEffectiveSecondFace,
-  Novikov.Descent.realEffectiveSecondFaceEqualizer
-]
+lean := [Novikov.Descent.mem_range_secondFaceUnit_iff]
 uses := ["def:novikov_descent_datum", "thm:novikov_substitute_functorial"]
 %%%
 *(The second-face module equalizer)*
@@ -345,15 +306,7 @@ $`1\otimes m` are $`1\otimes m`. No flatness is needed.
 
 :::defn "def:face_frobenius"
 %%%
-lean := [
-  Novikov.Descent.F2,
-  Novikov.Descent.F3,
-  Novikov.Descent.F2Equiv_fixes_π₁,
-  Novikov.Descent.F2Equiv_intertwines_π₂,
-  Novikov.Descent.F3Equiv_fixes_π₁₂,
-  Novikov.Descent.F3Equiv_intertwines_π₁₃,
-  Novikov.Descent.F3Equiv_intertwines_π₂₃
-]
+lean := [Novikov.Descent.F2, Novikov.Descent.F3]
 uses := [
   "def:novikov_descent_datum",
   "def:coordinate_frobenius",
@@ -391,10 +344,7 @@ $`F_3`-semilinear bijection $`F_{M,3} = \pi_{13}^\ast\varphi \circ (\mathrm{id}_
 
 :::lem "lem:fm3_cocycle"
 %%%
-lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.RightAction.action₃₁₃_eq_action₃₂₃,
-  Novikov.Descent.FM3_apply
-]
+lean := [Novikov.Descent.FM3_apply]
 uses := ["def:face_frobenius_action", "def:descent_datum"]
 %%%
 *(Cocycle invariance of the three-variable Frobenius)*
@@ -411,12 +361,7 @@ that $`F_3` fixes $`\pi_{12}^\ast`.
 
 :::thm "thm:descent_frobenius"
 %%%
-lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer.equiv,
-  Novikov.Descent.Abstract.CosimplicialRing.RightAction.action₂_mem_equalizer_iff,
-  Novikov.Descent.Abstract.CosimplicialRing.RightAction.descendedAction,
-  Novikov.Descent.descentFrobenius
-]
+lean := [Novikov.Descent.descentFrobenius, Novikov.Descent.descentFrobenius_spec]
 uses := ["lem:pi2_module_equalizer", "def:face_frobenius_action", "lem:fm3_cocycle"]
 %%%
 *(The descended Frobenius)*
@@ -471,10 +416,7 @@ underlying maps are.
 
 :::prop "prop:descent_isoc_constant_compat"
 %%%
-lean := [
-  Novikov.Descent.descentToIsocrystalCompVectToNovikovDescentIso,
-  Novikov.Descent.descentToIsocrystalVectToNovikovDescentObjIso
-]
+lean := [Novikov.Descent.descentToIsocrystalCompVectToNovikovDescentIso]
 uses := [
   "thm:descent_to_isocrystal",
   "def:constant_descent_functor",
@@ -500,12 +442,7 @@ tensors.) Naturality holds on pure tensors.
 
 :::lem "lem:recovery_diagram"
 %%%
-lean := [
-  Novikov.Descent.F2_eq_self_iff_mem_range_π₁,
-  Novikov.Descent.F3_eq_self_iff_mem_range_π₁₂,
-  Novikov.Descent.recoveryDiagram,
-  Novikov.Descent.RecoveryDiagram
-]
+lean := [Novikov.Descent.RecoveryDiagram, Novikov.Descent.recoveryDiagram]
 uses := [
   "def:novikov_descent_datum",
   "def:face_frobenius_action",
@@ -547,12 +484,7 @@ bottom row gives the two equalizers in the diagram.
 
 :::lem "lem:isocrystal_maps_preserve_descent"
 %%%
-lean := [
-  Novikov.Descent.Abstract.DescentDatum.recoverBottomMap_naturality_of_mem_range_delta,
-  Novikov.Descent.Abstract.DescentDatum.commute_φ_of_mem_range_delta,
-  Novikov.Descent.Abstract.CosimplicialRing.RightAction.commute_φ_of_commute_descendedAction,
-  Novikov.Descent.commute_φ_of_commute_frobenius
-]
+lean := [Novikov.Descent.commute_φ_of_commute_frobenius]
 uses := ["lem:recovery_diagram", "thm:descent_frobenius"]
 %%%
 *(Isocrystal morphisms preserve descent data)*
@@ -587,10 +519,7 @@ first on pure tensors and then everywhere by linearity.
 
 :::prop "prop:descent_to_isoc_fully_faithful"
 %%%
-lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.RightAction.fullyFaithful,
-  Novikov.Descent.descentToIsocrystalFullyFaithful
-]
+lean := [Novikov.Descent.descentToIsocrystalFullyFaithful]
 uses := ["thm:descent_to_isocrystal", "lem:isocrystal_maps_preserve_descent"]
 %%%
 *(Proposition 4.2: full faithfulness of descent to isocrystals)*

@@ -8,7 +8,6 @@ public import Novikov.Descent.AlgClosed
 public import Novikov.Descent.AlgClosed.Frobenius
 public import Novikov.Descent.AlgClosed.LinearAlgebra
 public import Novikov.Descent.AlgClosed.Triangular
-public import Novikov.Descent.Constancy
 public import Novikov.Isocrystal.Field.Triangular
 
 open Verso.Genre
@@ -101,7 +100,6 @@ $`x`, is a unit.
 :::lem "lem:descent_fixed_solutions_span"
 %%%
 lean := [
-  Novikov.Descent.MatrixFixedSpans,
   Novikov.Descent.matrixFixedSpans_of_descent,
   Novikov.Descent.MatrixFixedSpans.exists_fixed_ne_zero
 ]
@@ -132,12 +130,7 @@ value on the $`k`-th standard basis vector.
 
 :::lem "lem:split_frobenius_extension"
 %%%
-lean := [
-  Novikov.Descent.extractTDegreeZero,
-  Novikov.Descent.exists_extension_solution,
-  Novikov.Descent.blockCoordinates,
-  Novikov.Descent.blockCoordinates_mulVec
-]
+lean := [Novikov.Descent.exists_extension_solution, Novikov.Descent.blockCoordinates_mulVec]
 uses := [
   "def:novikov_series",
   "def:frobenius",
@@ -182,11 +175,7 @@ after applying $`\pi_2^\ast` and replacing $`F` by $`F_2`.
 
 :::lem "lem:triangular_frobenius_trivial"
 %%%
-lean := [
-  Novikov.Descent.MatrixFixedSpans.split_last,
-  Novikov.Descent.MatrixFixedSpans.upperLeft_of_split,
-  Novikov.Descent.triangular_matrix_conjugates_to_identity
-]
+lean := [Novikov.Descent.triangular_matrix_conjugates_to_identity]
 uses := [
   "lem:f2_eigen_rigidity",
   "lem:descent_fixed_solutions_span",
@@ -256,12 +245,7 @@ to coordinatewise $`F`. Thus $`I` is isomorphic to the constant isocrystal on $`
 
 :::thm "thm:novikov_descent_equivalence_algclosed"
 %%%
-lean := [
-  Novikov.Descent.isConstant_descentToIsocrystal_obj_iff,
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_of_isConstant_descentToIsocrystal,
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_algClosed,
-  Novikov.Descent.vectToNovikovDescentEquivalenceAlgClosed
-]
+lean := [Novikov.Descent.vectToNovikovDescent_isEquivalence_algClosed]
 uses := [
   "prop:vect_to_novikov_descent_fully_faithful",
   "prop:descent_to_isoc_fully_faithful",
