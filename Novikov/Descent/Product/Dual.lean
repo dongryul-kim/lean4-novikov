@@ -4,8 +4,9 @@ public import Novikov.Descent.Product.Fiber
 public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom and duality)
 public import Novikov.Descent.Abstract.Dual -- shake: keep (dual isomorphisms)
-public import Novikov.Descent.Abstract.DualBaseChange
+public import Novikov.Descent.Abstract.BaseChange.Dual
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent)
 
 /-!
 # Duals of uniformly bounded products
@@ -148,27 +149,27 @@ universe u
 
 /-- Evaluating the constant-descent dual comparison on a pure tensor computes by
 base-changing the ordinary coefficient-level pairing. -/
-lemma constantDescentDatum_dual_hom_map_eval (E : ExtendedCosimplicialRing)
+lemma constantDualIso_hom_map_eval (E : ExtendedCosimplicialRing)
     (P Q : FiniteProjectiveModule E.R₀)
     (e : Q ≅ FiniteProjectiveModule.dual E.R₀ P)
     (q : Q.M) (p : P.M) :
-    (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
-        ((constantDescentDatumMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
+    (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+        ((DescentDatum.constantMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
           ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; (1 : E.R₁) ⊗ₜ[E.R₀] q))))
       ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; (1 : E.R₁) ⊗ₜ[E.R₀] p)) =
     E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
       (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p) := by
   let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  change (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
-        ((constantDescentDatumMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
+  change (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+        ((DescentDatum.constantMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
           ((1 : E.R₁) ⊗ₜ[E.R₀] q)))
       ((1 : E.R₁) ⊗ₜ[E.R₀] p) = E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
         (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p)
-  rw [constantDescentDatumMap_toLinearMap]
-  change (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
+  rw [DescentDatum.constantMap_toLinearMap]
+  change (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
         ((LinearMap.baseChange E.R₁ (show Q.M →ₗ[E.R₀]
           (FiniteProjectiveModule.dual E.R₀ P).M from e.hom))
           ((1 : E.R₁) ⊗ₜ[E.R₀] q)))
@@ -178,8 +179,8 @@ lemma constantDescentDatum_dual_hom_map_eval (E : ExtendedCosimplicialRing)
     (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom)
     (1 : E.R₁) q
   rw [hb]
-  rw [constantDescentDatum_dual_hom_toLinearMap]
-  change (constantDescentDatumUnitIso E).hom.toLinearMap
+  rw [DescentDatum.constantDualIso_hom_toLinearMap]
+  change (DescentDatum.constantSelfIso E).hom.toLinearMap
       (((homBaseChangeEquiv (R := E.R₀) (M := P.M) (N := E.R₀) E.R₁)
         ((1 : E.R₁) ⊗ₜ[E.R₀] (show P.M →ₗ[E.R₀] E.R₀ from
           (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q)))
@@ -187,38 +188,38 @@ lemma constantDescentDatum_dual_hom_map_eval (E : ExtendedCosimplicialRing)
     E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
       (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p)
   rw [homBaseChangeEquiv_tmul]
-  simp only [constantDescentDatumUnitIso_hom_toLinearMap, one_smul]
-  change (constantDescentDatumUnitIso E).hom.toLinearMap
+  simp only [DescentDatum.constantSelfIso_hom_toLinearMap, one_smul]
+  change (DescentDatum.constantSelfIso E).hom.toLinearMap
       ((1 : E.R₁) ⊗ₜ[E.R₀]
         ((show P.M →ₗ[E.R₀] E.R₀ from
           (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p)) =
     E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
       (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p)
-  rw [constantDescentDatumUnitIso_hom_tmul]
+  rw [DescentDatum.constantSelfIso_hom_tmul]
   rw [mul_one]
 
-/-- Scalar version of `constantDescentDatum_dual_hom_map_eval`. -/
-private lemma constantDescentDatum_dual_hom_map_eval_tmul (E : ExtendedCosimplicialRing)
+/-- Scalar version of `constantDualIso_hom_map_eval`. -/
+private lemma constantDualIso_hom_map_eval_tmul (E : ExtendedCosimplicialRing)
     (P Q : FiniteProjectiveModule E.R₀)
     (e : Q ≅ FiniteProjectiveModule.dual E.R₀ P)
     (t : E.R₁) (q : Q.M) (p : P.M) :
-    (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
-        ((constantDescentDatumMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
+    (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+        ((DescentDatum.constantMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
           ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; t ⊗ₜ[E.R₀] q))))
       ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; (1 : E.R₁) ⊗ₜ[E.R₀] p)) =
     t * E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
       (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p) := by
   let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  change (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
-        ((constantDescentDatumMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
+  change (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+        ((DescentDatum.constantMap E Q (FiniteProjectiveModule.dual E.R₀ P) e.hom).toLinearMap
           (t ⊗ₜ[E.R₀] q)))
       ((1 : E.R₁) ⊗ₜ[E.R₀] p) = t * E.π₀ ((show P.M →ₗ[E.R₀] E.R₀ from
         (show Q.M →ₗ[E.R₀] (FiniteProjectiveModule.dual E.R₀ P).M from e.hom) q) p)
-  rw [constantDescentDatumMap_toLinearMap]
-  change (show Module.Dual E.R₁ (constantDescentDatum E P.M).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
+  rw [DescentDatum.constantMap_toLinearMap]
+  change (show Module.Dual E.R₁ (DescentDatum.constant E P.M).M from
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
         ((LinearMap.baseChange E.R₁ (show Q.M →ₗ[E.R₀]
           (FiniteProjectiveModule.dual E.R₀ P).M from e.hom))
           (t ⊗ₜ[E.R₀] q)))
@@ -266,7 +267,7 @@ lemma fiberDescentDatumDualHom_toLinearMap
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I) :
     (fiberDescentDatumDualHom K M i).toLinearMap =
       (fiberDescentDatumDualLinearEquiv K M i).toLinearMap := by
-  exact CosimplicialRingHom.baseChangeDualHom_toLinearMap (fiberRealCHom K i) M
+  exact CosimplicialRing.Hom.baseChangeDualHom_toLinearMap (fiberRealCHom K i) M
 
 omit [∀ i, IsAlgClosed (K i)] in
 /-- The canonical descent-level identification of the fiber of `M.dual` with the
@@ -274,9 +275,7 @@ dual of the fiber of `M`, induced by abstract dual/base-change compatibility. -/
 noncomputable def fiberDescentDatumDualCanonicalIso
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) (i : I) :
     fiberDescentDatum K M.dual i ≅ (fiberDescentDatum K M i).dual :=
-  DescentDatum.isoOfLinearEquiv (fiberDescentDatumDualHom K M i)
-    (fiberDescentDatumDualLinearEquiv K M i)
-    (fiberDescentDatumDualHom_toLinearMap K M i)
+  (fiberRealCHom K i).baseChangeDualIso M
 
 omit [∀ i, IsAlgClosed (K i)] in
 @[simp]
@@ -364,9 +363,9 @@ private noncomputable def fiberConstDescentDatumDualIsoOf
   letI : Module.Projective E.R₀ P.M := P.instProjective
   let eDualConst : Ftor.obj (FiniteProjectiveModule.dual (K i) P) ≅
       (fiberConstDescentDatum K M i).dual := by
-    change constantDescentDatum E (P.M →ₗ[E.R₀] E.R₀) ≅
-      (constantDescentDatum E P.M).dual
-    exact Abstract.constantDescentDatumDual E P.M
+    change DescentDatum.constant E (P.M →ₗ[E.R₀] E.R₀) ≅
+      (DescentDatum.constant E P.M).dual
+    exact Abstract.DescentDatum.constantDualIso E P.M
   exact ((fiberConstIso K M.dual i).trans hDual).trans
     ((DescentDatum.dualIso (fiberConstIso K M i)).trans eDualConst.symm)
 
@@ -463,10 +462,10 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
   let e := fiberConstModuleDualIsoOf K M i hDual
   let eDualConst : Ftor.obj (FiniteProjectiveModule.dual (K i) P) ≅
       (fiberConstDescentDatum K M i).dual := by
-    change constantDescentDatum E (P.M →ₗ[E.R₀] E.R₀) ≅
-      (constantDescentDatum E P.M).dual
-    exact Abstract.constantDescentDatumDual E P.M
-  have heval := constantDescentDatum_dual_hom_map_eval_tmul E P Q e t q p
+    change DescentDatum.constant E (P.M →ₗ[E.R₀] E.R₀) ≅
+      (DescentDatum.constant E P.M).dual
+    exact Abstract.DescentDatum.constantDualIso E P.M
+  have heval := constantDualIso_hom_map_eval_tmul E P Q e t q p
   have hmap := fiberConstModuleDualIsoOf_mapIso K M i hDual
   have hhom := congrArg Iso.hom hmap
   have happ := LinearMap.congr_fun (congrArg DescentDatum.Hom.toLinearMap hhom)
@@ -479,13 +478,13 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
         eDualConst.hom.toLinearMap
           (((fiberConstIso K M.dual i).hom ≫ hDual.hom ≫
             (DescentDatum.dualIso (fiberConstIso K M i)).hom ≫
-            (constantDescentDatumDual E P.M).inv).toLinearMap
+            (DescentDatum.constantDualIso E P.M).inv).toLinearMap
             (t ⊗ₜ[E.R₀] q)))
         ((1 : E.R₁) ⊗ₜ[E.R₀] p) = η ((1 : E.R₁) ⊗ₜ[E.R₀] p) := by
     rw [← hθ]
     change (show Module.Dual E.R₁ (fiberConstDescentDatum K M i).M from
-      (constantDescentDatumDual E P.M).hom.toLinearMap
-        ((constantDescentDatumDual E P.M).inv.toLinearMap
+      (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+        ((DescentDatum.constantDualIso E P.M).inv.toLinearMap
           ((DescentDatum.dualIso (fiberConstIso K M i)).hom.toLinearMap
             (hDual.hom.toLinearMap
               ((fiberConstIso K M.dual i).hom.toLinearMap
@@ -498,9 +497,9 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
       exact congrArg DescentDatum.Hom.toLinearMap (fiberConstIso K M.dual i).inv_hom_id
     have h₂ : hDual.hom.toLinearMap.comp hDual.inv.toLinearMap = LinearMap.id := by
       exact congrArg DescentDatum.Hom.toLinearMap hDual.inv_hom_id
-    have h₃ : (constantDescentDatumDual E P.M).hom.toLinearMap.comp
-          (constantDescentDatumDual E P.M).inv.toLinearMap = LinearMap.id := by
-      exact congrArg DescentDatum.Hom.toLinearMap (constantDescentDatumDual E P.M).inv_hom_id
+    have h₃ : (DescentDatum.constantDualIso E P.M).hom.toLinearMap.comp
+          (DescentDatum.constantDualIso E P.M).inv.toLinearMap = LinearMap.id := by
+      exact congrArg DescentDatum.Hom.toLinearMap (DescentDatum.constantDualIso E P.M).inv_hom_id
     have h₄ : (fiberConstIso K M i).inv.toLinearMap.comp
           (fiberConstIso K M i).hom.toLinearMap = LinearMap.id := by
       exact congrArg DescentDatum.Hom.toLinearMap (fiberConstIso K M i).hom_inv_id
@@ -512,8 +511,8 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
     rw [show hDual.hom.toLinearMap
           (hDual.inv.toLinearMap (η.comp (fiberConstIso K M i).inv.toLinearMap)) =
         η.comp (fiberConstIso K M i).inv.toLinearMap from LinearMap.congr_fun h₂ _]
-    rw [show (constantDescentDatumDual E P.M).hom.toLinearMap
-          ((constantDescentDatumDual E P.M).inv.toLinearMap
+    rw [show (DescentDatum.constantDualIso E P.M).hom.toLinearMap
+          ((DescentDatum.constantDualIso E P.M).inv.toLinearMap
             ((DescentDatum.dualIso (fiberConstIso K M i)).hom.toLinearMap
               (η.comp (fiberConstIso K M i).inv.toLinearMap))) =
         (DescentDatum.dualIso (fiberConstIso K M i)).hom.toLinearMap
@@ -532,7 +531,7 @@ lemma fiberConstModuleDualIsoOf_pairing_of_tmul_tmul
         eDualConst.hom.toLinearMap
           (((fiberConstIso K M.dual i).hom ≫ hDual.hom ≫
             (DescentDatum.dualIso (fiberConstIso K M i)).hom ≫
-            (constantDescentDatumDual E P.M).inv).toLinearMap
+            (DescentDatum.constantDualIso E P.M).inv).toLinearMap
             (t ⊗ₜ[E.R₀] q)))
         ((1 : E.R₁) ⊗ₜ[E.R₀] p) := by
     convert happ3 using 1 <;> rfl
@@ -697,9 +696,9 @@ noncomputable def productConstDescentDatumDualIso
     (productConstModule K M).instFinite
   letI : Module.Projective E.R₀ (productConstModule K M).M :=
     (productConstModule K M).instProjective
-  change constantDescentDatum E ((productConstModule K M).M →ₗ[E.R₀] E.R₀) ≅
-    (constantDescentDatum E (productConstModule K M).M).dual
-  exact Abstract.constantDescentDatumDual E (productConstModule K M).M
+  change DescentDatum.constant E ((productConstModule K M).M →ₗ[E.R₀] E.R₀) ≅
+    (DescentDatum.constant E (productConstModule K M).M).dual
+  exact Abstract.DescentDatum.constantDualIso E (productConstModule K M).M
 
 end
 

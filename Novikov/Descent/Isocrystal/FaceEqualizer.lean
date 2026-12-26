@@ -1,13 +1,11 @@
 module
 
 public import Novikov.Descent.Basic
-public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)
-public import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (equalizers)
+public import Novikov.Descent.Abstract.Effectiveness
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Restrict
-import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # The second-face equalizer for the real Novikov cosimplicial ring
@@ -54,63 +52,6 @@ lemma novikovCosimplicialRing_equalizer_π₂ (x : (realC A).R₂)
     (novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictSecondAxis x) d).symm)
   exact if_congr Iff.rfl (Novikov.restrictSecondAxis_apply x (fun _ => d 1)).symm rfl
 
-/-- The second face map `π₂ : R₁ → R₂` as an `R₁`-linear map, where `R₂`
-is an `R₁`-module via `π₂`. -/
-noncomputable def π₂Linear :=
-  letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-  Algebra.linearMap (realC A).R₁ (realC A).R₂
-
-/-- The face map `π₁₃ : R₂ → R₃` as an `R₁`-linear map, using `π₂` on `R₂`
-and `ρ₃` on `R₃`. -/
-noncomputable def π₁₃Linear :=
-  letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-  letI : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₃.toAlgebra
-  -- `π₁₃` is an `R₁`-algebra hom via `ρ₃ = π₁₃ ∘ π₂` (here non-definitional).
-  AlgHom.toLinearMap
-    ({ (realC A).π₁₃ with
-        commutes' := fun r =>
-          (congr_fun (congr_arg DFunLike.coe (realC A).ρ₃_eq_π₁₃_π₂) r).symm } :
-      (realC A).R₂ →ₐ[(realC A).R₁] (realC A).R₃)
-
-/-- The face map `π₂₃ : R₂ → R₃` as an `R₁`-linear map, using `π₂` on `R₂`
-and `ρ₃` on `R₃`. -/
-noncomputable def π₂₃Linear :=
-  letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-  letI : Algebra (realC A).R₁ (realC A).R₃ := (realC A).ρ₃.toAlgebra
-  -- `π₂₃` is an `R₁`-algebra hom: `ρ₃ = π₂₃ ∘ π₂` definitionally, so `commutes'` is `rfl`.
-  AlgHom.toLinearMap
-    ({ (realC A).π₂₃ with commutes' := fun _ => rfl } :
-      (realC A).R₂ →ₐ[(realC A).R₁] (realC A).R₃)
-
-/-- Difference of the two maps `π₁₃` and `π₂₃`. -/
-noncomputable def π₁₃Subπ₂₃Linear :=
-  π₁₃Linear (A := A) - π₂₃Linear (A := A)
-
-lemma π₂Linear_exact_π₁₃Subπ₂₃Linear :
-    Function.Exact (π₂Linear (A := A)) (π₁₃Subπ₂₃Linear (A := A)) := by
-  intro x
-  constructor
-  · intro hx
-    have hfaces : (realC A).π₁₃ x = (realC A).π₂₃ x := by
-      exact sub_eq_zero.mp hx
-    rcases novikovCosimplicialRing_equalizer_π₂ (A := A) x hfaces with ⟨y, hy⟩
-    exact ⟨y, hy.symm⟩
-  · rintro ⟨y, rfl⟩
-    change (realC A).π₁₃ ((realC A).π₂ y) - (realC A).π₂₃ ((realC A).π₂ y) = 0
-    exact sub_eq_zero.mpr (DFunLike.congr_fun (realC A).ρ₃_eq_π₁₃_π₂ y).symm
-
-/-- The map `m ↦ 1 ⊗ m` into the pullback along `π₂`; this is Mathlib's
-`TensorProduct.mk` at the unit `1`. -/
-noncomputable def oneTmulπ₂ (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    M →ₗ[(realC A).R₁] ((realC A).R₂ ⊗[(realC A).R₁] M) :=
-  TensorProduct.mk (realC A).R₁ (realC A).R₂ M 1
-
-@[simp]
-lemma oneTmulπ₂_apply (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] (m : M) :
-    oneTmulπ₂ (A := A) M m =
-      (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-       (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m) := rfl
-
 /-- The substitution `A((t,u)) → A((t))` merging both variables retracts `π₂`. -/
 noncomputable def π₂Retract : (realC A).R₂ →+* (realC A).R₁ :=
   substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Fin 2 => ())
@@ -130,9 +71,28 @@ lemma π₂Retract_comp_π₂ :
     rfl
   rw [hcomp, substitute_id]
 
+/-- The second-face unit is injective because merging the variables retracts `π₂`. -/
+theorem realEffectiveSecondFace : CosimplicialRing.EffectiveSecondFace (realC A) :=
+  .of_retraction (π₂Retract_comp_π₂ A)
+
+/-- Flat modules preserve the equalizer computed on Novikov series. -/
+theorem realEffectiveSecondFaceEqualizer :
+    CosimplicialRing.EffectiveSecondFaceEqualizer (realC A) (realEffectiveSecondFace A) :=
+  .of_ringEqualizer _ (novikovCosimplicialRing_equalizer_π₂ A)
+
+/-- The second-face unit for the real Novikov cosimplicial ring. -/
+noncomputable abbrev oneTmulπ₂ (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :=
+  (realC A).secondFaceUnit M
+
+@[simp]
+lemma oneTmulπ₂_apply (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] (m : M) :
+    oneTmulπ₂ (A := A) M m =
+      (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
+       (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m) := rfl
+
 lemma oneTmulπ₂_injective (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
     Function.Injective (oneTmulπ₂ (A := A) M) :=
-  baseChangeUnit_injective_of_comp_eq_id (π₂Retract_comp_π₂ A) M
+  (realEffectiveSecondFace A).oneTmul_injective M
 
 /-- Module-level equalizer for `π₂` against `π₁₃` and `π₂₃`, after tensoring
 with a flat (in particular projective) module: the equalizer is exactly the range
@@ -141,11 +101,8 @@ theorem pi2_module_equalizer_oneTmul
     (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
     [Module.Flat (realC A).R₁ M]
     (x : π₂s (realC A) M) (h : (realC A).π₁₃Star M x = (realC A).π₂₃Star M x) :
-    ∃ m : M, x = oneTmulπ₂ (A := A) M m := by
-  refine module_equalizer_oneTmul_of_exact (π₁₃Subπ₂₃Linear A)
-    (π₂Linear_exact_π₁₃Subπ₂₃Linear A) M x ?_
-  rw [π₁₃Subπ₂₃Linear, LinearMap.rTensor_sub, LinearMap.sub_apply]
-  exact sub_eq_zero.mpr h
+    ∃ m : M, x = oneTmulπ₂ (A := A) M m :=
+  (realEffectiveSecondFaceEqualizer A).equalizer M x h
 
 /-- The unit map `m ↦ 1 ⊗ m` is natural under base change along `π₂`, for
 plain linear maps. -/
@@ -153,8 +110,8 @@ lemma baseChangeMap_π₂_oneTmulπ₂_linear {M N : Type*} [AddCommGroup M]
     [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
     (f : M →ₗ[(realC A).R₁] N) (m : M) :
     Novikov.LinearAlgebra.baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
-      oneTmulπ₂ (A := A) N (f m) := by
-  rw [oneTmulπ₂_apply, Novikov.LinearAlgebra.baseChangeMap_tmul, oneTmulπ₂_apply]
+      oneTmulπ₂ (A := A) N (f m) :=
+  (realC A).secondFaceUnit_baseChangeMap f m
 
 end FaceEqualizer
 
@@ -167,14 +124,8 @@ attribute [local instance] instAlgebraR₁RealCR₂
 lemma oneTmulπ₂_smul (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
     (r : (realC A).R₁) (m : M) :
     oneTmulπ₂ (A := A) M (r • m) =
-      (realC A).π₂ r • oneTmulπ₂ (A := A) M m := by
-  rw [oneTmulπ₂_apply, oneTmulπ₂_apply]
-  change (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] (r • m) =
-    (realC A).π₂ r • ((1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m)
-  rw [TensorProduct.tmul_smul]
-  symm
-  rw [TensorProduct.smul_tmul']
-  congr 1
+      (realC A).π₂ r • oneTmulπ₂ (A := A) M m :=
+  map_smulₛₗ (baseChangeUnit (realC A).π₂) r m
 
 end OneTmulSmul
 

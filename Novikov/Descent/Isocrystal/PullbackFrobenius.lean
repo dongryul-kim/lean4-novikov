@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.ExtendedRightAction
 public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
-public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Basic -- shake: keep (real cosimplicial ring)
 public import Novikov.Descent.Isocrystal.FaceFrobenius
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (fixed coefficients)

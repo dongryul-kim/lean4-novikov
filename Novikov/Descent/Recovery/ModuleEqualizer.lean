@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Recovery.RingEqualizer
-public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Isocrystal.FaceEqualizer
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (unit of scalar extension)
 public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)

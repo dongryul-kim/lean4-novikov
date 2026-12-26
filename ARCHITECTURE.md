@@ -8,17 +8,19 @@ argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not d
 
 | Question | General result | Novikov-specific input |
 | --- | --- | --- |
-| Why is the constant descent functor fully faithful? | [`constantDescentDatumFunctorFullyFaithful`](Novikov/Descent/Abstract/FullFaithful.lean) | [The two substitutions have equalizer `A`](Novikov/Descent/Basic.lean). |
+| Why is the constant descent functor fully faithful? | [`DescentDatum.constantFunctor.fullyFaithful`](Novikov/Descent/Abstract/FullFaithful.lean) | [The two substitutions have equalizer `A`](Novikov/Descent/Basic.lean). |
 | Why does the action descend? | [`RightAction.descendedAction`](Novikov/Descent/Abstract/RightAction.lean) | [Face identities](Novikov/Descent/Isocrystal/FaceFrobenius.lean) and [the second-face equalizer](Novikov/Descent/Isocrystal/FaceEqualizer.lean). |
 | Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/LinearAlgebra/BaseChange/Coherence.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
 | Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Topology/ModuleTopology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Series/Frobenius/Submodule.lean). |
 
-Keep the injectivity and equalizer hypotheses of `EffectiveSecondFace` and
-`EffectiveSecondFaceEqualizer` separate. The former applies to every module; the latter
-requires flatness. Likewise, the [recovery equivalences](Novikov/Descent/Recovery/FixedPoints.lean) are
+The [second-face hypotheses](Novikov/Descent/Abstract/Effectiveness.lean) are separate.
+`EffectiveSecondFace.of_retraction` gives injectivity for every module, whereas
+`EffectiveSecondFaceEqualizer.of_ringEqualizer` tensors the ring equalizer with a flat module.
+The action on this equalizer transports to the carrier via `EffectiveSecondFaceEqualizer.equiv`.
+The [recovery equivalences](Novikov/Descent/Recovery/FixedPoints.lean) are
 additive: Frobenius-fixed points need not be modules over the whole scalar ring.
 
-The [abstract descent category](Novikov/Descent/Abstract/Descent/Category.lean) uses three levels of
+The [abstract descent category](Novikov/Descent/Abstract/Category.lean) uses three levels of
 rings and explicit face identities. Mathlib's `CategoryTheory.Sites.Descent` instead starts
 from a family of arrows and a pseudofunctor. Replacing the former with the latter would
 require a comparison theorem, not just a change of notation. In particular, don't assume
@@ -41,12 +43,16 @@ Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the 
 `NovikovIsocrystal.exists_one_tmul_of_frobenius_eq` for flat modules and
 `NovikovIsocrystal.constant.exists_one_tmul_of_frobenius_eq` for a constant isocrystal.
 
-**Recovery.** The [face extensions](Novikov/Descent/Abstract/Descent/Pullback.lean)
+**Recovery.** The [face extensions](Novikov/Descent/Abstract/Pullback.lean)
 `C.π₁₂Star`, `C.π₁₃Star` and `C.π₂₃Star` are instances of the semilinear map
 [`baseChangeAlongHom`](Novikov/LinearAlgebra/BaseChange/AlongHom.lean). Ring retractions give
-injectivity without flatness. For [full faithfulness](Novikov/Descent/FullFaithful.lean),
-`M.ext_of_delta` reduces the bottom square to the generators `M.delta m`.
-Injectivity then identifies the preimage of a single fixed point.
+injectivity without flatness. [Abstract recovery](Novikov/Descent/Abstract/Recovery.lean)
+uses `M.ext_of_delta` to show that preserving the range of `delta` implies commutativity of
+the bottom square. Injectivity then identifies the preimage of a single fixed point.
+[Full faithfulness](Novikov/Descent/FullFaithful.lean) specializes `RightAction.fullyFaithful`
+using `existsUnique_delta_eq_of_fixed` (only existence is needed) and `recoverBottomMap_injective`.
+The [coefficient comparison](Novikov/Descent/CoefficientBaseChange.lean) is the inverse of
+`Hom.descendedActionBaseChangeNatIso` for the coordinate Frobenius.
 
 **Hom and duality.** For finite projective `M`, Mathlib's `dualTensorHomEquiv` identifies
 `Hom(M, N)` with `Mᵛ ⊗ N`. The [Hom instances](Novikov/LinearAlgebra/Projective/Hom.lean)
@@ -57,11 +63,12 @@ natural in both arguments and preserves evaluation. Only the equivalence uses fi
 projectivity of the source. This distinction also applies to
 [semilinear conjugation](Novikov/LinearAlgebra/Semilinear/Coherence.lean).
 Both modules still have to be finite projective to form **objects** of the descent category.
-[Functoriality](Novikov/Descent/Abstract/Descent/InternalHomFunctor.lean) defines
-precomposition and postcomposition independently of the [base-change comparison](Novikov/Descent/Abstract/InternalHomBaseChange.lean).
-[Duality](Novikov/Descent/Abstract/Dual.lean) takes internal Hom into the structure sheaf.
-[Reflexivity](Novikov/Descent/Abstract/DoubleDual.lean) and [base change of duals](Novikov/Descent/Abstract/DualBaseChange.lean)
-are independent consequences. Both use `homBaseChangeEquiv_baseChange_eval_apply`.
+The [internal Hom bifunctor](Novikov/Descent/Abstract/InternalHom.lean) acts by precomposition
+and postcomposition. Its [base-change comparison](Novikov/Descent/Abstract/BaseChange/InternalHom.lean)
+is natural in both variables. [Duality](Novikov/Descent/Abstract/Dual.lean) takes internal Hom
+into the structure sheaf. Evaluation identifies the double dual with the original datum and
+exhibits `dualEquivalence`. The [dual comparison](Novikov/Descent/Abstract/BaseChange/Dual.lean)
+combines the internal Hom and structure sheaf comparisons.
 
 For [semilinear modules](Novikov/Isocrystal/Abstract/Dual.lean), evaluation gives the natural
 isomorphism `doubleDualNatIso` and the unit and counit of `dualEquivalence`.
@@ -71,10 +78,18 @@ and duality via `baseChangeInternalHomNatIso` and `baseChangeDualNatIso`. For
 `constantInternalHomIso` to the coefficient ring and identifies its extension with the
 scalar isocrystal.
 
-**Constant descent and base change.** On `1 ⊗ (1 ⊗ (1 ⊗ p))`, the comparison square
+**Constant descent and base change.** The [universal property](Novikov/Descent/Abstract/FullFaithful.lean)
+identifies maps out of `DescentDatum.constant E P.M` with coefficient-linear maps from `P.M`
+into fixed sections, without an equalizer assumption. The equalizer hypothesis recovers the
+fixed sections of a constant object, giving full faithfulness. The comparison is natural in
+both arguments; the target of `fixedSectionsModuleFunctor` is `ModuleCat`, since fixed sections
+of arbitrary data need not be finite projective. The constant functor also preserves internal Hom
+and duals by `constantInternalHomNatIso` and `constantDualNatIso`.
+
+On `1 ⊗ (1 ⊗ (1 ⊗ p))`, the comparison square
 says that the canonical generator is invariant on both sides. This follows from
-`constantDescentDatum_delta_unit` and `DescentDatum.delta_baseChange_unit`.
-[The comparison](Novikov/Descent/Abstract/ConstantBaseChange/Comparison.lean) applies
+`DescentDatum.constant_delta_unit` and `DescentDatum.delta_baseChange_unit`.
+[The comparison](Novikov/Descent/Abstract/BaseChange/Constant.lean) applies
 `baseChange_ext₃` to pass from this calculation to equality of linear maps.
 
 **Constant modules.** `algebraMapNovikov.toAlgebra` and coefficientwise multiplication give
@@ -159,7 +174,7 @@ result lands upstream, replace the local declaration with its import and rerun t
 
 ## Choosing an API
 
-Import the module that defines each result. For instance, use `ConstantBaseChange.Naturality`
+Import the module that defines each result. For instance, use `BaseChange.Constant`
 for the natural comparison and `StructureSheaf` for the unit. The named face formulas serve
 different purposes: `SquareZeroDeformation` uses conjugation, while `Exponent/Support` uses
 the pure-tensor formulas.

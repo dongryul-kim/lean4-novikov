@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Product.ConstantCoordinateCompatibility
 import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 public import Novikov.Descent.Product.EssentialSurj
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent)
+import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # The forward comparison to the product constant object
@@ -174,7 +176,7 @@ private lemma trivializedCoordLift_forward_transition
           (realC (∀ i, K i)).π₂
             (trivializedCoordLift K M (productFiberGenerator K M k) c))
   funext i
-  rw [CosimplicialRingHom.map_π₁_apply]
+  rw [CosimplicialRing.Hom.map_π₁_apply]
   rw [map_sum]
   change (realC (K i)).π₁
       ((coeffwiseRealCHom K).f₁
@@ -208,7 +210,7 @@ private lemma trivializedCoordLift_forward_transition
       ((coeffwiseRealCHom K).f₂
         ((realC (∀ i, K i)).π₂
           (trivializedCoordLift K M (productFiberGenerator K M k) c)) i)
-  rw [CosimplicialRingHom.map_π₂_apply]
+  rw [CosimplicialRing.Hom.map_π₂_apply]
   change (show (realC (K i)).R₂ from coeffwiseEvalRingHom
         (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
         (generatorTransitionCoeff K M j k)) *
@@ -263,7 +265,7 @@ private lemma toConstantLinearMap_generator_pullbackπ₂_constant_φ_coord
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
     productConstPullbackCoordπ₂ K M
-      ((constantDescentDatum E (productConstModule K M).M).φ
+      ((DescentDatum.constant E (productConstModule K M).M).φ
         ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
           (1 : E.R₂) ⊗ₜ[E.R₁]
             (toConstantLinearMap K M (productFiberGenerator K M j))))) c =
@@ -282,7 +284,7 @@ private lemma toConstantLinearMap_generator_pullbackπ₂_constant_φ_coord
   let : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra
   calc
     productConstPullbackCoordπ₂ K M
-        ((constantDescentDatum E (productConstModule K M).M).φ
+        ((DescentDatum.constant E (productConstModule K M).M).φ
           ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
             (1 : E.R₂) ⊗ₜ[E.R₁] y))) c
         = (realC (∀ i, K i)).π₁
@@ -309,7 +311,7 @@ private lemma toConstantLinearMap_generator_commute
       (productConstModule K M).instProjective;
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
-    ((constantDescentDatum E (productConstModule K M).M).φ
+    ((DescentDatum.constant E (productConstModule K M).M).φ
       ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
         (1 : E.R₂) ⊗ₜ[E.R₁]
           (toConstantLinearMap K M (productFiberGenerator K M j))))) =
@@ -330,7 +332,7 @@ private lemma toConstantLinearMap_generator_commute
   ext c
   calc
     productConstPullbackCoordπ₂ K M
-        ((constantDescentDatum E (productConstModule K M).M).φ
+        ((DescentDatum.constant E (productConstModule K M).M).φ
           ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
             (1 : E.R₂) ⊗ₜ[E.R₁]
               (toConstantLinearMap K M (productFiberGenerator K M j))))) c =
@@ -382,9 +384,9 @@ private lemma productConstTarget_φ
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     ((vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).obj
       (productConstModule K M)).φ =
-      (constantDescentDatum E (productConstModule K M).M).φ := rfl
+      (DescentDatum.constant E (productConstModule K M).M).φ := rfl
 
-attribute [local irreducible] productPullback₁Presentation productConstModule constantDescentDatum
+attribute [local irreducible] productPullback₁Presentation productConstModule DescentDatum.constant
 
 /-- Left linear map in the descent-compatibility square for `toConstantLinearMap`. -/
 private noncomputable def toConstantLinearMapPullbackLeft

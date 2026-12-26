@@ -219,9 +219,10 @@ its carrier. Base change and internal Hom use the same underlying `baseChange` a
 constructions. The additive, fully faithful functor `FiniteProjectiveModule.toModuleCat A`
 views these modules in Mathlib's `ModuleCat A`.
 
-In `Novikov.Descent.Abstract.Descent`, `M.cocycle` is an equality of linear equivalences;
+In `Novikov.Descent.Abstract.Basic`, `M.cocycle` is an equality of linear equivalences;
 `M.cocycle_apply x` and `M.cocycle_symm_apply y` evaluate the two identities on sections.
-Use `DescentDatum.isoToLinearEquiv i` for the underlying linear equivalence of an isomorphism.
+`DescentDatum.isIso_iff_bijective f` detects isomorphisms on the carrier. Use
+`DescentDatum.isoToLinearEquiv i` for the underlying linear equivalence of an isomorphism.
 For the internal Hom comparison, use `(F.baseChangeInternalHomIso M N).hom` and `.inv`.
 
 For a morphism `f : M ⟶ N`, `f.commute_φ` expresses the descent square using
@@ -233,9 +234,13 @@ semilinear maps out of the second pullback, use `M.ext_of_delta` and check them 
 
 `M.fixedSections` is the additive subgroup cut out by `M.delta m = baseChangeUnit C.π₂ m`.
 Use `f.mapFixedSections` for the induced map and `DescentDatum.homAddEquivFixedSections M N`
-to identify morphisms with fixed sections of the internal Hom. For an extended cosimplicial
-ring `E`, `M.fixedSectionsSubmodule E` carries the `E.R₀`-module structure. Under the equalizer
-hypothesis, `constantDescentDatumFixedSectionsEquiv E hEq P` recovers `P` by `p ↦ 1 ⊗ p`.
+to identify morphisms with fixed sections of the internal Hom. Evaluation at `1` gives
+`M.homStructureSheafEquivFixedSections` for maps from `structureSheaf C`.
+For an extended cosimplicial ring `E`, `DescentDatum.fixedSectionsModuleFunctor E` sends `M`
+to the `E.R₀`-module `M.fixedSectionsSubmodule E` and `f` to `f.mapFixedSectionsLinear E`.
+`DescentDatum.homEquivFixedSections E P M` identifies morphisms from `DescentDatum.constant E P.M`
+with linear maps from `P.M` into these sections. Under the equalizer hypothesis,
+`DescentDatum.constantFixedSectionsEquiv E hEq P` recovers `P` by `p ↦ 1 ⊗ p`.
 
 `NovikovIsocrystal` is an abbreviation for `SemilinearModule` over `realNovikovRingWithAut`.
 Concrete and abstract objects and morphisms are interchangeable. In structure literals use
@@ -271,7 +276,9 @@ square `M.π₁₃Star_delta m` over any cosimplicial ring, without Novikov coef
 In `Novikov.Descent.Recovery.FixedPoints`, `recoverTopAddEquiv` and
 `recoverBottomAddEquiv` identify the domains of the two inclusions with the respective
 Frobenius-fixed additive subgroups. They do not assume fixed points are closed under
-arbitrary scalars. Import `Novikov.Descent.FullFaithful` for the application
+arbitrary scalars. `Novikov.Descent.Abstract.Recovery` gives `RightAction.fullyFaithful`:
+only the description of the top fixed points and injectivity of the bottom inclusion are
+needed beyond second-face effectiveness. Import `Novikov.Descent.FullFaithful` for the application
 `commute_φ_of_commute_frobenius`. See [the descent examples](test/DescentSmoke.lean).
 
 ## Proof outline
@@ -300,26 +307,22 @@ abstract descent and Novikov-specific arguments, and candidates for reuse in Mat
 
 ## Repository layout
 
-Append a module name to its prefix, for example `Novikov.Descent.Abstract.Descent.Basic`.
-The `Descent.Abstract.Descent` and `Descent.Abstract.Constant` prefixes also collect the
-modules listed for them.
+Append a module name to its prefix, for example `Novikov.Descent.Abstract.Basic`.
 
 | Prefix | Modules |
 | --- | --- |
-| `Novikov.Descent.Abstract.Descent` | `Pullback`, `Basic`, `Category`, `InternalHom` |
-| `Novikov.Descent.Abstract.Constant` | `Basic`, `Functor`, `InternalHom` |
-| `Novikov.LinearAlgebra.BaseChange` | `Assoc`, `AlongHom`, `Coherence`, `Flat`, `Split`, `Hom` |
+| `Novikov.Descent.Abstract` | `CosimplicialRing`, `Pullback`, `Basic`, `Category`, `InternalHom`, `Constant`, `FullFaithful`, `StructureSheaf`, `Dual`, `Transport` |
+| `Novikov.Descent.Abstract` | `Semilinear`, `Effectiveness`, `RightAction`, `RightActionBaseChange`, `ExtendedRightAction`, `Recovery` |
+| `Novikov.LinearAlgebra.BaseChange` | `Assoc`, `AlongHom`, `Coherence`, `Flat`, `Split`, `Hom`, `Pullback`, `HomConj` |
 | `Novikov.LinearAlgebra.Semilinear` | `BaseChange`, `Coherence` |
 | `Novikov.LinearAlgebra.Projective` | `BaseChange`, `Hom` |
 | `Novikov.LinearAlgebra.ProdModule` | `Basic`, `Tensor`, `Coordinates`, `Projector` |
-| `Novikov.Descent.Abstract.BaseChange` | `RingHom`, `Pullback`, `Functor` |
-| `Novikov.Descent.Abstract.ConstantBaseChange` | `RingHom`, `Comparison`, `Naturality` |
+| `Novikov.Descent.Abstract.BaseChange` | `Pullback`, `Functor`, `Coherence`, `Constant`, `InternalHom`, `Dual` |
 | `Novikov.Descent.Recovery` | `RingEqualizer`, `ModuleEqualizer`, `Diagram`, `FixedPoints` |
 
-For the internal-Hom bifunctor, import `Novikov.Descent.Abstract.Descent.InternalHomFunctor`.
-In `Novikov.Descent.Abstract`, import `Dual` for the contravariant functor, `DoubleDual`
-for reflexivity, or `DualBaseChange` for compatibility with scalar extension. Neither
-comparison requires the other.
+In `Novikov.Descent.Abstract`, import `InternalHom` for the bifunctor, `Dual` for the
+contravariant equivalence and reflexivity, or `BaseChange.Dual` for compatibility with
+scalar extension.
 
 The generic results are grouped by subject:
 

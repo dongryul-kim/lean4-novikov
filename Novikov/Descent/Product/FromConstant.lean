@@ -2,7 +2,7 @@ module
 
 public import Novikov.Descent.Product.ToConstant
 public import Novikov.Descent.Product.Dual
-public import Novikov.Descent.Abstract.DoubleDual
+public import Novikov.Descent.Abstract.Dual -- shake: keep (double duality)
 public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
 
 /-!

@@ -2,11 +2,12 @@ module
 
 public import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.FullFaithful
-public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Substitute
 public import Novikov.Series.Basic -- shake: keep (exponent vectors)
 public import Novikov.Series.Ring -- shake: keep (constant series)
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Novikov descent data
@@ -269,7 +270,7 @@ abbrev NovikovDescentDatum (Γ : S) (A : Type*) [CommRing A] :=
 /-- The constant-descent functor from finite projective `A`-modules to Novikov descent data. -/
 noncomputable def vectToNovikovDescent (Γ : S) (A : Type*) [CommRing A] :
     Novikov.LinearAlgebra.FiniteProjectiveModule A ⥤ NovikovDescentDatum Γ A :=
-  constantDescentDatumFunctor (novikovExtendedCosimplicialRing Γ A)
+  DescentDatum.constantFunctor (novikovExtendedCosimplicialRing Γ A)
 
 /-- A Novikov descent datum is constant when the underlying abstract descent
 datum for the extended Novikov cosimplicial ring is constant. -/
@@ -283,12 +284,12 @@ lemma NovikovDescentDatum.isConstant_iff_exists (Γ : S) (A : Type*) [CommRing A
     (M : NovikovDescentDatum Γ A) :
     NovikovDescentDatum.IsConstant Γ A M ↔
       ∃ P : Novikov.LinearAlgebra.FiniteProjectiveModule A,
-        Nonempty (M ≅ (vectToNovikovDescent Γ A).obj P) := by
-  rfl
+        Nonempty (M ≅ (vectToNovikovDescent Γ A).obj P) :=
+  DescentDatum.isConstant_iff_exists (E := novikovExtendedCosimplicialRing Γ A) M
 
 lemma novikovExtendedCosimplicialRing_equalizer_bijective (Γ : S) (A : Type*) [CommRing A] :
     let E := novikovExtendedCosimplicialRing Γ A
-    Function.Bijective (equalizerMap E) := by
+    Function.Bijective (equalizerRingHom E) := by
   intro E
   constructor
   · intro a b h
@@ -320,7 +321,7 @@ lemma novikovEqualizerRingEquiv_apply (Γ : S) (A : Type*) [CommRing A] (a : A) 
 descent data is fully faithful. -/
 noncomputable def vectToNovikovDescentFullyFaithful (Γ : S) (A : Type*) [CommRing A] :
     (vectToNovikovDescent Γ A).FullyFaithful :=
-  constantDescentDatumFunctorFullyFaithful
+  DescentDatum.constantFunctor.fullyFaithful
     (novikovExtendedCosimplicialRing Γ A)
     (novikovExtendedCosimplicialRing_equalizer_bijective Γ A)
 

@@ -1,18 +1,25 @@
 module
 
+public import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (base change)
+public import Novikov.Descent.Abstract.BaseChange.InternalHom
+public import Novikov.Descent.Abstract.Category -- shake: keep (descent isomorphisms)
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 public import Novikov.Descent.Abstract.Dual
-public import Novikov.Descent.Abstract.InternalHomBaseChange
+public import Novikov.Descent.Abstract.InternalHom -- shake: keep (postcomposition)
 public import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (structure sheaf comparison)
-public import Novikov.Descent.Abstract.Constant.InternalHom -- shake: keep (constant internal Hom)
-public import Novikov.Descent.Abstract.Descent.InternalHomFunctor -- shake: keep (postcomposition)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension)
 public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (dual comparison)
+public import Novikov.LinearAlgebra.BaseChange.Pullback -- shake: keep (scalar comparison)
 public import Novikov.LinearAlgebra.LinearMap -- shake: keep (inverting a square)
+public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.CategoryTheory.Opposites
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.Tactic.Simps.Basic
 
 /-!
-# Compatibility of duals with constant descent and base change
+# Base change of dual descent data
 -/
 
 @[expose] public section
@@ -21,9 +28,9 @@ open TensorProduct CategoryTheory Novikov.LinearAlgebra
 
 namespace Novikov.Descent.Abstract
 
-namespace CosimplicialRingHom
+namespace CosimplicialRing.Hom
 
-variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
+variable {C D : CosimplicialRing} (F : CosimplicialRing.Hom C D)
 
 /-- The underlying linear equivalence comparing base change of a dual descent
 module with the dual of the base-changed descent module.  This is the
@@ -62,81 +69,12 @@ lemma baseChangeDualLinearEquiv_doubleDual_symm_apply (M : DescentDatum C)
   exact congrArg (baseChangeSelfEquiv F.f₁)
     (homBaseChangeEquiv_baseChange_eval_apply (M := M.M) D.R₁ y x).symm
 
-end CosimplicialRingHom
-
-
-/-- The dual of a constant descent datum is the constant descent datum of the
-ordinary dual module. -/
-noncomputable def constantDescentDatumDual (E : ExtendedCosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
-    constantDescentDatum E (M →ₗ[E.R₀] E.R₀) ≅ (constantDescentDatum E M).dual :=
-  Iso.trans (constantDescentDatumInternalHom E M E.R₀)
-    (DescentDatum.internalHomCongrRight (constantDescentDatum E M)
-      (constantDescentDatum E E.R₀) (structureSheaf E.toCosimplicialRing)
-      (constantDescentDatumUnitIso E))
-
-/-- The forward underlying map of the constant-dual comparison is
-postcomposition by the unit comparison after the Hom/base-change equivalence. -/
-@[simp]
-lemma constantDescentDatum_dual_hom_toLinearMap (E : ExtendedCosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
-    (constantDescentDatumDual E M).hom.toLinearMap =
-      (LinearMap.llcomp (σ₁₂ := RingHom.id E.R₁) (σ₁₃ := RingHom.id E.R₁)
-          E.R₁ (constantDescentDatum E M).M
-          (constantDescentDatum E E.R₀).M (structureSheaf E.toCosimplicialRing).M
-          (constantDescentDatumUnitIso E).hom.toLinearMap).comp
-        ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-          (Novikov.LinearAlgebra.homBaseChangeEquiv (R := E.R₀) (M := M)
-            (N := E.R₀) E.R₁).toLinearMap)) := by
-  rw [constantDescentDatumDual]
-  simp [DescentDatum.internalHomCongrRight]
-  rfl
-
-/-- Pairing formula: the constant-dual comparison on a pure tensor pairs by
-the base-changed coefficient-level functional. -/
-lemma constantDescentDatum_dual_hom_apply (E : ExtendedCosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
-    (s t : E.R₁) (f : M →ₗ[E.R₀] E.R₀) (m : M) :
-    (let h : (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; E.R₁ ⊗[E.R₀] M) →ₗ[E.R₁] E.R₁ :=
-       (constantDescentDatumDual E M).hom.toLinearMap
-         (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; s ⊗ₜ[E.R₀] f)
-     h (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; t ⊗ₜ[E.R₀] m)) =
-    E.π₀ (f m) * (s * t) := by
-  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-  exact dualBaseChangeEquiv_tmul_apply E.R₁ s t f m
-
-/-- The inverse underlying map of the constant-dual comparison is the
-precomposition by the inverse unit comparison after the inverse Hom/base-change
-equivalence. -/
-@[simp]
-lemma constantDescentDatum_dual_inv_toLinearMap (E : ExtendedCosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
-    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
-    (constantDescentDatumDual E M).inv.toLinearMap =
-      ((letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-        (Novikov.LinearAlgebra.homBaseChangeEquiv (R := E.R₀) (M := M)
-          (N := E.R₀) E.R₁).symm.toLinearMap)).comp
-        (LinearMap.llcomp (σ₁₂ := RingHom.id E.R₁) (σ₁₃ := RingHom.id E.R₁)
-          E.R₁ (constantDescentDatum E M).M
-          (structureSheaf E.toCosimplicialRing).M (constantDescentDatum E E.R₀).M
-          (constantDescentDatumUnitIso E).inv.toLinearMap) := by
-  rw [constantDescentDatumDual]
-  simp [DescentDatum.internalHomCongrRight]
-  rfl
-
-namespace CosimplicialRingHom
-
-variable {C D : CosimplicialRing} (F : CosimplicialRingHom C D)
-
 /-- Base change of a dual descent datum maps canonically to the dual of the
 base-changed descent datum. -/
 noncomputable def baseChangeDualHom (M : DescentDatum C) :
     DescentDatum.Hom (M.dual.baseChange F) ((M.baseChange F).dual) :=
   (F.baseChangeInternalHomIso M (structureSheaf C)).hom ≫
-    DescentDatum.internalHomPostcompMap (M.baseChange F)
+    DescentDatum.Hom.internalHomPostcomp (M.baseChange F)
       ((structureSheaf C).baseChange F) (structureSheaf D)
       (F.structureSheafBaseChangeIso.hom)
 
@@ -154,13 +92,8 @@ noncomputable def baseChangeDualInvHom (M : DescentDatum C) :
     DescentDatum.Hom ((M.baseChange F).dual) (M.dual.baseChange F) := by
   let e := F.baseChangeDualLinearEquiv M
   refine { toLinearMap := e.symm.toLinearMap, commute_φ := ?_ }
-  let B := letI : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-    LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
-  let G := letI : Algebra D.R₁ D.R₂ := D.π₂.toAlgebra
-    LinearEquiv.baseChange D.R₁ D.R₂ _ _ e
-  have h := (F.baseChangeDualHom M).commute_φ
-  rw [F.baseChangeDualHom_toLinearMap M] at h
-  exact Novikov.LinearAlgebra.linearMap_comp_symm_of_comp (B := B) (C := G) h
+  exact linearMap_comp_symm_of_comp (B := baseChangeLinearEquiv D.π₁ e)
+    (C := baseChangeLinearEquiv D.π₂ e) (F.baseChangeDualHom M).commute_φ
 
 @[simp]
 lemma baseChangeDualInvHom_toLinearMap (M : DescentDatum C) :
@@ -188,34 +121,28 @@ lemma baseChangeDualInvHom_toLinearMap_comp_hom (M : DescentDatum C) :
     LinearMap.id_coe, id_eq]
   exact (F.baseChangeDualLinearEquiv M).symm_apply_apply x
 
-universe u
+universe u u₂ u₃ w₁ w₂ w₃ v
 
-/-- Same-universe packaging of the dual base-change comparison as an
-isomorphism of descent data. -/
-noncomputable def baseChangeDualIso {C D : CosimplicialRing.{u, u, u}}
-    (F : CosimplicialRingHom C D) (M : DescentDatum.{u, u, u, u} C) :
+section Comparison
+
+variable {C : CosimplicialRing.{u, u₂, u₃}} {D : CosimplicialRing.{max u w₁, w₂, w₃}}
+  (F : CosimplicialRing.Hom C D)
+
+/-- The dual comparison as an isomorphism of descent data. -/
+noncomputable def baseChangeDualIso (M : DescentDatum C) :
     M.dual.baseChange F ≅ (M.baseChange F).dual :=
-  DescentDatum.isoOfLinearEquiv (F.baseChangeDualHom M)
-    (F.baseChangeDualLinearEquiv M) rfl
+  DescentDatum.isoOfLinearEquiv (F.baseChangeDualLinearEquiv M) (F.baseChangeDualHom M).commute_φ
 
-/-- The forward underlying map of the same-universe dual comparison is the
-dual base-change linear equivalence. -/
 @[simp]
-lemma baseChangeDualIso_hom_toLinearMap {C D : CosimplicialRing.{u, u, u}}
-    (F : CosimplicialRingHom C D) (M : DescentDatum.{u, u, u, u} C) :
-    (F.baseChangeDualIso M).hom.toLinearMap =
-      (F.baseChangeDualLinearEquiv M).toLinearMap :=
-  rfl
+lemma baseChangeDualIso_hom_toLinearMap (M : DescentDatum C) :
+    (F.baseChangeDualIso M).hom.toLinearMap = (F.baseChangeDualLinearEquiv M).toLinearMap := rfl
 
-/-- The inverse underlying map of the same-universe dual comparison is the
-inverse dual base-change linear equivalence. -/
 @[simp]
-lemma baseChangeDualIso_inv_toLinearMap {C D : CosimplicialRing.{u, u, u}}
-    (F : CosimplicialRingHom C D) (M : DescentDatum.{u, u, u, u} C) :
+lemma baseChangeDualIso_inv_toLinearMap (M : DescentDatum C) :
     (F.baseChangeDualIso M).inv.toLinearMap =
-      (F.baseChangeDualLinearEquiv M).symm.toLinearMap :=
-  rfl
+      (F.baseChangeDualLinearEquiv M).symm.toLinearMap := rfl
 
+end Comparison
 
 /-- The base-change/dual linear equivalence is natural for dual morphisms, at
  the level of pairings. -/
@@ -250,6 +177,15 @@ lemma baseChangeDualHom_naturality_hom {A B : DescentDatum C} (f : A ⟶ B) :
   rw [DescentDatum.comp_toLinearMap, DescentDatum.comp_toLinearMap]
   exact baseChangeDualHom_naturality F f
 
+/-- Scalar extension commutes naturally with contravariant duality. -/
+@[simps! hom_app inv_app]
+noncomputable def baseChangeDualNatIso {C : CosimplicialRing.{u, u₂, u₃}}
+    {D : CosimplicialRing.{max u w₁, w₂, w₃}} (F : CosimplicialRing.Hom C D) :
+    DescentDatum.dualFunctor.{u, u₂, u₃, v} C ⋙ baseChangeFunctor F ≅
+      (baseChangeFunctor F).op ⋙ DescentDatum.dualFunctor D :=
+  NatIso.ofComponents (fun X => F.baseChangeDualIso X.unop)
+    (fun f => F.baseChangeDualHom_naturality_hom f.unop)
+
 /-- Evaluation form of naturality for a dualized morphism out of a dual object:
 after applying the inverse double-dual evaluation for `M`, pairing with a
 base-changed functional agrees with pairing the source functional against the
@@ -266,6 +202,6 @@ lemma baseChangeDualLinearEquiv_dual_eval_symm_apply (M : DescentDatum C) {B : D
   rw [F.baseChangeDualLinearEquiv_doubleDual_symm_apply M]
   exact F.baseChangeDualLinearEquiv_dual_apply f x y
 
-end CosimplicialRingHom
+end CosimplicialRing.Hom
 
 end Novikov.Descent.Abstract

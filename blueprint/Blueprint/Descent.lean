@@ -4,9 +4,16 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
+public import Novikov.Descent.Abstract.Basic
+public import Novikov.Descent.Abstract.Category
+public import Novikov.Descent.Abstract.CosimplicialRing
 public import Novikov.Descent.Abstract.Constant
-public import Novikov.Descent.Abstract.Descent
+public import Novikov.Descent.Abstract.Effectiveness
 public import Novikov.Descent.Abstract.FullFaithful
+public import Novikov.Descent.Abstract.InternalHom
+public import Novikov.Descent.Abstract.Recovery
+public import Novikov.Descent.Abstract.RightAction
+public import Novikov.Descent.Abstract.StructureSheaf
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Constant
 public import Novikov.Descent.FullFaithful
@@ -69,6 +76,8 @@ lean := [
   Novikov.Descent.Abstract.DescentDatum.instCategory,
   Novikov.Descent.Abstract.DescentDatum.internalHom,
   Novikov.Descent.Abstract.DescentDatum.fixedSections,
+  Novikov.Descent.Abstract.DescentDatum.forgetDescent,
+  Novikov.Descent.Abstract.DescentDatum.fixedSectionsFunctor,
   Novikov.Descent.Abstract.DescentDatum.homAddEquivFixedSections
 ]
 uses := ["def:cosimplicial_ring"]
@@ -87,6 +96,30 @@ A linear map $`M\to N` is a morphism of descent data exactly when it is a fixed 
 $`\underline{\operatorname{Hom}}(M,N)`.
 :::
 
+:::lem "lem:structure_sheaf_fixed_sections"
+%%%
+lean := [
+  Novikov.Descent.Abstract.structureSheaf,
+  Novikov.Descent.Abstract.structureSheaf_delta_one,
+  Novikov.Descent.Abstract.DescentDatum.homStructureSheafEquivFixedSections,
+  Novikov.Descent.Abstract.DescentDatum.homStructureSheafEquivFixedSections_naturality
+]
+uses := ["def:descent_datum"]
+%%%
+*(The structure sheaf represents fixed sections)*
+
+Let $`\mathcal O` be $`R_1` with the canonical identification of both pullbacks with $`R_2`.
+Evaluation at $`1` identifies morphisms $`\mathcal O\to M` with fixed sections of $`M`,
+naturally in $`M`.
+:::
+
+:::proof "lem:structure_sheaf_fixed_sections"
+The two pullbacks of $`1` agree, so its image under a morphism is fixed. Conversely a fixed
+section $`m` gives the linear map $`r\mapsto rm`. The descent square for this map holds on the
+generator $`1\otimes 1` and hence everywhere. Postcomposition acts on the section by the
+underlying linear map.
+:::
+
 :::defn "def:extended_cosimplicial_ring"
 %%%
 lean := [Novikov.Descent.Abstract.ExtendedCosimplicialRing]
@@ -100,7 +133,7 @@ $`\pi_1^\ast\pi_0^\ast = \pi_2^\ast\pi_0^\ast`.
 
 :::defn "def:constant_descent_datum"
 %%%
-lean := [Novikov.Descent.Abstract.constantDescentDatum]
+lean := [Novikov.Descent.Abstract.DescentDatum.constant]
 uses := ["def:extended_cosimplicial_ring", "def:descent_datum"]
 %%%
 *(Constant descent data)*
@@ -115,8 +148,9 @@ the composition of associativity isomorphisms $`\pi_1^\ast(R_1 \otimes_{R_0} M) 
 :::defn "def:constant_descent_functor"
 %%%
 lean := [
-  Novikov.Descent.Abstract.constantDescentDatumFunctor,
-  Novikov.Descent.Abstract.constantDescentDatumInternalHom
+  Novikov.Descent.Abstract.DescentDatum.constantFunctor,
+  Novikov.Descent.Abstract.DescentDatum.constantInternalHomIso,
+  Novikov.Descent.Abstract.DescentDatum.constantInternalHomNatIso
 ]
 uses := ["def:constant_descent_datum"]
 %%%
@@ -127,15 +161,51 @@ It preserves internal Hom: $`\underline{\operatorname{Hom}}(\operatorname{Const}
 \operatorname{Const}(N)) \cong \operatorname{Const}(\operatorname{Hom}_{R_0}(M, N))`.
 :::
 
-:::thm "thm:constant_descent_fully_faithful"
+:::lem "lem:constant_descent_fixed_sections"
 %%%
 lean := [
   Novikov.Descent.Abstract.DescentDatum.fixedSectionsSubmodule,
-  Novikov.Descent.Abstract.constantDescentDatumFixedSectionsEquiv,
-  Novikov.Descent.Abstract.constantDescentDatumHomEquiv,
-  Novikov.Descent.Abstract.constantDescentDatumFunctorFullyFaithful
+  Novikov.Descent.Abstract.DescentDatum.fixedSectionsModuleFunctor,
+  Novikov.Descent.Abstract.DescentDatum.homOfFixedSections,
+  Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections,
+  Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections_naturality_left,
+  Novikov.Descent.Abstract.DescentDatum.homEquivFixedSections_naturality_right,
+  Novikov.Descent.Abstract.DescentDatum.fixedSectionsEval
 ]
-uses := ["def:constant_descent_functor"]
+uses := ["def:constant_descent_functor", "lem:structure_sheaf_fixed_sections"]
+%%%
+*(Maps from constant descent data)*
+
+Let $`X` be a descent datum and $`P` a finite projective $`R_0`-module. Writing $`X^{\mathrm{fix}}`
+for the fixed sections, there is a natural isomorphism
+
+$$`\operatorname{Hom}_{\mathsf{Desc}(E)}(\operatorname{Const}(P),X)
+\cong \operatorname{Hom}_{R_0}(P,X^{\mathrm{fix}}).`
+
+When $`X^{\mathrm{fix}}` is finite projective, its identity map corresponds to the evaluation
+map $`\operatorname{Const}(X^{\mathrm{fix}})\to X`.
+:::
+
+:::proof "lem:constant_descent_fixed_sections"
+The two faces agree on $`R_0`, so fixed sections form an $`R_0`-module. Each $`1\otimes p`
+is fixed in $`\operatorname{Const}(P)` and thus defines a map from $`\mathcal O` by
+{bpref "lem:structure_sheaf_fixed_sections"}[]. Composing with a descent morphism $`g` to $`X`
+gives the fixed section $`g(1\otimes p)`, which depends $`R_0`-linearly on $`p`. Conversely, a
+linear map $`f` into fixed sections extends uniquely by $`r\otimes p\mapsto r f(p)`. To check
+compatibility with descent, it suffices to test $`1\otimes(1\otimes p)` in the first pullback,
+where it is precisely the fixed-section condition on $`f(p)`. Precomposition acts on $`p`
+and postcomposition acts on $`f(p)`, proving naturality in both variables.
+:::
+
+:::thm "thm:constant_descent_fully_faithful"
+%%%
+lean := [
+  Novikov.Descent.Abstract.equalizerRingHom,
+  Novikov.Descent.Abstract.DescentDatum.constantFixedSectionsEquiv,
+  Novikov.Descent.Abstract.DescentDatum.constantHomEquiv,
+  Novikov.Descent.Abstract.DescentDatum.constantFunctor.fullyFaithful
+]
+uses := ["lem:constant_descent_fixed_sections"]
 %%%
 *(Abstract constant descent is fully faithful)*
 
@@ -144,7 +214,6 @@ $`\operatorname{Const}` is fully faithful.
 :::
 
 :::proof "thm:constant_descent_fully_faithful"
-The two face maps agree on $`R_0`, so fixed sections form an $`R_0`-module.
 The equalizer hypothesis says that
 
 $$`0\longrightarrow R_0\longrightarrow R_1 \xrightarrow{\,\pi_1^\ast-\pi_2^\ast\,}R_2`
@@ -153,9 +222,9 @@ is exact at $`R_0` and $`R_1`. Tensoring with any finite projective, hence flat,
 preserves this exactness. The kernel at $`R_1\otimes_{R_0}P` is precisely the module of fixed
 sections of $`\operatorname{Const}(P)`, so $`p\mapsto 1\otimes p` identifies $`P` with it.
 
-Apply this to $`P=\operatorname{Hom}_{R_0}(M,N)`. Since the constant functor preserves internal
-Hom, these fixed sections are the morphisms from $`\operatorname{Const}(M)` to
-$`\operatorname{Const}(N)`. The resulting bijection sends a linear map to its base change.
+Apply {bpref "lem:constant_descent_fixed_sections"}[] to $`X=\operatorname{Const}(N)` and
+use the identification above for $`P=N`. A morphism from $`\operatorname{Const}(M)` to
+$`\operatorname{Const}(N)` is therefore the base change of a unique linear map $`M\to N`.
 :::
 
 # Novikov descent data
@@ -241,7 +310,13 @@ construct a functor $`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)`.
 
 :::lem "lem:pi2_module_equalizer"
 %%%
-lean := [Novikov.Descent.pi2_module_equalizer_oneTmul]
+lean := [
+  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.of_retraction,
+  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer.of_ringEqualizer,
+  Novikov.Descent.realEffectiveSecondFace,
+  Novikov.Descent.realEffectiveSecondFaceEqualizer,
+  Novikov.Descent.pi2_module_equalizer_oneTmul
+]
 uses := ["def:novikov_descent_datum"]
 %%%
 *(The second-face module equalizer)*
@@ -332,7 +407,12 @@ that $`F_3` fixes $`\pi_{12}^\ast`.
 
 :::thm "thm:descent_frobenius"
 %%%
-lean := [Novikov.Descent.descentFrobenius]
+lean := [
+  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer.equiv,
+  Novikov.Descent.Abstract.CosimplicialRing.RightAction.action₂_mem_equalizer_iff,
+  Novikov.Descent.Abstract.CosimplicialRing.RightAction.descendedAction,
+  Novikov.Descent.descentFrobenius
+]
 uses := ["lem:pi2_module_equalizer", "def:face_frobenius_action", "lem:fm3_cocycle"]
 %%%
 *(The descended Frobenius)*
@@ -351,15 +431,15 @@ commute. This map is an $`F`-semilinear bijection $`F_M\colon M\to M`.
 :::
 
 :::proof "thm:descent_frobenius"
-For $`m\in M`, the element $`F_{M,2}(1\otimes m)` lies in the equalizer: its $`\pi_{13}^\ast`-
-and $`\pi_{23}^\ast`-images agree because both equal $`F_{M,3}` applied to the common image of
-$`1\otimes m`. {bpref "lem:pi2_module_equalizer"}[] therefore produces a unique $`F_M(m)` with
+The two face images of $`F_{M,2}(x)` are obtained by applying $`F_{M,3}` to those of $`x`.
+Since $`F_{M,3}` is injective, the new images agree exactly when the original ones do.
+Thus $`F_{M,2}` restricts to a bijection of the equalizer. Transporting it along the bijection
+of {bpref "lem:pi2_module_equalizer"}[] gives the unique bijection $`F_M` satisfying
 
 $$`F_{M,2}(1\otimes m)=1\otimes F_M(m).`
 
 Additivity and $`F`-semilinearity follow by applying the injective one-tensor map to the
-corresponding identities. Repeating the construction with $`F_{M,2}^{-1}` gives the inverse of
-$`F_M`.
+corresponding identities.
 :::
 
 :::thm "thm:descent_to_isocrystal"
@@ -454,7 +534,12 @@ base change along $`\pi_{12}^\ast`.
 
 :::lem "lem:isocrystal_maps_preserve_descent"
 %%%
-lean := [Novikov.Descent.commute_φ_of_commute_frobenius]
+lean := [
+  Novikov.Descent.Abstract.DescentDatum.recoverBottomMap_naturality_of_mem_range_delta,
+  Novikov.Descent.Abstract.DescentDatum.commute_φ_of_mem_range_delta,
+  Novikov.Descent.Abstract.CosimplicialRing.RightAction.commute_φ_of_commute_descendedAction,
+  Novikov.Descent.commute_φ_of_commute_frobenius
+]
 uses := ["lem:recovery_diagram", "thm:descent_frobenius"]
 %%%
 *(Isocrystal morphisms preserve descent data)*
@@ -474,8 +559,8 @@ equalizer and the left square. Hence
 $$`k_N B_2(f)j_M=\pi_{13}^\ast B_2(f)j_M=B_3(f)\pi_{13}^\ast j_M=B_3(f)k_Mj_M.`
 
 Since $`j_M(M)` generates $`\pi_2^\ast M`, the two $`\pi_{12}`-semilinear maps
-$`k_N B_2(f)` and $`B_3(f)k_M` agree everywhere. For each $`m`, let $`n` be the unique
-preimage of $`B_2(f)j_M(m)` under $`j_N`. Applying the equality to $`1\otimes m` gives
+$`k_N B_2(f)` and $`B_3(f)k_M` agree everywhere. For each $`m`, choose a
+preimage $`n` of $`B_2(f)j_M(m)` under $`j_N`. Applying the equality to $`1\otimes m` gives
 
 $$`k_N(1\otimes f(m))=\pi_{23}^\ast B_2(f)j_M(m)=\pi_{23}^\ast j_N(n)=k_N(1\otimes n).`
 
@@ -489,7 +574,10 @@ first on pure tensors and then everywhere by linearity.
 
 :::prop "prop:descent_to_isoc_fully_faithful"
 %%%
-lean := [Novikov.Descent.descentToIsocrystalFullyFaithful]
+lean := [
+  Novikov.Descent.Abstract.CosimplicialRing.RightAction.fullyFaithful,
+  Novikov.Descent.descentToIsocrystalFullyFaithful
+]
 uses := ["thm:descent_to_isocrystal", "lem:isocrystal_maps_preserve_descent"]
 %%%
 *(Proposition 4.2: full faithfulness of descent to isocrystals)*

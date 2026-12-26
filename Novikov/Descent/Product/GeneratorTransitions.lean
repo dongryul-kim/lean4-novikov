@@ -4,6 +4,7 @@ public import Novikov.Descent.Product.Trivialization
 public import Novikov.Descent.Product.SupportCombinatorics
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Series.Finite -- shake: keep (weighted lower bound)
+import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (face comparisons)
 
 /-!
 # Generator presentations and transition formulas for product descent
@@ -238,7 +239,7 @@ private lemma fiberPullbackBaseChangeπ₂_symm_smul_one_tmul
     (fiberRealCHom K i).f₂.toAlgebra
   let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₂.toAlgebra
-  rw [CosimplicialRingHom.pullbackBaseChangeπ₂_symm_tmul]
+  rw [CosimplicialRing.Hom.pullbackBaseChangeπ₂_symm_tmul]
   let : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₂.toAlgebra
   rw [TensorProduct.smul_tmul']
   congr 1
@@ -255,7 +256,7 @@ private lemma fiberPullbackBaseChangeπ₂_symm_smul_one_tmul
 
 omit [∀ i, IsAlgClosed (K i)] in
 /-- Pure-tensor formula for the inverse of the base-changed descent isomorphism. -/
-private lemma fiber_baseChangePhi_symm_tmul
+private lemma fiber_baseChangeφ_symm_tmul
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (i : I) (r : (realC (K i)).R₂) (s : (realC (K i)).R₁) (m : M.M) :
     (fiberDescentDatum K M i).φ.symm
@@ -272,13 +273,13 @@ private lemma fiber_baseChangePhi_symm_tmul
             (M.φ.symm ((letI : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
               (realC (∀ i, K i)).π₂.toAlgebra;
               (1 : (realC (∀ i, K i)).R₂) ⊗ₜ[(realC (∀ i, K i)).R₁] m))))) := by
-  change ((fiberRealCHom K i).baseChangePhi M).symm
+  change ((fiberRealCHom K i).baseChangeφ M).symm
       ((letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₂.toAlgebra
         letI : Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ :=
           (fiberRealCHom K i).f₁.toAlgebra
         r ⊗ₜ[(realC (K i)).R₁]
           (s ⊗ₜ[(realC (∀ i, K i)).R₁] m))) = _
-  exact (fiberRealCHom K i).baseChangePhi_symm_tmul M r s m
+  exact (fiberRealCHom K i).baseChangeφ_symm_tmul M r s m
 
 omit [∀ i, IsAlgClosed (K i)] in
 /-- Compatibility of the `π₁` base-change comparison with a scalar multiple of a
@@ -305,7 +306,7 @@ private lemma fiberPullbackBaseChangeπ₁_symm_smul_one_tmul
     (fiberRealCHom K i).f₂.toAlgebra
   let : Algebra (realC (∀ i, K i)).R₁ (realC (∀ i, K i)).R₂ :=
     (realC (∀ i, K i)).π₁.toAlgebra
-  rw [CosimplicialRingHom.pullbackBaseChangeπ₁_symm_tmul]
+  rw [CosimplicialRing.Hom.pullbackBaseChangeπ₁_symm_tmul]
   let : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₁.toAlgebra
   rw [TensorProduct.smul_tmul']
   congr 1
@@ -446,14 +447,14 @@ lemma fiber_phi_generator_eq_sum_fiberGenerator
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
           (generatorTransitionCoeff K M j k)) • fiberGeneratorPullback₂ K M i k := by
   dsimp only [fiberGeneratorPullback₁, fiberGeneratorPullback₂, fiberGenerator]
-  change (fiberRealCHom K i).baseChangePhi M
+  change (fiberRealCHom K i).baseChangeφ M
       ((letI : Algebra (realC (K i)).R₁ (realC (K i)).R₂ := (realC (K i)).π₁.toAlgebra
         letI : Algebra (realC (∀ i, K i)).R₁ (realC (K i)).R₁ :=
           (fiberRealCHom K i).f₁.toAlgebra
         (1 : (realC (K i)).R₂) ⊗ₜ[(realC (K i)).R₁]
           ((1 : (realC (K i)).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁]
             productFiberGenerator K M j))) = _
-  rw [CosimplicialRingHom.baseChangePhi_tmul]
+  rw [CosimplicialRing.Hom.baseChangeφ_tmul]
   rw [← productPullback₂Presentation_generatorTransitionVector]
   rw [productPullback₂Presentation_eq_sum_generators]
   let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=
@@ -480,7 +481,7 @@ lemma fiber_phi_symm_generator_eq_sum_fiberGenerator
           (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K i
           (generatorInverseTransitionCoeff K M j k)) • fiberGeneratorPullback₁ K M i k := by
   dsimp only [fiberGeneratorPullback₁, fiberGeneratorPullback₂, fiberGenerator]
-  rw [fiber_baseChangePhi_symm_tmul]
+  rw [fiber_baseChangeφ_symm_tmul]
   rw [← productPullback₁Presentation_generatorInverseTransitionVector]
   rw [productPullback₁Presentation_eq_sum_generators]
   let : Algebra (realC (∀ i, K i)).R₂ (realC (K i)).R₂ :=

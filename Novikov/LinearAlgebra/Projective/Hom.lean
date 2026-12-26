@@ -1,7 +1,11 @@
 module
 
 public import Novikov.LinearAlgebra.Projective
+public import Mathlib.CategoryTheory.Opposites
+public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Tactic.Simps.Basic
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.TensorProduct.Projective
@@ -45,6 +49,28 @@ noncomputable def homModule {R : Type*} [CommRing R]
 noncomputable def dual (A : Type*) [CommRing A] (P : FiniteProjectiveModule A) :
     FiniteProjectiveModule A :=
   FiniteProjectiveModule.homModule P (FiniteProjectiveModule.self A)
+
+universe u v w
+
+/-- Internal Hom on finite projectives acts by precomposition and postcomposition. -/
+@[simps obj map]
+noncomputable def internalHomFunctor (A : Type u) [CommRing A] :
+    (FiniteProjectiveModule.{u, v} A)ᵒᵖ × FiniteProjectiveModule.{u, w} A ⥤
+      FiniteProjectiveModule.{u, max v w} A where
+  obj X := X.1.unop.homModule X.2
+  map {X Y} f := (LinearMap.llcomp A Y.1.unop.M X.2.M Y.2.M f.2).comp
+    (LinearMap.lcomp A X.2.M f.1.unop)
+  map_id _ := LinearMap.ext fun _ => LinearMap.ext fun _ => rfl
+  map_comp _ _ := LinearMap.ext fun _ => LinearMap.ext fun _ => rfl
+
+/-- Linear duality as a contravariant functor on finite projectives. -/
+@[simps obj map]
+noncomputable def dualFunctor (A : Type u) [CommRing A] :
+    (FiniteProjectiveModule.{u, v} A)ᵒᵖ ⥤ FiniteProjectiveModule.{u, max u v} A where
+  obj X := dual A X.unop
+  map f := LinearMap.dualMap f.unop
+  map_id _ := LinearMap.ext fun _ => LinearMap.ext fun _ => rfl
+  map_comp _ _ := LinearMap.ext fun _ => LinearMap.ext fun _ => rfl
 
 /-- A finite projective module is canonically isomorphic to its double dual. -/
 noncomputable def doubleDualIso (A : Type*) [CommRing A]

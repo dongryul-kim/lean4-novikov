@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.CoefficientMap
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Product cosimplicial rings for products of coefficient rings
@@ -70,7 +71,7 @@ lemma prodRealC_π₂₃_apply {I : Type u} (K : I → Type v) [∀ i, CommRing 
 product of Novikov series over the factors, as a cosimplicial-ring homomorphism. -/
 noncomputable def coeffwiseRealCHom {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] :
-    CosimplicialRingHom (realC (∀ i, K i)) (prodRealC K) where
+    CosimplicialRing.Hom (realC (∀ i, K i)) (prodRealC K) where
   f₁ := coeffwisePiRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) K
   f₂ := coeffwisePiRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) K
   f₃ := coeffwisePiRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) K
@@ -98,7 +99,7 @@ noncomputable def coeffwiseRealCHom {I : Type u} (K : I → Type v)
 /-- Evaluation at one factor of the product cosimplicial ring. -/
 noncomputable def evalProdRealCHom {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) :
-    CosimplicialRingHom (prodRealC K) (realC (K i)) where
+    CosimplicialRing.Hom (prodRealC K) (realC (K i)) where
   f₁ := Pi.evalRingHom (fun j => (realC (K j)).R₁) i
   f₂ := Pi.evalRingHom (fun j => (realC (K j)).R₂) i
   f₃ := Pi.evalRingHom (fun j => (realC (K j)).R₃) i
@@ -114,7 +115,7 @@ lemma eval_comp_coeffwiseRealCHom {I : Type u} (K : I → Type v)
     [∀ i, CommRing (K i)] (i : I) :
     (evalProdRealCHom K i).comp (coeffwiseRealCHom K) =
       realCCoeffHom (Pi.evalRingHom K i) := by
-  apply CosimplicialRingHom.ext
+  apply CosimplicialRing.Hom.ext
   · rfl
   · rfl
   · rfl

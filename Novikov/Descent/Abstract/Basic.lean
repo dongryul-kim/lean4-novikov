@@ -1,6 +1,6 @@
 module
 
-public import Novikov.Descent.Abstract.Descent.Pullback
+public import Novikov.Descent.Abstract.Pullback
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -112,22 +112,24 @@ lemma hom_ext {M N : DescentDatum C} (f g : Hom M N)
 
 namespace Hom
 
+lemma toLinearMap_injective {M N : DescentDatum C} :
+    Function.Injective (toLinearMap : Hom M N → M.M →ₗ[C.R₁] N.M) :=
+  fun {_ _} => hom_ext _ _
+
 /-- Descent morphisms act on their underlying level-one modules. -/
 noncomputable instance funLike (M N : DescentDatum C) :
     FunLike (Hom M N) M.M N.M where
   coe f := f.toLinearMap
-  coe_injective f g h := by
-    apply hom_ext
-    apply LinearMap.ext
-    intro x
-    exact congrFun h x
+  coe_injective _ _ h := toLinearMap_injective (LinearMap.ext (congrFun h))
+
+instance {M N : DescentDatum C} : LinearMapClass (Hom M N) C.R₁ M.M N.M where
+  map_add f := f.toLinearMap.map_add
+  map_smulₛₗ f := f.toLinearMap.map_smul
 
 /-- Two descent morphisms are equal when they agree pointwise. -/
 lemma ext {M N : DescentDatum C} {f g : Hom M N}
-    (h : ∀ x, f x = g x) : f = g := by
-  apply hom_ext
-  apply LinearMap.ext
-  exact h
+    (h : ∀ x, f x = g x) : f = g :=
+  DFunLike.ext _ _ h
 
 /-- Pointwise form of compatibility with the descent isomorphisms. -/
 @[simp]

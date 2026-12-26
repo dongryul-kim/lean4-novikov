@@ -1,7 +1,7 @@
 module
 
 import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-public import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.Transport
 public import Novikov.Descent.Basic
 public import Novikov.Descent.Normalization.EndBaseChange
@@ -16,6 +16,7 @@ public import Novikov.Series.Substitute -- shake: keep (direct API dependency)
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.IsTensorProduct
+public import Novikov.LinearAlgebra.BaseChange.Pullback -- shake: keep (pullback maps)
 
 /-!
 # Normalized descent endomorphisms
@@ -121,24 +122,22 @@ private theorem realConstantModuleEquiv_pullback :
 
 /-- On the first face, changing coordinates identifies the two cancellation maps. -/
 theorem realConstantModuleEquiv_pullbackπ₁ :
-    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
     let Y := RealNovikovSeries A ⊗[A] P.M
     letI : Module (realC A).R₁ Y := (inferInstance : Module (RealNovikovSeries A) Y)
     letI := (realC A).π₁.toAlgebra
     (realConstantPullbackπ₁Equiv P).toLinearMap ∘ₗ
-        (K.transportπ₁Equiv (realConstantModuleEquiv P)).symm.toLinearMap =
+        (baseChangeLinearEquiv (realC A).π₁ (realConstantModuleEquiv P)).symm.toLinearMap =
       (normalizedCancelHom (realC A).π₁ realC_π₁_preserves_constants P).toLinearMap :=
   congrArg LinearEquiv.toLinearMap
     (realConstantModuleEquiv_pullback (realC A).π₁ realC_π₁_preserves_constants P)
 
 /-- On the second face, changing coordinates identifies the two cancellation maps. -/
 theorem realConstantModuleEquiv_pullbackπ₂ :
-    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
     let Y := RealNovikovSeries A ⊗[A] P.M
     letI : Module (realC A).R₁ Y := (inferInstance : Module (RealNovikovSeries A) Y)
     letI := (realC A).π₂.toAlgebra
     (realConstantPullbackπ₂Equiv P).toLinearMap ∘ₗ
-        (K.transportπ₂Equiv (realConstantModuleEquiv P)).symm.toLinearMap =
+        (baseChangeLinearEquiv (realC A).π₂ (realConstantModuleEquiv P)).symm.toLinearMap =
       (normalizedCancelHom (realC A).π₂ realC_π₂_preserves_constants P).toLinearMap :=
   congrArg LinearEquiv.toLinearMap
     (realConstantModuleEquiv_pullback (realC A).π₂ realC_π₂_preserves_constants P)
@@ -209,12 +208,11 @@ variable (ξ : (RealNovikovSeries A ⊗[A] P.M) ≃ₗ[RealNovikovSeries A]
 /-- Normalized pullback along the first face is conjugate to pullback on the
 constant descent module through `realConstantModuleEquiv`. -/
 theorem π₁End_eq_conj :
-    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
     let b := realConstantModuleEquiv P
     let ξK := b.trans (ξ.trans b.symm)
     π₁End P ξ.toLinearMap =
       (realConstantPullbackπ₁Equiv P).toLinearMap ∘ₗ
-        (K.transportπ₁Equiv ξK).toLinearMap ∘ₗ
+        (baseChangeLinearEquiv (realC A).π₁ ξK).toLinearMap ∘ₗ
           (realConstantPullbackπ₁Equiv P).symm.toLinearMap :=
   letI : Algebra (RealNovikovSeries A) (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) :=
     (realC A).π₁.toAlgebra
@@ -225,12 +223,11 @@ theorem π₁End_eq_conj :
 /-- Normalized pullback along the second face is conjugate to pullback on the
 constant descent module through `realConstantModuleEquiv`. -/
 theorem π₂End_eq_conj :
-    let K := (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P
     let b := realConstantModuleEquiv P
     let ξK := b.trans (ξ.trans b.symm)
     π₂End P ξ.toLinearMap =
       (realConstantPullbackπ₂Equiv P).toLinearMap ∘ₗ
-        (K.transportπ₂Equiv ξK).toLinearMap ∘ₗ
+        (baseChangeLinearEquiv (realC A).π₂ ξK).toLinearMap ∘ₗ
           (realConstantPullbackπ₂Equiv P).symm.toLinearMap :=
   letI : Algebra (RealNovikovSeries A) (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) :=
     (realC A).π₂.toAlgebra

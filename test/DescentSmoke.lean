@@ -4,6 +4,7 @@ import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
 import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 import Novikov.LinearAlgebra.BaseChange.Coherence -- shake: keep (commutative squares)
+import Novikov.LinearAlgebra.BaseChange.HomConj -- shake: keep (conjugation)
 import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 import Novikov.LinearAlgebra.BaseChange.Split -- shake: keep (independent descent criteria)
 import Novikov.LinearAlgebra.LinearMap -- shake: keep (Hom laws)
@@ -13,28 +14,26 @@ import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (bundled Hom)
 import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
 import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear actions)
 import Novikov.LinearAlgebra.Semilinear.Coherence -- shake: keep (iterated actions)
-import Novikov.Descent.Abstract.Descent -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generator extensionality)
-import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
-import Novikov.Descent.Abstract.Descent.InternalHom -- shake: keep (fixed sections of Hom)
-import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (Hom conjugation)
-import Novikov.Descent.Abstract.PullbackBaseChange -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (ring maps)
+import Novikov.Descent.Abstract.InternalHom -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.Basic -- shake: keep (generator extensionality)
+import Novikov.Descent.Abstract.Category -- shake: keep (underlying equivalence)
+import Novikov.Descent.Abstract.Pullback -- shake: keep (face pullbacks)
+import Novikov.LinearAlgebra.BaseChange.Pullback -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (scalar extension)
-import Novikov.Descent.Abstract.BaseChangeCoherence -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.BaseChange.Coherence -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Constant -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.Constant.Basic -- shake: keep (fixed sections over R₀)
-import Novikov.Descent.Abstract.ConstantBaseChange.Naturality -- shake: keep (comparison)
+import Novikov.Descent.Abstract.BaseChange.Constant -- shake: keep (comparison)
 import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.ConstantBaseChangeCoherence -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.Effectiveness -- shake: keep (second-face equalizer)
+import Novikov.Descent.Abstract.Recovery
 import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.Descent.InternalHomFunctor -- shake: keep (functoriality)
-import Novikov.Descent.Abstract.InternalHomBaseChange -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.DoubleDual -- shake: keep (reflexivity)
-import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
-import Novikov.Descent.Abstract.DualBaseChange -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.BaseChange.InternalHom -- shake: keep (direct API dependency)
+import Novikov.Descent.Abstract.Dual -- shake: keep (reflexivity)
+import Novikov.Descent.Abstract.BaseChange.Dual -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Transport -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.FullFaithful -- shake: keep (direct API dependency)
 import Novikov.Descent.CoefficientBaseChange -- shake: keep (direct API dependency)
@@ -42,6 +41,7 @@ import Novikov.Descent.Constant
 import Novikov.Descent.Exponent.Ring -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (direct API dependency)
+import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (concrete effectiveness)
 import Novikov.Descent.Normalization
 import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Product.SupportCombinatorics
@@ -133,7 +133,7 @@ example {f₁ f₂ : R →+* S} (hG : RingEquivFixes σT g)
       baseChangeSemilinearSelfEquiv (g.comp f₂) σT (hG.comp f₂) N
         (pullbackMap f₁ f₂ g rfl rfl M N φ x) :=
   pullbackMap_baseChangeSemilinearSelfEquiv f₁ f₂ g rfl rfl σT
-    hG (hG.comp f₁) (hG.comp f₂) φ x
+    hG φ x
 
 example (s : S) (x : baseChangeAlong f M) :
     baseChangeAlongHom f g rfl M (s • x) = g s • baseChangeAlongHom f g rfl M x :=
@@ -167,104 +167,104 @@ universe u
 variable {C D E H : CosimplicialRing.{u, u, u}}
 variable {M N P : DescentDatum.{u, u, u, u} C}
 
-example (F : CosimplicialRingHom C D) {m : M.M}
+example (F : CosimplicialRing.Hom C D) {m : M.M}
     (h : M.delta m = baseChangeUnit C.π₂ m) :
     (M.baseChange F).delta (baseChangeUnit F.f₁ m) =
       baseChangeUnit D.π₂ (baseChangeUnit F.f₁ m) :=
   DescentDatum.delta_baseChange_unit F M h
 
-example (F : CosimplicialRingHom C D) :
-    F.comp (CosimplicialRingHom.id C) = F ∧
-      (CosimplicialRingHom.id D).comp F = F := by
+example (F : CosimplicialRing.Hom C D) :
+    F.comp (CosimplicialRing.Hom.id C) = F ∧
+      (CosimplicialRing.Hom.id D).comp F = F := by
   simp
 
-example (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
-    (K : CosimplicialRingHom E H) :
+example (F : CosimplicialRing.Hom C D) (G : CosimplicialRing.Hom D E)
+    (K : CosimplicialRing.Hom E H) :
     (K.comp G).comp F = K.comp (G.comp F) := by
   simp
 
 variable {E₀ D₀ H₀ K₀ : ExtendedCosimplicialRing}
 
 -- The constant comparison is determined by the original coefficient module.
-example (F : ExtendedCosimplicialRingHom E₀ D₀) (Q : FiniteProjectiveModule E₀.R₀)
+example (F : ExtendedCosimplicialRing.Hom E₀ D₀) (Q : FiniteProjectiveModule E₀.R₀)
     {T : Type*} [AddCommGroup T] [Module D₀.R₂ T]
     (u v : baseChangeAlong D₀.π₁ (baseChangeAlong F.f₁ (baseChangeAlong E₀.π₀ Q.M)) →ₗ[D₀.R₂] T)
     (h : ∀ q : Q.M, u (baseChangeUnit D₀.π₁ (baseChangeUnit F.f₁ (baseChangeUnit E₀.π₀ q))) =
       v (baseChangeUnit D₀.π₁ (baseChangeUnit F.f₁ (baseChangeUnit E₀.π₀ q)))) : u = v :=
   baseChange_ext₃ E₀.π₀ F.f₁ D₀.π₁ h
 
-example (F : ExtendedCosimplicialRingHom E₀ D₀) :
-    F.comp (ExtendedCosimplicialRingHom.id E₀) = F ∧
-      (ExtendedCosimplicialRingHom.id D₀).comp F = F := by
+example (F : ExtendedCosimplicialRing.Hom E₀ D₀) :
+    F.comp (ExtendedCosimplicialRing.Hom.id E₀) = F ∧
+      (ExtendedCosimplicialRing.Hom.id D₀).comp F = F := by
   simp
 
-example (F : ExtendedCosimplicialRingHom E₀ D₀)
-    (G : ExtendedCosimplicialRingHom D₀ H₀)
-    (K : ExtendedCosimplicialRingHom H₀ K₀) :
+example (F : ExtendedCosimplicialRing.Hom E₀ D₀)
+    (G : ExtendedCosimplicialRing.Hom D₀ H₀)
+    (K : ExtendedCosimplicialRing.Hom H₀ K₀) :
     (K.comp G).comp F = K.comp (G.comp F) := by
   simp
 
 example {E₀ D₀ H₀ : ExtendedCosimplicialRing.{u, u, u, u}}
-    (F : ExtendedCosimplicialRingHom E₀ D₀)
-    (G : ExtendedCosimplicialRingHom D₀ H₀)
+    (F : ExtendedCosimplicialRing.Hom E₀ D₀)
+    (G : ExtendedCosimplicialRing.Hom D₀ H₀)
     (Q : FiniteProjectiveModule.{u, u} E₀.R₀) : True := by
-  have _ := constantDescentDatumBaseChangeNatIso_id E₀ Q
-  have _ := constantDescentDatumBaseChangeNatIso_comp F G Q
-  have _ := constantDescentDatumUnitIso_naturality F
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_id E₀.toCosimplicialRing
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_comp
+  have _ := DescentDatum.constantBaseChangeNatIso_id E₀ Q
+  have _ := DescentDatum.constantBaseChangeNatIso_comp F G Q
+  have _ := DescentDatum.constantSelfIso_naturality F
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_id E₀.toCosimplicialRing
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_comp
     F.toCosimplicialRingHom G.toCosimplicialRingHom
-  have _ := constantDescentDatum_delta_unit E₀ Q.M
-  have _ := constantDescentDatumBaseChangeEquiv_commute F Q
-  have _ := constantDescentDatumBaseChangeEquiv_naturality F Q Q (𝟙 Q)
-  have _ := constantDescentDatumBaseChangeNatIso_hom_app F Q
-  have _ := constantDescentDatumBaseChangeNatIso_inv_app F Q
+  have _ := DescentDatum.constant_delta_unit E₀ Q.M
+  have _ := DescentDatum.constantBaseChangeEquiv_commute F Q
+  have _ := DescentDatum.constantBaseChangeEquiv_naturality F Q Q (𝟙 Q)
+  have _ := DescentDatum.constantBaseChangeNatIso_hom_app F Q
+  have _ := DescentDatum.constantBaseChangeNatIso_inv_app F Q
   trivial
 
-/-- AD3.1 computation suite: carrier maps and pure-tensor formulas for the
-four final comparison isomorphisms. -/
+/-- Carrier maps and pure-tensor formulas for the comparison isomorphisms. -/
 example {E₀ D₀ : ExtendedCosimplicialRing.{u, u, u, u}}
-    (F : ExtendedCosimplicialRingHom E₀ D₀)
+    (F : ExtendedCosimplicialRing.Hom E₀ D₀)
     (Q : FiniteProjectiveModule.{u, u} E₀.R₀)
     (M N : Type u) [AddCommGroup M] [Module E₀.R₀ M]
     [Module.Finite E₀.R₀ M] [Module.Projective E₀.R₀ M]
     [AddCommGroup N] [Module E₀.R₀ N]
     [Module.Finite E₀.R₀ N] [Module.Projective E₀.R₀ N]
-    (G : CosimplicialRingHom C D)
+    (G : CosimplicialRing.Hom C D)
     (s : D₀.R₁) (t : E₀.R₁) (p : Q.M) (r : E₀.R₁) (a : E₀.R₀)
     (f : M →ₗ[E₀.R₀] N) (d : D.R₁) (c : C.R₁) : True := by
-  have _ := constantDescentDatumInternalHom_hom_toLinearMap E₀ M N
-  have _ := constantDescentDatumInternalHom_inv_toLinearMap E₀ M N
-  have _ := constantDescentDatumInternalHom_hom_tmul E₀ M N r f
-  have _ := constantDescentDatumInternalHom_inv_smul_baseChangeMap E₀ M N r f
-  have _ := constantDescentDatum_baseChangeIso_hom_toLinearMap F Q
-  have _ := constantDescentDatum_baseChangeIso_inv_toLinearMap F Q
-  have _ := constantDescentDatum_baseChangeIso_hom_tmul F Q s t p
-  have _ := constantDescentDatum_baseChangeIso_inv_tmul F Q s t p
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_hom_toLinearMap (F := G)
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_inv_toLinearMap (F := G)
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_hom_tmul (F := G) d c
-  have _ := CosimplicialRingHom.structureSheafBaseChangeIso_inv_apply (F := G) d
-  have _ := constantDescentDatumUnitIso_hom_toLinearMap E₀
-  have _ := constantDescentDatumUnitIso_inv_toLinearMap E₀
-  have _ := constantDescentDatumUnitIso_hom_tmul E₀ t a
-  have _ := constantDescentDatumUnitIso_inv_apply E₀ t
+  have _ := DescentDatum.constantInternalHomIso_hom_toLinearMap E₀ M N
+  have _ := DescentDatum.constantInternalHomIso_inv_toLinearMap E₀ M N
+  have _ := DescentDatum.constantInternalHomIso_hom_tmul E₀ M N r f
+  have _ := DescentDatum.constantInternalHomIso_inv_smul_baseChangeMap E₀ M N r f
+  have _ := DescentDatum.constantBaseChangeIso_hom_toLinearMap F Q
+  have _ := DescentDatum.constantBaseChangeIso_inv_toLinearMap F Q
+  have _ := DescentDatum.constantBaseChangeIso_hom_tmul F Q s t p
+  have _ := DescentDatum.constantBaseChangeIso_inv_tmul F Q s t p
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_hom_toLinearMap (F := G)
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_inv_toLinearMap (F := G)
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_hom_tmul (F := G) d c
+  have _ := CosimplicialRing.Hom.structureSheafBaseChangeIso_inv_apply (F := G) d
+  have _ := DescentDatum.constantSelfIso_hom_toLinearMap E₀
+  have _ := DescentDatum.constantSelfIso_inv_toLinearMap E₀
+  have _ := DescentDatum.constantSelfIso_hom_tmul E₀ t a
+  have _ := DescentDatum.constantSelfIso_inv_apply E₀ t
   trivial
 
-/-- AD4: bifunctorial internal Hom and its base-change equivalence. -/
-example (F : CosimplicialRingHom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
+/-- Bifunctorial internal Hom and its base-change equivalence. -/
+example (F : CosimplicialRing.Hom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
     (f : A' ⟶ A) (g : B ⟶ B') (i : A ≅ B) (j : B ≅ B')
     (h : A.M →ₗ[C.R₁] B.M) (x : A'.M) : True := by
-  have : (DescentDatum.internalHomPostcompMap A B B' g).toLinearMap =
+  have : (DescentDatum.Hom.internalHomPostcomp A B B' g).toLinearMap =
       LinearMap.llcomp C.R₁ A.M B.M B'.M g.toLinearMap := by
-    rw [DescentDatum.internalHomPostcompMap_toLinearMap]
-  have _ := DescentDatum.internalHomPrecompMap_toLinearMap A A' B f
-  have _ := DescentDatum.internalHomMap_toLinearMap f g
-  have _ := DescentDatum.internalHomMap_apply f g h x
+    rw [DescentDatum.Hom.internalHomPostcomp_toLinearMap]
+  have _ := DescentDatum.Hom.internalHomPrecomp_toLinearMap A A' B f
+  have _ := DescentDatum.Hom.internalHomMap_toLinearMap f g
+  have _ := DescentDatum.Hom.internalHomMap_apply f g h x
   have _ : (DescentDatum.internalHomFunctor C).obj (Opposite.op A, B) =
       DescentDatum.internalHom A B := rfl
-  have _ := DescentDatum.internalHomCongrRight A B B' j
-  have _ := DescentDatum.internalHomCongrLeft A B A' i
+  have _ := DescentDatum.internalHomCongr i j
+  have _ := F.baseChangeInternalHomIso_naturality f g
+  have _ := F.baseChangeInternalHomNatIso.hom.app (Opposite.op A, B)
   have _ : (F.baseChangeInternalHomIso A B).hom.toLinearMap =
       (F.baseChangeInternalHomLinearEquiv A B).toLinearMap := by simp
   have _ : (F.baseChangeInternalHomIso A B).inv.toLinearMap =
@@ -276,39 +276,36 @@ example (F : CosimplicialRingHom C D) {A A' B B' : DescentDatum.{u, u, u, u} C}
   have _ := Novikov.LinearAlgebra.llcomp_id (R := C.R₁) A.M B.M
   trivial
 
-/-- CD1: the descent constancy predicate, its witness, the existential bridge,
-and the Iso/equality invariance. -/
-example (E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u})
-    (P : Novikov.LinearAlgebra.FiniteProjectiveModule.{u, max u u} E.R₀) : True := by
-  let M := Novikov.Descent.Abstract.constantDescentDatum E P.M
-  have _ := Novikov.Descent.Abstract.DescentDatum.IsConstant E M
-  have _ := Novikov.Descent.Abstract.DescentDatum.constantDescentDatum_isConstant E P
-  have _ := Novikov.Descent.Abstract.DescentDatum.isConstant_iff_exists M
-  have _ := Novikov.Descent.Abstract.DescentDatum.isConstant_iff_of_iso (Iso.refl M)
-  have _ := (Novikov.Descent.Abstract.DescentDatum.constantDescentDatum_isConstant E P).of_iso
-    (Iso.refl (Novikov.Descent.Abstract.constantDescentDatum E P.M))
-  have _ := (Novikov.Descent.Abstract.DescentDatum.constantDescentDatum_isConstant E P).of_eq
-    (rfl : Novikov.Descent.Abstract.constantDescentDatum E P.M = M)
+/-- Constancy is stable under isomorphism, base change, internal Hom and duality. -/
+example {E D : ExtendedCosimplicialRing.{u, u, u, u}} (F : ExtendedCosimplicialRing.Hom E D)
+    (P : FiniteProjectiveModule.{u, u} E.R₀) (h : Function.Bijective (equalizerRingHom E)) :
+    True := by
+  let M := DescentDatum.constant E P.M
+  have hM := DescentDatum.constant_isConstant E P
+  have _ := DescentDatum.isConstant_iff_exists (E := E) M
+  have _ := DescentDatum.isConstant_iff_of_iso (E := E) (Iso.refl M)
+  have _ := hM.of_iso (Iso.refl M)
+  have _ := hM.baseChange F
+  have _ := hM.internalHom hM
+  have _ := hM.dual
+  have _ := DescentDatum.isConstant_dual_iff (E := E) (M := M)
+  obtain ⟨hfin, hproj⟩ := hM.finite_projective_fixedSections h
+  have _ : IsIso (DescentDatum.fixedSectionsEval E M) :=
+    (DescentDatum.isConstant_iff_isIso_fixedSectionsEval h).mp hM
   trivial
 
-/-- AD6: transport API normalization: composition/inverse transport laws and
-the transported-φ scalar-extension comparison. -/
-example (F : CosimplicialRingHom C D) (M K : DescentDatum.{u, u, u, u} C)
-    (b e : M.M ≃ₗ[C.R₁] M.M) (e0 : M.M ≃ₗ[C.R₁] K.M)
-    (i : M.baseChange F ≅ K.baseChange F)
-    (hi :
-      (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
-       LinearEquiv.baseChange C.R₁ D.R₁ M.M K.M e0) =
-        DescentDatum.isoToLinearEquiv i) : True := by
-  have _ := DescentDatum.transportπ₁Equiv_trans (M := M) (e₁ := b) (e₂ := e)
-  have _ := DescentDatum.transportπ₁Equiv_symm (M := M) (e := b)
-  have _ := DescentDatum.transportπ₂Equiv_trans (M := M) (e₁ := b) (e₂ := e)
-  have _ := DescentDatum.transportπ₂Equiv_symm (M := M) (e := b)
+example (M : DescentDatum C) {X : Type*} [AddCommGroup X] [Module C.R₁ X]
+    (e : M.M ≃ₗ[C.R₁] X) : (M.transport e).M = X := by simp
+
+/-- Transport and scalar extension. -/
+example (F : CosimplicialRing.Hom C D) (M K : DescentDatum.{u} C)
+    (e0 : M.M ≃ₗ[C.R₁] K.M) (i : M.baseChange F ≅ K.baseChange F)
+    (hi : baseChangeLinearEquiv F.f₁ e0 = DescentDatum.isoToLinearEquiv i) : True := by
   have _ := DescentDatum.transport_φ_apply (M := M) (e := e0)
     ((letI : Algebra C.R₁ C.R₂ := C.π₁.toAlgebra; (1 : C.R₂) ⊗ₜ[C.R₁] (0 : K.M)))
   have _ := DescentDatum.transport_M (M := M) (e := e0)
   have _ := DescentDatum.transport_φ (M := M) (e := e0)
-  have _ := DescentDatum.transportPhi (M := M) (e := e0)
+  have _ := DescentDatum.transportφ (M := M) (e := e0)
   have _ : DescentDatum.{u, u, u, u} C := DescentDatum.transport (M := M) (e := e0)
   have _ : M ≅ DescentDatum.transport (M := M) (e := e0) :=
     DescentDatum.transportIso (M := M) (e := e0)
@@ -318,8 +315,8 @@ example (F : CosimplicialRingHom C D) (M K : DescentDatum.{u, u, u, u} C)
   have _ := DescentDatum.baseChangeMap_transport_φ_eq F M K e0 i hi
   trivial
 
-/-- AD5: duality facade, double dual, and constant-dual comparison formulas. -/
-example (F : CosimplicialRingHom C D) (M : DescentDatum.{u, u, u, u} C) : True := by
+/-- Duality, double dual, and constant-dual comparison formulas. -/
+example (F : CosimplicialRing.Hom C D) (M : DescentDatum.{u, u, u, u} C) : True := by
   have _ := F.baseChangeDualHom_toLinearMap_comp_inv M
   have _ := F.baseChangeDualInvHom_toLinearMap_comp_hom M
   have _ := F.baseChangeDualIso_hom_toLinearMap M
@@ -332,21 +329,23 @@ example (F : CosimplicialRingHom C D) (M : DescentDatum.{u, u, u, u} C) : True :
       (DescentDatum.doubleDualFunctor C :
         DescentDatum.{u, u, u, u} C ⥤ DescentDatum.{u, u, u, u} C) :=
     DescentDatum.doubleDualNatIso C
-  have _ := DescentDatum.doubleDualIso_hom_toLinearMap C M
-  have _ := DescentDatum.doubleDualIso_inv_toLinearMap C M
+  have _ := M.doubleDualHom_toLinearMap
+  have _ := M.doubleDualIso_inv_toLinearMap
+  have _ := F.baseChangeDualNatIso.hom.app (Opposite.op M)
+  have _ : (DescentDatum.{u} C)ᵒᵖ ≌ DescentDatum.{u} C := DescentDatum.dualEquivalence C
   have _ := DescentDatum.doubleDualNatIso_hom_app C M
   have _ := DescentDatum.doubleDualNatIso_inv_app C M
   trivial
 
 example {E₀ : ExtendedCosimplicialRing.{u, u, u, u}}
     (Q : FiniteProjectiveModule.{u, u} E₀.R₀) : True := by
-  have _ := Novikov.Descent.Abstract.constantDescentDatum_dual_hom_toLinearMap E₀ Q.M
-  have _ := Novikov.Descent.Abstract.constantDescentDatum_dual_inv_toLinearMap E₀ Q.M
-  have _ := Novikov.Descent.Abstract.constantDescentDatum_dual_hom_apply E₀ Q.M
+  have _ := Novikov.Descent.Abstract.DescentDatum.constantDualIso_hom_toLinearMap E₀ Q.M
+  have _ := Novikov.Descent.Abstract.DescentDatum.constantDualIso_inv_toLinearMap E₀ Q.M
+  have _ := Novikov.Descent.Abstract.DescentDatum.constantDualIso_hom_apply E₀ Q.M
     (1 : E₀.R₁) (1 : E₀.R₁) (0 : Q.M →ₗ[E₀.R₀] E₀.R₀) (0 : Q.M)
   trivial
 
-/-- AD4.1 LinearAlgebra Hom laws: composition, interchange, and application. -/
+/-- Linear Hom laws: composition, interchange, and application. -/
 example {C : CosimplicialRing.{u, u, u}} {A B C₀ : DescentDatum.{u, u, u, u} C}
     (f : A.M →ₗ[C.R₁] B.M) (g : B.M →ₗ[C.R₁] C₀.M) (m : A.M) (r : C.R₂) : True := by
   have _ := Novikov.LinearAlgebra.lcomp_comp (R := C.R₁) (M := A.M) (M₂ := B.M)
@@ -365,32 +364,84 @@ example {C : CosimplicialRing.{u, u, u}} {A B C₀ : DescentDatum.{u, u, u, u} C
   trivial
 
 example {E₀ : ExtendedCosimplicialRing.{u, u, u, u}}
-    (hEq : Function.Bijective (equalizerMap E₀)) (a : E₀.R₀) : True := by
+    (hEq : Function.Bijective (equalizerRingHom E₀)) (a : E₀.R₀) : True := by
   have _ := equalizerRingHom_apply E₀ a
-  have _ := equalizerMap_eq_equalizerRingHom E₀
   have _ := equalizerRingEquiv_apply E₀ hEq a
-  have _ : (constantDescentDatumFunctor E₀ :
+  have _ : (DescentDatum.constantFunctor E₀ :
       FiniteProjectiveModule.{u, u} E₀.R₀ ⥤
         DescentDatum.{u, u, u, u} E₀.toCosimplicialRing).FullyFaithful :=
-    constantDescentDatumFunctorFullyFaithful E₀ hEq
+    DescentDatum.constantFunctor.fullyFaithful E₀ hEq
   trivial
 
 example (E : ExtendedCosimplicialRing) (X : DescentDatum E.toCosimplicialRing) :
     (X.fixedSectionsSubmodule E).toAddSubgroup = X.fixedSections := by simp
 
-example (E : ExtendedCosimplicialRing) (h : Function.Bijective (equalizerMap E))
+example (E : ExtendedCosimplicialRing) (h : Function.Bijective (equalizerRingHom E))
     (P : FiniteProjectiveModule E.R₀) (p : P.M) :
-    (constantDescentDatumFixedSectionsEquiv E h P.M p).val = baseChangeUnit E.π₀ p := by
+    (DescentDatum.constantFixedSectionsEquiv E h P.M p).val = baseChangeUnit E.π₀ p := by
   simp
   rfl
 
-example (E : ExtendedCosimplicialRing) (h : Function.Bijective (equalizerMap E))
+example (E : ExtendedCosimplicialRing) (h : Function.Bijective (equalizerRingHom E))
     {P Q : FiniteProjectiveModule E.R₀} (f : P ⟶ Q) :
-    constantDescentDatumHomEquiv E h P Q f = (constantDescentDatumFunctor E).map f := by
+    DescentDatum.constantHomEquiv E h P Q f = (DescentDatum.constantFunctor E).map f := by
   simp
   rfl
+
+example (E : ExtendedCosimplicialRing.{u, u, u, u}) (P : FiniteProjectiveModule.{u, u} E.R₀)
+    (X : DescentDatum.{u} E.toCosimplicialRing) (f : P.M →ₗ[E.R₀] X.fixedSectionsSubmodule E)
+    (p : P.M) : (DescentDatum.homEquivFixedSections E P X).symm f (baseChangeUnit E.π₀ p) =
+      (f p).val := by simp
 
 example : Preadditive (DescentDatum C) := inferInstance
+example : LinearMapClass (M ⟶ N) C.R₁ M.M N.M := inferInstance
+example : (DescentDatum.forgetDescent C).Faithful := inferInstance
+example : (DescentDatum.forgetDescent C).Additive := inferInstance
+example : (DescentDatum.fixedSectionsFunctor C).Additive := inferInstance
+example : (DescentDatum.forgetDescent C).ReflectsIsomorphisms := inferInstance
+example (f : M ⟶ N) : IsIso f ↔ Function.Bijective f := DescentDatum.isIso_iff_bijective f
+example (F : C.Hom D) (hi : Function.Injective F.f₁) : (baseChangeFunctor F).Faithful :=
+  baseChangeFunctor_faithful F hi
+example (E : ExtendedCosimplicialRing) (hi : Function.Injective E.π₀) :
+    (DescentDatum.constantFunctor E).Faithful := DescentDatum.constantFunctor.faithful E hi
+example (E : ExtendedCosimplicialRing) : (DescentDatum.fixedSectionsModuleFunctor E).Additive :=
+  inferInstance
+
+example (E : ExtendedCosimplicialRing.{u, u, u, u})
+    (X Y : DescentDatum.{u} E.toCosimplicialRing) (P Q : FiniteProjectiveModule.{u, u} E.R₀)
+    (f : P ⟶ Q) (g : DescentDatum.constant E Q.M ⟶ X) (k : X ⟶ Y) :
+    DescentDatum.homEquivFixedSections E P Y ((DescentDatum.constantFunctor E).map f ≫ g ≫ k) =
+      ((k.mapFixedSectionsLinear E).comp (DescentDatum.homEquivFixedSections E Q X g)).comp f := by
+  refine (DescentDatum.homEquivFixedSections_naturality_left E P Y Q f (g ≫ k)).trans ?_
+  rw [DescentDatum.homEquivFixedSections_naturality_right]
+
+example (m : M.fixedSections) (r : C.R₁) :
+    M.homStructureSheafEquivFixedSections.symm m r = r • m.val := by simp
+
+example (f : structureSheaf C ⟶ M) (g : M ⟶ N) :
+    N.homStructureSheafEquivFixedSections (f ≫ g) =
+      g.mapFixedSections (M.homStructureSheafEquivFixedSections f) :=
+  M.homStructureSheafEquivFixedSections_naturality f g
+
+example (C : CosimplicialRing.{u, u, u}) (r : C.R₂ →+* C.R₁)
+    (hr : r.comp C.π₂ = RingHom.id _)
+    (heq : ∀ x, C.π₁₃ x = C.π₂₃ x → ∃ y, x = C.π₂ y) :
+    C.EffectiveSecondFaceEqualizer (CosimplicialRing.EffectiveSecondFace.of_retraction hr) :=
+  .of_ringEqualizer _ heq
+
+example (a : C.RightAction) (h : C.EffectiveSecondFace.{u}) (hEq : C.EffectiveSecondFaceEqualizer h)
+    (hr : ∀ (N : DescentDatum.{u} C) x, a.action₂ N x = x → ∃ n, N.delta n = x)
+    (hi : ∀ N : DescentDatum.{u} C, Function.Injective N.recoverBottomMap) :
+    (a.descendedActionFunctor h hEq).FullyFaithful := a.fullyFaithful h hEq hr hi
+
+example (a : C.RightAction) (h : C.EffectiveSecondFace.{u}) (hEq : C.EffectiveSecondFaceEqualizer h)
+    (m : M.fixedSections) : a.descendedAction h hEq M m.val = m.val :=
+  a.descendedAction_of_mem_fixedSections h hEq M m.property
+
+example (f g : M ⟶ N) (x : M.M) (r : C.R₁) :
+    ((𝟙 M ≫ f) + g) (r • x) = r • f x + r • g x := by simp
+example (f g : M ⟶ N) : (f + g).dual = f.dual + g.dual := by simp
+example (f : M ⟶ N) (g : N ⟶ P) : (f ≫ g).dual = g.dual ≫ f.dual := by simp
 
 example (M : DescentDatum C) : M.toFiniteProjectiveModule.M = M.M := rfl
 
@@ -402,7 +453,7 @@ example : (pullbackMap₂₃ C M.M M.φ).symm.trans (pullbackMap₁₂ C M.M M.�
 
 example : DescentDatum.mk M.toFiniteProjectiveModule M.φ M.cocycle = M := rfl
 
-example (F : CosimplicialRingHom C D) : (M.baseChange F).toFiniteProjectiveModule =
+example (F : CosimplicialRing.Hom C D) : (M.baseChange F).toFiniteProjectiveModule =
     M.toFiniteProjectiveModule.baseChange F.f₁ := M.baseChange_toFiniteProjectiveModule F
 
 example : (M.internalHom N).toFiniteProjectiveModule =
@@ -431,7 +482,7 @@ example {P : Type*} [AddCommGroup P] [Module C.R₂ P] {f g : π₂s C M.M →�
     (h : ∀ m, f (M.delta m) = g (M.delta m)) : f = g := M.ext_of_delta h
 
 example (f : M ⟶ N) :
-    f.dual = DescentDatum.internalHomPrecompMap N M (structureSheaf C) f := rfl
+    f.dual = DescentDatum.Hom.internalHomPrecomp N M (structureSheaf C) f := rfl
 
 example (f : M ⟶ N) (m : M.M) :
     N.delta (f m) = LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap (M.delta m) := by simp
@@ -474,15 +525,15 @@ example (f : M ⟶ N) (g h : N ⟶ P) :
 example (f g : M ⟶ N) (x : M.M) : (f + g) x = f x + g x :=
   rfl
 
-example (F : CosimplicialRingHom C D) :
+example (F : CosimplicialRing.Hom C D) :
     (Descent.Abstract.baseChangeFunctor F).Additive :=
   inferInstance
-example (F : CosimplicialRingHom C D) :
-    F.baseChangePhi M =
+example (F : CosimplicialRing.Hom C D) :
+    F.baseChangeφ M =
       baseChangeEquivOfCommSquare F.f₁ C.π₁ C.π₂ D.π₁ D.π₂ F.f₂
         F.comm_π₁ F.comm_π₂ M.M M.M M.φ :=
-  F.baseChangePhi_eq_baseChangeEquivOfCommSquare M
-example (F : CosimplicialRingHom C D) :
+  F.baseChangeφ_eq_baseChangeEquivOfCommSquare M
+example (F : CosimplicialRing.Hom C D) :
     F.pullbackBaseChangeπ₁ M.M =
       baseChangeSquare F.f₁ C.π₁ D.π₁ F.f₂ F.comm_π₁.symm M.M :=
   F.pullbackBaseChangeπ₁_eq_baseChangeSquare M.M
@@ -491,8 +542,8 @@ example (f : M ⟶ N) : True := by
     C.ρ₁_eq_π₁₂_π₁.symm C.ρ₂_eq_π₁₂_π₂.symm
     M.M M.M N.M N.M M.φ N.φ f.toLinearMap f.toLinearMap f.commute_φ
   trivial
-example (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
-    (K : CosimplicialRingHom E H) (f g : M ⟶ N) (c : C.R₁) (d : D.R₁)
+example (F : CosimplicialRing.Hom C D) (G : CosimplicialRing.Hom D E)
+    (K : CosimplicialRing.Hom E H) (f g : M ⟶ N) (c : C.R₁) (d : D.R₁)
     (m : M.M) : True := by
   have _ := DescentDatum.baseChangeIdLinearEquiv_tmul M c m
   have _ := baseChangeIdIso_hom_toLinearMap C M
@@ -517,31 +568,74 @@ example (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E)
     D.ρ₁_eq_π₁₂_π₁.symm D.ρ₂_eq_π₁₂_π₂.symm
     F.comm_ρ₁ F.comm_ρ₂ M.M M.M M.φ
   trivial
-example (F : CosimplicialRingHom C D) (G : CosimplicialRingHom D E) :
+example (F : CosimplicialRing.Hom C D) (G : CosimplicialRing.Hom D E) :
     (M.baseChangeCompIso F G).hom.toLinearMap =
       (baseChangeAssoc F.f₁ G.f₁ M.M).toLinearMap := by
   simp
   rfl
 example (E : ExtendedCosimplicialRing) :
-    (constantDescentDatumFunctor E).Additive :=
+    (DescentDatum.constantFunctor E).Additive :=
   inferInstance
 example (C : CosimplicialRing) : (DescentDatum.dualFunctor C).Additive :=
   inferInstance
 example (i : M ≅ N) (x : M.M) :
     DescentDatum.isoToLinearEquiv i x = i.hom x := by
   simp
-example (f : M ⟶ N) (e : M.M ≃ₗ[C.R₁] N.M)
-    (h : f.toLinearMap = e.toLinearMap) :
-    DescentDatum.isoToLinearEquiv (DescentDatum.isoOfLinearEquiv f e h) = e := by
+example (e : M.M ≃ₗ[C.R₁] N.M)
+    (h : N.φ.toLinearMap ∘ₗ baseChangeMap C.π₁ e.toLinearMap =
+      baseChangeMap C.π₂ e.toLinearMap ∘ₗ M.φ.toLinearMap) :
+    DescentDatum.isoToLinearEquiv (DescentDatum.isoOfLinearEquiv (M := M) (N := N) e h) = e := by
   simp
 example (i : M ≅ N) (x : M.fixedSections) :
     (DescentDatum.fixedSectionsCongr i x : N.M) = i.hom x := by simp
 example (i : M ≅ N) :
-    DescentDatum.isoOfLinearEquivWithCommute
+    DescentDatum.isoOfLinearEquiv
       (DescentDatum.isoToLinearEquiv i)
       (DescentDatum.isoToLinearEquiv_commute_φ i) = i := by
   simp
 end DescentCore
+
+noncomputable section MixedUniverses
+
+open CategoryTheory Descent.Abstract
+
+universe u₁ u₂ u₃ w₁ w₂ w₃ v t
+
+example {C : CosimplicialRing.{u₁, u₂, u₃}} {D : CosimplicialRing.{w₁, w₂, w₃}}
+    (F : CosimplicialRing.Hom C D) :
+    DescentDatum.internalHomFunctor.{u₁, u₂, u₃, v, t} C ⋙ baseChangeFunctor F ≅
+      (baseChangeFunctor F).op.prod (baseChangeFunctor F) ⋙ DescentDatum.internalHomFunctor D :=
+  F.baseChangeInternalHomNatIso
+
+example {C : CosimplicialRing.{u₁, u₂, u₃}} {D : CosimplicialRing.{max u₁ w₁, w₂, w₃}}
+    (F : CosimplicialRing.Hom C D) :
+    DescentDatum.dualFunctor.{u₁, u₂, u₃, v} C ⋙ baseChangeFunctor F ≅
+      (baseChangeFunctor F).op ⋙ DescentDatum.dualFunctor D :=
+  F.baseChangeDualNatIso
+
+example {C : CosimplicialRing.{u₁, u₂, u₃}} {D : CosimplicialRing.{w₁, w₂, w₃}}
+    {H : CosimplicialRing} (F : C.Hom D) (G : D.Hom H) (M : DescentDatum.{max w₁ v} C) :
+    (M.baseChange F).baseChange G ≅ M.baseChange (G.comp F) :=
+  (baseChangeCompIso F G).app M
+
+example (C : CosimplicialRing.{u₁, u₂, u₃}) :
+    baseChangeFunctor (CosimplicialRing.Hom.id C) ≅ 𝟭 (DescentDatum.{max u₁ v} C) :=
+  baseChangeIdIso C
+
+open LinearAlgebra
+
+example (E : ExtendedCosimplicialRing.{u₁, u₃, u₂, w₁}) :
+    FiniteProjectiveModule.internalHomFunctor.{u₁, v, t} E.R₀ ⋙ DescentDatum.constantFunctor E ≅
+      (DescentDatum.constantFunctor E).op.prod (DescentDatum.constantFunctor E) ⋙
+        DescentDatum.internalHomFunctor E.toCosimplicialRing :=
+  DescentDatum.constantInternalHomNatIso E
+
+example (E : ExtendedCosimplicialRing.{u₁, u₃, u₂, max u₁ w₁}) :
+    FiniteProjectiveModule.dualFunctor.{u₁, v} E.R₀ ⋙ DescentDatum.constantFunctor E ≅
+      (DescentDatum.constantFunctor E).op ⋙ DescentDatum.dualFunctor E.toCosimplicialRing :=
+  DescentDatum.constantDualNatIso E
+
+end MixedUniverses
 
 section Normalization
 
@@ -585,7 +679,7 @@ example {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
     {A : Type uA} [CommRing A] (Γ : S)
     (P Q : Novikov.LinearAlgebra.FiniteProjectiveModule.{uA, uA} A)
     (f : P ⟶ Q) : True := by
-  have _ := Novikov.Descent.exponentConstantBaseChangeNatIso Γ A
+  have _ := (Novikov.Descent.exponentConstantBaseChangeNatIso Γ A).app P
   have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_hom_app Γ A P
   have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_inv_app Γ A P
   have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_naturality Γ A P Q f
@@ -602,7 +696,7 @@ universe u
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable {A : Type*} [CommRing A]
 
-/-- AD7.4: the coordinate Frobenius automorphisms form one right action, the
+/-- The coordinate Frobenius automorphisms form one right action, the
 derived `ρ` laws hold, the generic actions exist and agree, and the bridges
 recover `FM2`/`fm3Face13`/`fm3Face23`/`FM3`. -/
 example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : True := by
@@ -625,19 +719,15 @@ example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : Tr
   have _ := a.π₂₃Star_action₂ M
   trivial
 
-/-- AD7.4: morphism naturality of the actions. -/
+/-- Naturality of the actions. -/
 example {M N : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A}
     (f : M ⟶ N) : True := by
   let a := Novikov.Descent.realFrobeniusRightAction (Λ := Λ) A
   have _ := a.action₂_naturality f
-  have _ := a.action₃₁₃_naturality f
-  have _ := a.action₃₂₃_naturality f
   have _ := a.action₃_naturality f
   trivial
 
-/-- AD7.5: under an abstract effectiveness interface, the level-two action
-descends to a `σ₁`-semilinear equivalence with its characterizing equations,
-naturality, and the functor to the SM1 semilinear-module category. -/
+/-- An effective second face gives a conservative additive functor to semilinear modules. -/
 example {C : Novikov.Descent.Abstract.CosimplicialRing}
     (a : Novikov.Descent.Abstract.CosimplicialRing.RightAction C)
     (h : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} C)
@@ -646,11 +736,13 @@ example {C : Novikov.Descent.Abstract.CosimplicialRing}
   have _ := C.secondFaceUnit M.M
   have _ := C.secondFaceUnit_apply M.M
   have _ := C.secondFaceUnit_eq_faces M.M
-  have _ := h.oneTmul M.M
-  have _ := a.action₂_mem_equalizer h M
-  have _ := a.action₂_symm_mem_equalizer h M
-  have _ := a.descendedActionToFun_spec h hEq M
-  have _ := a.descendedActionInvFun_spec h hEq M
+  have _ := a.action₂_delta M
+  have _ := a.action₂_mem_equalizer_iff M
+  have _ := a.action₂_symm_mem_equalizer_iff M
+  have _ : (a.descendedActionFunctor h hEq).Faithful := inferInstance
+  have _ : (a.descendedActionFunctor h hEq).Additive := inferInstance
+  have _ : (a.descendedActionFunctor h hEq).ReflectsIsomorphisms := inferInstance
+  have _ := hEq.equiv M.M
   have _ := a.descendedAction_spec h hEq M
   have _ := a.descendedAction_symm_spec h hEq M
   have _ := a.descendedAction h hEq M
@@ -658,23 +750,22 @@ example {C : Novikov.Descent.Abstract.CosimplicialRing}
   have _ := a.descendedActionFunctor h hEq
   trivial
 
-/-- AD7.5: naturality of the descended action. -/
+/-- Naturality of the descended action. -/
 example {C : Novikov.Descent.Abstract.CosimplicialRing}
     (a : Novikov.Descent.Abstract.CosimplicialRing.RightAction C)
     (h : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} C)
     (hEq : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer C h)
     {M N : Novikov.Descent.Abstract.DescentDatum.{u, _, _, _} C} (f : M ⟶ N) : True := by
   have _ := C.secondFaceUnit_baseChangeMap f.toLinearMap
-  have _ := h.oneTmul_baseChangeMap f.toLinearMap
   have _ := a.descendedAction_naturality h hEq f
   trivial
 
-/-- AD7.6: generic right-action descended/base-change coherence computes
+/-- The descended action after base change computes
 directly on a nontrivial pure tensor. -/
 example {C D : Novikov.Descent.Abstract.CosimplicialRing.{u, u, u}}
     (a : Novikov.Descent.Abstract.CosimplicialRing.RightAction C)
     (b : Novikov.Descent.Abstract.CosimplicialRing.RightAction D)
-    (F : Novikov.Descent.Abstract.CosimplicialRingHom C D)
+    (F : Novikov.Descent.Abstract.CosimplicialRing.Hom C D)
     (hσ₁ : Novikov.LinearAlgebra.RingEquivIntertwines a.σ₁ b.σ₁ F.f₁)
     (hσ₂ : Novikov.LinearAlgebra.RingEquivIntertwines a.σ₂ b.σ₂ F.f₂)
     (hC : Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u} C)
@@ -693,20 +784,20 @@ example {C D : Novikov.Descent.Abstract.CosimplicialRing.{u, u, u}}
   exact Novikov.LinearAlgebra.baseChangeSemilinearMapEquiv_tmul F.f₁ a.σ₁ b.σ₁ hσ₁ M.M M.M
     (a.descendedAction hC hEqC M) s m
 
-/-- AD7.5: the concrete real Novikov ring satisfies the effectiveness
+/-- The concrete real Novikov ring satisfies the effectiveness
 interface, and the descended action at `realFrobeniusRightAction` exists. -/
 example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : True := by
   let a := Novikov.Descent.realFrobeniusRightAction (Λ := Λ) A
   let h := Novikov.Descent.realEffectiveSecondFace A
   let hEq := Novikov.Descent.realEffectiveSecondFaceEqualizer A
   have _ := a.descendedAction h hEq M
-  have _ := a.descendedActionToFun_spec h hEq M
+  have _ := a.descendedAction_spec h hEq M
   have _ := Novikov.Descent.descendedAction_apply_eq_descentFrobeniusToFun (Λ := Λ) A M
   have _ := Novikov.Descent.descendedAction_symm_apply_eq_descentFrobeniusInvFun (Λ := Λ) A M
   have _ := Novikov.Descent.descendedAction_eq_descentFrobenius (Λ := Λ) A M
   trivial
 
-/-- AD7.6: an extended right action packages into an `ExtendedRingWithAut`,
+/-- An extended right action packages into an `ExtendedRingWithAut`,
 the descended action on constant data is the canonical constant action, and
 the constant natural isomorphism exists. -/
 example {E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u}}
@@ -730,11 +821,11 @@ example {E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u}}
   have _ := a.constantDescentSemilinearNatIso_inv_naturality E h hEq g
   trivial
 
-/-- AD7.6: action-preserving extended morphisms induce compatible ring maps and
+/-- Action-preserving extended morphisms induce compatible ring maps and
 are closed under identity and composition. -/
 example {E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u}}
     (a : Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction E) : True := by
-  let F := Novikov.Descent.Abstract.ExtendedCosimplicialRingHom.id E
+  let F := Novikov.Descent.Abstract.ExtendedCosimplicialRing.Hom.id E
   let h := Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.Hom.id a
   have _ := Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.toRingWithAutHom
     a a F h
@@ -743,8 +834,7 @@ example {E : Novikov.Descent.Abstract.ExtendedCosimplicialRing.{u, u, u, u}}
   have _ := Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.Hom.comp h h
   trivial
 
-/-- AD7.6: coefficient maps preserve the concrete extended Frobenius action and
-its descended/base-changed Frobenius facade. -/
+/-- Coefficient maps preserve the Frobenius action and induce a natural comparison. -/
 example {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (M : Novikov.Descent.NovikovDescentDatum.{0, u, u}
       (⊤ : AddSubgroup ℝ) A)
@@ -753,6 +843,11 @@ example {A B : Type u} [CommRing A] [CommRing B]
   have _ := Novikov.Descent.F3Equiv_intertwines_realCCoeffHom_f₃ (Λ := Λ) f
   have _ := Novikov.Descent.F3Inv_comp_realCCoeffHom_f₃ (Λ := Λ) f
   have h := Novikov.Descent.realFrobeniusExtendedRightActionHom (Λ := Λ) f
+  have _ := (h.descendedActionBaseChangeNatIso
+    (Novikov.Descent.realEffectiveSecondFace A) (Novikov.Descent.realEffectiveSecondFaceEqualizer A)
+    (Novikov.Descent.realEffectiveSecondFace B)
+    (Novikov.Descent.realEffectiveSecondFaceEqualizer B)).hom.naturality (𝟙 M)
+  have _ := (Novikov.Descent.descentToIsocrystalBaseChangeNatIso (Λ := Λ) f).app M
   have _ := Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.toRingWithAutHom
     (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) A)
     (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) B)

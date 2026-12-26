@@ -4,6 +4,7 @@ public import Novikov.Descent.Product.Fiber
 public import Novikov.LinearAlgebra.ProdModule.Coordinates
 import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (associativity)
 import Mathlib.Tactic.Ring
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent)
 
 /-!
 # Product-constant pullback coordinate compatibility
@@ -106,7 +107,7 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
     letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra;
     letI : Algebra (∀ i, K i) E.R₁ := E.π₀.toAlgebra;
     productConstPullbackCoordπ₂ K M
-      ((constantDescentDatum E (productConstModule K M).M).φ
+      ((DescentDatum.constant E (productConstModule K M).M).φ
         ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
           (1 : E.R₂) ⊗ₜ[E.R₁] y))) c =
     E.π₁ (FiniteProjectiveModule.piUniformBaseChangeCoord K P N hN E.R₁ y c) := by
@@ -129,7 +130,7 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
   change Y at y
   let left : Y → E.R₂ := fun y =>
     productConstPullbackCoordπ₂ K M
-      ((constantDescentDatum E (productConstModule K M).M).φ
+      ((DescentDatum.constant E (productConstModule K M).M).φ
         ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
           (1 : E.R₂) ⊗ₜ[E.R₁] y))) c
   let right : Y → E.R₂ := fun y =>
@@ -139,20 +140,20 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
   | add y z hy hz =>
       have hleft_add : left (y + z) = left y + left z := by
         dsimp [left]
-        have hφadd : (constantDescentDatum E (productConstModule K M).M).φ
+        have hφadd : (DescentDatum.constant E (productConstModule K M).M).φ
             ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
               (1 : E.R₂) ⊗ₜ[E.R₁] (y + z))) =
-            (constantDescentDatum E (productConstModule K M).M).φ
+            (DescentDatum.constant E (productConstModule K M).M).φ
               ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
                 (1 : E.R₂) ⊗ₜ[E.R₁] y)) +
-            (constantDescentDatum E (productConstModule K M).M).φ
+            (DescentDatum.constant E (productConstModule K M).M).φ
               ((letI : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra;
                 (1 : E.R₂) ⊗ₜ[E.R₁] z)) := by
           let : Algebra E.R₁ E.R₂ := E.π₁.toAlgebra
-          exact (congrArg (fun q => (constantDescentDatum E (productConstModule K M).M).φ q)
+          exact (congrArg (fun q => (DescentDatum.constant E (productConstModule K M).M).φ q)
             (TensorProduct.tmul_add (R := E.R₁) (M := E.R₂)
               (N := Y) (1 : E.R₂) y z)).trans
-            (map_add (constantDescentDatum E (productConstModule K M).M).φ _ _)
+            (map_add (DescentDatum.constant E (productConstModule K M).M).φ _ _)
         rw [hφadd]
         exact congrFun (map_add (productConstPullbackCoordπ₂ K M) _ _) c
       have hright_add : right (y + z) = right y + right z := by
@@ -170,7 +171,7 @@ lemma productConstPullbackCoordπ₂_constant_φ_one_tmul
       rw [hleft_add, hright_add, hy, hz]
   | tmul s p =>
       dsimp [left, right]
-      rw [constantDescentDatum_φ_tmul, mul_one]
+      rw [DescentDatum.constant_φ_tmul, mul_one]
       unfold productConstPullbackCoordπ₂
       let : Module E.R₀ (FiniteProjectiveModule.piOfUniformFinrank K P N hN).M := by
         change Module (∀ i, K i) (FiniteProjectiveModule.piOfUniformFinrank K P N hN).M

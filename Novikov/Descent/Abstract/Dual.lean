@@ -1,16 +1,29 @@
 module
 
-public import Novikov.Descent.Abstract.Descent.InternalHomFunctor
+public import Novikov.Descent.Abstract.Category -- shake: keep (descent morphisms)
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant comparison)
+public import Novikov.Descent.Abstract.InternalHom -- shake: keep (dual maps)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face pullbacks)
 public import Novikov.Descent.Abstract.StructureSheaf
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (scalar extension)
 public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (conjugation)
-public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Novikov.LinearAlgebra.BaseChange.Pullback -- shake: keep (tensor unit)
+public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient modules)
+public import Mathlib.CategoryTheory.Equivalence
+public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.CategoryTheory.Opposites
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Novikov.LinearAlgebra.BaseChange.HomConj -- shake: keep (conjugation)
+import Mathlib.Tactic.Simps.Basic
 
 /-!
 # Contravariant duality of descent data
 
 The dual is the internal Hom into the structure sheaf. For the evaluation isomorphism
-see `DoubleDual`; for the comparison with scalar extension see `DualBaseChange`.
+see `doubleDualNatIso`; scalar extension is treated in `BaseChange.Dual`.
 -/
 
 @[expose] public section
@@ -62,7 +75,7 @@ variable {C : CosimplicialRing} {M N : DescentDatum C}
 
 /-- Dual of a morphism of descent data, obtained by precomposition. -/
 noncomputable def dual (f : M ⟶ N) : N.dual ⟶ M.dual :=
-  DescentDatum.internalHomPrecompMap N M (structureSheaf C) f
+  internalHomPrecomp N M (structureSheaf C) f
 
 @[simp]
 lemma dual_toLinearMap_apply {C : CosimplicialRing} {M N : DescentDatum C}
@@ -70,96 +83,209 @@ lemma dual_toLinearMap_apply {C : CosimplicialRing} {M N : DescentDatum C}
     DFunLike.coe (F := (N.M →ₗ[C.R₁] C.R₁) →ₗ[C.R₁] M.M →ₗ[C.R₁] C.R₁)
       f.dual.toLinearMap g = g.comp f.toLinearMap := rfl
 
+@[simp]
+lemma dual_id (M : DescentDatum C) : Hom.dual (𝟙 M) = 𝟙 M.dual :=
+  Hom.ext fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+lemma dual_comp {P : DescentDatum C} (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).dual = g.dual ≫ f.dual := rfl
+
+@[simp]
+lemma dual_zero (M N : DescentDatum C) : Hom.dual (0 : M ⟶ N) = 0 :=
+  hom_ext _ _ (map_zero (Module.Dual.transpose (R := C.R₁) (M := M.M) (M' := N.M)))
+
+@[simp]
+lemma dual_add (f g : M ⟶ N) : (f + g).dual = f.dual + g.dual :=
+  hom_ext _ _ (map_add Module.Dual.transpose f.toLinearMap g.toLinearMap)
+
+@[simp]
+lemma dual_neg (f : M ⟶ N) : (-f).dual = -f.dual :=
+  hom_ext _ _ (map_neg Module.Dual.transpose f.toLinearMap)
+
+@[simp]
+lemma dual_sub (f g : M ⟶ N) : (f - g).dual = f.dual - g.dual :=
+  hom_ext _ _ (map_sub Module.Dual.transpose f.toLinearMap g.toLinearMap)
+
 end DescentDatum.Hom
 
 namespace DescentDatum
 
-/-- Taking duals sends an isomorphism of descent data to an isomorphism in the
-opposite direction. -/
+universe u₁ u₂ u₃ v
+
+/-- Contravariant duality of descent data. -/
+@[simps obj map]
+noncomputable def dualFunctor (C : CosimplicialRing.{u₁, u₂, u₃}) :
+    (DescentDatum.{v} C)ᵒᵖ ⥤ DescentDatum.{max u₁ v} C where
+  obj X := X.unop.dual
+  map f := Hom.dual f.unop
+  map_id X := Hom.dual_id X.unop
+  map_comp f g := Hom.dual_comp g.unop f.unop
+
+instance dualFunctorAdditive (C : CosimplicialRing) : (dualFunctor C).Additive where
+  map_add {_ _} f g := Hom.dual_add f.unop g.unop
+
+/-- An isomorphism induces an isomorphism on duals in the opposite direction. -/
+@[simps! hom inv]
 noncomputable def dualIso {C : CosimplicialRing} {M N : DescentDatum C} (i : M ≅ N) :
-    N.dual ≅ M.dual where
-  hom := i.hom.dual
-  inv := i.inv.dual
-  hom_inv_id := by
-    apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro f
-    apply LinearMap.ext
-    intro n
-    change (show N.M →ₗ[C.R₁] C.R₁ from f)
-        (i.hom.toLinearMap (i.inv.toLinearMap n)) =
-      (show N.M →ₗ[C.R₁] C.R₁ from f) n
-    have hlin : i.hom.toLinearMap.comp i.inv.toLinearMap = LinearMap.id := by
-      exact congrArg DescentDatum.Hom.toLinearMap i.inv_hom_id
-    have h := LinearMap.congr_fun hlin n
-    exact congrArg (show N.M →ₗ[C.R₁] C.R₁ from f) h
-  inv_hom_id := by
-    apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro f
-    apply LinearMap.ext
-    intro m
-    change (show M.M →ₗ[C.R₁] C.R₁ from f)
-        (i.inv.toLinearMap (i.hom.toLinearMap m)) =
-      (show M.M →ₗ[C.R₁] C.R₁ from f) m
-    have hlin : i.inv.toLinearMap.comp i.hom.toLinearMap = LinearMap.id := by
-      exact congrArg DescentDatum.Hom.toLinearMap i.hom_inv_id
-    have h := LinearMap.congr_fun hlin m
-    exact congrArg (show M.M →ₗ[C.R₁] C.R₁ from f) h
+    N.dual ≅ M.dual :=
+  (dualFunctor C).mapIso i.op
 
-open Opposite
+section DoubleDual
 
-/-- Duality as a contravariant functor on abstract descent data. -/
-noncomputable def dualFunctor (C : CosimplicialRing) : (DescentDatum C)ᵒᵖ ⥤ DescentDatum C where
-  obj M := (unop M).dual
-  map {M N} f := DescentDatum.Hom.dual f.unop
-  map_id M := by
-    apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro g
-    apply LinearMap.ext
-    intro x
-    rfl
-  map_comp {X Y Z} f g := by
-    apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    rfl
+variable {C : CosimplicialRing.{u₁, u₂, u₃}} (M : DescentDatum.{max u₁ v} C)
 
-/-- Contravariant duality is additive on morphisms. -/
-noncomputable instance dualFunctorAdditive (C : CosimplicialRing) :
-    (dualFunctor C).Additive where
-  map_add := by
-    intro M N f g
-    apply DescentDatum.hom_ext
-    apply LinearMap.ext
-    intro h
-    apply LinearMap.ext
-    intro x
-    let h' : (Opposite.unop M).M →ₗ[C.R₁] C.R₁ := h
-    change h' ((f + g).unop.toLinearMap x) =
-      h' (f.unop.toLinearMap x) + h' (g.unop.toLinearMap x)
-    rw [CategoryTheory.unop_add]
-    simp only [DescentDatum.add_toLinearMap, LinearMap.add_apply, map_add]
+/-- The canonical double-dual evaluation map as a morphism of descent data. -/
+noncomputable def doubleDualHom : M ⟶ M.dual.dual where
+  toLinearMap := (Module.evalEquiv C.R₁ M.M).toLinearMap
+  commute_φ := by
+    let H := letI := C.π₂.toAlgebra
+      homBaseChangeEquiv (R := C.R₁) (M := M.dual.M) (N := (structureSheaf C).M) C.R₂
+    refine LinearMap.ext fun x => H.injective (LinearMap.ext fun y => ?_)
+    obtain ⟨z, rfl⟩ := M.dual.φ.surjective y
+    have h (π : C.R₁ →+* C.R₂) (m : baseChangeAlong π M.M) (f : baseChangeAlong π M.dual.M) :
+        letI := π.toAlgebra
+        homBaseChangeEquiv (R := C.R₁) (M := M.dual.M) (N := (structureSheaf C).M) C.R₂
+          (baseChangeMap π (Module.evalEquiv C.R₁ M.M).toLinearMap m) f =
+        homBaseChangeEquiv (R := C.R₁) (M := M.M) (N := (structureSheaf C).M) C.R₂ f m := by
+      let := π.toAlgebra
+      exact homBaseChangeEquiv_baseChange_eval_apply (M := M.M) C.R₂ m f
+    simp only [H, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, dual_φ_homBaseChangeEquiv,
+      LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply]
+    refine (congrArg (structureSheaf C).φ (h C.π₁ x z)).trans ?_
+    refine Eq.trans ?_ (h C.π₂ (M.φ x) (M.dual.φ z)).symm
+    simp only [dual_φ_homBaseChangeEquiv, LinearEquiv.arrowCongr_apply,
+      LinearEquiv.symm_apply_apply]
 
-/-- Duality of an opposite object is the dual of the underlying object. -/
 @[simp]
-lemma dualFunctor_obj (C : CosimplicialRing) (M : (DescentDatum C)ᵒᵖ) :
-    (dualFunctor C).obj M = (Opposite.unop M).dual := rfl
+lemma doubleDualHom_toLinearMap :
+    M.doubleDualHom.toLinearMap = (Module.evalEquiv C.R₁ M.M).toLinearMap := rfl
 
-/-- Duality of an opposite morphism is the dual of the underlying morphism. -/
+/-- Finite projective descent data are reflexive. -/
+noncomputable def doubleDualIso : M ≅ M.dual.dual :=
+  isoOfLinearEquiv (Module.evalEquiv C.R₁ M.M) M.doubleDualHom.commute_φ
+
 @[simp]
-lemma dualFunctor_map (C : CosimplicialRing) {M N : (DescentDatum C)ᵒᵖ}
-    (f : M ⟶ N) : (dualFunctor C).map f = DescentDatum.Hom.dual (Opposite.unop f) := rfl
+lemma doubleDualIso_hom : M.doubleDualIso.hom = M.doubleDualHom := rfl
 
-/-- The forward underlying map of the dual-functor image of an isomorphism is
-the dual of the underlying inverse. -/
-lemma dualFunctor_mapIso_hom (C : CosimplicialRing) {M N : (DescentDatum C)ᵒᵖ}
-    (i : M ≅ N) : ((dualFunctor C).mapIso i).hom =
-      DescentDatum.Hom.dual (Opposite.unop i.hom) := by
-  rfl
+@[simp]
+lemma doubleDualIso_inv_toLinearMap :
+    M.doubleDualIso.inv.toLinearMap = (Module.evalEquiv C.R₁ M.M).symm.toLinearMap := rfl
+
+@[simp]
+lemma dual_doubleDualIso_inv : M.doubleDualIso.inv.dual = M.dual.doubleDualHom :=
+  hom_ext _ _ (Module.symm_dualMap_evalEquiv C.R₁ M.M)
+
+@[simp]
+lemma dual_doubleDualHom : M.doubleDualHom.dual = M.dual.doubleDualIso.inv :=
+  ((dualIso M.doubleDualIso).hom_eq_inv M.dual.doubleDualIso).mpr
+    (dual_doubleDualIso_inv M).symm
+
+variable (C)
+
+/-- Double duality is the composite of the two duality functors. -/
+noncomputable def doubleDualFunctor :
+    DescentDatum.{max u₁ v} C ⥤ DescentDatum.{max u₁ v} C :=
+  (dualFunctor C).rightOp ⋙ dualFunctor C
+
+/-- Evaluation identifies the identity and double-dual functors. -/
+@[simps! hom_app inv_app]
+noncomputable def doubleDualNatIso :
+    𝟭 (DescentDatum.{max u₁ v} C) ≅ doubleDualFunctor C :=
+  NatIso.ofComponents doubleDualIso (fun _ => Hom.ext fun _ => LinearMap.ext fun _ => rfl)
+
+/-- Duality is a contravariant equivalence with inverse given by duality again. -/
+noncomputable def dualEquivalence :
+    (DescentDatum.{max u₁ v} C)ᵒᵖ ≌ DescentDatum.{max u₁ v} C where
+  functor := dualFunctor C
+  inverse := (dualFunctor C).rightOp
+  unitIso := NatIso.op (doubleDualNatIso C).symm
+  counitIso := (doubleDualNatIso C).symm
+  functor_unitIso_comp X :=
+    (doubleDualIso X.unop.dual).comp_inv_eq_id.mpr (dual_doubleDualIso_inv X.unop)
+
+instance : (dualFunctor.{u₁, u₂, u₃, max u₁ v} C).IsEquivalence :=
+  (dualEquivalence C).isEquivalence_functor
+
+end DoubleDual
+
+end DescentDatum
+
+universe u₀ u₁ u₂ u₃ v
+
+/-- The dual of a constant descent datum is the constant descent datum of the
+ordinary dual module. -/
+noncomputable def DescentDatum.constantDualIso
+    (E : ExtendedCosimplicialRing.{u₀, u₃, u₂, max u₀ u₁})
+    (M : Type v) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
+    DescentDatum.constant E (M →ₗ[E.R₀] E.R₀) ≅ (DescentDatum.constant E M).dual :=
+  Iso.trans (DescentDatum.constantInternalHomIso E M E.R₀)
+    (DescentDatum.internalHomCongr (Iso.refl _) (DescentDatum.constantSelfIso E))
+
+/-- The forward underlying map of the constant-dual comparison is
+postcomposition by the unit comparison after the Hom/base-change equivalence. -/
+@[simp]
+lemma DescentDatum.constantDualIso_hom_toLinearMap (E : ExtendedCosimplicialRing)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
+    (DescentDatum.constantDualIso E M).hom.toLinearMap =
+      (letI := E.π₀.toAlgebra
+       (dualBaseChangeEquiv (R := E.R₀) (M := M) E.R₁).toLinearMap) := rfl
+
+/-- Pairing formula: the constant-dual comparison on a pure tensor pairs by
+the base-changed coefficient-level functional. -/
+lemma DescentDatum.constantDualIso_hom_apply (E : ExtendedCosimplicialRing)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M]
+    (s t : E.R₁) (f : M →ₗ[E.R₀] E.R₀) (m : M) :
+    (let h : (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; E.R₁ ⊗[E.R₀] M) →ₗ[E.R₁] E.R₁ :=
+       (DescentDatum.constantDualIso E M).hom.toLinearMap
+         (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; s ⊗ₜ[E.R₀] f)
+     h (letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra; t ⊗ₜ[E.R₀] m)) =
+    E.π₀ (f m) * (s * t) := by
+  let : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
+  exact dualBaseChangeEquiv_tmul_apply E.R₁ s t f m
+
+/-- The inverse underlying map of the constant-dual comparison is the
+precomposition by the inverse unit comparison after the inverse Hom/base-change
+equivalence. -/
+@[simp]
+lemma DescentDatum.constantDualIso_inv_toLinearMap (E : ExtendedCosimplicialRing)
+    (M : Type*) [AddCommGroup M] [Module E.R₀ M]
+    [Module.Finite E.R₀ M] [Module.Projective E.R₀ M] :
+    (DescentDatum.constantDualIso E M).inv.toLinearMap =
+      (letI := E.π₀.toAlgebra
+       (dualBaseChangeEquiv (R := E.R₀) (M := M) E.R₁).symm.toLinearMap) := rfl
+
+namespace DescentDatum
+
+/-- The constant-dual comparison intertwines dual maps of coefficient modules. -/
+@[simps! hom_app inv_app]
+noncomputable def constantDualNatIso
+    (E : ExtendedCosimplicialRing.{u₀, u₃, u₂, max u₀ u₁}) :
+    FiniteProjectiveModule.dualFunctor.{u₀, v} E.R₀ ⋙ constantFunctor E ≅
+      (constantFunctor E).op ⋙ dualFunctor E.toCosimplicialRing :=
+  NatIso.ofComponents (fun X => constantDualIso E X.unop.M) (by
+    intro X Y f
+    let := E.π₀.toAlgebra
+    apply hom_ext
+    exact LinearMap.ext (dualBaseChangeEquiv_dualMap (M := Y.unop.M) (N := X.unop.M)
+      E.R₁ f.unop))
+
+variable {E : ExtendedCosimplicialRing.{u₀, u₃, u₂, max u₀ u₁}}
+  {M : DescentDatum.{max u₀ u₁ v} E.toCosimplicialRing}
+
+/-- Duals of constant descent data are constant. -/
+lemma IsConstant.dual (hM : IsConstant.{u₀, max u₀ u₁, u₂, u₃, v} E M) :
+    IsConstant.{u₀, max u₀ u₁, u₂, u₃, max u₀ v} E M.dual := by
+  obtain ⟨P, ⟨e⟩⟩ := hM
+  exact ⟨FiniteProjectiveModule.dual E.R₀ P, ⟨constantDualIso E P.M ≪≫ (dualIso e).symm⟩⟩
+
+lemma isConstant_dual_iff :
+    IsConstant.{u₀, max u₀ u₁, u₂, u₃, max u₀ v} E M.dual ↔
+      IsConstant.{u₀, max u₀ u₁, u₂, u₃, max u₀ v} E M :=
+  ⟨fun h => h.dual.of_iso M.doubleDualIso.symm, IsConstant.dual⟩
 
 end DescentDatum
 

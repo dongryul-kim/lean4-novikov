@@ -3,10 +3,9 @@ module
 public import Novikov.Descent.Exponent.Restrict
 public import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
 import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (reflection of equality)
-import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
+import Novikov.Descent.Abstract.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Abstract.Dual -- shake: keep (direct API dependency)
-public import Novikov.Descent.Abstract.DoubleDual -- shake: keep (evaluation)
-public import Novikov.Descent.Abstract.DualBaseChange -- shake: keep (dual comparison)
+public import Novikov.Descent.Abstract.BaseChange.Dual -- shake: keep (dual comparison)
 
 /-!
 # Duality for exponent restriction
@@ -31,15 +30,6 @@ variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 variable (Γ : S)
 variable {A : Type u} [CommRing A]
 
-private noncomputable def exponentBaseChangeDualIso
-    (M : NovikovDescentDatum Γ A) :
-    M.dual.baseChange (exponentInclusionCHom Γ A) ≅
-      (M.baseChange (exponentInclusionCHom Γ A)).dual :=
-  DescentDatum.isoOfLinearEquiv
-    ((exponentInclusionCHom Γ A).baseChangeDualHom M)
-    ((exponentInclusionCHom Γ A).baseChangeDualLinearEquiv M)
-    ((exponentInclusionCHom Γ A).baseChangeDualHom_toLinearMap M)
-
 /-- Constant Novikov descent commutes with taking finite-projective duals. -/
 noncomputable def novikovConstantDualIso
     (P : FiniteProjectiveModule.{u, u} A) :
@@ -58,9 +48,9 @@ noncomputable def novikovConstantDualIso
   letI : Module.Projective E.R₀ (P.M →ₗ[A] A) := by
     change Module.Projective A (P.M →ₗ[A] A)
     infer_instance
-  change constantDescentDatum E (P.M →ₗ[A] A) ≅
-    (constantDescentDatum E P.M).dual
-  exact constantDescentDatumDual E P.M
+  change DescentDatum.constant E (P.M →ₗ[A] A) ≅
+    (DescentDatum.constant E P.M).dual
+  exact DescentDatum.constantDualIso E P.M
 
 /-- The real trivialization induced on the dual datum.  Its final comparison is
 chosen through the base change of `novikovConstantDualIso`; this makes the
@@ -82,8 +72,8 @@ noncomputable def realDualTrivialization
   let c := novikovConstantDualIso Γ P
   let b : B.baseChange F ≅ (K.baseChange F).dual :=
     ((Novikov.Descent.Abstract.baseChangeFunctor F).mapIso c).trans
-      (exponentBaseChangeDualIso Γ K)
-  exact (exponentBaseChangeDualIso Γ M).trans
+      (F.baseChangeDualIso K)
+  exact (F.baseChangeDualIso M).trans
     ((DescentDatum.dualIso e).symm.trans
       ((DescentDatum.dualIso kP).trans (b.symm.trans kD)))
 
@@ -135,8 +125,8 @@ private lemma restrictRealDualTrivialization_comp_dual
   calc
     kD.hom.toLinearMap (hR (gdR x)) = d.hom.toLinearMap (gdR x) := hh
     _ = kD.hom.toLinearMap (cInvR x) := by
-      let βM := exponentBaseChangeDualIso Γ M
-      let βK := exponentBaseChangeDualIso Γ K
+      let βM := F.baseChangeDualIso M
+      let βK := F.baseChangeDualIso K
       let cR := (Novikov.Descent.Abstract.baseChangeFunctor F).mapIso c
       let b : B.baseChange F ≅ (K.baseChange F).dual := cR.trans βK
       let z := (DescentDatum.dualIso kP).hom.toLinearMap
@@ -277,9 +267,9 @@ noncomputable def restrictRealTrivializationIso
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P) :
     M ≅ (vectToNovikovDescent Γ A).obj P :=
-  DescentDatum.isoOfLinearEquiv (restrictRealTrivialization M P e)
-    (LinearEquiv.ofBijective (restrictRealTrivialization M P e).toLinearMap
-      (restrictRealTrivialization_bijective Γ M P e)) rfl
+  letI := (DescentDatum.isIso_iff_bijective (restrictRealTrivialization M P e)).mpr
+    (restrictRealTrivialization_bijective Γ M P e)
+  asIso (restrictRealTrivialization M P e)
 
 end
 

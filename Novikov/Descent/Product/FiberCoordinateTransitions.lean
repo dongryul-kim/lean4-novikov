@@ -187,7 +187,7 @@ private lemma fiberConstPullbackCoord_φ
   let : Module.Projective E.R₀ P.M := P.instProjective
   let : Algebra (K i) E.R₂ := (E.π₁.comp E.π₀).toAlgebra
   exact congrArg (fiberConstCoord K M i E.R₂)
-    (constantDescentDatum_baseChange_assoc_φ_apply E P.M z)
+    (DescentDatum.constant_baseChange_assoc_φ_apply E P.M z)
 
 /-- Pullback coordinates of a `π₂` constant-generator pullback are the `π₂`
 images of the trivialized generator coordinates. -/

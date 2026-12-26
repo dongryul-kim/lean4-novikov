@@ -5,6 +5,8 @@ public import Novikov.Descent.AlgClosed
 public import Novikov.LinearAlgebra.ProdModule.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent)
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Fiberwise trivializations over products of algebraically closed fields
@@ -30,7 +32,7 @@ variable {I : Type u} (K : I → Type u) [∀ i, Field (K i)] [∀ i, IsAlgClose
 /-- The cosimplicial-ring homomorphism from `realC (∀ i, K i)` to the `i`-th
 factor real Novikov cosimplicial ring. -/
 noncomputable def fiberRealCHom (i : I) :
-    CosimplicialRingHom (realC (∀ i, K i)) (realC (K i)) :=
+    CosimplicialRing.Hom (realC (∀ i, K i)) (realC (K i)) :=
   (evalProdRealCHom K i).comp (coeffwiseRealCHom K)
 
 omit [∀ i, IsAlgClosed (K i)] in
@@ -46,7 +48,7 @@ by evaluation at the chosen factor. -/
 lemma fiberRealCHom_f₁_eq_realCCoeffHom (i : I) :
     (fiberRealCHom K i).f₁ =
       (realCCoeffHom (Pi.evalRingHom K i)).f₁ := by
-  exact congrArg CosimplicialRingHom.f₁ (fiberRealCHom_eq_realCCoeffHom K i)
+  exact congrArg CosimplicialRing.Hom.f₁ (fiberRealCHom_eq_realCCoeffHom K i)
 
 omit [∀ i, IsAlgClosed (K i)] in
 /-- The level-two map of `fiberRealCHom` is the generic coefficient map induced
@@ -54,7 +56,7 @@ by evaluation at the chosen factor. -/
 lemma fiberRealCHom_f₂_eq_realCCoeffHom (i : I) :
     (fiberRealCHom K i).f₂ =
       (realCCoeffHom (Pi.evalRingHom K i)).f₂ := by
-  exact congrArg CosimplicialRingHom.f₂ (fiberRealCHom_eq_realCCoeffHom K i)
+  exact congrArg CosimplicialRing.Hom.f₂ (fiberRealCHom_eq_realCCoeffHom K i)
 
 omit [∀ i, IsAlgClosed (K i)] in
 /-- The level-three map of `fiberRealCHom` is the generic coefficient map
@@ -62,7 +64,7 @@ induced by evaluation at the chosen factor. -/
 lemma fiberRealCHom_f₃_eq_realCCoeffHom (i : I) :
     (fiberRealCHom K i).f₃ =
       (realCCoeffHom (Pi.evalRingHom K i)).f₃ := by
-  exact congrArg CosimplicialRingHom.f₃ (fiberRealCHom_eq_realCCoeffHom K i)
+  exact congrArg CosimplicialRing.Hom.f₃ (fiberRealCHom_eq_realCCoeffHom K i)
 
 /-- The `i`-th fiber of a descent datum over a product of fields. -/
 noncomputable def fiberDescentDatum
@@ -184,7 +186,7 @@ private lemma fiberConstModule_finrank_eq
     Module.finrank (realC (K i)).R₁ (fiberConstDescentDatum K M i).M =
       Module.finrank (K i) (fiberConstModule K M i).M := by
   dsimp [fiberConstDescentDatum, vectToNovikovDescent,
-    constantDescentDatumFunctor, constantDescentDatum]
+    DescentDatum.constantFunctor, DescentDatum.constant]
   let : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₀ :=
     inferInstanceAs (Field (K i))
   let : Field (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) (K i)).R₁ :=

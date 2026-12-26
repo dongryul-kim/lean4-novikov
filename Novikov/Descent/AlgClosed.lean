@@ -3,7 +3,7 @@ module
 public import Novikov.Descent.AlgClosed.LinearAlgebra
 public import Novikov.Descent.Constant
 public import Novikov.Descent.FullFaithful
-public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
+public import Novikov.Descent.Abstract.Basic -- shake: keep (generators)
 public import Novikov.Descent.Recovery.Diagram -- shake: keep (Frobenius on generators)
 public import Novikov.Isocrystal.Constant -- shake: keep (essential image)
 public import Novikov.Isocrystal.Field.Triangular

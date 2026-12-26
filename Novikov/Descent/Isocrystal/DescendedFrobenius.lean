@@ -24,16 +24,6 @@ namespace Novikov.Descent
 variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
 variable (A : Type*) [CommRing A]
 
-/-- The canonical second-face unit map for the real Novikov cosimplicial ring is injective. -/
-theorem realEffectiveSecondFace (A : Type*) [CommRing A] :
-    CosimplicialRing.EffectiveSecondFace (realC A) :=
-  ⟨fun M _ _ => oneTmulπ₂_injective (A := A) M⟩
-
-/-- On flat modules the second-face unit identifies the module with the face equalizer. -/
-theorem realEffectiveSecondFaceEqualizer (A : Type*) [CommRing A] :
-    CosimplicialRing.EffectiveSecondFaceEqualizer (realC A) (realEffectiveSecondFace A) :=
-  ⟨fun M _ _ _ x h => pi2_module_equalizer_oneTmul (A := A) M x h⟩
-
 /-- Frobenius on the underlying module, descended through the second-face equalizer. -/
 noncomputable def descentFrobenius (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
     letI : Module (RealNovikovSeries A) M.M := by

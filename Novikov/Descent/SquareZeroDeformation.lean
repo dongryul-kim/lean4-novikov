@@ -2,9 +2,10 @@ module
 
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (baseChangeLinearEquiv)
 public import Novikov.RingTheory.ModuleLifting -- shake: keep (module lifting)
-public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
+public import Novikov.Descent.Abstract.Category -- shake: keep (underlying equivalence)
 public import Novikov.Descent.Normalization
 public import Novikov.Descent.SquareZero
+public import Novikov.Descent.Abstract.Constant -- shake: keep (constant descent)
 
 /-!
 # Square-zero deformation of Novikov descent data
@@ -149,13 +150,13 @@ lemma normalizedPhi_constant
         let : Module.Finite E.R₀ P.M := P.instFinite
         let : Module.Projective E.R₀ P.M := P.instProjective
         rw [show ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).φ =
-          (constantDescentDatum E P.M).φ from rfl]
+          (DescentDatum.constant E P.M).φ from rfl]
         rw [realConstantπ₁Elem, realConstantπ₂Elem]
-        have h := constantDescentDatum_φ_tmul E P.M
+        have h := DescentDatum.constant_φ_tmul E P.M
           (show E.R₂ from r) (1 : E.R₁) p
         rw [E.π₁.map_one, one_mul] at h
         have hC : E.toCosimplicialRing = realC A := rfl
-        have hK : constantDescentDatum E P.M =
+        have hK : DescentDatum.constant E P.M =
             (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P := rfl
         cases hC
         cases hK
@@ -637,8 +638,8 @@ private noncomputable def correctingDescentHom
   let ξK := b.trans (ξ.trans b.symm)
   let a1 := realConstantPullbackπ₁Equiv P
   let a2 := realConstantPullbackπ₂Equiv P
-  let p1 := K.transportπ₁Equiv ξK
-  let p2 := K.transportπ₂Equiv ξK
+  let p1 := baseChangeLinearEquiv (realC A).π₁ ξK
+  let p2 := baseChangeLinearEquiv (realC A).π₂ ξK
   let ψ := normalizedPhi P (M.transport θ).φ
   have hnorm : π₁End P ξ.toLinearMap =
       π₂End P ξ.toLinearMap ∘ₗ ψ :=
@@ -686,7 +687,7 @@ private noncomputable def correctingDescentIso
   let b := realConstantModuleEquiv P
   let ξK := b.trans (ξ.trans b.symm)
   let f := correctingDescentHom P M θ ξ hψ
-  exact Abstract.DescentDatum.isoOfLinearEquiv f ξK rfl
+  exact Abstract.DescentDatum.isoOfLinearEquiv ξK f.commute_φ
 
 attribute [local irreducible]
   correctingLinearEquiv

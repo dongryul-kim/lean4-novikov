@@ -5,14 +5,15 @@ public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coeffici
 import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (injectivity of the unit)
 public import Novikov.Descent.Real
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (descent square)
-import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
+import Novikov.Descent.Abstract.Basic -- shake: keep (descent square)
+import Novikov.Descent.Abstract.Category -- shake: keep (underlying equivalence)
 public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
 import Novikov.Series.Module.Compatibility -- shake: keep (substitution compatibility)
 import Novikov.Series.Substitute -- shake: keep (coefficient formulas)
 public import Novikov.Series.Exponent -- shake: keep (extension by zero)
 import Novikov.Series.Module -- shake: keep (support of the series action)
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (face comparisons)
 
 /-!
 # Exponent support of a real trivialization
@@ -223,13 +224,13 @@ private lemma realizationInputs_commute_φ
   let : Algebra C.R₂ D.R₂ := F.f₂.toAlgebra
   let : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
   let : Algebra D.R₁ D.R₂ := D.π₁.toAlgebra
-  change F.baseChangePhi M
+  change F.baseChangeφ M
       ((F.pullbackBaseChangeπ₁ M.M).symm
         ((1 : D.R₂) ⊗ₜ[C.R₂] z)) =
     (F.pullbackBaseChangeπ₂ M.M).symm
       ((1 : D.R₂) ⊗ₜ[C.R₂] (M.φ z))
   apply (F.pullbackBaseChangeπ₂ M.M).injective
-  simp only [CosimplicialRingHom.baseChangePhi, LinearEquiv.trans_apply,
+  simp only [CosimplicialRing.Hom.baseChangeφ, LinearEquiv.trans_apply,
     LinearEquiv.apply_symm_apply]
   rw [LinearEquiv.baseChange_tmul]
 

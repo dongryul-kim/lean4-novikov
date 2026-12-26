@@ -1,7 +1,6 @@
 module
 
 public import Novikov
-public import Novikov.Descent.Abstract.ConstantBaseChangeCoherence
 public import Novikov.Isocrystal.Abstract.DualBaseChange
 public import Novikov.Isocrystal.ConstantBaseChange
 public import Novikov.LinearAlgebra.BaseChange.Split

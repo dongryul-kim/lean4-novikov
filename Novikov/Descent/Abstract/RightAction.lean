@@ -1,30 +1,26 @@
 module
 
-public import Novikov.Descent.Abstract.Descent.Category -- shake: keep (morphisms)
-public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face maps)
-public import Novikov.Descent.Abstract.PullbackBaseChange
+public import Novikov.Descent.Abstract.Category -- shake: keep (morphisms)
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
+public import Novikov.Descent.Abstract.Effectiveness
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face maps)
 public import Novikov.Descent.Abstract.Semilinear
 public import Novikov.Isocrystal.Abstract.Category
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (extensionality)
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (compatible automorphisms)
 public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 
 /-!
 # Right semilinear actions
 
-A right- or last-vertex action on a truncated cosimplicial ring packages the
-coordinate-Frobenius data used to conjugate descent isomorphisms: bundled
-automorphisms `σ₁`, `σ₂`, `σ₃` at levels one, two, three together with the five
-last-vertex face laws of A4.19.  The three `ρ` compatibilities are derived, and
-for every descent datum the conjugated level-two and level-three actions are
-constructed; the two level-three constructions agree, and the actions satisfy
-face compatibility and morphism naturality.  Under an action-independent
-`EffectiveSecondFace` interface, the level-two action descends to a
-`σ₁`-semilinear equivalence on the carrier, natural in the datum, giving the
-descended-action functor to the SM1 semilinear-module category.  The concrete
-coordinate Frobenius `realFrobeniusRightAction` in
-`Novikov/Descent/Isocrystal/PullbackFrobenius.lean` recovers `FM2`, `fm3Face13`,
-and `fm3Face23` from these generic actions.
+A last-vertex action conjugates the scalar automorphisms on the first pullback to
+semilinear actions on the second pullback and the triple overlap. The cocycle makes the
+two triple-overlap actions agree. The level-two action preserves the face equalizer,
+so under second-face effectiveness it induces a semilinear automorphism on the carrier.
+
+The coordinate Frobenius on real Novikov series gives an example in
+`Novikov.Descent.Isocrystal.PullbackFrobenius`.
 -/
 
 @[expose] public section
@@ -46,7 +42,7 @@ last-vertex face laws
                              σ₃ ∘ π₂₃ = π₂₃ ∘ σ₂
 ```
 
-of A4.19.  These imply that `σ₃` fixes `ρ₁` and `ρ₂` and intertwines `ρ₃`
+These imply that `σ₃` fixes `ρ₁` and `ρ₂` and intertwines `ρ₃`
 with `σ₁` (see `σ₃_fixes_ρ₁`, `σ₃_fixes_ρ₂`, `σ₃_intertwines_ρ₃`). -/
 structure CosimplicialRing.RightAction (C : CosimplicialRing) where
   /-- The level-one automorphism. -/
@@ -66,83 +62,6 @@ structure CosimplicialRing.RightAction (C : CosimplicialRing) where
   /-- `σ₃ ∘ π₂₃ = π₂₃ ∘ σ₂`. -/
   σ₃_intertwines_π₂₃ : RingEquivIntertwines σ₂ σ₃ C.π₂₃
 
-/-- The canonical second-face unit map `m ↦ 1 ⊗ m` into `π₂^* M`. -/
-noncomputable def CosimplicialRing.secondFaceUnit (C : CosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M] : M →ₗ[C.R₁] π₂s C M := by
-  letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-  exact TensorProduct.mk C.R₁ C.R₂ M 1
-
-@[simp]
-lemma CosimplicialRing.secondFaceUnit_apply (C : CosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M] (m : M) :
-    C.secondFaceUnit M m =
-      (letI : Algebra C.R₁ C.R₂ := C.π₂.toAlgebra
-       (1 : C.R₂) ⊗ₜ[C.R₁] m) :=
-  rfl
-
-/-- The canonical second-face unit map lands in the equalizer of the `13` and
-`23` face extensions. -/
-lemma CosimplicialRing.secondFaceUnit_eq_faces (C : CosimplicialRing)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M] (m : M) :
-    C.π₁₃Star M (C.secondFaceUnit M m) = C.π₂₃Star M (C.secondFaceUnit M m) :=
-  (C.π₁₃Star_unit M m).trans (C.π₂₃Star_unit M m).symm
-
-/-- The canonical second-face unit map is natural under base change along
-`π₂`. -/
-lemma CosimplicialRing.secondFaceUnit_baseChangeMap (C : CosimplicialRing)
-    {M N : Type*} [AddCommGroup M] [Module C.R₁ M]
-    [AddCommGroup N] [Module C.R₁ N] (f : M →ₗ[C.R₁] N) (m : M) :
-    Novikov.LinearAlgebra.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
-      C.secondFaceUnit N (f m) := by
-  rw [C.secondFaceUnit_apply, Novikov.LinearAlgebra.baseChangeMap_tmul,
-    C.secondFaceUnit_apply]
-
-universe u
-
-/-- Action-independent injectivity of the canonical second-face unit map.
-The face-equalizer membership and linear-map naturality are generic theorems
-(`secondFaceUnit_eq_faces` and `secondFaceUnit_baseChangeMap`), not chosen
-data.  The flat-module equalizer statement remains separate in
-`CosimplicialRing.EffectiveSecondFaceEqualizer` because its concrete
-`Module.Flat` binder is the surviving measured kernel boundary. -/
-structure CosimplicialRing.EffectiveSecondFace (C : CosimplicialRing) : Prop where
-  /-- The canonical unit map `m ↦ 1 ⊗ m` is injective. -/
-  oneTmul_injective : ∀ (M : Type u) [AddCommGroup M] [Module C.R₁ M],
-    Function.Injective (C.secondFaceUnit M)
-
-namespace CosimplicialRing.EffectiveSecondFace
-
-variable {C : CosimplicialRing}
-
-/-- Compatibility spelling for the canonical second-face unit map. -/
-noncomputable abbrev oneTmul (_h : CosimplicialRing.EffectiveSecondFace C)
-    (M : Type*) [AddCommGroup M] [Module C.R₁ M] : M →ₗ[C.R₁] π₂s C M :=
-  C.secondFaceUnit M
-
-/-- Compatibility spelling for
-`CosimplicialRing.secondFaceUnit_baseChangeMap`. -/
-lemma oneTmul_baseChangeMap (_h : CosimplicialRing.EffectiveSecondFace C)
-    {M N : Type*} [AddCommGroup M] [Module C.R₁ M]
-    [AddCommGroup N] [Module C.R₁ N] (f : M →ₗ[C.R₁] N) (m : M) :
-    Novikov.LinearAlgebra.baseChangeMap C.π₂ f (C.secondFaceUnit M m) =
-      C.secondFaceUnit N (f m) :=
-  C.secondFaceUnit_baseChangeMap f m
-
-end CosimplicialRing.EffectiveSecondFace
-
-/-- The equalizer half of second-face descent effectiveness: for flat modules,
-the equalizer of the `13` and `23` face extensions is exactly the range of the
-canonical unit map.  It remains a separate structure parameterized by the
-injectivity half to keep the concrete `realC A` kernel checks separated. -/
-structure CosimplicialRing.EffectiveSecondFaceEqualizer (C : CosimplicialRing)
-    (h : CosimplicialRing.EffectiveSecondFace.{u} C) : Prop where
-  /-- The equalizer of the `13` and `23` extensions of a flat module is exactly
-  the range of the canonical unit map. -/
-  equalizer : ∀ (M : Type u) [AddCommGroup M] [Module C.R₁ M] [Module.Flat C.R₁ M]
-      (x : π₂s C M),
-    C.π₁₃Star M x = C.π₂₃Star M x →
-      ∃ m : M, x = h.oneTmul M m
-
 namespace CosimplicialRing.RightAction
 
 variable {C : CosimplicialRing} (a : RightAction C)
@@ -151,33 +70,14 @@ variable {C : CosimplicialRing} (a : RightAction C)
 theorem σ₃_fixes_ρ₁ : RingEquivFixes a.σ₃ C.ρ₁ :=
   RingEquivFixes.comp a.σ₃_fixes_π₁₂ C.π₁
 
-/-- `σ₃` fixes `ρ₂ = π₂₃ ∘ π₁`:
-
-```text
-σ₃ ∘ π₂₃ ∘ π₁ = π₂₃ ∘ σ₂ ∘ π₁ = π₂₃ ∘ π₁.
-``` -/
+/-- `σ₃` fixes the middle vertex, viewed through the `12` face. -/
 theorem σ₃_fixes_ρ₂ : RingEquivFixes a.σ₃ C.ρ₂ := by
-  constructor
-  apply RingHom.ext
-  intro r
-  change a.σ₃ (C.π₂₃ (C.π₁ r)) = C.π₂₃ (C.π₁ r)
-  rw [a.σ₃_intertwines_π₂₃.apply (C.π₁ r)]
-  congr
-  exact a.σ₂_fixes_π₁.apply r
+  rw [C.ρ₂_eq_π₁₂_π₂]
+  exact a.σ₃_fixes_π₁₂.comp C.π₂
 
-/-- `σ₃` intertwines `ρ₃` with `σ₁`:
-
-```text
-σ₃ ∘ ρ₃ = σ₃ ∘ π₂₃ ∘ π₂ = π₂₃ ∘ σ₂ ∘ π₂ = π₂₃ ∘ π₂ ∘ σ₁ = ρ₃ ∘ σ₁.
-``` -/
-theorem σ₃_intertwines_ρ₃ : RingEquivIntertwines a.σ₁ a.σ₃ C.ρ₃ := by
-  constructor
-  apply RingHom.ext
-  intro r
-  change a.σ₃ (C.π₂₃ (C.π₂ r)) = C.π₂₃ (C.π₂ (a.σ₁ r))
-  rw [a.σ₃_intertwines_π₂₃.apply (C.π₂ r)]
-  congr
-  exact a.σ₂_intertwines_π₂.apply r
+/-- The automorphisms intertwine the last vertex maps. -/
+theorem σ₃_intertwines_ρ₃ : RingEquivIntertwines a.σ₁ a.σ₃ C.ρ₃ :=
+  a.σ₃_intertwines_π₂₃.comp a.σ₂_intertwines_π₂
 
 /-- The level-two conjugated action: conjugate the `σ₂`-semilinear scalar
 self-map on `π₁^* M` by the descent isomorphism.  This is the generic `FM2`;
@@ -224,8 +124,7 @@ theorem action₃₁₃_eq_action₃₂₃ (M : DescentDatum C) :
   apply LinearEquiv.ext
   intro y
   rw [a.action₃₁₃_apply, a.action₃₂₃_apply]
-  exact M.pullbackMap₁₃_conj_eq_pullbackMap₂₃_conj a.σ₃ a.σ₃_fixes_π₁₂
-    a.σ₃_fixes_ρ₁ a.σ₃_fixes_ρ₂ y
+  exact M.pullbackMap₁₃_conj_eq_pullbackMap₂₃_conj a.σ₃ a.σ₃_fixes_π₁₂ y
 
 /-- The common level-three action; by convention the `13` construction. -/
 noncomputable def action₃ (M : DescentDatum C) :
@@ -236,217 +135,109 @@ noncomputable def action₃ (M : DescentDatum C) :
 theorem π₁₃Star_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
     C.π₁₃Star M.M (a.action₂ M x) = a.action₃ M (C.π₁₃Star M.M x) :=
   M.baseChangeAlongHom_conj C.π₁₃ C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₁ a.σ₃_intertwines_π₁₃ x
+    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_intertwines_π₁₃ x
 
 /-- Extension along `π₂₃` intertwines the actions on the two overlaps. -/
 theorem π₂₃Star_action₂ (M : DescentDatum C) (x : π₂s C M.M) :
     C.π₂₃Star M.M (a.action₂ M x) = a.action₃ M (C.π₂₃Star M.M x) := by
   rw [action₃, a.action₃₁₃_eq_action₃₂₃ M]
   exact M.baseChangeAlongHom_conj C.π₂₃ C.ρ₂_eq_π₂₃_π₁.symm C.ρ₃_eq_π₂₃_π₂.symm
-    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_fixes_ρ₂ a.σ₃_intertwines_π₂₃ x
+    a.σ₂ a.σ₃ a.σ₂_fixes_π₁ a.σ₃_intertwines_π₂₃ x
 
-/-- Naturality of the level-two action in the descent datum. -/
-theorem action₂_naturality {M N : DescentDatum C} (f : M ⟶ N) (x : π₂s C M.M) :
-    Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap (a.action₂ M x) =
-      a.action₂ N (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap x) := by
-  let B₁ : π₁s C M.M →ₗ[C.R₂] π₁s C N.M :=
-    Novikov.LinearAlgebra.baseChangeMap C.π₁ f.toLinearMap
-  let B₂ : π₂s C M.M →ₗ[C.R₂] π₂s C N.M :=
-    Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-  let T_M := baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M
-  let T_N := baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ N.M
-  have hφ_apply (y : π₁s C M.M) : N.φ (B₁ y) = B₂ (M.φ y) := by
-    have h := congrFun (congrArg DFunLike.coe f.commute_φ) y
-    change N.φ (B₁ y) = B₂ (M.φ y) at h
-    exact h
-  have hφ_symm (y : π₂s C M.M) : B₁ (M.φ.symm y) = N.φ.symm (B₂ y) := by
-    apply N.φ.injective
-    rw [LinearEquiv.apply_symm_apply]
-    simpa using hφ_apply (M.φ.symm y)
-  have hT (y : π₁s C M.M) : B₁ (T_M y) = T_N (B₁ y) := by
-    simpa [B₁, T_M, T_N] using
-      (baseChangeSemilinearSelfEquiv_baseChangeMap C.π₁ a.σ₂ a.σ₂_fixes_π₁
-        f.toLinearMap y).symm
-  change B₂ (a.action₂ M x) = a.action₂ N (B₂ x)
-  change B₂ (M.φ (T_M (M.φ.symm x))) = N.φ (T_N (N.φ.symm (B₂ x)))
-  rw [← hφ_apply, hT, hφ_symm]
+/-- The conjugated action fixes the image of every descent generator. -/
+@[simp]
+lemma action₂_delta (M : DescentDatum C) (m : M.M) : a.action₂ M (M.delta m) = M.delta m := by
+  simp only [action₂, M.delta_apply, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    baseChangeSemilinearSelfEquiv_tmul, map_one]
 
-/-- Naturality of the `13` level-three action in the descent datum. -/
-theorem action₃₁₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
-    (y : ρ₃s C M.M) :
-    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₁₃ M y) =
-      a.action₃₁₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
-  let B₁ : ρ₁s C M.M →ₗ[C.R₃] ρ₁s C N.M :=
-    Novikov.LinearAlgebra.baseChangeMap C.ρ₁ f.toLinearMap
-  let B₃ : ρ₃s C M.M →ₗ[C.R₃] ρ₃s C N.M :=
-    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap
-  let P_M := pullbackMap₁₃ C M.M M.φ
-  let P_N := pullbackMap₁₃ C N.M N.φ
-  let T_M := baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M
-  let T_N := baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ N.M
-  have hP : P_N.toLinearMap ∘ₗ B₁ = B₃ ∘ₗ P_M.toLinearMap := by
-    exact pullbackMap_naturality C.π₁ C.π₂ C.π₁₃
-      C.ρ₁_eq_π₁₃_π₁.symm C.ρ₃_eq_π₁₃_π₂.symm
-      M.M M.M N.M N.M M.φ N.φ f.toLinearMap f.toLinearMap f.commute_φ
-  have hP_apply (z : ρ₁s C M.M) : P_N (B₁ z) = B₃ (P_M z) := by
-    have h := LinearMap.congr_fun hP z
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using h
-  have hP_symm (y : ρ₃s C M.M) : P_N.symm (B₃ y) = B₁ (P_M.symm y) := by
-    apply P_N.injective
-    rw [LinearEquiv.apply_symm_apply]
-    have h := hP_apply (P_M.symm y)
-    simpa [LinearEquiv.coe_toLinearMap] using h.symm
-  have hT (z : ρ₁s C M.M) : B₁ (T_M z) = T_N (B₁ z) := by
-    simpa [B₁, T_M, T_N] using
-      (baseChangeSemilinearSelfEquiv_baseChangeMap C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁
-        f.toLinearMap z).symm
-  change B₃ (a.action₃₁₃ M y) = a.action₃₁₃ N (B₃ y)
-  change B₃ (P_M (T_M (P_M.symm y))) = P_N (T_N (P_N.symm (B₃ y)))
-  rw [← hP_apply, hT, hP_symm]
+/-- Naturality at level two can be checked on descent generators. -/
+theorem action₂_naturality {M N : DescentDatum C} (f : DescentDatum.Hom M N) (x : π₂s C M.M) :
+    baseChangeMap C.π₂ f.toLinearMap (a.action₂ M x) =
+      a.action₂ N (baseChangeMap C.π₂ f.toLinearMap x) := by
+  let g := baseChangeMap C.π₂ f.toLinearMap
+  suffices g.comp (a.action₂ M).toLinearMap = (a.action₂ N).toLinearMap.comp g from
+    LinearMap.congr_fun this x
+  refine M.ext_of_delta fun m => ?_
+  simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, action₂_delta, ← f.commute_delta]
 
-/-- Naturality of the `23` level-three action in the descent datum, derived
-from the `13` naturality and the equality of the two level-three actions. -/
-theorem action₃₂₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
-    (y : ρ₃s C M.M) :
-    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃₂₃ M y) =
-      a.action₃₂₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
-  rw [← action₃₁₃_eq_action₃₂₃ a M, ← action₃₁₃_eq_action₃₂₃ a N]
-  exact action₃₁₃_naturality a f y
+/-- Naturality at level three follows by extending along the `13` face. -/
+theorem action₃_naturality {M N : DescentDatum C} (f : DescentDatum.Hom M N) (y : ρ₃s C M.M) :
+    baseChangeMap C.ρ₃ f.toLinearMap (a.action₃ M y) =
+      a.action₃ N (baseChangeMap C.ρ₃ f.toLinearMap y) := by
+  let g := baseChangeMap C.ρ₃ f.toLinearMap
+  suffices g.comp (a.action₃ M).toLinearMap = (a.action₃ N).toLinearMap.comp g from
+    LinearMap.congr_fun this y
+  refine baseChange_ext C.ρ₃ (M := M.M) fun m => ?_
+  simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← C.π₁₃Star_unit,
+    ← a.π₁₃Star_action₂, ← C.π₁₃Star_baseChangeMap, a.action₂_naturality]
 
-/-- Naturality of the common level-three action in the descent datum. -/
-theorem action₃_naturality {M N : DescentDatum C} (f : M ⟶ N)
-    (y : ρ₃s C M.M) :
-    Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap (a.action₃ M y) =
-      a.action₃ N (Novikov.LinearAlgebra.baseChangeMap C.ρ₃ f.toLinearMap y) := by
-  exact a.action₃₁₃_naturality f y
+/-- The level-two automorphism preserves and reflects the face equalizer. -/
+theorem action₂_mem_equalizer_iff (M : DescentDatum C) (x : π₂s C M.M) :
+    C.π₁₃Star M.M (a.action₂ M x) = C.π₂₃Star M.M (a.action₂ M x) ↔
+      C.π₁₃Star M.M x = C.π₂₃Star M.M x := by
+  rw [a.π₁₃Star_action₂, a.π₂₃Star_action₂, (a.action₃ M).injective.eq_iff]
 
-/-- The `13`/`23` equalizer membership of the conjugated action applied to the
-unit map: `π₁₃^* (action₂ (1 ⊗ m)) = π₂₃^* (action₂ (1 ⊗ m))`. -/
-theorem action₂_mem_equalizer (h : CosimplicialRing.EffectiveSecondFace C)
-    (M : DescentDatum C) (m : M.M) :
-    C.π₁₃Star M.M (a.action₂ M (h.oneTmul M.M m)) =
-      C.π₂₃Star M.M (a.action₂ M (h.oneTmul M.M m)) := by
-  rw [a.π₁₃Star_action₂, a.π₂₃Star_action₂]
-  exact congrArg (a.action₃ M) (C.secondFaceUnit_eq_faces M.M m)
+/-- The inverse also preserves and reflects the face equalizer. -/
+theorem action₂_symm_mem_equalizer_iff (M : DescentDatum C) (x : π₂s C M.M) :
+    C.π₁₃Star M.M ((a.action₂ M).symm x) = C.π₂₃Star M.M ((a.action₂ M).symm x) ↔
+      C.π₁₃Star M.M x = C.π₂₃Star M.M x := by
+  rw [← a.action₂_mem_equalizer_iff, LinearEquiv.apply_symm_apply]
 
-/-- The `13`/`23` equalizer membership of the inverse conjugated action applied
-to the unit map. -/
-theorem action₂_symm_mem_equalizer (h : CosimplicialRing.EffectiveSecondFace C)
-    (M : DescentDatum C) (m : M.M) :
-    C.π₁₃Star M.M ((a.action₂ M).symm (h.oneTmul M.M m)) =
-      C.π₂₃Star M.M ((a.action₂ M).symm (h.oneTmul M.M m)) := by
-  apply (a.action₃ M).injective
-  rw [← a.π₁₃Star_action₂, ← a.π₂₃Star_action₂, LinearEquiv.apply_symm_apply]
-  exact C.secondFaceUnit_eq_faces M.M m
+section Descent
 
-/-- The descended level-two action on the carrier, as a function. -/
-noncomputable def descendedActionToFun (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) : M.M :=
-  Classical.choose <| hEq.equalizer M.M (a.action₂ M (h.oneTmul M.M m))
-    (action₂_mem_equalizer a h M m)
+universe v
 
-/-- Characterizing unit-tensor equation for the descended action. -/
-theorem descendedActionToFun_spec (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) :
-    a.action₂ M (h.oneTmul M.M m) = h.oneTmul M.M (descendedActionToFun a h hEq M m) :=
-  Classical.choose_spec <| hEq.equalizer M.M (a.action₂ M (h.oneTmul M.M m))
-    (action₂_mem_equalizer a h M m)
+variable (h : C.EffectiveSecondFace.{v}) (hEq : C.EffectiveSecondFaceEqualizer h)
+  (M : DescentDatum.{v} C)
 
-/-- The descended inverse, as a function. -/
-noncomputable def descendedActionInvFun (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) : M.M :=
-  Classical.choose <| hEq.equalizer M.M ((a.action₂ M).symm (h.oneTmul M.M m))
-    (action₂_symm_mem_equalizer a h M m)
+/-- Restrict the conjugated action to the face equalizer and transfer it to `M`. -/
+private noncomputable def actionEquiv : M.M ≃ M.M :=
+  let i := hEq.equiv M.M
+  (i.trans ((a.action₂ M).toEquiv.subtypeEquiv
+    (fun x => (a.action₂_mem_equalizer_iff M x).symm))).trans i.symm
 
-/-- Characterizing unit-tensor equation for the descended inverse. -/
-theorem descendedActionInvFun_spec (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) :
-    (a.action₂ M).symm (h.oneTmul M.M m) =
-      h.oneTmul M.M (descendedActionInvFun a h hEq M m) :=
-  Classical.choose_spec <| hEq.equalizer M.M ((a.action₂ M).symm (h.oneTmul M.M m))
-    (action₂_symm_mem_equalizer a h M m)
+private lemma actionEquiv_spec (m : M.M) :
+    C.secondFaceUnit M.M ((a.actionEquiv h hEq M).toFun m) =
+      a.action₂ M (C.secondFaceUnit M.M m) := by
+  let i := hEq.equiv M.M
+  exact congrArg Subtype.val (i.apply_symm_apply
+    ⟨a.action₂ M (i m).val, (a.action₂_mem_equalizer_iff M _).mpr (i m).property⟩)
 
-/-- The level-two action descended to a `σ₁`-semilinear equivalence on the
-carrier. -/
-noncomputable def descendedAction (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) : M.M ≃ₛₗ[a.σ₁.toRingHom] M.M :=
-  { toFun := descendedActionToFun a h hEq M
-    map_add' := by
-      intro m n
-      apply h.oneTmul_injective M.M
-      calc
-        h.oneTmul M.M (descendedActionToFun a h hEq M (m + n)) =
-            a.action₂ M (h.oneTmul M.M (m + n)) :=
-              (descendedActionToFun_spec a h hEq M (m + n)).symm
-        _ = a.action₂ M (h.oneTmul M.M m + h.oneTmul M.M n) := by rw [map_add]
-        _ = a.action₂ M (h.oneTmul M.M m) + a.action₂ M (h.oneTmul M.M n) := by rw [map_add]
-        _ = h.oneTmul M.M (descendedActionToFun a h hEq M m) +
-            h.oneTmul M.M (descendedActionToFun a h hEq M n) := by
-              rw [descendedActionToFun_spec, descendedActionToFun_spec]
-        _ = h.oneTmul M.M (descendedActionToFun a h hEq M m +
-            descendedActionToFun a h hEq M n) := by
-              rw [map_add]
-    map_smul' := by
-      intro r m
-      change descendedActionToFun a h hEq M (r • m) = a.σ₁ r • descendedActionToFun a h hEq M m
-      apply h.oneTmul_injective M.M
-      calc
-        h.oneTmul M.M (descendedActionToFun a h hEq M (r • m)) =
-            a.action₂ M (h.oneTmul M.M (r • m)) :=
-              (descendedActionToFun_spec a h hEq M (r • m)).symm
-        _ = a.action₂ M (C.π₂ r • h.oneTmul M.M m) := by
-              exact congrArg (a.action₂ M) (map_smul (h.oneTmul M.M) r m)
-        _ = a.σ₂ (C.π₂ r) • a.action₂ M (h.oneTmul M.M m) := by
-              exact map_smulₛₗ (a.action₂ M) (C.π₂ r) (h.oneTmul M.M m)
-        _ = C.π₂ (a.σ₁ r) • a.action₂ M (h.oneTmul M.M m) := by rw [a.σ₂_intertwines_π₂.apply r]
-        _ = C.π₂ (a.σ₁ r) • h.oneTmul M.M (descendedActionToFun a h hEq M m) := by
-              rw [descendedActionToFun_spec a h hEq M m]
-        _ = h.oneTmul M.M (a.σ₁ r • descendedActionToFun a h hEq M m) := by
-              exact (map_smul (h.oneTmul M.M) (a.σ₁ r) (descendedActionToFun a h hEq M m)).symm
-    invFun := descendedActionInvFun a h hEq M
-    left_inv := by
-      intro m
-      apply h.oneTmul_injective M.M
-      calc
-        h.oneTmul M.M (descendedActionInvFun a h hEq M (descendedActionToFun a h hEq M m)) =
-            (a.action₂ M).symm (h.oneTmul M.M (descendedActionToFun a h hEq M m)) :=
-              (descendedActionInvFun_spec a h hEq M (descendedActionToFun a h hEq M m)).symm
-        _ = (a.action₂ M).symm (a.action₂ M (h.oneTmul M.M m)) := by
-              rw [descendedActionToFun_spec a h hEq M m]
-        _ = h.oneTmul M.M m := by simp only [LinearEquiv.symm_apply_apply]
-    right_inv := by
-      intro m
-      apply h.oneTmul_injective M.M
-      calc
-        h.oneTmul M.M (descendedActionToFun a h hEq M (descendedActionInvFun a h hEq M m)) =
-            a.action₂ M (h.oneTmul M.M (descendedActionInvFun a h hEq M m)) :=
-              (descendedActionToFun_spec a h hEq M (descendedActionInvFun a h hEq M m)).symm
-        _ = a.action₂ M ((a.action₂ M).symm (h.oneTmul M.M m)) := by
-              rw [descendedActionInvFun_spec a h hEq M m]
-        _ = h.oneTmul M.M m := by simp only [LinearEquiv.apply_symm_apply] }
+/-- The induced action is semilinear for the level-one automorphism. -/
+@[no_expose]
+noncomputable def descendedAction : M.M ≃ₛₗ[a.σ₁.toRingHom] M.M where
+  toEquiv := a.actionEquiv h hEq M
+  map_add' m n := by
+    apply h.oneTmul_injective M.M
+    simp only [map_add, actionEquiv_spec]
+  map_smul' r m := by
+    apply h.oneTmul_injective M.M
+    rw [actionEquiv_spec, map_smul (C.secondFaceUnit M.M), map_smul (C.secondFaceUnit M.M),
+      actionEquiv_spec]
+    exact (map_smulₛₗ (a.action₂ M) (C.π₂ r) (C.secondFaceUnit M.M m)).trans
+      (congrArg (· • a.action₂ M (C.secondFaceUnit M.M m)) (a.σ₂_intertwines_π₂.apply r))
 
-/-- The descended action's unit-tensor characterization, stated directly for
-its semilinear equivalence rather than its underlying chosen function. -/
-theorem descendedAction_spec (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) :
-    a.action₂ M (h.oneTmul M.M m) =
-      h.oneTmul M.M ((a.descendedAction h hEq M) m) := by
-  exact a.descendedActionToFun_spec h hEq M m
+/-- The second-face unit intertwines the two actions. -/
+theorem descendedAction_spec (m : M.M) :
+    a.action₂ M (C.secondFaceUnit M.M m) = C.secondFaceUnit M.M (a.descendedAction h hEq M m) :=
+  (a.actionEquiv_spec h hEq M m).symm
 
-/-- The inverse descended action's unit-tensor characterization, stated
- directly for the inverse semilinear equivalence. -/
-theorem descendedAction_symm_spec (h : CosimplicialRing.EffectiveSecondFace C)
-    (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
-    (M : DescentDatum C) (m : M.M) :
-    (a.action₂ M).symm (h.oneTmul M.M m) =
-      h.oneTmul M.M ((a.descendedAction h hEq M).symm m) := by
-  exact a.descendedActionInvFun_spec h hEq M m
+/-- The second-face unit also intertwines the inverse actions. -/
+theorem descendedAction_symm_spec (m : M.M) :
+    (a.action₂ M).symm (C.secondFaceUnit M.M m) =
+      C.secondFaceUnit M.M ((a.descendedAction h hEq M).symm m) := by
+  apply (a.action₂ M).injective
+  rw [LinearEquiv.apply_symm_apply, a.descendedAction_spec h hEq, LinearEquiv.apply_symm_apply]
+
+/-- Every fixed section is invariant under the descended action. -/
+lemma descendedAction_of_mem_fixedSections {m : M.M} (hm : m ∈ M.fixedSections) :
+    a.descendedAction h hEq M m = m := by
+  apply h.oneTmul_injective M.M
+  rw [← a.descendedAction_spec]
+  change M.delta m = baseChangeUnit C.π₂ m at hm
+  exact (congrArg (a.action₂ M) hm.symm).trans ((a.action₂_delta M m).trans hm)
+
+end Descent
 
 /-- Naturality of the descended action in the descent datum. -/
 theorem descendedAction_naturality (h : CosimplicialRing.EffectiveSecondFace C)
@@ -454,48 +245,39 @@ theorem descendedAction_naturality (h : CosimplicialRing.EffectiveSecondFace C)
     {M N : DescentDatum C} (f : M ⟶ N) (m : M.M) :
     f.toLinearMap (descendedAction a h hEq M m) = descendedAction a h hEq N (f.toLinearMap m) := by
   apply h.oneTmul_injective N.M
-  calc
-    h.oneTmul N.M (f.toLinearMap (descendedAction a h hEq M m)) =
-        Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-          (h.oneTmul M.M (descendedAction a h hEq M m)) :=
-          (h.oneTmul_baseChangeMap f.toLinearMap (descendedAction a h hEq M m)).symm
-    _ = Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-          (a.action₂ M (h.oneTmul M.M m)) := by
-          change Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-            (h.oneTmul M.M (descendedActionToFun a h hEq M m)) =
-            Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-              (a.action₂ M (h.oneTmul M.M m))
-          exact congrArg (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap)
-            (descendedActionToFun_spec a h hEq M m).symm
-    _ = a.action₂ N (Novikov.LinearAlgebra.baseChangeMap C.π₂ f.toLinearMap
-          (h.oneTmul M.M m)) := a.action₂_naturality f (h.oneTmul M.M m)
-    _ = a.action₂ N (h.oneTmul N.M (f.toLinearMap m)) := by
-          rw [h.oneTmul_baseChangeMap f.toLinearMap m]
-    _ = h.oneTmul N.M (descendedAction a h hEq N (f.toLinearMap m)) :=
-          descendedActionToFun_spec a h hEq N (f.toLinearMap m)
+  rw [← C.secondFaceUnit_baseChangeMap, ← descendedAction_spec, a.action₂_naturality,
+    C.secondFaceUnit_baseChangeMap, descendedAction_spec]
 
 /-- The level-one `RingWithAut` attached to a right action. -/
 abbrev toRingWithAut : Novikov.Isocrystal.Abstract.RingWithAut where
   R := C.R₁
   σ := a.σ₁
 
-/-- The descended-action functor from descent data to the generic SM1 category
+/-- The descended-action functor from descent data to the category
 of finite-projective semilinear modules. -/
 noncomputable def descendedActionFunctor (h : CosimplicialRing.EffectiveSecondFace C)
     (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h) :
     DescentDatum C ⥤ Novikov.Isocrystal.Abstract.SemilinearModule a.toRingWithAut where
   obj M := { M := M.M, semilinearAut := descendedAction a h hEq M }
-  map {M N} f :=
+  map f :=
     { toLinearMap := f.toLinearMap
       commute := fun x => (descendedAction_naturality a h hEq f x).symm }
-  map_id := by
-    intro M
-    apply Novikov.Isocrystal.Abstract.SemilinearModule.hom_ext
-    rfl
-  map_comp := by
-    intro M N P f g
-    apply Novikov.Isocrystal.Abstract.SemilinearModule.hom_ext
-    rfl
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+variable (h : CosimplicialRing.EffectiveSecondFace C)
+  (hEq : CosimplicialRing.EffectiveSecondFaceEqualizer C h)
+
+instance : (a.descendedActionFunctor h hEq).Additive where
+  map_add := rfl
+
+instance : (a.descendedActionFunctor h hEq).Faithful where
+  map_injective := fun {_ _} f g he => DescentDatum.hom_ext f g
+    (congrArg SemilinearModule.Hom.toLinearMap he)
+
+instance : (a.descendedActionFunctor h hEq).ReflectsIsomorphisms where
+  reflects f _ := (DescentDatum.isIso_iff_bijective f).mpr
+    (SemilinearModule.isoToLinearEquiv (asIso ((a.descendedActionFunctor h hEq).map f))).bijective
 
 end CosimplicialRing.RightAction
 

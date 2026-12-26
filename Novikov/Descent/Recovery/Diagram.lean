@@ -1,9 +1,9 @@
 module
 
 public import Novikov.Descent.Recovery.ModuleEqualizer
-public import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (generators)
+public import Novikov.Descent.Abstract.Basic -- shake: keep (generators)
 public import Novikov.Descent.Abstract.Semilinear -- shake: keep (bottom inclusion)
-public import Novikov.Descent.Abstract.Descent.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
 public import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (Frobenius maps)
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (units of scalar extension)
 public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (split injections)
@@ -49,8 +49,7 @@ theorem existsUnique_delta_eq_of_fixed (x : π₂s (realC A) M.M) (hx : FM2 (Λ 
 lemma FM3_recoverBottomMap (x : π₂s (realC A) M.M) :
     FM3 (Λ := Λ) A M (M.recoverBottomMap x) = M.recoverBottomMap x := by
   rw [FM3, FM3_13_eq_FM3_23, FM3_23_apply]
-  exact M.conj_recoverBottomMap (F3Equiv (Λ := Λ) A) (F3Equiv_fixes_π₁₂ (Λ := Λ) A)
-    (F3Equiv_fixes_ρ₂ (Λ := Λ) A) x
+  exact M.conj_recoverBottomMap (F3Equiv (Λ := Λ) A) (F3Equiv_fixes_π₁₂ (Λ := Λ) A) x
 
 /-- Each `FM3`-fixed point has a unique preimage under the bottom inclusion. -/
 theorem existsUnique_recoverBottomMap_eq_of_fixed (y : ρ₃s (realC A) M.M)

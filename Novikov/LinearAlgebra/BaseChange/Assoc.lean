@@ -138,6 +138,15 @@ theorem baseChangeAssoc_tmul (f : A →+* B) (g : B →+* C)
     IsScalarTower.of_algebraMap_eq (R := A) (S := B) (A := C) (fun _ => rfl)
   exact TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c m b
 
+@[simp]
+lemma baseChangeAssoc_unit (f : A →+* B) (g : B →+* C)
+    {M : Type*} [AddCommGroup M] [Module A M] (m : M) :
+    baseChangeAssoc f g M (baseChangeUnit g (baseChangeUnit f m)) =
+      baseChangeUnit (g.comp f) m := by
+  let := g.toAlgebra
+  rw [baseChangeUnit_apply, baseChangeUnit_apply, baseChangeAssoc_tmul, one_smul]
+  rfl
+
 /-- Moving a scalar on the outer tensor factor through the associativity
 comparison for iterated base change. -/
 lemma cancelBaseChange_tmul_left {R A B M : Type*} [CommRing R] [CommRing A]

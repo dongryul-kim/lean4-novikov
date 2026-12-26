@@ -5,6 +5,7 @@ import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (base change o
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (explicit base change)
 import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (Hom comparison)
 import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (dual coefficient module)
+import Novikov.Descent.Abstract.BaseChange.Dual -- shake: keep (dual comparison)
 
 /-!
 # Reverse fiber comparison and inverse identities for product descent
@@ -576,7 +577,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
         ((t : S) ⊗ₜ[R]
           ((1 : R) ⊗ₜ[E.R₀] qsingle : R ⊗[E.R₀] (productConstModule K M.dual).M))
       change α pure = (show S from t) * (show S from algebraMap Ei.R₀ Ei.R₁ (l (p i)))
-      have hα := CosimplicialRingHom.baseChangeDualLinearEquiv_apply (fiberRealCHom K i) B x pure
+      have hα := CosimplicialRing.Hom.baseChangeDualLinearEquiv_apply (fiberRealCHom K i) B x pure
       have hα' : α pure =
           (baseChangeSelfEquiv (fiberRealCHom K i).f₁)
             (((homBaseChangeEquiv S) x) pure) := by
@@ -619,7 +620,7 @@ lemma fromDualConstantLinearMapPairingCore_holds
             let P : FiniteProjectiveModule E.R₀ := productConstModule K M.dual
             let Q : FiniteProjectiveModule E.R₀ := fromConstantModule K M
             let e : Q ≅ FiniteProjectiveModule.dual E.R₀ P := Iso.refl _
-            exact constantDescentDatum_dual_hom_map_eval E P Q e w qsingle
+            exact constantDualIso_hom_map_eval E P Q e w qsingle
           have hw : (wlin qsingle) i = l (p i) := by
             have h := fromConstantModuleIsoProductConstModuleCompatible_inv_eval K M p qsingle i
             refine h.trans ?_

@@ -1,13 +1,13 @@
 module
 
 public import Novikov.Descent.Basic -- shake: keep (Novikov cosimplicial rings)
-public import Novikov.Descent.Abstract.ConstantBaseChange.Naturality
-public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison -- shake: keep (tensor formula)
+public import Novikov.Descent.Abstract.BaseChange.Constant
 public import Novikov.Series.Exponent
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (identity comparison)
-import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying composition)
-import Novikov.Descent.Abstract.Constant.Functor -- shake: keep (constant morphisms)
+import Novikov.Descent.Abstract.Category -- shake: keep (underlying composition)
+import Novikov.Descent.Abstract.Constant -- shake: keep (constant morphisms)
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (baseChangeMap_tmul)
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Inclusion of Novikov exponent rings
@@ -31,7 +31,7 @@ variable (Γ : S)
 /-- The inclusion of `Γ`-exponent Novikov rings into real-exponent Novikov
 rings as a homomorphism of cosimplicial rings. -/
 noncomputable def exponentInclusionCHom (A : Type*) [CommRing A] :
-    CosimplicialRingHom (novikovCosimplicialRing Γ A)
+    CosimplicialRing.Hom (novikovCosimplicialRing Γ A)
       (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A) where
   f₁ := extendExponentsRingHom (exponentsToReal Γ)
   f₂ := extendExponentsRingHom (exponentsToReal Γ)
@@ -72,7 +72,7 @@ lemma exponentInclusionCHom_f₃_injective (A : Type*) [CommRing A] :
 /-- The exponent inclusion as a homomorphism of extended cosimplicial rings;
 its level-zero map is the identity on coefficients. -/
 noncomputable def exponentInclusionExtendedCHom (A : Type*) [CommRing A] :
-    ExtendedCosimplicialRingHom (novikovExtendedCosimplicialRing Γ A)
+    ExtendedCosimplicialRing.Hom (novikovExtendedCosimplicialRing Γ A)
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A) where
   toCosimplicialRingHom := exponentInclusionCHom Γ A
   f₀ := RingHom.id A
@@ -95,8 +95,8 @@ noncomputable def exponentConstantBaseChangeIso
         (exponentInclusionCHom Γ A) ≅
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P := by
   let F := exponentInclusionExtendedCHom Γ A
-  exact (constantDescentDatumBaseChangeIso F P).trans
-    ((constantDescentDatumFunctor
+  exact (DescentDatum.constantBaseChangeIso F P).trans
+    ((DescentDatum.constantFunctor
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)).mapIso
         ((FiniteProjectiveModule.baseChangeIdIso A).app P))
 
@@ -106,7 +106,7 @@ noncomputable def exponentConstantBaseChangeNatIso
     (vectToNovikovDescent Γ A) ⋙ exponentBaseChangeFunctor Γ A ≅
       vectToNovikovDescent (⊤ : AddSubgroup ℝ) A := by
   let F := exponentInclusionExtendedCHom Γ A
-  let G := constantDescentDatumFunctor
+  let G := DescentDatum.constantFunctor
     (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)
   let β := FiniteProjectiveModule.baseChangeIdIso A
   let γ :
@@ -120,7 +120,7 @@ noncomputable def exponentConstantBaseChangeNatIso
             G.map (β.hom.app Q) =
           G.map (β.hom.app P) ≫ G.map ((𝟭 (FiniteProjectiveModule A)).map f)
         exact (G.map_comp _ _).symm.trans (h.trans (G.map_comp _ _)))
-  exact (constantDescentDatumBaseChangeNatIso F).trans γ
+  exact (DescentDatum.constantBaseChangeNatIso F).trans γ
 
 /-- The forward component of the exponent-inclusion natural comparison is the
 objectwise comparison. -/
@@ -177,8 +177,8 @@ lemma exponentConstantBaseChangeIso_hom_tmul
         change D.R₁ ⊗[D.R₀] P.M
         exact (extendExponents (exponentsToReal Γ) t * s) ⊗ₜ[D.R₀] p) := by
   erw [exponentConstantBaseChangeIso, Iso.trans_hom, DescentDatum.comp_toLinearMap,
-    LinearMap.comp_apply, constantDescentDatum_baseChangeIso_hom_tmul,
-    Functor.mapIso_hom, constantDescentDatumMap_toLinearMap, baseChangeMap_tmul]
+    LinearMap.comp_apply, DescentDatum.constantBaseChangeIso_hom_tmul,
+    Functor.mapIso_hom, DescentDatum.constantMap_toLinearMap, baseChangeMap_tmul]
   congr 1
   change (TensorProduct.lid A P.M) (1 ⊗ₜ[A] p) = p
   simp

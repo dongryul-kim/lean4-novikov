@@ -38,8 +38,6 @@ end TensorProduct.AlgebraTensorModule
 
 namespace Novikov.LinearAlgebra
 
-universe u
-
 variable {A B C D : Type*} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
 
 /-- Compare two ways of extending scalars around a commutative square of ring
@@ -86,6 +84,14 @@ theorem baseChangeSquare_symm_tmul (f : A →+* B) (f' : A →+* C)
   rw [LinearEquiv.apply_symm_apply, baseChangeSquare_tmul]
   let : Algebra B D := g.toAlgebra
   simp
+
+/-- Reversing a commutative square inverts its scalar-extension comparison. -/
+lemma baseChangeSquare_symm (f : A →+* B) (f' : A →+* C) (g : B →+* D) (g' : C →+* D)
+    (h : g.comp f = g'.comp f') (M : Type*) [AddCommGroup M] [Module A M] :
+    (baseChangeSquare f f' g g' h M).symm = baseChangeSquare f' f g' g h.symm M := by
+  apply LinearEquiv.toLinearMap_injective
+  refine baseChange_ext₂ f' g' (M := M) fun m => ?_
+  simp only [LinearEquiv.coe_toLinearMap, baseChangeSquare_symm_tmul, baseChangeSquare_tmul]
 
 /-- Naturality of `baseChangeSquare` with respect to maps of modules. -/
 lemma baseChangeSquare_naturality (f : A →+* B) (f' : A →+* C)
@@ -148,10 +154,9 @@ theorem baseChangeAssoc_tetrahedron (f : A →+* B) (g : B →+* C) (h : C →+*
 /-- The commutative-square comparison for identity vertical maps is compatible
 with the canonical identity scalar-extension equivalence. -/
 lemma baseChangeSquare_id
-    {A B : Type u} [CommRing A] [CommRing B]
     (π : A →+* B)
     (h : (RingHom.id B).comp π = π.comp (RingHom.id A))
-    (M : Type u) [AddCommGroup M] [Module A M] :
+    (M : Type*) [AddCommGroup M] [Module A M] :
     baseChangeMap π (TensorProduct.lid A M).toLinearMap ∘ₗ
         (baseChangeSquare π (RingHom.id A) (RingHom.id B) π h M).toLinearMap =
       (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong π M)).toLinearMap := by
@@ -162,15 +167,13 @@ lemma baseChangeSquare_id
 /-- Horizontal composition coherence for scalar extension around two
 successive commutative squares. -/
 lemma baseChangeSquare_comp
-    {A B C D E F : Type u}
-    [CommRing A] [CommRing B] [CommRing C]
-    [CommRing D] [CommRing E] [CommRing F]
+    {E F : Type*} [CommRing E] [CommRing F]
     (πA : A →+* B) (q₀ : A →+* C) (q₁ : B →+* D) (πC : C →+* D)
     (r₀ : C →+* E) (r₁ : D →+* F) (πE : E →+* F)
     (h₁ : q₁.comp πA = πC.comp q₀)
     (h₂ : r₁.comp πC = πE.comp r₀)
     (hcomp : (r₁.comp q₁).comp πA = πE.comp (r₀.comp q₀))
-    (M : Type u) [AddCommGroup M] [Module A M] :
+    (M : Type*) [AddCommGroup M] [Module A M] :
     baseChangeMap πE (baseChangeAssoc q₀ r₀ M).toLinearMap ∘ₗ
         (baseChangeSquare πC r₀ r₁ πE h₂ (baseChangeAlong q₀ M)).toLinearMap ∘ₗ
           baseChangeMap r₁ (baseChangeSquare πA q₀ q₁ πC h₁ M).toLinearMap =
@@ -197,9 +200,8 @@ lemma baseChangeIdLinearEquivOfEq_toLinearMap_eq_lid
 /-- Associating scalar extension with identity extension on the right gives the
 canonical identity-base-change equivalence. -/
 lemma baseChangeAssocOfEq_right_id
-    {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : (RingHom.id B).comp f = f)
-    (M : Type u) [AddCommGroup M] [Module A M] :
+    (M : Type*) [AddCommGroup M] [Module A M] :
     (baseChangeAssocOfEq f (RingHom.id B) h M).toLinearMap =
       (baseChangeIdLinearEquivOfEq rfl (baseChangeAlong f M)).toLinearMap := by
   refine baseChange_ext₂ f (RingHom.id B) (M := M) fun m => ?_
@@ -209,9 +211,8 @@ lemma baseChangeAssocOfEq_right_id
 /-- Associating identity extension on the left with scalar extension gives base
 change of the canonical identity-base-change equivalence. -/
 lemma baseChangeAssocOfEq_left_id
-    {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (h : f.comp (RingHom.id A) = f)
-    (M : Type u) [AddCommGroup M] [Module A M] :
+    (M : Type*) [AddCommGroup M] [Module A M] :
     (baseChangeAssocOfEq (RingHom.id A) f h M).toLinearMap =
       baseChangeMap f (baseChangeIdLinearEquivOfEq rfl M).toLinearMap := by
   let := f.toAlgebra

@@ -1,8 +1,9 @@
 module
 
-public import Novikov.Descent.Abstract.ConstantBaseChange.Comparison
+public import Novikov.Descent.Abstract.BaseChange.Constant
 public import Novikov.Descent.Basic
 public import Novikov.Series.Product
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Coefficient maps on real Novikov descent rings
@@ -25,7 +26,7 @@ universe u v
 induced by a homomorphism of coefficient rings. -/
 noncomputable def realCCoeffHom {A : Type u} {B : Type v}
     [CommRing A] [CommRing B] (f : A →+* B) :
-    CosimplicialRingHom (realC A) (realC B) where
+    CosimplicialRing.Hom (realC A) (realC B) where
   f₁ := Novikov.mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Unit) f
   f₂ := Novikov.mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 2) f
   f₃ := Novikov.mapRingHom (Γ := (⊤ : AddSubgroup ℝ)) (ι := Fin 3) f
@@ -61,7 +62,7 @@ noncomputable def realCCoeffHom {A : Type u} {B : Type v}
 /-- The coefficientwise morphism of extended real Novikov cosimplicial rings. -/
 noncomputable def realExtendedCoeffHom {A : Type u} {B : Type v}
     [CommRing A] [CommRing B] (f : A →+* B) :
-    ExtendedCosimplicialRingHom
+    ExtendedCosimplicialRing.Hom
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)
       (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) B) where
   toCosimplicialRingHom := realCCoeffHom f
@@ -117,10 +118,10 @@ lemma realCCoeffHom_comp
     (f : A →+* B) (g : B →+* C) :
     realCCoeffHom (g.comp f) =
       (realCCoeffHom g).comp (realCCoeffHom f) := by
-  apply CosimplicialRingHom.ext <;>
+  apply CosimplicialRing.Hom.ext <;>
     simp only [realCCoeffHom_f₁, realCCoeffHom_f₂,
-      realCCoeffHom_f₃, CosimplicialRingHom.comp_f₁,
-      CosimplicialRingHom.comp_f₂, CosimplicialRingHom.comp_f₃]
+      realCCoeffHom_f₃, CosimplicialRing.Hom.comp_f₁,
+      CosimplicialRing.Hom.comp_f₂, CosimplicialRing.Hom.comp_f₃]
   · exact Novikov.mapRingHom_comp f g
   · exact Novikov.mapRingHom_comp f g
   · exact Novikov.mapRingHom_comp f g
@@ -144,6 +145,6 @@ noncomputable def vectToNovikovDescentBaseChangeIso
         (realCCoeffHom f) ≅
       (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) B).obj
         (P.baseChange f) := by
-  exact constantDescentDatumBaseChangeIso (realExtendedCoeffHom f) P
+  exact DescentDatum.constantBaseChangeIso (realExtendedCoeffHom f) P
 
 end Novikov.Descent

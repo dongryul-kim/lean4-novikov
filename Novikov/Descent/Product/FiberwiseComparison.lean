@@ -5,6 +5,7 @@ import Novikov.LinearAlgebra.BaseChange.Flat -- shake: keep (injectivity of the 
 import Novikov.LinearAlgebra.ProdModule.Tensor -- shake: keep (evaluation on a pure tensor)
 import Novikov.LinearAlgebra.Projective.Hom -- shake: keep (fiber duals)
 public import Novikov.Descent.Product.FromConstant
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 
 /-!
 # Fiberwise comparison for product descent
@@ -154,7 +155,7 @@ private lemma fromConstantSourceIsoProductConstModuleCompatible_inv_tmul
 /-- Underlying linear maps of base-changed composites are the composites of the
 base-changed underlying linear maps. -/
 private lemma descentHom_baseChange_comp_toLinearMap {C D : CosimplicialRing}
-    (F : CosimplicialRingHom C D) {A B E : DescentDatum C}
+    (F : CosimplicialRing.Hom C D) {A B E : DescentDatum C}
     (f : A ⟶ B) (g : B ⟶ E) :
     (DescentDatum.Hom.baseChange F (f ≫ g)).toLinearMap =
       (DescentDatum.Hom.baseChange F g).toLinearMap.comp

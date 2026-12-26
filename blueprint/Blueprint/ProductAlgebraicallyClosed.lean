@@ -5,8 +5,7 @@ public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
 public import Novikov.Descent.Abstract.Dual
-public import Novikov.Descent.Abstract.DoubleDual
-public import Novikov.Descent.Abstract.DualBaseChange
+public import Novikov.Descent.Abstract.BaseChange.Dual
 public import Novikov.Descent.ProdAlgClosed
 public import Novikov.Descent.Product.Dual
 public import Novikov.Descent.Product.EssentialSurj

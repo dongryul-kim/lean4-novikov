@@ -1,11 +1,13 @@
 module
 
 public import Novikov.LinearAlgebra.Semilinear.BaseChange -- shake: keep (semilinear action)
+public import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (action comparison)
 public import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API dependency)
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Isocrystal
 public import Novikov.Isocrystal.BaseChange
-public import Novikov.Isocrystal.Abstract.Category -- shake: keep (equivariant isomorphisms)
+public import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (scalar extension)
+public import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (effectiveness)
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius -- shake: keep (one-variable ring homomorphism)
 import Novikov.Series.Frobenius.Coordinate -- shake: keep (coordinate scaling)
@@ -124,29 +126,10 @@ lemma pullbackBaseChangeπ₁_F2
       baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
         (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
         (π₁s (realC A) M.M) (π₁s (realC A) M.M) T_A
-        (F.pullbackBaseChangeπ₁ M.M x) := by
-  dsimp only
-  let : Algebra (realC A).R₁ (realC B).R₁ := (realCCoeffHom f).f₁.toAlgebra
-  let : Algebra (realC A).R₂ (realC B).R₂ := (realCCoeffHom f).f₂.toAlgebra
-  let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₁.toAlgebra
-  let : Algebra (realC B).R₁ (realC B).R₂ := (realC B).π₁.toAlgebra
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul r y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
-      | tmul s m =>
-          rw [baseChangeSemilinearSelfEquiv_tmul]
-          rw [CosimplicialRingHom.pullbackBaseChangeπ₁_tmul]
-          rw [CosimplicialRingHom.pullbackBaseChangeπ₁_tmul]
-          rw [baseChangeSemilinearMapEquiv_tmul]
-          rw [baseChangeSemilinearSelfEquiv_tmul]
-          congr 1
-          · rw [Algebra.smul_def, Algebra.smul_def, map_mul]
-            congr 1
-            exact (congrFun (congrArg DFunLike.coe
-              (F2_comp_π₁_eq (Λ := Λ) B)) s).symm
-          · rw [map_one]
+        (F.pullbackBaseChangeπ₁ M.M x) :=
+  (realFrobeniusRightAction (Λ := Λ) A).action₁_baseChange
+    (realFrobeniusRightAction (Λ := Λ) B) (realCCoeffHom f)
+    (F2Equiv_intertwines_realCCoeffHom_f₂ f) M x
 
 /-- The pullback comparison along `π₂` intertwines the Frobenius `FM2` of a
 descent datum with the coefficient-base-changed `FM2`. -/
@@ -160,58 +143,24 @@ lemma pullbackBaseChangeπ₂_FM2
       baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
         (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
         (π₂s (realC A) M.M) (π₂s (realC A) M.M) (FM2 (Λ := Λ) A M)
-        (F.pullbackBaseChangeπ₂ M.M x) := by
-  dsimp only
-  let F := realCCoeffHom f
-  let : Algebra (realC A).R₁ (realC B).R₁ := F.f₁.toAlgebra
-  let : Algebra (realC A).R₂ (realC B).R₂ := F.f₂.toAlgebra
-  let T_A : π₁s (realC A) M.M ≃ₛₗ[F2 (Λ := Λ) A] π₁s (realC A) M.M :=
-    baseChangeSemilinearSelfEquiv (realC A).π₁ (F2Equiv (Λ := Λ) A)
-      (F2Equiv_fixes_π₁ (Λ := Λ) A) M.M
-  let N := M.baseChange F
-  change π₂s (realC B) N.M at x
-  let T_B : π₁s (realC B) N.M ≃ₛₗ[F2 (Λ := Λ) B] π₁s (realC B) N.M :=
-    baseChangeSemilinearSelfEquiv (realC B).π₁ (F2Equiv (Λ := Λ) B)
-      (F2Equiv_fixes_π₁ (Λ := Λ) B) N.M
-  let T_bc : ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) ≃ₛₗ[F2 (Λ := Λ) B]
-      ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) :=
-    baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
-      (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
-      (π₁s (realC A) M.M) (π₁s (realC A) M.M) T_A
-  let FM_bc : ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) ≃ₛₗ[F2 (Λ := Λ) B]
-      ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) :=
-    baseChangeSemilinearMapEquiv F.f₂ (F2Equiv (Λ := Λ) A)
-      (F2Equiv (Λ := Λ) B) (F2Equiv_intertwines_realCCoeffHom_f₂ f)
-      (π₂s (realC A) M.M) (π₂s (realC A) M.M) (FM2 (Λ := Λ) A M)
-  let φbc : ((realC B).R₂ ⊗[(realC A).R₂] (π₁s (realC A) M.M)) ≃ₗ[(realC B).R₂]
-      ((realC B).R₂ ⊗[(realC A).R₂] (π₂s (realC A) M.M)) :=
-    LinearEquiv.baseChange (realC A).R₂ (realC B).R₂
-      (π₁s (realC A) M.M) (π₂s (realC A) M.M) M.φ
-  rw [FM2_apply (Λ := Λ) B N x]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply]
-  erw [show N.φ = F.baseChangePhi M by rfl]
-  change F.pullbackBaseChangeπ₂ M.M
-      ((F.baseChangePhi M) (T_B ((F.baseChangePhi M).symm x))) =
-    FM_bc (F.pullbackBaseChangeπ₂ M.M x)
-  rw [show F.pullbackBaseChangeπ₂ M.M
-      ((F.baseChangePhi M) (T_B ((F.baseChangePhi M).symm x))) =
-      φbc (F.pullbackBaseChangeπ₁ M.M (T_B ((F.baseChangePhi M).symm x))) by
-        exact (F.pullbackBaseChangeπ₂ M.M).apply_symm_apply _]
-  erw [pullbackBaseChangeπ₁_F2 (Λ := Λ) f M ((F.baseChangePhi M).symm x)]
-  change φbc (T_bc (F.pullbackBaseChangeπ₁ M.M ((F.baseChangePhi M).symm x))) =
-    FM_bc (F.pullbackBaseChangeπ₂ M.M x)
-  rw [show F.pullbackBaseChangeπ₁ M.M ((F.baseChangePhi M).symm x) =
-      φbc.symm (F.pullbackBaseChangeπ₂ M.M x) by
-        exact (F.pullbackBaseChangeπ₁ M.M).apply_symm_apply _]
-  generalize F.pullbackBaseChangeπ₂ M.M x = y
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul r z =>
-      rw [LinearEquiv.baseChange_symm_tmul]
-      rw [baseChangeSemilinearMapEquiv_tmul]
-      rw [LinearEquiv.baseChange_tmul]
-      rw [baseChangeSemilinearMapEquiv_tmul]
-      rfl
+        (F.pullbackBaseChangeπ₂ M.M x) :=
+  (realFrobeniusRightAction (Λ := Λ) A).action₂_baseChange
+    (realFrobeniusRightAction (Λ := Λ) B) (realCCoeffHom f)
+    (F2Equiv_intertwines_realCCoeffHom_f₂ f) M x
+
+/-- On the common underlying tensor product, the descended Frobenius after
+coefficient base change is the Frobenius of the base-changed isocrystal.  This
+is the concrete specialization of generic descended-action/base-change
+coherence. -/
+lemma descentFrobenius_baseChange
+    (f : A →+* B)
+    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A)
+    (x : baseChangeAlong (realCCoeffHom f).f₁ M.M) :
+    descentFrobeniusToFun (Λ := Λ) B (M.baseChange (realCCoeffHom f)) x =
+      (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
+  exact (realFrobeniusExtendedRightActionHom (Λ := Λ) f).descendedAction_baseChange
+    (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A)
+    (realEffectiveSecondFace B) (realEffectiveSecondFaceEqualizer B) M x
 
 /-- The descended Frobenius commutes with coefficient base change on tensors of
 the form `1 ⊗ m`. -/
@@ -225,34 +174,10 @@ lemma descentFrobeniusToFun_baseChange_one_tmul
         ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁] m) =
       ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁]
         descentFrobeniusToFun (Λ := Λ) A M m) := by
-  dsimp only
-  let F := realCCoeffHom f
-  let N := M.baseChange F
-  let : Algebra (realC A).R₁ (realC B).R₁ := F.f₁.toAlgebra
-  apply oneTmulπ₂_injective (A := B) N.M
-  erw [← descentFrobeniusToFun_spec (Λ := Λ) B N]
-  apply (F.pullbackBaseChangeπ₂ M.M).injective
-  erw [pullbackBaseChangeπ₂_FM2 f M]
-  let : Algebra (realC A).R₂ (realC B).R₂ := F.f₂.toAlgebra
-  let : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-  let : Algebra (realC B).R₁ (realC B).R₂ := (realC B).π₂.toAlgebra
-  have hp (q : M.M) :
-      F.pullbackBaseChangeπ₂ M.M
-          (oneTmulπ₂ (A := B) (M.baseChange F).M
-            ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁] q)) =
-        ((1 : (realC B).R₂) ⊗ₜ[(realC A).R₂]
-          oneTmulπ₂ (A := A) M.M q) := by
-    simp only [oneTmulπ₂_apply]
-    convert F.pullbackBaseChangeπ₂_tmul M.M (1 : (realC B).R₂)
-      (1 : (realC B).R₁) q using 1
-    · rfl
-    · simp
-  dsimp only [N]
-  rw [hp]
-  rw [baseChangeSemilinearMapEquiv_tmul]
-  rw [descentFrobeniusToFun_spec]
-  rw [hp]
-  simp only [map_one]
+  let := (realCCoeffHom f).f₁.toAlgebra
+  refine (descentFrobenius_baseChange (Λ := Λ) f M (1 ⊗ₜ[(realC A).R₁] m)).trans ?_
+  exact congrArg (fun t : (realC B).R₁ => t ⊗ₜ[(realC A).R₁]
+    descentFrobeniusToFun (Λ := Λ) A M m) (map_one (frobeniusRingHom (Λ := Λ) (A := B)))
 
 /-- Pointwise semilinearity of the descended Frobenius, stated with the
 one-variable Novikov-series scalar action made explicit. -/
@@ -284,53 +209,8 @@ lemma descentFrobeniusToFun_baseChange_tmul
     descentFrobeniusToFun (Λ := Λ) B N (r ⊗ₜ[(realC A).R₁] m) =
       ((Novikov.frobeniusRingHom (Λ := Λ) (A := B) r) ⊗ₜ[(realC A).R₁]
         descentFrobeniusToFun (Λ := Λ) A M m : N.M) := by
-  dsimp only
-  let F := realCCoeffHom f
-  let N := M.baseChange F
-  let : Algebra (realC A).R₁ (realC B).R₁ := F.f₁.toAlgebra
-  let z : N.M := (1 : (realC B).R₁) ⊗ₜ[(realC A).R₁] m
-  have h_tensor : (r ⊗ₜ[(realC A).R₁] m : N.M) = r • z := by
-    change (r ⊗ₜ[(realC A).R₁] m : baseChangeAlong F.f₁ M.M) =
-      r • ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁] m)
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  have h_smul : descentFrobeniusToFun (Λ := Λ) B N (r • z) =
-      (show (realC B).R₁ from
-        Novikov.frobeniusRingHom (Λ := Λ) (A := B) r) •
-        descentFrobeniusToFun (Λ := Λ) B N z := by
-    let : Module (RealNovikovSeries B) N.M := by
-      dsimp [RealNovikovSeries, OneVarNovikovSeries, realC]
-      exact N.instModule
-    exact descentFrobeniusToFun_smul B N r z
-  rw [h_tensor, h_smul]
-  dsimp only [z]
-  rw [descentFrobeniusToFun_baseChange_one_tmul f M m]
-  change (show (realC B).R₁ from
-      Novikov.frobeniusRingHom (Λ := Λ) (A := B) r) •
-      ((1 : (realC B).R₁) ⊗ₜ[(realC A).R₁]
-        descentFrobeniusToFun (Λ := Λ) A M m) = _
-  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
-/-- On the common underlying tensor product, the descended Frobenius after
-coefficient base change is the Frobenius of the base-changed isocrystal.  This
-is the concrete specialization of generic descended-action/base-change
-coherence. -/
-lemma descentFrobenius_baseChange
-    (f : A →+* B)
-    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A)
-    (x : baseChangeAlong (realCCoeffHom f).f₁ M.M) :
-    descentFrobeniusToFun (Λ := Λ) B (M.baseChange (realCCoeffHom f)) x =
-      (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
-  have h :=
-    (realFrobeniusExtendedRightActionHom (Λ := Λ) f).descendedAction_baseChange
-      (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A)
-      (realEffectiveSecondFace B) (realEffectiveSecondFaceEqualizer B) M x
-  change
-    (realFrobeniusRightAction (Λ := Λ) B).descendedAction
-        (realEffectiveSecondFace B) (realEffectiveSecondFaceEqualizer B)
-        (M.baseChange (realCCoeffHom f)) x = _ at h
-  rw [descendedAction_apply_eq_descentFrobeniusToFun (Λ := Λ) B
-    (M.baseChange (realCCoeffHom f)) x] at h
-  exact h
+  let := (realCCoeffHom f).f₁.toAlgebra
+  exact descentFrobenius_baseChange (Λ := Λ) f M (r ⊗ₜ[(realC A).R₁] m)
 
 /-- The concrete descended action after coefficient base change agrees with
 Frobenius on the coefficient-base-changed isocrystal. -/
@@ -346,12 +226,6 @@ lemma descendedAction_baseChange
     (M.baseChange (realCCoeffHom f)) x]
   exact descentFrobenius_baseChange (Λ := Λ) f M x
 
-private lemma descentFrobenius_apply
-    (A : Type u) [CommRing A]
-    (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A) (m : M.M) :
-    descentFrobenius (Λ := Λ) A M m =
-      descentFrobeniusToFun (Λ := Λ) A M m := rfl
-
 /-- Frobenius compatibility in the object types used by the two isocrystal
 constructions. -/
 lemma descentToIsocrystal_baseChange_frobenius
@@ -361,11 +235,15 @@ lemma descentToIsocrystal_baseChange_frobenius
     ((descentToIsocrystal (Λ := Λ) B).obj
         (M.baseChange (realCCoeffHom f))).frobeniusEquiv x =
       (((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f).frobeniusEquiv x := by
-  dsimp only [descentToIsocrystal, descentToIsocrystalObj]
-  erw [descentFrobenius_apply (Λ := Λ) B
-    (M.baseChange (realCCoeffHom f))]
-  let x' : baseChangeAlong (realCCoeffHom f).f₁ M.M := x
-  exact descentFrobenius_baseChange (Λ := Λ) f M x'
+  exact descentFrobenius_baseChange (Λ := Λ) f M x
+
+/-- Formation of the isocrystal commutes naturally with extension of coefficients. -/
+noncomputable def descentToIsocrystalBaseChangeNatIso (f : A →+* B) :
+    descentToIsocrystal (Λ := Λ) A ⋙ NovikovIsocrystal.baseChangeFunctor f ≅
+      baseChangeFunctor (realCCoeffHom f) ⋙ descentToIsocrystal (Λ := Λ) B :=
+  ((realFrobeniusExtendedRightActionHom (Λ := Λ) f).descendedActionBaseChangeNatIso
+    (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A)
+    (realEffectiveSecondFace B) (realEffectiveSecondFaceEqualizer B)).symm
 
 /-- Forming the isocrystal associated to descent data commutes, objectwise,
 with extension of the coefficient ring. -/
@@ -374,9 +252,7 @@ noncomputable def descentToIsocrystalBaseChangeIso
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) A) :
     ((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f ≅
       (descentToIsocrystal (Λ := Λ) B).obj
-        (M.baseChange (realCCoeffHom f)) := by
-  let X := ((descentToIsocrystal (Λ := Λ) A).obj M).baseChange f
-  exact NovikovIsocrystal.isoOfLinearEquiv (LinearEquiv.refl (RealNovikovSeries B) X.M)
-    (descentToIsocrystal_baseChange_frobenius (Λ := Λ) f M)
+        (M.baseChange (realCCoeffHom f)) :=
+  (descentToIsocrystalBaseChangeNatIso (Λ := Λ) f).app M
 
 end Novikov.Descent
