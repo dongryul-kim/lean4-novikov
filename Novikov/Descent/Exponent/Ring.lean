@@ -1,258 +1,93 @@
 module
 
-public import Novikov.Descent.Basic -- shake: keep (Novikov cosimplicial rings)
 public import Novikov.Descent.Abstract.BaseChange.Constant
-public import Novikov.Series.Exponent
+public import Novikov.Descent.Abstract.BaseChange.Functor -- shake: keep (scalar extension)
+public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
+public import Novikov.Descent.Basic -- shake: keep (Novikov cosimplicial rings)
 public import Novikov.LinearAlgebra.Projective.BaseChange -- shake: keep (identity comparison)
+public import Novikov.Series.Exponent
+public import Novikov.Series.Ring -- shake: keep (constant series)
+public import Novikov.LinearAlgebra.BaseChange -- shake: keep (units of scalar extension)
 import Novikov.Descent.Abstract.Category -- shake: keep (underlying composition)
 import Novikov.Descent.Abstract.Constant -- shake: keep (constant morphisms)
-import Novikov.LinearAlgebra.BaseChange -- shake: keep (baseChangeMap_tmul)
-public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
+import Mathlib.CategoryTheory.Whiskering
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
-# Inclusion of Novikov exponent rings
+# Extending the exponent monoid
 
-This file packages extension by zero from exponents in an additive submonoid
-`Γ ⊆ ℝ` to arbitrary real exponents as a homomorphism of the Novikov
-cosimplicial rings.  It also defines the resulting base-change functor on
-descent data.
+Every inclusion `Γ ⊆ Δ` induces a map of extended Novikov cosimplicial rings. It is the
+identity on coefficients, so extension of exponents commutes with the constant functor.
 -/
 
 @[expose] public section
 
+open CategoryTheory Novikov.Descent.Abstract Novikov.LinearAlgebra TensorProduct
+
 namespace Novikov.Descent
 
-open CategoryTheory Novikov TensorProduct
-open Novikov.Descent.Abstract Novikov.LinearAlgebra
+variable {S T : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] [SetLike T ℝ] [AddSubmonoidClass T ℝ]
+  {Γ : S} {Δ : T} (h : (Γ : Set ℝ) ⊆ Δ) (A : Type*) [CommRing A]
 
-variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
-variable (Γ : S)
+/-- Extension by zero on each level of the Novikov cosimplicial ring. -/
+noncomputable def exponentInclusionCHom :
+    (novikovCosimplicialRing Γ A).Hom (novikovCosimplicialRing Δ A) where
+  f₁ := extendExponentsRingHom h
+  f₂ := extendExponentsRingHom h
+  f₃ := extendExponentsRingHom h
+  comm_π₁ := RingHom.ext (extendExponents_substitute h _)
+  comm_π₂ := RingHom.ext (extendExponents_substitute h _)
+  comm_π₁₂ := RingHom.ext (extendExponents_substitute h _)
+  comm_π₁₃ := RingHom.ext (extendExponents_substitute h _)
+  comm_π₂₃ := RingHom.ext (extendExponents_substitute h _)
 
-/-- The inclusion of `Γ`-exponent Novikov rings into real-exponent Novikov
-rings as a homomorphism of cosimplicial rings. -/
-noncomputable def exponentInclusionCHom (A : Type*) [CommRing A] :
-    CosimplicialRing.Hom (novikovCosimplicialRing Γ A)
-      (novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A) where
-  f₁ := extendExponentsRingHom (exponentsToReal Γ)
-  f₂ := extendExponentsRingHom (exponentsToReal Γ)
-  f₃ := extendExponentsRingHom (exponentsToReal Γ)
-  comm_π₁ := by ext f; exact extendExponents_substitute (exponentsToReal Γ) _ f
-  comm_π₂ := by ext f; exact extendExponents_substitute (exponentsToReal Γ) _ f
-  comm_π₁₂ := by ext f; exact extendExponents_substitute (exponentsToReal Γ) _ f
-  comm_π₁₃ := by ext f; exact extendExponents_substitute (exponentsToReal Γ) _ f
-  comm_π₂₃ := by ext f; exact extendExponents_substitute (exponentsToReal Γ) _ f
-
-@[simp]
-lemma exponentInclusionCHom_f₁_apply (A : Type*) [CommRing A]
-    (f : (novikovCosimplicialRing Γ A).R₁) :
-    (exponentInclusionCHom Γ A).f₁ f = extendExponents (exponentsToReal Γ) f := rfl
-
-@[simp]
-lemma exponentInclusionCHom_f₂_apply (A : Type*) [CommRing A]
-    (f : (novikovCosimplicialRing Γ A).R₂) :
-    (exponentInclusionCHom Γ A).f₂ f = extendExponents (exponentsToReal Γ) f := rfl
-
-@[simp]
-lemma exponentInclusionCHom_f₃_apply (A : Type*) [CommRing A]
-    (f : (novikovCosimplicialRing Γ A).R₃) :
-    (exponentInclusionCHom Γ A).f₃ f = extendExponents (exponentsToReal Γ) f := rfl
-
-lemma exponentInclusionCHom_f₁_injective (A : Type*) [CommRing A] :
-    Function.Injective (exponentInclusionCHom Γ A).f₁ :=
-  extendExponentsRingHom_injective (exponentsToReal Γ)
-
-lemma exponentInclusionCHom_f₂_injective (A : Type*) [CommRing A] :
-    Function.Injective (exponentInclusionCHom Γ A).f₂ :=
-  extendExponentsRingHom_injective (exponentsToReal Γ)
-
-lemma exponentInclusionCHom_f₃_injective (A : Type*) [CommRing A] :
-    Function.Injective (exponentInclusionCHom Γ A).f₃ :=
-  extendExponentsRingHom_injective (exponentsToReal Γ)
-
-/-- The exponent inclusion as a homomorphism of extended cosimplicial rings;
-its level-zero map is the identity on coefficients. -/
-noncomputable def exponentInclusionExtendedCHom (A : Type*) [CommRing A] :
-    ExtendedCosimplicialRing.Hom (novikovExtendedCosimplicialRing Γ A)
-      (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A) where
-  toCosimplicialRingHom := exponentInclusionCHom Γ A
+/-- Exponent inclusion leaves the coefficient ring unchanged. -/
+noncomputable def exponentInclusionExtendedCHom :
+    (novikovExtendedCosimplicialRing Γ A).Hom (novikovExtendedCosimplicialRing Δ A) where
+  toCosimplicialRingHom := exponentInclusionCHom h A
   f₀ := RingHom.id A
-  comm_π₀ := by
-    ext a
-    exact extendExponents_algebraMapNovikov (exponentsToReal Γ) a
+  comm_π₀ := RingHom.ext (extendExponents_algebraMapNovikov h)
 
-/-- Base change of Novikov descent data from exponents in `Γ` to arbitrary real
-exponents. -/
-noncomputable def exponentBaseChangeFunctor (A : Type*) [CommRing A] :
-    NovikovDescentDatum Γ A ⥤
-      NovikovDescentDatum (⊤ : AddSubgroup ℝ) A :=
-  baseChangeFunctor (exponentInclusionCHom Γ A)
+/-- Extend exponents of descent data from `Γ` to `Δ`. -/
+noncomputable def exponentBaseChangeFunctor :
+    NovikovDescentDatum Γ A ⥤ NovikovDescentDatum Δ A :=
+  baseChangeFunctor (exponentInclusionCHom h A)
 
-/-- Base-changing a constant `Γ`-exponent descent datum to real exponents
-recovers the corresponding constant real-exponent descent datum. -/
-noncomputable def exponentConstantBaseChangeIso
-    (A : Type*) [CommRing A] (P : FiniteProjectiveModule A) :
-    ((vectToNovikovDescent Γ A).obj P).baseChange
-        (exponentInclusionCHom Γ A) ≅
-      (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P := by
-  let F := exponentInclusionExtendedCHom Γ A
-  exact (DescentDatum.constantBaseChangeIso F P).trans
-    ((DescentDatum.constantFunctor
-      (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)).mapIso
-        ((FiniteProjectiveModule.baseChangeIdIso A).app P))
+/-- Extending exponents commutes with constant descent, naturally in the coefficient module. -/
+noncomputable def exponentConstantBaseChangeNatIso :
+    vectToNovikovDescent Γ A ⋙ exponentBaseChangeFunctor h A ≅ vectToNovikovDescent Δ A :=
+  DescentDatum.constantBaseChangeNatIso (exponentInclusionExtendedCHom h A) ≪≫
+    Functor.isoWhiskerRight (FiniteProjectiveModule.baseChangeIdIso A) (vectToNovikovDescent Δ A)
 
-/-- Naturality of the constant-object exponent-base-change comparison. -/
-noncomputable def exponentConstantBaseChangeNatIso
-    (A : Type*) [CommRing A] :
-    (vectToNovikovDescent Γ A) ⋙ exponentBaseChangeFunctor Γ A ≅
-      vectToNovikovDescent (⊤ : AddSubgroup ℝ) A := by
-  let F := exponentInclusionExtendedCHom Γ A
-  let G := DescentDatum.constantFunctor
-    (novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A)
-  let β := FiniteProjectiveModule.baseChangeIdIso A
-  let γ :
-      (FiniteProjectiveModule.baseChangeFunctor (RingHom.id A) ⋙ G) ≅
-        ((𝟭 (FiniteProjectiveModule A)) ⋙ G) :=
-    NatIso.ofComponents
-      (fun P => G.mapIso (β.app P))
-      (fun {P Q} f => by
-        have h := congrArg (fun g => G.map g) (β.hom.naturality f)
-        change G.map ((FiniteProjectiveModule.baseChangeFunctor (RingHom.id A)).map f) ≫
-            G.map (β.hom.app Q) =
-          G.map (β.hom.app P) ≫ G.map ((𝟭 (FiniteProjectiveModule A)).map f)
-        exact (G.map_comp _ _).symm.trans (h.trans (G.map_comp _ _)))
-  exact (DescentDatum.constantBaseChangeNatIso F).trans γ
+/-- The comparison on a single constant object. -/
+noncomputable def exponentConstantBaseChangeIso (P : FiniteProjectiveModule A) :
+    ((vectToNovikovDescent Γ A).obj P).baseChange (exponentInclusionCHom h A) ≅
+      (vectToNovikovDescent Δ A).obj P :=
+  (exponentConstantBaseChangeNatIso h A).app P
 
-/-- The forward component of the exponent-inclusion natural comparison is the
-objectwise comparison. -/
-@[simp]
-lemma exponentConstantBaseChangeNatIso_hom_app
-    (A : Type*) [CommRing A] (P : FiniteProjectiveModule A) :
-    (exponentConstantBaseChangeNatIso Γ A).hom.app P =
-      (exponentConstantBaseChangeIso Γ A P).hom := by
-  rfl
-
-/-- The inverse component of the exponent-inclusion natural comparison is the
-objectwise inverse comparison. -/
-@[simp]
-lemma exponentConstantBaseChangeNatIso_inv_app
-    (A : Type*) [CommRing A] (P : FiniteProjectiveModule A) :
-    (exponentConstantBaseChangeNatIso Γ A).inv.app P =
-      (exponentConstantBaseChangeIso Γ A P).inv := by
-  rfl
-
-/-- The forward exponent-inclusion comparison satisfies its named naturality
-formula on finite-projective morphisms. -/
-lemma exponentConstantBaseChangeNatIso_naturality
-    (A : Type*) [CommRing A]
-    (P Q : FiniteProjectiveModule A) (f : P ⟶ Q) :
-    ((vectToNovikovDescent Γ A) ⋙ exponentBaseChangeFunctor Γ A).map f ≫
-        (exponentConstantBaseChangeNatIso Γ A).hom.app Q =
-      (exponentConstantBaseChangeNatIso Γ A).hom.app P ≫
-        (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).map f :=
-  (exponentConstantBaseChangeNatIso Γ A).hom.naturality f
+variable (P : FiniteProjectiveModule A)
 
 @[simp]
-lemma exponentConstantBaseChangeIso_hom_tmul
-    (A : Type*) [CommRing A] (P : FiniteProjectiveModule A)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) Unit A)
-    (t : NovikovSeries Γ Unit A) (p : P.M) :
-    (exponentConstantBaseChangeIso Γ A P).hom.toLinearMap
-        (by
-          let E := novikovExtendedCosimplicialRing Γ A
-          let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-          let F := exponentInclusionExtendedCHom Γ A
-          letI : Module E.R₀ P.M := by
-            change Module A P.M
-            infer_instance
-          letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-          letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
-          change D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M)
-          exact s ⊗ₜ[E.R₁] (t ⊗ₜ[E.R₀] p)) =
-      (by
-        let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        letI : Module D.R₀ P.M := by
-          change Module A P.M
-          infer_instance
-        letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-        change D.R₁ ⊗[D.R₀] P.M
-        exact (extendExponents (exponentsToReal Γ) t * s) ⊗ₜ[D.R₀] p) := by
-  erw [exponentConstantBaseChangeIso, Iso.trans_hom, DescentDatum.comp_toLinearMap,
-    LinearMap.comp_apply, DescentDatum.constantBaseChangeIso_hom_tmul,
-    Functor.mapIso_hom, DescentDatum.constantMap_toLinearMap, baseChangeMap_tmul]
-  congr 1
-  change (TensorProduct.lid A P.M) (1 ⊗ₜ[A] p) = p
-  simp
+lemma exponentConstantBaseChangeIso_hom_unit (p : P.M) :
+    (exponentConstantBaseChangeIso h A P).hom
+      (baseChangeUnit (exponentInclusionCHom h A).f₁
+        (baseChangeUnit (algebraMapNovikov (Γ := Γ) (ι := Unit)) p)) =
+      baseChangeUnit (algebraMapNovikov (Γ := Δ) (ι := Unit)) p := by
+  let F := exponentInclusionExtendedCHom h A
+  let g := (vectToNovikovDescent Δ A).map ((FiniteProjectiveModule.baseChangeIdIso A).app P).hom
+  have e := DescentDatum.constantBaseChangeIso_hom_tmul F P 1 1 p
+  rw [map_one, one_mul] at e
+  refine (congrArg g.toLinearMap e).trans ?_
+  exact congrArg (baseChangeUnit (algebraMapNovikov (Γ := Δ) (ι := Unit)))
+    (show (TensorProduct.lid A P.M) (1 ⊗ₜ[A] p) = p by simp)
 
-/-- The inverse application formula for the exponent-inclusion constant
-base-change comparison. -/
-lemma exponentConstantBaseChangeIso_inv_tmul
-    (A : Type*) [CommRing A] (P : FiniteProjectiveModule A)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) Unit A) (p : P.M) :
-    (exponentConstantBaseChangeIso Γ A P).inv.toLinearMap
-        (by
-          let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-          letI : Module D.R₀ P.M := by
-            change Module A P.M
-            infer_instance
-          letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-          change D.R₁ ⊗[D.R₀] P.M
-          exact s ⊗ₜ[D.R₀] p) =
-      (by
-        let E := novikovExtendedCosimplicialRing Γ A
-        let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        let F := exponentInclusionExtendedCHom Γ A
-        letI : Module E.R₀ P.M := by
-          change Module A P.M
-          infer_instance
-        letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-        letI : Algebra E.R₁ D.R₁ := F.f₁.toAlgebra
-        change D.R₁ ⊗[E.R₁] (E.R₁ ⊗[E.R₀] P.M)
-        exact (s ⊗ₜ[E.R₁] ((1 : E.R₁) ⊗ₜ[E.R₀] p))) := by
-  let I := exponentConstantBaseChangeIso Γ A P
-  have hinj : Function.Injective I.hom.toLinearMap := by
-    intro x y hxy
-    have hx := LinearMap.congr_fun
-      (congrArg DescentDatum.Hom.toLinearMap I.hom_inv_id) x
-    have hy := LinearMap.congr_fun
-      (congrArg DescentDatum.Hom.toLinearMap I.hom_inv_id) y
-    calc
-      x = I.inv.toLinearMap (I.hom.toLinearMap x) := hx.symm
-      _ = I.inv.toLinearMap (I.hom.toLinearMap y) := congrArg _ hxy
-      _ = y := hy
-  apply hinj
-  have hleft := LinearMap.congr_fun
-    (congrArg DescentDatum.Hom.toLinearMap I.inv_hom_id)
-    (by
-      let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-      letI : Module D.R₀ P.M := by
-        change Module A P.M
-        infer_instance
-      letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-      change D.R₁ ⊗[D.R₀] P.M
-      exact s ⊗ₜ[D.R₀] p)
-  change I.hom.toLinearMap (I.inv.toLinearMap _) = _
-  have hleft' : I.hom.toLinearMap (I.inv.toLinearMap
-      (by
-        let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        letI : Module D.R₀ P.M := by
-          change Module A P.M
-          infer_instance
-        letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-        change D.R₁ ⊗[D.R₀] P.M
-        exact s ⊗ₜ[D.R₀] p)) =
-      (by
-        let D := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
-        letI : Module D.R₀ P.M := by
-          change Module A P.M
-          infer_instance
-        letI : Algebra D.R₀ D.R₁ := D.π₀.toAlgebra
-        change D.R₁ ⊗[D.R₀] P.M
-        exact s ⊗ₜ[D.R₀] p) := by
-    simpa only [DescentDatum.comp_toLinearMap, LinearMap.comp_apply,
-      DescentDatum.id_toLinearMap, LinearMap.id_apply] using hleft
-  rw [hleft']
-  erw [exponentConstantBaseChangeIso_hom_tmul Γ A P s 1 p]
-  with_reducible erw [extendExponents_one (exponentsToReal Γ)]
-  rw [one_mul]
+@[simp]
+lemma exponentConstantBaseChangeIso_inv_unit (p : P.M) :
+    (exponentConstantBaseChangeIso h A P).inv
+        (baseChangeUnit (algebraMapNovikov (Γ := Δ) (ι := Unit)) p) =
+      baseChangeUnit (M := ((vectToNovikovDescent Γ A).obj P).M) (exponentInclusionCHom h A).f₁
+        (baseChangeUnit (algebraMapNovikov (Γ := Γ) (ι := Unit)) p) :=
+  (DescentDatum.isoToLinearEquiv (exponentConstantBaseChangeIso h A P)).symm_apply_eq.mpr
+    (exponentConstantBaseChangeIso_hom_unit h A P p).symm
 
 end Novikov.Descent

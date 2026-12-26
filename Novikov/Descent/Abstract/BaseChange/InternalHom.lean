@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Abstract.BaseChange.Functor
 public import Novikov.Descent.Abstract.BaseChange.Pullback -- shake: keep (pullback comparison)
+public import Novikov.Descent.Abstract.Basic -- shake: keep (fixed sections and hom_ext)
 public import Novikov.Descent.Abstract.Category -- shake: keep (isomorphism constructor)
 public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 public import Novikov.Descent.Abstract.InternalHom
@@ -140,6 +141,23 @@ universe u₁ u₂ u₃ w₁ w₂ w₃ v t
 
 variable {C : CosimplicialRing.{u₁, u₂, u₃}} {D : CosimplicialRing.{w₁, w₂, w₃}}
   (F : CosimplicialRing.Hom C D)
+
+/-- Fixed sections of the extended internal Hom are morphisms of the extended objects. -/
+noncomputable def fixedSectionsBaseChangeInternalHomEquiv (M N : DescentDatum C) :
+    ((M.internalHom N).baseChange F).fixedSections ≃+ (M.baseChange F ⟶ N.baseChange F) :=
+  (fixedSectionsCongr (F.baseChangeInternalHomIso M N)).trans
+    (homAddEquivFixedSections _ _).symm
+
+@[simp]
+lemma fixedSectionsBaseChangeInternalHomEquiv_apply (M N : DescentDatum C) (f : M ⟶ N) :
+    F.fixedSectionsBaseChangeInternalHomEquiv M N
+      ((M.internalHom N).baseChangeFixedSections F (homAddEquivFixedSections M N f)) =
+        f.baseChange F := by
+  apply hom_ext
+  let := F.f₁.toAlgebra
+  change homBaseChangeEquiv D.R₁ (1 ⊗ₜ[C.R₁] f.toLinearMap) =
+    LinearMap.baseChange D.R₁ f.toLinearMap
+  rw [homBaseChangeEquiv_tmul, one_smul]
 
 /-- The comparison is natural in both arguments. -/
 lemma baseChangeInternalHomIso_naturality {M M' : DescentDatum.{v} C}

@@ -1,12 +1,15 @@
 module
 
-public import Novikov.LinearAlgebra.Projective
+public import Novikov.LinearAlgebra.ProdModule.Tensor
+public import Novikov.LinearAlgebra.Projective -- shake: keep (bundled product)
+public import Novikov.LinearAlgebra.Projective.BaseChange
 public import Mathlib.Algebra.Group.Equiv.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.CategoryTheory.Iso
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Associator
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Free -- shake: keep (finrank_le_iff_exists_linearMap)
 
@@ -115,6 +118,12 @@ noncomputable def piOfUniformFinrank : FiniteProjectiveModule (∀ i, K i) where
   instModule := inferInstance
   instFinite := prodModule_finite_of_uniform_finrank K (fun i => (P i).M) N hN
   instProjective := prodModule_projective_of_uniform_finrank K (fun i => (P i).M) N hN
+
+/-- Extending the uniformly bounded product along evaluation recovers that factor. -/
+noncomputable def piOfUniformFinrankEvalIso (i : I) :
+    (piOfUniformFinrank K P N hN).baseChange (Pi.evalRingHom K i) ≅ P i :=
+  isoOfLinearEquiv _ ((evalTensorPiEquiv K (fun j => (P j).M) i (K i)).trans
+    (TensorProduct.lid (K i) _))
 
 /-- A componentwise isomorphism between uniformly bounded products.  The two
 uniform bounds may be different. -/

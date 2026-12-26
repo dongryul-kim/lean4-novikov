@@ -1,81 +1,44 @@
 module
 
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
-public import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
-public import Novikov.Descent.Basic -- shake: keep (direct API dependency)
+public import Novikov.Descent.Abstract.Effectiveness -- shake: keep (second-face unit)
+public import Novikov.Descent.Abstract.RightAction -- shake: keep (descended action)
+public import Novikov.Descent.Basic -- shake: keep (real cosimplicial ring)
 public import Novikov.Descent.Isocrystal.FaceEqualizer
-public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
-public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
+public import Novikov.LinearAlgebra.Semilinear -- shake: keep (inverse pairs)
 
 /-!
 # Frobenius descended to real Novikov descent modules
 
-The second-face unit is injective, and its image on flat modules is the equalizer of the
-last two faces. These two facts allow us to specialize the abstract descended right action
-to the coordinate Frobenius on real Novikov series.
+The split second-face equalizer identifies the original module with the submodule
+preserved by the level-two action.
 -/
 
 @[expose] public section
 
-open Novikov.Descent.Abstract
+open scoped Novikov.LinearAlgebra
 
 namespace Novikov.Descent
 
-variable {Λ : ℝ} [hΛ1 : Fact (Λ > 1)]
-variable (A : Type*) [CommRing A]
+variable {Λ : ℝ} [Fact (Λ > 1)] (A : Type*) [CommRing A]
+  (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
 
 /-- Frobenius on the underlying module, descended through the second-face equalizer. -/
-noncomputable def descentFrobenius (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    letI : Module (RealNovikovSeries A) M.M := by
-      dsimp [RealNovikovSeries, OneVarNovikovSeries, realC]
-      exact M.instModule
-    M.M ≃ₛₗ[frobeniusRingHom (Λ := Λ) (A := A)] M.M :=
+noncomputable def descentFrobenius :
+    M.M ≃ₛₗ[(realFrobeniusRightAction (Λ := Λ) A).σ₁.toRingHom] M.M :=
   (realFrobeniusRightAction (Λ := Λ) A).descendedAction
     (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M
 
-/-- The forward map of the descended Frobenius. -/
-noncomputable def descentFrobeniusToFun (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) : M.M :=
-  descentFrobenius (Λ := Λ) A M m
-
-lemma descentFrobeniusToFun_spec (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) :
-    FM2 (Λ := Λ) A M (oneTmulπ₂ (A := A) M.M m) =
-      oneTmulπ₂ (A := A) M.M (descentFrobeniusToFun (Λ := Λ) A M m) :=
+lemma descentFrobenius_spec (m : M.M) :
+    FM2 (Λ := Λ) A M ((realC A).secondFaceUnit M.M m) =
+      (realC A).secondFaceUnit M.M (descentFrobenius (Λ := Λ) A M m) :=
   (realFrobeniusRightAction (Λ := Λ) A).descendedAction_spec
     (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m
 
-/-- The inverse map of the descended Frobenius. -/
-noncomputable def descentFrobeniusInvFun (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) : M.M :=
-  (descentFrobenius (Λ := Λ) A M).symm m
-
-lemma descentFrobeniusInvFun_spec (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A)
-    (m : M.M) :
-    (FM2 (Λ := Λ) A M).symm (oneTmulπ₂ (A := A) M.M m) =
-      oneTmulπ₂ (A := A) M.M (descentFrobeniusInvFun (Λ := Λ) A M m) :=
+lemma descentFrobenius_symm_spec (m : M.M) :
+    (FM2 (Λ := Λ) A M).symm ((realC A).secondFaceUnit M.M m) =
+      (realC A).secondFaceUnit M.M ((descentFrobenius (Λ := Λ) A M).symm m) :=
   (realFrobeniusRightAction (Λ := Λ) A).descendedAction_symm_spec
     (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m
-
-/-- The abstract descended action specializes to the forward Frobenius map. -/
-theorem descendedAction_apply_eq_descentFrobeniusToFun
-    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
-    (realFrobeniusRightAction (Λ := Λ) A).descendedAction
-        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M m =
-      descentFrobeniusToFun (Λ := Λ) A M m := rfl
-
-/-- The abstract inverse action specializes to the inverse Frobenius map. -/
-theorem descendedAction_symm_apply_eq_descentFrobeniusInvFun
-    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) (m : M.M) :
-    ((realFrobeniusRightAction (Λ := Λ) A).descendedAction
-        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M).symm m =
-      descentFrobeniusInvFun (Λ := Λ) A M m := rfl
-
-/-- The abstract descended action specializes to the descended Frobenius equivalence. -/
-theorem descendedAction_eq_descentFrobenius
-    (M : NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) :
-    (realFrobeniusRightAction (Λ := Λ) A).descendedAction
-        (realEffectiveSecondFace A) (realEffectiveSecondFaceEqualizer A) M =
-      descentFrobenius (Λ := Λ) A M := rfl
 
 end Novikov.Descent

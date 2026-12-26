@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Descent.Abstract.BaseChange.Pullback
+public import Novikov.Descent.Abstract.Basic -- shake: keep (fixed sections)
 public import Novikov.Descent.Abstract.Category -- shake: keep (descent morphisms)
 public import Novikov.Descent.Abstract.CosimplicialRing -- shake: keep (face maps)
 public import Novikov.Descent.Abstract.Pullback -- shake: keep (face pullbacks)
@@ -33,6 +34,18 @@ lemma DescentDatum.delta_baseChange_unit {C D : CosimplicialRing}
   rw [one_smul]
   exact (congrArg (fun x => (F.pullbackBaseChangeπ₂ M.M).symm (baseChangeUnit F.f₂ x)) h).trans
     (F.pullbackBaseChangeπ₂_symm_tmul M.M 1 m)
+
+/-- Send a fixed section to its scalar extension along a cosimplicial ring map. -/
+noncomputable def DescentDatum.baseChangeFixedSections {C D : CosimplicialRing}
+    (F : C.Hom D) (M : DescentDatum C) : M.fixedSections →+ (M.baseChange F).fixedSections where
+  toFun x := ⟨baseChangeUnit F.f₁ x.val, M.delta_baseChange_unit F x.property⟩
+  map_zero' := Subtype.ext (map_zero (baseChangeUnit F.f₁))
+  map_add' x y := Subtype.ext (map_add (baseChangeUnit F.f₁) x.val y.val)
+
+@[simp]
+lemma DescentDatum.coe_baseChangeFixedSections {C D : CosimplicialRing}
+    (F : C.Hom D) (M : DescentDatum C) (x : M.fixedSections) :
+    (M.baseChangeFixedSections F x).val = baseChangeUnit F.f₁ x.val := rfl
 
 /-- The underlying finite projective module is the usual scalar extension.
 This is not a simp lemma: rewriting the bundle would also rewrite implicit carrier types. -/
@@ -84,6 +97,13 @@ lemma DescentDatum.Hom.baseChange_tmul
       (letI : Algebra C.R₁ D.R₁ := F.f₁.toAlgebra
        d ⊗ₜ[C.R₁] f m) :=
   Novikov.LinearAlgebra.baseChangeMap_tmul F.f₁ f.toLinearMap d m
+
+/-- Extending fixed sections commutes with applying a descent morphism. -/
+lemma DescentDatum.Hom.mapFixedSections_baseChangeFixedSections {C D : CosimplicialRing}
+    (F : C.Hom D) {M N : DescentDatum C} (f : M ⟶ N) (x : M.fixedSections) :
+    (f.baseChange F).mapFixedSections (M.baseChangeFixedSections F x) =
+      N.baseChangeFixedSections F (f.mapFixedSections x) :=
+  Subtype.ext (baseChangeMap_unit F.f₁ f.toLinearMap x.val)
 
 /-- Descent base change preserves the zero morphism. -/
 lemma DescentDatum.Hom.baseChange_zero

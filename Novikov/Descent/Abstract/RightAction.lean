@@ -80,26 +80,20 @@ theorem σ₃_intertwines_ρ₃ : RingEquivIntertwines a.σ₁ a.σ₃ C.ρ₃ :
   a.σ₃_intertwines_π₂₃.comp a.σ₂_intertwines_π₂
 
 /-- The level-two conjugated action: conjugate the `σ₂`-semilinear scalar
-self-map on `π₁^* M` by the descent isomorphism.  This is the generic `FM2`;
-at the concrete `realFrobeniusRightAction` it is definitionally `FM2` (see
-`action₂_eq_FM2`). -/
+self-map on `π₁^* M` by the descent isomorphism. -/
 noncomputable def action₂ (M : DescentDatum C) :
     π₂s C M.M ≃ₛₗ[a.σ₂.toRingHom] π₂s C M.M :=
   (M.φ.symm.trans (baseChangeSemilinearSelfEquiv C.π₁ a.σ₂ a.σ₂_fixes_π₁ M.M)).trans M.φ
 
 /-- The level-three conjugated action through the `13` face: conjugate the
-`σ₃`-semilinear scalar self-map on `ρ₁^* M` by `pullbackMap₁₃`.  This is the
-generic `fm3Face13`; at the concrete `realFrobeniusRightAction` it is
-definitionally `fm3Face13` (see `action₃₁₃_eq_FM3_13`). -/
+`σ₃`-semilinear scalar self-map on `ρ₁^* M` by `pullbackMap₁₃`. -/
 noncomputable def action₃₁₃ (M : DescentDatum C) :
     ρ₃s C M.M ≃ₛₗ[a.σ₃.toRingHom] ρ₃s C M.M :=
   ((pullbackMap₁₃ C M.M M.φ).symm.trans
     (baseChangeSemilinearSelfEquiv C.ρ₁ a.σ₃ a.σ₃_fixes_ρ₁ M.M)).trans
     (pullbackMap₁₃ C M.M M.φ)
 
-/-- The level-three conjugated action through the `23` face.  This is the
-generic `fm3Face23`; at the concrete `realFrobeniusRightAction` it is
-definitionally `fm3Face23` (see `action₃₂₃_eq_FM3_23`). -/
+/-- The level-three conjugated action through the `23` face. -/
 noncomputable def action₃₂₃ (M : DescentDatum C) :
     ρ₃s C M.M ≃ₛₗ[a.σ₃.toRingHom] ρ₃s C M.M :=
   ((pullbackMap₂₃ C M.M M.φ).symm.trans

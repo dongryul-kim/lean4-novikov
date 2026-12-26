@@ -74,6 +74,30 @@ has the same effect as scaling $`d_i` before substitution. In both cases the sam
 contribute to each coefficient on the two sides.
 :::
 
+:::lem "lem:coordinate_frobenius_fixed"
+%%%
+lean := [
+  Novikov.coordinateFrobenius_fixed_vanish,
+  Novikov.coordinateFrobenius_eq_self_iff_mem_range_substitute
+]
+uses := ["lem:coordinate_frobenius_substitute", "def:novikov_series"]
+%%%
+*(Fixed points of coordinate Frobenius)*
+
+Suppose $`\lambda>1` and $`f\colon I\to J` is injective with image $`J\setminus\{j\}`.
+A series is fixed by $`F_j` if and only if it lies in the image of $`f_*`.
+:::
+
+:::proof "lem:coordinate_frobenius_fixed"
+The image is fixed by {bpref "lem:coordinate_frobenius_substitute"}[]. Conversely, in a
+fixed series any nonzero coefficient at $`d` with $`d_j\ne 0` would recur at all vectors
+obtained by replacing $`d_j` by $`\lambda^{-n}d_j` for $`n\ge 0`. These are distinct and
+bounded in every positive weight, contradicting Novikov finiteness. Thus the support lies
+in $`d_j=0`. Restricting to those exponents gives a series in the variables indexed by
+$`I`: extend any positive weight on $`I` by weight one at $`j` to check finiteness.
+Substitution recovers the original series.
+:::
+
 :::defn "def:frobenius"
 %%%
 lean := [Novikov.frobenius]

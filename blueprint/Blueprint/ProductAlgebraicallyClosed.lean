@@ -4,21 +4,18 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
-public import Novikov.Descent.Abstract.Dual
-public import Novikov.Descent.Abstract.BaseChange.Dual
-public import Novikov.Descent.ProdAlgClosed
-public import Novikov.Descent.Product.Dual
-public import Novikov.Descent.Product.EssentialSurj
-public import Novikov.Descent.Product.Fiber
-public import Novikov.Descent.Product.FiberCoordinateTransitions
-public import Novikov.Descent.Product.FiberwiseComparison
-public import Novikov.Descent.Product.FromConstant
-public import Novikov.Descent.Product.Inverse
-public import Novikov.Descent.Product.Ring
-public import Novikov.Descent.Product.SupportCombinatorics
-public import Novikov.Descent.Product.SupportEstimate
-public import Novikov.Descent.Product.ToConstant
+public import Novikov.Descent.Abstract.BaseChange.FixedSections
+public import Novikov.Descent.Abstract.BaseChange.Functor
+public import Novikov.Descent.Abstract.BaseChange.InternalHom
+public import Novikov.Descent.Constancy
+public import Novikov.Descent.Product
+public import Novikov.Descent.Product.Basic
+public import Novikov.Descent.Product.Field
+public import Novikov.Descent.Product.FixedSections
+public import Novikov.Descent.Product.FullFaithful
+public import Novikov.Descent.Product.Support
 public import Novikov.LinearAlgebra.ProdModule.Basic
+public import Novikov.LinearAlgebra.Projective.Coordinates
 public import Novikov.Series.Product
 
 open Verso.Genre
@@ -32,91 +29,22 @@ open Blueprint
 tag := "sec:product_algebraically_closed"
 %%%
 
-Let $`I` be an arbitrary index set, let $`(K_i)_{i\in I}` be algebraically closed fields, and
-put
+Let $`A=\prod_{i\in I}K_i`, where for now the $`K_i` are arbitrary commutative rings.
+Fix an additive submonoid $`\Gamma\subseteq\mathbb{R}`. For $`r\geq 1`, write
 
-$$`A=\prod_{i\in I}K_i.`
+$$`R_A^{(r)}=A((t_1^\Gamma,\ldots,t_r^\Gamma)), \qquad
+R_i^{(r)}=K_i((t_1^\Gamma,\ldots,t_r^\Gamma)).`
 
-For $`r\geq 1`, write
+The projections $`A\to K_i` induce a map
 
-$$`R_A^{(r)}=A((t_1^{\mathbb{R}},\ldots,t_r^{\mathbb{R}})), \qquad
-R_i^{(r)}=K_i((t_1^{\mathbb{R}},\ldots,t_r^{\mathbb{R}})).`
+$$`\jmath_r\colon R_A^{(r)}\longrightarrow\prod_{i\in I}R_i^{(r)}`
 
-Applying the projection $`A\to K_i` coefficientwise gives an injective ring homomorphism
+and send a descent datum $`M` over $`A` to its fibers $`M_i`. For infinite $`I`, a family of
+series on the fibers need not lift to a series over $`A`. We will see that fixed sections
+always lift, and hence so do morphisms. Only the last step, assembling the coefficient
+modules of constant fibers, requires fields.
 
-$$`\jmath_r\colon R_A^{(r)}\longrightarrow\prod_{i\in I}R_i^{(r)}.`
-
-When $`I` is infinite this map is generally not surjective: a family of fiberwise Novikov
-series need not satisfy one uniform Novikov finiteness condition. Overcoming precisely this
-obstruction is the main point of the section.
-
-# Fiberwise trivializations and the product module
-
-:::lem "lem:product_fiber_constants"
-%%%
-lean := [
-  Novikov.Descent.coeffwiseRealCHom,
-  Novikov.Descent.fiberDescentDatum,
-  Novikov.Descent.fiberConstModule,
-  Novikov.Descent.fiberConstIso,
-  Novikov.Descent.fiberConstModule_finrank_le,
-  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrank,
-  Novikov.Descent.productConstModule
-]
-uses := [
-  "def:novikov_descent_datum",
-  "def:constant_descent_functor",
-  "thm:novikov_field",
-  "thm:novikov_descent_equivalence_algclosed"
-]
-%%%
-*(Uniform product of fiber constants)*
-
-Let $`M` be a real Novikov descent datum over $`A`. Its base change $`M_i` to $`K_i` is
-constant: there are finite-dimensional $`K_i`-vector spaces $`P_i` and isomorphisms
-
-$$`\varepsilon_i\colon \operatorname{Const}(P_i)\xrightarrow{\sim}M_i.`
-
-The $`P_i` may be chosen with a common dimension bound. Consequently
-
-$$`P=\prod_{i\in I}P_i`
-
-is a finite projective $`A`-module.
-:::
-
-:::proof "lem:product_fiber_constants"
-Base change along the coefficient projection $`A\to K_i`, at every level of the Novikov
-cosimplicial ring, gives $`M_i`. {bpref "thm:novikov_descent_equivalence_algclosed"}[] supplies
-$`P_i` and $`\varepsilon_i`.
-
-Choose a surjection $`(R_A^{(1)})^N\twoheadrightarrow M`. Its base change to $`R_i^{(1)}` is
-still surjective. Since $`R_i^{(1)}` is a field and $`M_i\cong R_i^{(1)}\otimes_{K_i}P_i`, it
-follows that $`\dim_{K_i}P_i\leq N` for every $`i`. Choose split injections
-$`P_i\hookrightarrow K_i^N`. Taking their product gives a split $`A`-linear injection
-$`P\hookrightarrow A^N`, so $`P` is a direct summand of a finite free $`A`-module and hence is
-finite projective.
-:::
-
-# Uniform support and coefficientwise lifting
-
-For a family $`x=(x_i)\in\prod_iR_i^{(r)}`, set
-
-$$`\operatorname{Supp}(x)=\bigcup_{i\in I}\operatorname{supp}(x_i) \subseteq\mathbb{R}^r.`
-
-Thus $`x` has _uniformly Novikov-finite support_ if for every positive weight vector
-$`w\in\mathbb{R}_{>0}^r` and every $`C\in\mathbb{R}`, the set
-
-$$`\left\{d\in\operatorname{Supp}(x)\ \middle|\; \sum_{a=1}^r w_a d_a<C\right\}`
-
-is finite. For $`r=1`, this says that the union of the fiber supports is finite below every
-cutoff.
-
-Fix the choices in {bpref "lem:product_fiber_constants"}[], together with split injections
-$`P_i\hookrightarrow K_i^N`. For $`m\in M`, let $`g_{m,c,i}\in R_i^{(1)}` be the $`c`-th
-coordinate of the image of $`m` under
-
-$$`M\longrightarrow M_i\xrightarrow{\varepsilon_i^{-1}} R_i^{(1)}\otimes_{K_i}P_i\longrightarrow
-(R_i^{(1)})^N.`
+# Uniform support from one transition equation
 
 :::lem "lem:product_coefficientwise_range"
 %%%
@@ -128,216 +56,209 @@ uses := ["def:novikov_series"]
 %%%
 *(The coefficientwise image criterion)*
 
-The coefficientwise map $`\jmath_r\colon R_A^{(r)}\to\prod_iR_i^{(r)}` is injective. A family
-$`x\in\prod_iR_i^{(r)}` lies in its image if and only if $`\operatorname{Supp}(x)` is uniformly
-Novikov-finite.
+The map $`\jmath_r` is injective. A family $`(x_i)\in\prod_i R_i^{(r)}` lies in its image if
+and only if $`\bigcup_i\operatorname{supp}(x_i)` is Novikov-finite.
 :::
 
 :::proof "lem:product_coefficientwise_range"
-Injectivity is coefficientwise, because $`A\to\prod_iK_i` is injective. A family $`(x_i)` is in
-the image exactly when the coefficient function
-
-$$`d\longmapsto (x_i(d))_{i\in I}\in A`
-
-defines a Novikov series. This function has support $`\operatorname{Supp}(x)`, so its Novikov
-finiteness condition is precisely uniform Novikov finiteness of the family.
+The only possible lift has coefficient $`(x_i(d))_{i\in I}\in A` at each exponent $`d`.
+Its support is exactly the union of the supports, so this specifies a series if and only if
+that union satisfies the Novikov finiteness condition.
 :::
 
 :::lem "lem:product_coordinate_lifting"
 %%%
-lean := [
-  Novikov.Descent.generatorForwardCoordinateEquality,
-  Novikov.Descent.generatorInverseCoordinateEquality,
-  Novikov.Descent.TrivializedCoordinatesInCoeffwiseRange,
-  Novikov.Descent.trivializedCoordinatesInCoeffwiseRange
-]
+lean := [Novikov.Descent.mem_range_coeffwisePiRingHom_of_transition]
 uses := [
   "def:novikov_multiplication",
   "thm:novikov_ring",
   "def:novikov_substitute",
-  "def:novikov_descent_datum",
-  "lem:product_fiber_constants",
   "lem:product_coefficientwise_range"
 ]
 %%%
-*(Uniform support of trivialized coordinates)*
+*(Lifting a vector of series)*
 
-For every $`m\in M` and every coordinate $`c`, the family $`(g_{m,c,i})_{i\in I}` has uniformly
-Novikov-finite support. Equivalently, it has a unique lift in $`R_A^{(1)}`.
+Let $`J` be finite and $`a=(a_{jk})_{j,k\in J}` a matrix over $`R_A^{(2)}`. Suppose vectors
+$`g_i\in (R_i^{(1)})^J` satisfy
+
+$$`\pi_1^\ast(g_{ij})=\sum_k a_{jk,i}\,\pi_2^\ast(g_{ik}),`
+
+where $`a_{jk,i}` denotes the projection of $`a_{jk}`. Then for each $`j` the family
+$`(g_{ij})_i` lies in the image of $`\jmath_1`. No invertibility of $`a` is required.
 :::
 
 :::proof "lem:product_coordinate_lifting"
-Choose generators $`m_1,\ldots,m_N` of $`M`. The descent isomorphism and its inverse provide
-matrices $`(a_{jk})` and $`(b_{jk})` over $`R_A^{(2)}`. After passing to the $`i`-th fiber and
-taking the $`c`-th trivialized coordinate, they give the two relations
+Let $`T` be the union of the supports of the entries of $`a`, and $`U_i` the union of the
+supports of the entries of $`g_i`. Each is a finite union of Novikov-finite sets. For every
+$`x\in U_i`, the coefficient at $`(x,0)` on the left is nonzero in some row. Some summand on
+the right must contribute to it. Thus there is $`y\in U_i` with $`(x,-y)\in T`.
+In particular, $`-y\in\Gamma` follows from the equation, not from closure under negation.
 
-$$`\pi_1^\ast g_{m_j,c,i} =\sum_k a_{jk,i}\,\pi_2^\ast g_{m_k,c,i}, \qquad \pi_2^\ast g_{m_j,c,i}
-=\sum_k b_{jk,i}\,\pi_1^\ast g_{m_k,c,i}.`
+Choose a lower bound $`C` for the weight $`2p_1+p_2` on $`T`. For a nonempty $`U_i` take
+$`x=\min U_i`. The same relation gives $`C\leq 2x-y\leq x`, so $`C` bounds all $`U_i` below.
+Now if $`x\in U_i` satisfies $`x<B`, then its witness $`p=(x,-y)\in T` satisfies
 
-Since the family $`(a_{jk})` is finite, Novikov finiteness gives a common $`C\in\mathbb{R}`
-such that
+$$`p_1+p_2=x-y<B-C.`
 
-$$`2p_1+p_2\geq C`
-
-on the support of every $`a_{jk}` and hence on every fiber support. Fix $`i` and $`c`. If all
-the $`g_{m_j,c,i}` vanish there is nothing to prove; otherwise, let $`D` be the least exponent
-occurring among them. The first transition relation, evaluated at an occurrence of $`D`, gives
-a support point $`p` and another occurring exponent $`y` with $`p_1=D` and $`p_2+y=0`. Since
-$`y\geq D`,
-
-$$`C\leq 2p_1+p_2=2D-y\leq D.`
-
-Thus the supports of all generator coordinates, in every fiber, have the same lower bound $`C`.
-
-Now let $`y\leq B` occur in a generator coordinate. The inverse transition relation supplies
-$`p` in the support of some $`b_{jk}` and an occurring exponent $`x\geq C` with
-
-$$`p_1+x=0,\qquad p_2=y.`
-
-Hence $`p_1+p_2\leq B-C`. The finite family $`(b_{jk})` has only finitely many support points
-below this weighted cutoff, so only finitely many such values $`y` occur across all fibers. The
-union of the supports is therefore finite below every $`B`.
-{bpref "lem:product_coefficientwise_range"}[] gives unique lifts for all generator coordinates.
-
-Finally, an arbitrary $`m` is a finite sum $`\sum_j r_jm_j` with $`r_j\in R_A^{(1)}`. Finite
-sums and multiplication by the coefficientwise images of the $`r_j` preserve the range of
-$`\jmath_1`, proving the claim for every $`m`.
+Only finitely many points of $`T` have this property, so their first coordinates give only
+finitely many possible $`x` across all fibers. Apply {bpref "lem:product_coefficientwise_range"}[].
 :::
 
-:::lem "lem:product_to_constant"
+# Fixed sections and morphisms
+
+:::lem "lem:product_fixed_sections"
 %%%
 lean := [
-  Novikov.Descent.trivializedCoordLift,
-  Novikov.Descent.toConstantLinearMap,
-  Novikov.Descent.toConstant,
-  Novikov.Descent.toConstant_injective,
-  Novikov.Descent.productConstFiberBaseChangeLinearEquiv_toConstant_toLinearMap
+  Novikov.LinearAlgebra.exists_sum_dual_smul,
+  Novikov.LinearAlgebra.eq_sum_baseChangeDual_smul,
+  Novikov.LinearAlgebra.eq_of_forall_baseChangeUnit_eq,
+  Novikov.Descent.Abstract.DescentDatum.baseChangeFixedSections,
+  Novikov.Descent.Abstract.DescentDatum.mem_fixedSections_iff_forall_baseChange,
+  Novikov.Descent.Abstract.DescentDatum.bijective_pi_baseChangeFixedSections_of_transition,
+  Novikov.Descent.fiberFunctor,
+  Novikov.Descent.mem_fixedSections_iff_forall_fiber,
+  Novikov.Descent.fixedSectionsPi_bijective,
+  Novikov.Descent.fixedSectionsPiEquiv
 ]
 uses := [
-  "def:descent_datum",
-  "def:constant_descent_functor",
-  "lem:product_fiber_constants",
+  "def:novikov_descent_datum",
+  "lem:product_coefficientwise_range",
   "lem:product_coordinate_lifting"
 ]
 %%%
-*(The forward comparison)*
+*(Fixed sections commute with products)*
 
-The lifted coordinates define an injective morphism of descent data
+For every $`M\in\mathsf{NovDD}(A,\Gamma)`, restriction induces an isomorphism
 
-$$`f_M\colon M\longrightarrow\operatorname{Const}(P).`
-
-After base change to $`K_i` and the natural identification of the $`i`-th fiber of
-$`\operatorname{Const}(P)` with $`\operatorname{Const}(P_i)`, this morphism is
-$`\varepsilon_i^{-1}`.
+$$`M^{\mathrm{fix}}\xrightarrow{\sim}\prod_i M_i^{\mathrm{fix}}.`
 :::
 
-:::proof "lem:product_to_constant"
-Let $`z_c(m)\in R_A^{(1)}` be the unique lift of $`(g_{m,c,i})_i` from
-{bpref "lem:product_coordinate_lifting"}[]. Uniqueness and coefficientwise calculation show
-that $`m\mapsto(z_c(m))_c` is $`R_A^{(1)}`-linear. The split embeddings $`P_i\hookrightarrow
-K_i^N` define a coordinate projector onto $`P\subseteq A^N`. Every fiberwise coordinate vector
-is fixed by the corresponding fiber projector, so injectivity of $`\jmath_1` shows that
-$`(z_c(m))_c` is fixed by the product projector. It therefore represents an element of
-$`R_A^{(1)}\otimes_AP`, defining $`f_M`.
+:::proof "lem:product_fixed_sections"
+The coefficient projections jointly detect equality in any projective module: apply linear
+functionals, which separate points, and use {bpref "lem:product_coefficientwise_range"}[].
+This proves injectivity for $`M`. Applied to $`\pi_2^\ast M`, it also shows that a section of
+$`M` is fixed if it is fixed on all fibers.
 
-The forward transition relation in the preceding proof says precisely that $`f_M` commutes with
-the descent isomorphisms on the chosen generators. By linearity and generation it commutes
-everywhere, so it is a descent-datum morphism. Its fiber is $`\varepsilon_i^{-1}` by
-construction. Finally, base change along the injective coefficientwise map remains injective on
-the finite projective module underlying $`M`, and after that base change $`f_M` is the product
-of the fiber trivializations. Hence $`f_M` itself is injective.
+Split a finite free presentation of $`M` to obtain generators $`b_j` and linear functionals
+$`\ell_j` with $`m=\sum_j\ell_j(m)b_j`. This formula persists after any scalar extension.
+Given fixed sections $`x_i\in M_i`, let $`g_{ij}=\ell_{j,i}(x_i)`. Apply the first-face
+pullback of $`\ell_{j,i}` to the fixed-section equation
+$`1\otimes x_i=\varphi_i^{-1}(1\otimes x_i)`, expanding the right side in the generators.
+This is the equation of {bpref "lem:product_coordinate_lifting"}[] with the single matrix
+
+$$`a_{jk}=(\pi_1^\ast\ell_j)\bigl(\varphi^{-1}(1\otimes b_k)\bigr).`
+
+Lift each coordinate family to $`g_j\in R_A^{(1)}`. Then $`\sum_j g_j b_j` has fibers
+$`x_i` by the reconstruction formula, and is fixed by the first paragraph.
 :::
 
-# The inverse map and the equivalence
-
-:::lem "lem:product_from_constant"
+:::thm "thm:product_fiber_fully_faithful"
 %%%
 lean := [
-  Novikov.Descent.Abstract.DescentDatum.dual,
-  Novikov.Descent.Abstract.DescentDatum.doubleDualIso,
-  Novikov.Descent.fiberDescentDatumDualIso,
-  Novikov.Descent.productConstModuleDualFiberIsoOf,
-  Novikov.Descent.productConstModuleFiberDualsDualIsoProduct,
-  Novikov.Descent.fromConstantModule,
-  Novikov.Descent.fromConstant,
-  Novikov.Descent.fromConstant_fiber_inv
+  Novikov.Descent.Abstract.CosimplicialRing.Hom.baseChangeInternalHomIso,
+  Novikov.Descent.piFiberFunctor,
+  Novikov.Descent.piFiberFunctor.homEquiv,
+  Novikov.Descent.piFiberFunctor.homEquiv_apply,
+  Novikov.Descent.piFiberFunctor.fullyFaithful
 ]
-uses := [
-  "def:descent_datum",
-  "def:constant_descent_functor",
-  "prop:vect_to_novikov_descent_fully_faithful",
-  "lem:product_fiber_constants",
-  "lem:product_to_constant"
-]
+uses := ["def:descent_datum", "lem:product_fixed_sections"]
 %%%
-*(The reverse comparison by duality)*
+*(Full faithfulness of restriction to the factors)*
 
-There is a morphism of descent data
-
-$$`g_M\colon\operatorname{Const}(P)\longrightarrow M`
-
-whose $`i`-th fiber is $`\varepsilon_i` under the natural identification of the fiber of
-$`\operatorname{Const}(P)` with $`\operatorname{Const}(P_i)`.
+The functor $`M\mapsto(M_i)_i` is fully faithful. In particular any family of fiberwise
+isomorphisms between two descent data lifts to a unique isomorphism.
 :::
 
-:::proof "lem:product_from_constant"
-Apply {bpref "lem:product_to_constant"}[] to the dual datum $`M^\vee` and dualize the resulting
-map. Base change commutes with descent duals, so the chosen constant module for the $`i`-th
-fiber of $`M^\vee` is identified with $`P_i^\vee`; full faithfulness of constant descent makes
-this identification compatible with the chosen fiber trivializations. Uniform boundedness gives
+:::proof "thm:product_fiber_fully_faithful"
+Morphisms $`M\to N` are fixed sections of $`\underline{\operatorname{Hom}}(M,N)` by
+{bpref "def:descent_datum"}[]. Since $`M` is finite projective, internal Hom commutes with
+base change. Thus {bpref "lem:product_fixed_sections"}[] identifies restriction with
 
-$$`\left(\prod_iP_i^\vee\right)^\vee\cong\prod_iP_i=P.`
+$$`\operatorname{Hom}(M,N)\xrightarrow{\sim}\prod_i\operatorname{Hom}(M_i,N_i).`
 
-Together with the double-dual isomorphism $`M\cong M^{\vee\vee}`, the dualized map therefore
-has the displayed source and target; call it $`g_M`.
+The lifts of a family of isomorphisms and of its inverses are inverse by faithfulness.
+:::
 
-To identify its $`i`-th fiber, pair both it and $`\varepsilon_i` with an arbitrary functional
-on $`P_i`. Under the dual/base-change identifications, a pure functional $`q\in P_i^\vee`
-paired with $`p\in P_i` evaluates on both sides as $`q(p)`. Linearity extends the equality to
-all base-change tensors, and finite projectivity makes the pairing nondegenerate. Thus the two
-fiber maps agree. This is the fiberwise inverse characterization of $`g_M`.
+# Assembling constant fibers over fields
+
+:::lem "lem:product_fiber_constants"
+%%%
+lean := [
+  Novikov.Descent.NovikovDescentDatum.IsConstant.fixedSectionsModule,
+  Novikov.Descent.NovikovDescentDatum.IsConstant.fixedSectionsIso,
+  Novikov.Descent.exists_fiber_finrank_bound,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrank,
+  Novikov.LinearAlgebra.FiniteProjectiveModule.piOfUniformFinrankEvalIso,
+  Novikov.Descent.fiberFunctorConstantIso
+]
+uses := [
+  "def:constant_descent_functor",
+  "thm:constant_descent_fully_faithful",
+  "lem:novikov_equalizer",
+  "thm:novikov_ring"
+]
+%%%
+*(Uniform product of fiber constants)*
+
+Suppose the $`K_i` are fields and every $`M_i` is constant. Then $`P_i=M_i^{\mathrm{fix}}`
+are finite-dimensional $`K_i`-vector spaces of uniformly bounded dimension, and evaluation
+gives $`\operatorname{Const}(P_i)\cong M_i`. Their product $`P=\prod_i P_i` is finite
+projective over $`A` and $`\operatorname{Const}(P)_i\cong\operatorname{Const}(P_i)`.
+:::
+
+:::proof "lem:product_fiber_constants"
+For constant data the fixed sections recover the coefficient module, by
+{bpref "thm:constant_descent_fully_faithful"}[] and {bpref "lem:novikov_equalizer"}[].
+This identifies evaluation with the canonical trivialization.
+
+A surjection $`(R_A^{(1)})^N\twoheadrightarrow M` remains surjective on every fiber.
+The module $`M_i\cong R_i^{(1)}\otimes_{K_i}P_i` is free of rank $`\dim_{K_i}P_i`.
+The ring $`R_i^{(1)}` is nonzero and commutative, so this rank is at most $`N` (reduce the
+surjection modulo a maximal ideal). Taking the product of split injections
+$`P_i\hookrightarrow K_i^N` exhibits $`P` as a direct summand of $`A^N`.
+Extending scalars along $`A\to K_i` selects the summand cut out by the $`i`-th coordinate
+idempotent, hence recovers $`P_i`. The constant functor commutes with this base change.
 :::
 
 :::thm "thm:product_descent_is_constant"
 %%%
 lean := [
-  Novikov.Descent.hom_ext_of_fiber_baseChange_toLinearMap_eq,
-  Novikov.Descent.fromConstant_toConstant,
-  Novikov.Descent.toConstant_fromConstant,
-  Novikov.Descent.toConstantIso
+  Novikov.Descent.constantPiIso,
+  Novikov.Descent.isConstant_of_isConstant_fiber,
+  Novikov.Descent.isConstant_iff_forall_fiber,
+  Novikov.Descent.isConstant_pi_of_isAlgClosed
 ]
 uses := [
+  "thm:product_fiber_fully_faithful",
   "lem:product_fiber_constants",
-  "lem:product_coordinate_lifting",
-  "lem:product_to_constant",
-  "lem:product_from_constant"
+  "thm:novikov_descent_equivalence_algclosed"
 ]
 %%%
-*(Product descent data are constant)*
+*(Constancy on the factors)*
 
-Every real Novikov descent datum $`M` over a product of algebraically closed fields is
-isomorphic to the constant datum on the finite projective $`A`-module $`P` of
-{bpref "lem:product_fiber_constants"}[].
+Over a product of fields a datum is constant if and only if all its fibers are constant.
+In particular, for $`\Gamma=\mathbb{R}`, every datum over a product of algebraically closed
+fields is constant.
 :::
 
 :::proof "thm:product_descent_is_constant"
-{bpref "lem:product_to_constant"}[] and {bpref "lem:product_from_constant"}[] identify the
-fibers of $`f_M` and $`g_M` as $`\varepsilon_i^{-1}` and $`\varepsilon_i`. Hence $`f_M\circ
-g_M` is the identity after every fiber base change. Morphisms between product descent data are
-detected on all fibers, because the coefficientwise maps are injective and the underlying
-modules are finite projective. Therefore
+Base change preserves constancy. Conversely, take $`P` as in
+{bpref "lem:product_fiber_constants"}[]. Compose the isomorphisms
 
-$$`f_M\circ g_M=\mathrm{id}_{\operatorname{Const}(P)}.`
+$$`\operatorname{Const}(P)_i\xrightarrow{\sim}\operatorname{Const}(P_i)
+\xrightarrow{\sim} M_i.`
 
-Since $`f_M` is injective, composing this identity with $`f_M` also gives $`g_M\circ
-f_M=\mathrm{id}_M`. Thus $`f_M` and $`g_M` define the required isomorphism.
+By {bpref "thm:product_fiber_fully_faithful"}[] this family lifts to an isomorphism
+$`\operatorname{Const}(P)\cong M`. For algebraically closed fields and real exponents the
+hypothesis holds by
+{bpref "thm:novikov_descent_equivalence_algclosed"}[].
 :::
 
 :::thm "thm:novikov_descent_equivalence_prod_algclosed"
 %%%
 lean := [
-  Novikov.Descent.vectToNovikovDescent_isEquivalence_prod_algClosed,
-  Novikov.Descent.vectToNovikovDescentEquivalenceProdAlgClosed
+  Novikov.Descent.vectToNovikovDescent_isEquivalence_pi,
+  Novikov.Descent.vectToNovikovDescentEquivalencePi
 ]
 uses := ["prop:vect_to_novikov_descent_fully_faithful", "thm:product_descent_is_constant"]
 %%%
@@ -353,6 +274,5 @@ is an equivalence of categories.
 
 :::proof "thm:novikov_descent_equivalence_prod_algclosed"
 Full faithfulness is {bpref "prop:vect_to_novikov_descent_fully_faithful"}[]. Essential
-surjectivity is {bpref "thm:product_descent_is_constant"}[]: every datum is isomorphic to the
-constant datum on the finite projective module $`P`.
+surjectivity is {bpref "thm:product_descent_is_constant"}[].
 :::

@@ -1,9 +1,9 @@
 module
 
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.LinearAlgebra.BaseChange.Assoc
+public import Novikov.LinearAlgebra.BaseChange.Assoc -- shake: keep (baseChangeAssocOfEq)
 public import Novikov.LinearAlgebra.ProdModule.Basic
-public import Novikov.LinearAlgebra.ProdModule.Tensor
+public import Novikov.LinearAlgebra.ProdModule.Tensor -- shake: keep (evaluation on tensors)
 public import Novikov.LinearAlgebra.SplitEmbedding
 public import Mathlib.LinearAlgebra.TensorProduct.Tower -- shake: keep (baseChange)
 

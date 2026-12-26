@@ -30,6 +30,7 @@ nilradical itself need not be nilpotent.
 lean := [
   Novikov.Descent.novikovDescent_squareZero_of_surjective,
   Novikov.Descent.novikovDescentBaseChangeCompIso,
+  Novikov.Descent.novikovDescent_of_surjective_of_isNilpotent_ker,
   Novikov.Descent.novikovDescent_nilpotent
 ]
 uses := ["lem:novikov_descent_square_zero"]
@@ -145,6 +146,7 @@ uses := [
   "lem:descent_isocrystal_base_change",
   "prop:descent_isoc_constant_compat",
   "prop:descent_to_isoc_fully_faithful",
+  "lem:square_zero_base_change",
   "lem:nilpotent_positive_frobenius_errors",
   "lem:positive_frobenius_error_lattice",
   "lem:positive_error_lattice_isocrystal_const"
@@ -163,13 +165,15 @@ Let $`X` be the isocrystal associated to $`M`, using the Frobenius with $`\lambd
 $`I=\sqrt{(0)}` and $`B=A/I`. Since $`B` is reduced, the reduced case makes $`X_B` a constant
 isocrystal.
 
-Lift finite constant generators of $`X_B` to elements $`m_i\in X`. If they do not generate
-$`X`, adjoin corrected generators
+Lift a finite family of constant generators of $`X_B` to elements $`m_i\in X`. Choose finite
+generators $`u_j` of $`X`. Express their reductions in terms of the reductions of the $`m_i`
+and lift the coefficients to series $`a_{ji}` over $`A`. Then the elements
 
 $$`h_j=u_j-\sum_i a_{ji}m_i`
 
-whose reductions vanish. The resulting finite family $`(g_\alpha)_\alpha` generates $`X`, and
-every $`F_X(g_\alpha)-g_\alpha` vanishes over $`B`. Projectivity of $`X` gives
+reduce to zero. Together the $`m_i` and $`h_j` form a finite generating family $`(g_\alpha)`
+of $`X`, and every $`F_X(g_\alpha)-g_\alpha` vanishes over $`B`. Applying the kernel formula
+of {bpref "lem:square_zero_base_change"}[] to the surjection of series rings gives
 
 $$`\ker(X\to X_B) =\ker\bigl(A((t^{\mathbb{R}}))\to B((t^{\mathbb{R}}))\bigr)X,`
 

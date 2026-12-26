@@ -5,7 +5,10 @@ public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
 public import Novikov.Descent.AlgClosed
+public import Novikov.Descent.AlgClosed.Frobenius
 public import Novikov.Descent.AlgClosed.LinearAlgebra
+public import Novikov.Descent.AlgClosed.Triangular
+public import Novikov.Descent.Constancy
 public import Novikov.Isocrystal.Field.Triangular
 
 open Verso.Genre
@@ -64,7 +67,7 @@ from the quotient, and semilinearity gives the displayed matrix formula.
 lean := [
   Novikov.Descent.F2_eigen_vanish_of_second_ne_zero,
   Novikov.Descent.F2_eigen_constant_scalar_eq_one,
-  Novikov.Descent.F2_fixed_nonzero_isUnit
+  Novikov.Descent.isUnit_of_F2_eq_self
 ]
 uses := [
   "def:novikov_series",
@@ -98,9 +101,9 @@ $`x`, is a unit.
 :::lem "lem:descent_fixed_solutions_span"
 %%%
 lean := [
-  Novikov.Descent.matrixFixedSpans,
+  Novikov.Descent.MatrixFixedSpans,
   Novikov.Descent.matrixFixedSpans_of_descent,
-  Novikov.Descent.matrixFixedSpans_exists_fixed_coord_ne_zero
+  Novikov.Descent.MatrixFixedSpans.exists_fixed_ne_zero
 ]
 uses := ["def:face_frobenius", "lem:recovery_diagram", "thm:descent_to_isocrystal"]
 %%%
@@ -131,8 +134,9 @@ value on the $`k`-th standard basis vector.
 %%%
 lean := [
   Novikov.Descent.extractTDegreeZero,
-  Novikov.Descent.generalized_extension_extract,
-  Novikov.Descent.blockShear_conjugates_general
+  Novikov.Descent.exists_extension_solution,
+  Novikov.Descent.blockCoordinates,
+  Novikov.Descent.blockCoordinates_mulVec
 ]
 uses := [
   "def:novikov_series",
@@ -153,9 +157,10 @@ Then there is a $`Z\in R^n` satisfying
 
 $$`Z=AF(Z)+C.`
 
-For any such $`Z`, the shear $`S_Z(v,r)=(v+Zr,r)` removes the extension column:
+For any such $`Z`, the change of coordinates $`B_Z(v,r)=(r,v-rZ)` removes the extension
+column. Writing $`\Phi_{A,C}(v,r)=(AF(v)+CF(r),F(r))`, we have
 
-$$`S_Z^{-1}\,\Phi_{A,C}\,S_Z=\Phi_{A,0}, \qquad \Phi_{A,C}(v,r)=(AF(v)+CF(r),F(r)).`
+$$`B_Z\,\Phi_{A,C}(v,r)=(F(r),AF(v-rZ)).`
 :::
 
 :::proof "lem:split_frobenius_extension"
@@ -170,16 +175,16 @@ $$`E\left(\sum_{a,b}q_{a,b}t^a u^b\right) =\sum_b q_{0,b}t^b.`
 
 Novikov finiteness makes this a well-defined series, and coefficient calculation gives
 $`E(\pi_2^\ast(a)y)=aE(y)`, $`E\circ F_2=F\circ E`, and $`E\circ\pi_2^\ast=\mathrm{id}`.
-Applying $`E` coordinatewise and setting $`Z=E(z)` yields $`Z=AF(Z)+C`. Substitution in the
-definitions of $`S_Z` and $`\Phi_{A,C}` gives the conjugacy formula; its upper coordinate is
-precisely the equation just obtained.
+Applying $`E` coordinatewise and setting $`Z=E(z)` yields $`Z=AF(Z)+C`. The second component
+of $`B_Z\,\Phi_{A,C}(v,r)` is then $`AF(v)+F(r)(C-Z)=AF(v-rZ)`. The same calculation holds
+after applying $`\pi_2^\ast` and replacing $`F` by $`F_2`.
 :::
 
 :::lem "lem:triangular_frobenius_trivial"
 %%%
 lean := [
-  Novikov.Descent.matrixFixedSpans_last_scalar_eq_one,
-  Novikov.Descent.matrixFixedSpans_upper_left_of_extension,
+  Novikov.Descent.MatrixFixedSpans.split_last,
+  Novikov.Descent.MatrixFixedSpans.upperLeft_of_split,
   Novikov.Descent.triangular_matrix_conjugates_to_identity
 ]
 uses := [
@@ -225,7 +230,7 @@ composing that change of basis with the shear gives the required $`B`.
 
 :::thm "thm:descent_isoc_const_of_algclosed"
 %%%
-lean := [Novikov.Descent.descentToIsocrystal_obj_is_const_of_algClosed]
+lean := [Novikov.Descent.isConstant_descentToIsocrystal_obj_of_isAlgClosed]
 uses := [
   "thm:descent_to_isocrystal",
   "thm:vect_to_isoc_full_faith",
@@ -252,6 +257,8 @@ to coordinatewise $`F`. Thus $`I` is isomorphic to the constant isocrystal on $`
 :::thm "thm:novikov_descent_equivalence_algclosed"
 %%%
 lean := [
+  Novikov.Descent.isConstant_descentToIsocrystal_obj_iff,
+  Novikov.Descent.vectToNovikovDescent_isEquivalence_of_isConstant_descentToIsocrystal,
   Novikov.Descent.vectToNovikovDescent_isEquivalence_algClosed,
   Novikov.Descent.vectToNovikovDescentEquivalenceAlgClosed
 ]

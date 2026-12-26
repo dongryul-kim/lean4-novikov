@@ -27,3 +27,9 @@ example : (vectToNovikovDescent.{v, u, u} Γ A).IsEquivalence :=
 noncomputable example :
     FiniteProjectiveModule.{u, u} A ≌ NovikovDescentDatum.{v, u, u} Γ A :=
   vectToNovikovDescentEquivalence Γ A
+
+universe w
+
+example {T : Type w} [SetLike T ℝ] [AddSubmonoidClass T ℝ] (Δ : T) (h : (Γ : Set ℝ) ⊆ Δ) :
+    (exponentBaseChangeFunctor.{v, w, u, u} h A).IsEquivalence :=
+  exponentBaseChangeFunctor_isEquivalence h A

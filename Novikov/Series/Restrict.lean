@@ -133,6 +133,21 @@ lemma restrictVariables_substitute [AddCommMonoid A] (f : ι ↪ ι') (x : Novik
   rw [ite_eq_left hzero]
   exact congrArg (fun e => x e) (funext (extendExponentByZero_apply_image f d))
 
+/-- Restricting and then substituting preserves the coefficients whose exponents vanish
+outside the chosen variables. -/
+lemma substitute_restrictVariables_apply [AddCommMonoid A] (f : ι ↪ ι')
+    (y : NovikovSeries Γ ι' A) (b : ι' → Γ) (hb : ∀ j, (∀ i, f i ≠ j) → b j = 0) :
+    substitute f (restrictVariables f y) b = y b := by
+  classical
+  rw [substitute_apply_of_injective f.injective, ite_eq_left hb, restrictVariables_apply]
+  apply congrArg (fun e => y e)
+  funext j
+  by_cases hj : j ∈ Set.range f
+  · obtain ⟨i, rfl⟩ := hj
+    exact extendExponentByZero_apply_image f _ i
+  · exact (extendExponentByZero_apply_of_not_mem f _ j hj).trans
+      (hb j fun i hi => hj ⟨i, hi⟩).symm
+
 /-- Restriction is linear over the smaller series ring acting by substitution.
 In a contributing pair, the first exponent and the sum both vanish off the image of `f`,
 so the second exponent does too. -/
@@ -153,14 +168,7 @@ lemma restrictVariables_substitute_mul [Semiring A] (f : ι ↪ ι') (x : Noviko
       rw [Pi.add_apply, hz j hj, zero_add, extendExponentByZero_apply_of_not_mem] at h
       · exact h
       · exact fun ⟨i, hi⟩ => hj i hi
-    rw [substitute_apply_of_injective f.injective, ite_eq_left hb, restrictVariables_apply]
-    apply congrArg (fun e => y e)
-    funext j
-    by_cases hj : j ∈ Set.range f
-    · obtain ⟨i, rfl⟩ := hj
-      exact extendExponentByZero_apply_image f _ i
-    · exact (extendExponentByZero_apply_of_not_mem f _ j hj).trans
-        (hb j fun i hi => hj ⟨i, hi⟩).symm
+    exact substitute_restrictVariables_apply f y b hb
   apply Finset.sum_congr
   · ext ⟨a, b⟩
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]

@@ -6,9 +6,11 @@ public import VersoBlueprint
 public import Blueprint.Statements
 public import Novikov.Descent.CoefficientMap
 public import Novikov.Descent.Normalization
+public import Novikov.Descent.Normalization.EndBaseChange
 public import Novikov.Descent.SquareZero
 public import Novikov.Descent.SquareZeroDeformation
 public import Novikov.RingTheory.ModuleLifting
+public import Novikov.Series.Restrict
 public import Novikov.Series.Ring
 public import Novikov.Series.SquareZero
 
@@ -43,13 +45,13 @@ uses := []
 %%%
 *(Maps vanishing after square-zero base change)*
 
-Let $`q\colon A\twoheadrightarrow B` be a surjective homomorphism with $`K=\ker(q)` and
-$`K^2=0`. For every $`A`-module $`M`, the reduction map
+Let $`q\colon A\twoheadrightarrow B` be a surjective homomorphism with $`K=\ker(q)`.
+For every $`A`-module $`M`, the reduction map
 
 $$`M\longrightarrow B\otimes_A M,\qquad m\longmapsto 1\otimes m,`
 
-is surjective and has kernel $`KM`. Consequently, if composable $`A`-linear maps $`v\colon L\to
-M` and $`u\colon M\to N` both become zero after base change to $`B`, then $`u\circ v=0`.
+is surjective and has kernel $`KM`. If $`K^2=0` and the $`A`-linear maps $`v\colon L\to M`
+and $`u\colon M\to N` both become zero after base change to $`B`, then $`u\circ v=0`.
 :::
 
 :::proof "lem:square_zero_base_change"
@@ -142,36 +144,42 @@ two such series is a finite sum of products of elements of $`\ker(q)`, and there
 :::lem "lem:additive_novikov_cech_coboundary"
 %%%
 lean := [
-  Novikov.Descent.firstAxis,
-  Novikov.Descent.firstAxis_apply,
+  Novikov.restrictFirstAxis,
+  Novikov.restrictFirstAxis_apply,
   Novikov.Descent.additive_cocycle_eq_coboundary
 ]
 uses := ["def:novikov_substitute", "thm:novikov_substitute_functorial"]
 %%%
 *(Additive Novikov Čech cocycles are coboundaries)*
 
-Let $`H` be an abelian group and let $`x\in H((t^{\mathbb{R}},u^{\mathbb{R}}))` satisfy
+Let $`H` be an abelian group, $`\Gamma` an additive submonoid of $`\mathbb{R}`, and
+$`x\in H((t^\Gamma,u^\Gamma))` a series satisfying
 
 $$`\pi_{13}^\ast x=\pi_{23}^\ast x+\pi_{12}^\ast x.`
 
-Define the first-axis restriction $`y\in H((t^{\mathbb{R}}))` by $`y_d=x_{(d,0)}`. Then
+Define the first-axis restriction $`y\in H((t^\Gamma))` by $`y_d=x_{(d,0)}`. Then
 
 $$`x=\pi_1^\ast y-\pi_2^\ast y.`
 :::
 
 :::proof "lem:additive_novikov_cech_coboundary"
-Evaluate the cocycle equation coefficientwise. At an exponent $`(a,0,b)` with $`a,b\neq0`, it
-shows that the coefficient $`x_{(a,b)}` vanishes. At the origin it gives
-$`x_{(0,0)}=x_{(0,0)}+x_{(0,0)}`, hence $`x_{(0,0)}=0` without any assumption on the
-characteristic. Finally, evaluating at $`(0,d,0)` shows $`x_{(0,d)}=-x_{(d,0)}` for $`d\neq0`.
-These three calculations are exactly the displayed coboundary formula.
+Take the coefficient at $`(a,b,0)` in the cocycle equation. The last term is $`x_{(a,b)}`
+and the other two terms read off the first-axis restriction:
+
+$$`\mathbf{1}_{b=0}y_a=\mathbf{1}_{a=0}y_b+x_{(a,b)}.`
+
+Rearranging gives the desired identity at every $`(a,b)`, including the origin.
 :::
 
 :::lem "lem:endomorphism_novikov_cech_coboundary"
 %%%
 lean := [
-  Novikov.Descent.exists_end_eq_sub_of_is_add_cocycle,
-  Novikov.Descent.exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
+  Novikov.Descent.normalizedEndSeriesEquiv,
+  Novikov.Descent.normalizedEndSeriesEquiv_substitute,
+  Novikov.Descent.normalizedEndSeriesEquiv_coefficientEndBaseChange,
+  Novikov.Descent.firstAxisEnd,
+  Novikov.Descent.eq_sub_firstAxisEnd_of_is_add_cocycle,
+  Novikov.Descent.coefficientEndBaseChange_firstAxisEnd
 ]
 uses := ["lem:additive_novikov_cech_coboundary", "thm:novikov_base_change"]
 %%%
@@ -295,14 +303,10 @@ $`\eta\in\operatorname{End}(C_1(P))`, still zero after reduction, with
 $$`\delta=\pi_1^\ast\eta-\pi_2^\ast\eta.`
 
 Again by {bpref "lem:square_zero_base_change"}[], $`\eta^2=0` and
-$`\pi_2^\ast\eta\circ\pi_1^\ast\eta=0`. Thus
+$`\pi_2^\ast\eta\circ\delta=0`. Hence $`\xi=1+\eta` is invertible with inverse $`1-\eta`, and
 
-$$`\xi=1+\eta, \qquad \xi^{-1}=1-\eta,`
-
-and
-
-$$`\psi =1+\pi_1^\ast\eta-\pi_2^\ast\eta =(1-\pi_2^\ast\eta)(1+\pi_1^\ast\eta)
-=\pi_2^\ast(\xi^{-1})\circ\pi_1^\ast(\xi).`
+$$`\pi_2^\ast(\xi)\circ\psi=(1+\pi_2^\ast\eta)(1+\delta)
+=1+\pi_2^\ast\eta+\delta=1+\pi_1^\ast\eta=\pi_1^\ast(\xi).`
 
 Undoing the normalized tensor identifications says precisely that $`\xi` is an isomorphism from
 the transported datum to $`\operatorname{Const}(P)`. Composing it with the transport

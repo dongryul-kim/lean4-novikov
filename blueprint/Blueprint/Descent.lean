@@ -23,6 +23,7 @@ public import Novikov.Descent.Isocrystal.FaceEqualizer
 public import Novikov.Descent.Isocrystal.FaceFrobenius
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
 public import Novikov.Descent.Recovery.Diagram
+public import Novikov.Descent.Recovery.RingEqualizer
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -305,23 +306,24 @@ The equalizer hypothesis of {bpref "thm:constant_descent_fully_faithful"}[] is s
 
 # Isocrystal from a descent datum
 
-Throughout, $`\Gamma = \mathbb{R}`, $`A` is a commutative ring, and $`\lambda > 1`. We
-construct a functor $`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)`.
+We first prove a splitting for any exponent monoid $`\Gamma`. We then take
+$`\Gamma=\mathbb{R}` and $`\lambda>1` to construct a functor
+$`\mathsf{NovDD}(A) \to \mathsf{NovIsoc}(A)` for every commutative ring $`A`.
 
 :::lem "lem:pi2_module_equalizer"
 %%%
 lean := [
-  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.of_retraction,
-  Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer.of_ringEqualizer,
+  Novikov.Descent.Abstract.CosimplicialRing.SplitSecondFace.equalizer,
+  Novikov.Descent.novikovSplitSecondFace,
+  Novikov.Descent.mem_range_secondFaceUnit_iff,
   Novikov.Descent.realEffectiveSecondFace,
-  Novikov.Descent.realEffectiveSecondFaceEqualizer,
-  Novikov.Descent.pi2_module_equalizer_oneTmul
+  Novikov.Descent.realEffectiveSecondFaceEqualizer
 ]
-uses := ["def:novikov_descent_datum"]
+uses := ["def:novikov_descent_datum", "thm:novikov_substitute_functorial"]
 %%%
 *(The second-face module equalizer)*
 
-For a finite projective (hence flat) $`A((t^{\mathbb{R}}))`-module $`M`, the diagram
+For any $`A((t^\Gamma))`-module $`M`, the diagram
 
 $$`M \xrightarrow{\pi_2^\ast} \pi_2^\ast M
 \overset{\pi_{13}^\ast}{\underset{\pi_{23}^\ast}{\rightrightarrows}} \rho_3^\ast M`
@@ -331,15 +333,14 @@ $`1 \otimes m` for a unique $`m \in M`.
 :::
 
 :::proof "lem:pi2_module_equalizer"
-At ring level, the sequence
+Let $`r\colon R_2\to R_1` substitute $`(t,t)` and $`s\colon R_3\to R_2` substitute
+$`(t,u,u)`. By {bpref "thm:novikov_substitute_functorial"}[],
 
-$$`R_1\xrightarrow{\pi_2^\ast}R_2 \xrightarrow{\,\pi_{13}^\ast-\pi_{23}^\ast\,}R_3`
+$$`r\pi_2^\ast=1,\qquad s\pi_{13}^\ast=1,\qquad s\pi_{23}^\ast=\pi_2^\ast r.`
 
-is exact at $`R_2`: equality of the two three-variable substitutions forces a series in $`R_2`
-to depend only on its second variable. Tensor this sequence over $`R_1` with the flat module
-$`M`. After the standard tensor identifications, exactness says precisely that the equalizer in
-the statement is the image of $`m\mapsto1\otimes m`. This representation is unique because
-$`\pi_2^\ast` has a ring-map retraction, so the one-tensor map is split injective.
+These identities persist after tensoring with $`M`. Thus $`r` splits the unit, and applying
+$`s` to the equalizer condition gives $`x=1\otimes r(x)`. Conversely both extensions of
+$`1\otimes m` are $`1\otimes m`. No flatness is needed.
 :::
 
 :::defn "def:face_frobenius"
@@ -347,11 +348,11 @@ $`\pi_2^\ast` has a ring-map retraction, so the one-tensor map is split injectiv
 lean := [
   Novikov.Descent.F2,
   Novikov.Descent.F3,
-  Novikov.Descent.F2_comp_π₁_eq,
-  Novikov.Descent.F2_comp_π₂_eq,
-  Novikov.Descent.F3_comp_π₁₂_eq,
-  Novikov.Descent.F3_comp_π₁₃_eq,
-  Novikov.Descent.F3_comp_π₂₃_eq
+  Novikov.Descent.F2Equiv_fixes_π₁,
+  Novikov.Descent.F2Equiv_intertwines_π₂,
+  Novikov.Descent.F3Equiv_fixes_π₁₂,
+  Novikov.Descent.F3Equiv_intertwines_π₁₃,
+  Novikov.Descent.F3Equiv_intertwines_π₂₃
 ]
 uses := [
   "def:novikov_descent_datum",
@@ -390,7 +391,10 @@ $`F_3`-semilinear bijection $`F_{M,3} = \pi_{13}^\ast\varphi \circ (\mathrm{id}_
 
 :::lem "lem:fm3_cocycle"
 %%%
-lean := [Novikov.Descent.FM3_13_eq_FM3_23]
+lean := [
+  Novikov.Descent.Abstract.CosimplicialRing.RightAction.action₃₁₃_eq_action₃₂₃,
+  Novikov.Descent.FM3_apply
+]
 uses := ["def:face_frobenius_action", "def:descent_datum"]
 %%%
 *(Cocycle invariance of the three-variable Frobenius)*
@@ -496,8 +500,18 @@ tensors.) Naturality holds on pure tensors.
 
 :::lem "lem:recovery_diagram"
 %%%
-lean := [Novikov.Descent.recoveryDiagram, Novikov.Descent.RecoveryDiagram]
-uses := ["def:novikov_descent_datum", "def:face_frobenius_action", "lem:fm3_cocycle"]
+lean := [
+  Novikov.Descent.F2_eq_self_iff_mem_range_π₁,
+  Novikov.Descent.F3_eq_self_iff_mem_range_π₁₂,
+  Novikov.Descent.recoveryDiagram,
+  Novikov.Descent.RecoveryDiagram
+]
+uses := [
+  "def:novikov_descent_datum",
+  "def:face_frobenius_action",
+  "lem:fm3_cocycle",
+  "lem:coordinate_frobenius_fixed"
+]
 %%%
 *(Lemma 4.1: recovering descent data from Frobenius)*
 
@@ -524,12 +538,11 @@ The left square is the cocycle condition. The square involving the identity maps
 and the other right square is the compatibility of $`F_{M,2}` and $`F_{M,3}` from
 {bpref "lem:fm3_cocycle"}[].
 
-Conjugating by $`\varphi` identifies the top fixed-point problem with $`\mathrm{id}\otimes F_2`
-after base change along $`\pi_1^\ast`. At ring level, the $`F_2`-fixed elements of
-$`A((t^{\mathbb{R}},u^{\mathbb{R}}))` are exactly the image of $`A((t^{\mathbb{R}}))` under
-$`\pi_1^\ast`. Finite projectivity, hence flatness, upgrades this ring equalizer to the top
-module equalizer. The bottom row follows in the same way from the fixed points of $`F_3` after
-base change along $`\pi_{12}^\ast`.
+By {bpref "lem:coordinate_frobenius_fixed"}[], the fixed rings of $`F_2` and $`F_3` are the
+images of $`\pi_1^\ast` and $`\pi_{12}^\ast`, respectively. Both inclusions split by merging
+the last two variables. Tensoring over $`R_1` with the flat module $`M` preserves both
+equalizers. Conjugating by $`\varphi` in the top row and by $`\pi_{23}^\ast\varphi` in the
+bottom row gives the two equalizers in the diagram.
 :::
 
 :::lem "lem:isocrystal_maps_preserve_descent"

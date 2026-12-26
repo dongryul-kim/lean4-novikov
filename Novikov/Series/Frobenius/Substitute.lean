@@ -2,7 +2,8 @@ module
 
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius.Coordinate
-public import Novikov.Series.Substitute
+public import Novikov.Series.Substitute -- shake: keep (substitution coefficients)
+import Novikov.Series.Restrict
 
 /-!
 # Compatibility of coordinate Frobenius with substitution
@@ -57,6 +58,29 @@ lemma coordinateFrobenius_comp_substitute_of_not_mem {ι ι' : Type*} [Fintype �
     rw [pushExponents_eq_scaleCoordinate_iff_of_not_mem (Λ := Λ) j hj g d]
   · intro g _
     rfl
+
+/-- For `Λ > 1`, the fixed points of coordinate Frobenius are exactly the series obtained
+by omitting that coordinate. Here `φ` enumerates the remaining coordinates. -/
+theorem coordinateFrobenius_eq_self_iff_mem_range_substitute {Λ : ℝ} [Fact (Λ > 1)]
+    {ι ι' : Type*} [Fintype ι] [Fintype ι'] [DecidableEq ι'] {φ : ι → ι'}
+    (hφ : Function.Injective φ) (k : ι') (hk : ∀ j, (∀ i, φ i ≠ j) ↔ j = k)
+    (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι' A) :
+    coordinateFrobeniusRingHom (Λ := Λ) k x = x ↔ x ∈ Set.range (substitute φ) := by
+  constructor
+  · intro hx
+    let e : ι ↪ ι' := ⟨φ, hφ⟩
+    refine ⟨restrictVariables e x, ?_⟩
+    ext d
+    by_cases hd : d k = 0
+    · apply substitute_restrictVariables_apply e x d
+      intro j hj
+      rw [(hk j).mp hj, hd]
+    · rw [substitute_apply_singleton_compl hφ k hk, ite_eq_right hd]
+      exact (coordinateFrobenius_fixed_vanish (Λ := Λ) k x.isNovikovSeries
+        (DFunLike.congr_fun hx) hd).symm
+  · rintro ⟨y, rfl⟩
+    exact RingHom.congr_fun
+      (coordinateFrobenius_comp_substitute_of_not_mem (Λ := Λ) A k ((hk k).mpr rfl)) y
 
 /-- For an injective variable map, coordinate Frobenius commutes with
 substitution after transporting the chosen coordinate along the map. -/

@@ -27,7 +27,7 @@ import Novikov.Descent.Abstract.BaseChange.Constant -- shake: keep (comparison)
 import Novikov.Descent.Abstract.StructureSheaf -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Semilinear -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.Effectiveness -- shake: keep (second-face equalizer)
-import Novikov.Descent.Abstract.Recovery
+import Novikov.Descent.Abstract.Recovery -- shake: keep (abstract recovery diagram)
 import Novikov.Descent.Abstract.RightAction -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.RightActionBaseChange -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.ExtendedRightAction -- shake: keep (direct API dependency)
@@ -37,18 +37,30 @@ import Novikov.Descent.Abstract.BaseChange.Dual -- shake: keep (direct API depen
 import Novikov.Descent.Abstract.Transport -- shake: keep (direct API dependency)
 import Novikov.Descent.Abstract.FullFaithful -- shake: keep (direct API dependency)
 import Novikov.Descent.CoefficientBaseChange -- shake: keep (direct API dependency)
-import Novikov.Descent.Constant
-import Novikov.Descent.Exponent.Ring -- shake: keep (direct API dependency)
+import Novikov.Descent.Constant -- shake: keep (constant comparison)
+import Novikov.Descent.Exponent.Ring -- shake: keep (extension of constants)
+import Novikov.Descent.Exponent.FullFaithful
+import Novikov.Descent.SquareZero
+import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
 import Novikov.Descent.Isocrystal.PullbackFrobenius -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.DescendedFrobenius -- shake: keep (direct API dependency)
 import Novikov.Descent.Isocrystal.FaceEqualizer -- shake: keep (concrete effectiveness)
 import Novikov.Descent.Normalization
 import Novikov.Descent.Normalization.EndBaseChange -- shake: keep (direct API dependency)
-import Novikov.Descent.Product.SupportCombinatorics
+import Novikov.Descent.Constancy -- shake: keep (canonical fixed-section module)
+import Novikov.Descent.Product
+import Novikov.Descent.Product.Basic -- shake: keep (fiber functors)
+import Novikov.Descent.Product.Field -- shake: keep (detection of constancy)
+import Novikov.Descent.Product.FixedSections -- shake: keep (restriction equivalence)
+import Novikov.Descent.Product.FullFaithful -- shake: keep (Hom equivalence)
+import Novikov.Descent.Product.Support -- shake: keep (single transition)
+import Novikov.Descent.CoefficientMap -- shake: keep (coefficient maps)
+import Novikov.Series.Product -- shake: keep (coefficientwise image)
 import Novikov.Descent.Recovery.Diagram -- shake: keep (recovery maps)
-import Novikov.Descent.Recovery.FixedPoints
+import Novikov.Descent.Recovery.FixedPoints -- shake: keep (fixed points)
 import Novikov.Descent.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
+import Novikov.Series.Ring -- shake: keep (coefficient maps and constant series)
 import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 
 /-!
@@ -648,6 +660,13 @@ example {A : Type*} [CommRing A] (P : FiniteProjectiveModule A) :
   intro K ψ
   exact normalizedPhi_cocycle P K.φ K.cocycle
 
+example {A B : Type*} [CommRing A] [CommRing B] (q : A →+* B) (P : FiniteProjectiveModule A)
+    (δ : NormalizedEnd P (Fin 2)) (hδ : π₁₃End P δ = π₂₃End P δ + π₁₂End P δ)
+    (hq : coefficientEndBaseChange q P δ = 0) :
+    ∃ η : NormalizedEnd P Unit, δ = π₁End P η - π₂End P η ∧ coefficientEndBaseChange q P η = 0 := by
+  refine ⟨firstAxisEnd P δ, eq_sub_firstAxisEnd_of_is_add_cocycle P δ hδ, ?_⟩
+  rw [coefficientEndBaseChange_firstAxisEnd, hq, map_zero]
+
 end Normalization
 
 section ConstantComparison
@@ -657,35 +676,69 @@ open Descent LinearAlgebra TensorProduct
 variable {Λ : ℝ} [Fact (Λ > 1)] {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
 
 example (r : RealNovikovSeries A) (p : P.M) :
-    cmpEquiv (Λ := Λ) P (@TensorProduct.tmul A _ _ P.M _ _ cmpMod _ r p) = r ⊗ₜ[A] p :=
-  cmpEquiv_tmul P r p
+    (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P).hom
+        (@TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
+          (algebraMap A (RealNovikovSeries A)).toAlgebra.toModule _ r p) = r ⊗ₜ[A] p :=
+  baseChangeAlongAlgebraMapEquiv_tmul A (RealNovikovSeries A) P.M r p
 
 example (r : RealNovikovSeries A) (p : P.M) :
-    (cmpEquiv (Λ := Λ) P).symm (r ⊗ₜ[A] p) = @TensorProduct.tmul A _ _ P.M _ _ cmpMod _ r p :=
-  cmpEquiv_symm_tmul P r p
+    (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P).inv (r ⊗ₜ[A] p) =
+      @TensorProduct.tmul A _ (RealNovikovSeries A) P.M _ _
+        (algebraMap A (RealNovikovSeries A)).toAlgebra.toModule _ r p :=
+  baseChangeAlongAlgebraMapEquiv_symm_tmul A (RealNovikovSeries A) P.M r p
 
 example (x : ((vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P).M) :
-    cmpEquiv (Λ := Λ) P x = (realConstantModuleEquiv P).toFun x := rfl
+    (descentToIsocrystalVectToNovikovDescentObjIso (Λ := Λ) P).hom x =
+      (realConstantModuleEquiv P).toFun x := rfl
 
 end ConstantComparison
 
-section ExponentBaseChange
+noncomputable section CoefficientBaseChange
 
-open CategoryTheory
+open CategoryTheory Descent LinearAlgebra
 
 universe uA
 
-example {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
-    {A : Type uA} [CommRing A] (Γ : S)
-    (P Q : Novikov.LinearAlgebra.FiniteProjectiveModule.{uA, uA} A)
-    (f : P ⟶ Q) : True := by
-  have _ := (Novikov.Descent.exponentConstantBaseChangeNatIso Γ A).app P
-  have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_hom_app Γ A P
-  have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_inv_app Γ A P
-  have _ := Novikov.Descent.exponentConstantBaseChangeNatIso_naturality Γ A P Q f
-  have _ := Novikov.Descent.exponentConstantBaseChangeIso_hom_tmul Γ A P
-  have _ := Novikov.Descent.exponentConstantBaseChangeIso_inv_tmul Γ A P
-  trivial
+variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S)
+  {A B C : Type uA} [CommRing A] [CommRing B] [CommRing C] (f : A →+* B) (g : B →+* C)
+
+example (P : FiniteProjectiveModule.{uA, uA} A) :
+    ((vectToNovikovDescent Γ A).obj P).baseChange (coefficientCHom Γ f) ≅
+      (vectToNovikovDescent Γ B).obj (P.baseChange f) :=
+  vectToNovikovDescentBaseChangeIso Γ f P
+
+example (M : NovikovDescentDatum.{_, uA, uA} Γ A) :
+    (M.baseChange (coefficientCHom Γ f)).baseChange (coefficientCHom Γ g) ≅
+      M.baseChange (coefficientCHom Γ (g.comp f)) :=
+  novikovDescentBaseChangeCompIso f g M
+
+end CoefficientBaseChange
+
+section ExponentBaseChange
+
+open CategoryTheory Descent LinearAlgebra
+
+variable {S T : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] [SetLike T ℝ] [AddSubmonoidClass T ℝ]
+  {Γ : S} {Δ : T} (h : (Γ : Set ℝ) ⊆ Δ) {A : Type*} [CommRing A]
+
+example (P Q : FiniteProjectiveModule A) (f : P ⟶ Q) :
+    (exponentBaseChangeFunctor h A).map ((vectToNovikovDescent Γ A).map f) ≫
+        (exponentConstantBaseChangeIso h A Q).hom =
+      (exponentConstantBaseChangeIso h A P).hom ≫ (vectToNovikovDescent Δ A).map f :=
+  (exponentConstantBaseChangeNatIso h A).hom.naturality f
+
+example (P : FiniteProjectiveModule A) (p : P.M) :
+    (exponentConstantBaseChangeIso h A P).hom
+      (baseChangeUnit (exponentInclusionCHom h A).f₁
+        (baseChangeUnit (algebraMapNovikov (Γ := Γ) (ι := Unit)) p)) =
+      baseChangeUnit (algebraMapNovikov (Γ := Δ) (ι := Unit)) p := by
+  rw [exponentConstantBaseChangeIso_hom_unit]
+
+example (M N : NovikovDescentDatum Γ A)
+    (e : (exponentBaseChangeFunctor h A).obj M ≅ (exponentBaseChangeFunctor h A).obj N) :
+    ∃ i : M ≅ N, (exponentBaseChangeFunctor h A).map i.hom = e.hom := by
+  let ff := exponentBaseChangeFunctor.fullyFaithful h A
+  exact ⟨ff.preimageIso e, ff.map_preimage e.hom⟩
 
 end ExponentBaseChange
 
@@ -696,9 +749,18 @@ universe u
 variable {Λ : ℝ} [Fact (Λ > 1)]
 variable {A : Type*} [CommRing A]
 
-/-- The coordinate Frobenius automorphisms form one right action, the
-derived `ρ` laws hold, the generic actions exist and agree, and the bridges
-recover `FM2`/`fm3Face13`/`fm3Face23`/`FM3`. -/
+/-- The second-face equalizer needs neither real exponents nor flatness. -/
+example {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S)
+    (M : Type*) [AddCommGroup M] [Module (Descent.novikovCosimplicialRing Γ A).R₁ M]
+    (x : Descent.Abstract.π₂s (Descent.novikovCosimplicialRing Γ A) M) :
+    let C := Descent.novikovCosimplicialRing Γ A
+    C.π₁₃Star M x = C.π₂₃Star M x ↔ ∃! m, C.secondFaceUnit M m = x := by
+  intro C
+  let D := Descent.novikovSplitSecondFace Γ A
+  exact (Descent.mem_range_secondFaceUnit_iff Γ A M x).symm.trans
+    (D.effectiveSecondFace.oneTmul_injective M).existsUnique_iff_exists.symm
+
+/-- The derived `ρ` laws hold and the two triple-overlap actions agree. -/
 example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : True := by
   let a := Novikov.Descent.realFrobeniusRightAction (Λ := Λ) A
   have _ := Novikov.Descent.Abstract.CosimplicialRing.RightAction.σ₃_fixes_ρ₁ a
@@ -709,10 +771,9 @@ example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : Tr
   have _ := a.action₃₂₃ M
   have _ := a.action₃₁₃_eq_action₃₂₃ M
   have _ := a.action₃ M
-  have _ := Novikov.Descent.action₂_eq_FM2 (Λ := Λ) A M
-  have _ := Novikov.Descent.action₃₁₃_eq_FM3_13 (Λ := Λ) A M
-  have _ := Novikov.Descent.action₃₂₃_eq_FM3_23 (Λ := Λ) A M
-  have _ := Novikov.Descent.action₃_eq_FM3 (Λ := Λ) A M
+  have _ : a.action₂ M = Descent.FM2 (Λ := Λ) A M := rfl
+  have _ : a.action₃ M = Descent.FM3 (Λ := Λ) A M := rfl
+  have _ := Descent.FM3_apply (Λ := Λ) A M
   have _ := Novikov.Descent.realFrobeniusRightAction_σ₁_fixes_π₀ (Λ := Λ) A
   have _ := Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) A
   have _ := a.π₁₃Star_action₂ M
@@ -792,9 +853,9 @@ example (M : Novikov.Descent.NovikovDescentDatum (⊤ : AddSubgroup ℝ) A) : Tr
   let hEq := Novikov.Descent.realEffectiveSecondFaceEqualizer A
   have _ := a.descendedAction h hEq M
   have _ := a.descendedAction_spec h hEq M
-  have _ := Novikov.Descent.descendedAction_apply_eq_descentFrobeniusToFun (Λ := Λ) A M
-  have _ := Novikov.Descent.descendedAction_symm_apply_eq_descentFrobeniusInvFun (Λ := Λ) A M
-  have _ := Novikov.Descent.descendedAction_eq_descentFrobenius (Λ := Λ) A M
+  have _ := Descent.descentFrobenius_spec (Λ := Λ) A M
+  have _ := Descent.descentFrobenius_symm_spec (Λ := Λ) A M
+  have _ : a.descendedAction h hEq M = Descent.descentFrobenius (Λ := Λ) A M := rfl
   trivial
 
 /-- An extended right action packages into an `ExtendedRingWithAut`,
@@ -839,10 +900,9 @@ example {A B : Type u} [CommRing A] [CommRing B]
     (f : A →+* B) (M : Novikov.Descent.NovikovDescentDatum.{0, u, u}
       (⊤ : AddSubgroup ℝ) A)
     (x : (M.baseChange (Novikov.Descent.realCCoeffHom f)).M) : True := by
-  have _ := Novikov.Descent.F3_comp_realCCoeffHom_f₃ (Λ := Λ) f
-  have _ := Novikov.Descent.F3Equiv_intertwines_realCCoeffHom_f₃ (Λ := Λ) f
-  have _ := Novikov.Descent.F3Inv_comp_realCCoeffHom_f₃ (Λ := Λ) f
   have h := Novikov.Descent.realFrobeniusExtendedRightActionHom (Λ := Λ) f
+  have _ := h.σ₂_intertwines_f₂
+  have _ := h.σ₃_intertwines_f₃.symm_comp_eq
   have _ := (h.descendedActionBaseChangeNatIso
     (Novikov.Descent.realEffectiveSecondFace A) (Novikov.Descent.realEffectiveSecondFaceEqualizer A)
     (Novikov.Descent.realEffectiveSecondFace B)
@@ -852,26 +912,10 @@ example {A B : Type u} [CommRing A] [CommRing B]
     (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) A)
     (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) B)
     (Novikov.Descent.realExtendedCoeffHom f) h
-  have _ :
-      ∃ _h : Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.Hom
-          (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) A)
-          (Novikov.Descent.realFrobeniusExtendedRightAction (Λ := Λ) B)
-          (Novikov.Descent.realExtendedCoeffHom f),
-        Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFace.{u}
-            (Novikov.Descent.realC B) ∧
-          Novikov.Descent.Abstract.CosimplicialRing.EffectiveSecondFaceEqualizer.{u}
-            (Novikov.Descent.realC B)
-            (Novikov.Descent.realEffectiveSecondFace B) :=
-    Novikov.Descent.realFrobeniusExtendedRightActionHom_preserves_effectiveness
-      (Λ := Λ) f
-  have _ := Novikov.Descent.descendedAction_baseChange (Λ := Λ) f M
-  obtain ⟨hh, hB, hBEq⟩ :=
-    Novikov.Descent.realFrobeniusExtendedRightActionHom_preserves_effectiveness
-      (Λ := Λ) f
-  have _ :=
-    Novikov.Descent.Abstract.ExtendedCosimplicialRing.RightAction.Hom.descendedAction_baseChange
-      hh (Novikov.Descent.realEffectiveSecondFace A)
-      (Novikov.Descent.realEffectiveSecondFaceEqualizer A) hB hBEq M x
+  have _ := Novikov.Descent.descentFrobenius_baseChange (Λ := Λ) f M x
+  have _ := h.descendedAction_baseChange (Descent.realEffectiveSecondFace A)
+    (Descent.realEffectiveSecondFaceEqualizer A) (Descent.realEffectiveSecondFace B)
+    (Descent.realEffectiveSecondFaceEqualizer B) M x
   trivial
 
 end RightAction
@@ -914,8 +958,66 @@ example (x : FM2FixedPoints (Λ := Λ) A M) :
 
 end Recovery
 
-example {S : Type*} [SetLike S ℝ] {Γ : S} {J A : Type*} [AddCommGroup A]
-    (a : J → NovikovSeries Γ (Fin 2) A) : Set (ℝ × ℝ) :=
-  Descent.twoVarSupportRealUnion a
+noncomputable section Product
+
+open CategoryTheory Descent Descent.Abstract
+
+variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S)
+  {I : Type*} (K : I → Type*) [∀ i, CommRing (K i)]
+  (M N : NovikovDescentDatum Γ (∀ i, K i))
+
+example {J : Type*} [Fintype J]
+    (a : J → J → NovikovSeries Γ (Fin 2) (∀ i, K i))
+    (g : ∀ i, J → NovikovSeries Γ Unit (K i))
+    (h : ∀ i j, (novikovCosimplicialRing Γ (K i)).π₁ (g i j) =
+      ∑ k, (coefficientCHom Γ (Pi.evalRingHom K i)).f₂ (a j k) *
+        (novikovCosimplicialRing Γ (K i)).π₂ (g i k))
+    (j : J) : (fun i => g i j) ∈ (coeffwisePiRingHom K).rangeS :=
+  mem_range_coeffwisePiRingHom_of_transition K a g h j
+
+example (x : M.fixedSections) (i : I) :
+    (fixedSectionsPiEquiv K M x i).val =
+      LinearAlgebra.baseChangeUnit (coefficientCHom Γ (Pi.evalRingHom K i)).f₁ x.val := by
+  simp only [fixedSectionsPiEquiv_apply, DescentDatum.coe_baseChangeFixedSections]
+  rfl
+
+example (f : M ⟶ N) (x : M.fixedSections) (i : I) :
+    ((fiberFunctor Γ K i).map f).mapFixedSections (fixedSectionsPiEquiv K M x i) =
+      fixedSectionsPiEquiv K N (f.mapFixedSections x) i :=
+  f.mapFixedSections_baseChangeFixedSections (coefficientCHom Γ (Pi.evalRingHom K i)) x
+
+example : (piFiberFunctor Γ K).FullyFaithful := piFiberFunctor.fullyFaithful Γ K
+
+example (f : ∀ i, (fiberFunctor Γ K i).obj M ⟶ (fiberFunctor Γ K i).obj N) (i : I) :
+    (fiberFunctor Γ K i).map ((piFiberFunctor.homEquiv K M N).symm f) = f i := by
+  have h := (piFiberFunctor.homEquiv K M N).apply_symm_apply f
+  rw [piFiberFunctor.homEquiv_apply] at h
+  exact congrFun h i
+
+end Product
+
+noncomputable section ProductFields
+
+open CategoryTheory Descent
+
+universe u
+
+variable {S : Type} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S)
+  {I : Type u} (K : I → Type u) [∀ i, Field (K i)]
+  (M : NovikovDescentDatum.{0, u, u} Γ (∀ i, K i))
+
+example (h : ∀ i, NovikovDescentDatum.IsConstant Γ (K i) ((fiberFunctor Γ K i).obj M)) :
+    NovikovDescentDatum.IsConstant Γ (∀ i, K i) M :=
+  (isConstant_iff_forall_fiber K M).mpr h
+
+example (h : NovikovDescentDatum.IsConstant Γ (∀ i, K i) M) :
+    (vectToNovikovDescent Γ (∀ i, K i)).obj h.fixedSectionsModule ≅ M :=
+  h.fixedSectionsIso
+
+example [∀ i, IsAlgClosed (K i)] :
+    (vectToNovikovDescent.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)).IsEquivalence :=
+  vectToNovikovDescent_isEquivalence_pi K
+
+end ProductFields
 
 end Novikov

@@ -7,7 +7,7 @@ import Novikov.Series.Frobenius.Coordinate -- shake: keep (coordinate ring homom
 import Novikov.Series.Frobenius.Substitute
 import Novikov.Series.Map -- shake: keep (coefficientwise maps)
 import Novikov.Series.Module -- shake: keep (series action)
-import Novikov.Series.Restrict
+import Novikov.Series.Restrict -- shake: keep (restriction to a subset of variables)
 import Novikov.Series.Ring -- shake: keep (series semiring)
 import Novikov.Series.Substitute -- shake: keep (substitution maps)
 
@@ -62,6 +62,12 @@ example {R : Type*} [Semiring R] {Λ : ℝ} [Fact (Λ > 0)] [DecidableEq ι] [De
     (coordinateFrobeniusRingHom (Λ := Λ) (R := R) (φ i)).comp (substituteRingHom φ) =
       (substituteRingHom φ).comp (coordinateFrobeniusRingHom (Λ := Λ) (R := R) i) :=
   coordinateFrobenius_comp_substitute_of_injective R φ.injective i
+
+example {Λ : ℝ} [Fact (Λ > 1)] {R : Type*} [Semiring R] [DecidableEq ι']
+    (φ : ι ↪ ι') (k : ι') (hk : ∀ j, (∀ i, φ i ≠ j) ↔ j = k)
+    (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι' R) :
+    coordinateFrobeniusRingHom (Λ := Λ) k x = x ↔ ∃ y, substitute φ y = x :=
+  coordinateFrobenius_eq_self_iff_mem_range_substitute R φ.injective k hk x
 
 -- The diagonal substitution identifies variables and need not be injective.
 example {Δ Ω : AddSubmonoid ℝ} (h : Δ ≤ Ω) (f : NovikovSeries Δ (Fin 2) A) :

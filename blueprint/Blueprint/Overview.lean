@@ -50,9 +50,9 @@ The argument has three stages.
    then over products of algebraically closed fields and reduced rings. Square-zero deformation
    and a finitely generated nilpotent quotient reduce the general coefficient ring to the
    reduced case.
-3. For a general $`\Gamma`, exponents are extended to $`\mathbb{R}`. The real-exponent theorem
-   supplies a trivialization, support arguments restrict it back to $`\Gamma`, and
-   finite-projective duality upgrades the resulting injection to an isomorphism.
+3. Extending exponents from $`\Gamma` to $`\mathbb{R}` preserves fixed sections by a support
+   calculation. Applied to internal Hom, this gives full faithfulness, so the trivialization
+   from the real-exponent theorem lifts uniquely to $`\Gamma`.
 
 # Notation
 

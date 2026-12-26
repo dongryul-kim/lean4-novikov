@@ -4,11 +4,11 @@ public import Verso
 public import VersoManual
 public import VersoBlueprint
 public import Blueprint.Statements
+public import Novikov.Descent.Abstract.BaseChange.FixedSections
 public import Novikov.Descent.Exponent
-public import Novikov.Descent.Exponent.Dual
-public import Novikov.Descent.Exponent.Restrict
+public import Novikov.Descent.Exponent.FullFaithful
 public import Novikov.Descent.Exponent.Ring
-public import Novikov.Descent.Exponent.Support
+public import Novikov.Descent.Transition
 public import Novikov.Series.Exponent
 
 open Verso.Genre
@@ -22,14 +22,10 @@ open Blueprint
 tag := "sec:exponent_restriction"
 %%%
 
-We now pass from real exponents to an arbitrary additive submonoid
-$`\Gamma\subseteq\mathbb{R}`. Although extension of exponents gives an injective map
-
-$$`A((t^\Gamma))\longrightarrow A((t^{\mathbb{R}})),`
-
-we do not assume that this map is faithfully flat. Instead, we first construct an injective map
-from a descent datum to a constant object and then apply the same construction to its dual.
-Finite-projective duality supplies a right inverse.
+To pass from real exponents to an additive submonoid $`\Gamma\subseteq\mathbb{R}`, we show
+that enlarging the exponent monoid does not change the morphisms between descent data.
+The transition equation used for products has a simpler consequence here: a fixed section
+cannot acquire new exponents. No faithful flatness hypothesis is needed.
 
 :::defn "def:exponent_extension"
 %%%
@@ -48,20 +44,18 @@ uses := ["def:novikov_series", "thm:novikov_ring"]
 %%%
 *(Extension and restriction of exponents)*
 
-For variables $`t_1,\ldots,t_n`, extension by zero is the map
+For additive submonoids $`\Gamma\subseteq\Delta\subseteq\mathbb{R}`, extension by zero is the map
 
 $$`\iota_*\colon A((t_1^\Gamma,\dotsc,t_n^\Gamma)) \longrightarrow
-A((t_1^{\mathbb{R}},\dotsc,t_n^{\mathbb{R}})).`
+A((t_1^\Delta,\dotsc,t_n^\Delta)).`
 
-Its coefficient at $`d=(d_1,\ldots,d_n)\in\mathbb{R}^n` is the coefficient of the original
+Its coefficient at $`d=(d_1,\ldots,d_n)\in\Delta^n` is the coefficient of the original
 series when every $`d_i` lies in $`\Gamma`, and is zero otherwise. It is an injective ring
-homomorphism.
+homomorphism. Its image consists exactly of the series with _$`\Gamma`-support_, meaning
+that every coordinate of every exponent in the support lies in $`\Gamma`.
 
-A real-exponent series has _$`\Gamma`-support_ if every coordinate of every exponent in its
-support lies in $`\Gamma`. The image of $`\iota_*` is exactly the set of series with
-$`\Gamma`-support. Restriction of coefficients to $`\Gamma^n` is inverse to extension on this
-set. Both constructions work for any inclusion $`\Gamma\subseteq\Delta` of additive
-submonoids, respect composition of inclusions, and commute with additive coefficient maps.
+Restriction of coefficients to $`\Gamma^n` is inverse to extension on this image. Both
+constructions respect composition of inclusions and commute with additive coefficient maps.
 :::
 
 :::prop "prop:exponent_base_change"
@@ -71,157 +65,86 @@ lean := [
   Novikov.Descent.exponentInclusionCHom,
   Novikov.Descent.exponentInclusionExtendedCHom,
   Novikov.Descent.exponentBaseChangeFunctor,
+  Novikov.Descent.exponentConstantBaseChangeNatIso,
   Novikov.Descent.exponentConstantBaseChangeIso
 ]
 uses := ["def:exponent_extension", "def:novikov_descent_datum", "def:constant_descent_datum"]
 %%%
 *(Exponent base change)*
 
-Extension by zero commutes with every substitution of variables, in particular with each face
-map in the Novikov cosimplicial ring. It therefore defines a base-change functor
+Extension by zero commutes with substitution of variables and hence defines a functor
 
-$$`(-)_{\mathbb{R}}\colon \mathsf{NovDD}(A,\Gamma)\longrightarrow \mathsf{NovDD}(A,\mathbb{R}).`
+$$`(-)_\Delta\colon \mathsf{NovDD}(A,\Gamma)\longrightarrow \mathsf{NovDD}(A,\Delta).`
 
-For every finite projective $`A`-module $`P`, there is a canonical isomorphism
+For every finite projective $`A`-module $`P`, there is an isomorphism, natural in $`P`,
 
-$$`\bigl(\operatorname{Const}_\Gamma(P)\bigr)_{\mathbb{R}} \cong
-\operatorname{Const}_{\mathbb{R}}(P).`
+$$`\bigl(\operatorname{Const}_\Gamma(P)\bigr)_\Delta \cong \operatorname{Const}_\Delta(P).`
 :::
 
 :::proof "prop:exponent_base_change"
 Inclusion of exponents preserves sums along the fibers of any map of variables. Thus it
 identifies the supported terms contributing to each coefficient before and after extension.
-No term can contribute at an exponent outside the image. The level-one, level-two, and
-level-three extension homomorphisms therefore form a morphism of
-cosimplicial rings. At level zero the map is the identity on $`A`, so abstract constant base
-change, followed by cancellation of $`A\otimes_A P`, gives the displayed comparison for
-constant objects.
+No term can contribute at an exponent outside the image. The three extension homomorphisms
+therefore form a morphism of cosimplicial rings. At level zero the map is the identity on
+$`A`, so base change of constants followed by cancellation of $`A\otimes_A P` gives the
+comparison.
 :::
 
-:::lem "lem:real_trivialization_exponent_support"
+:::lem "lem:exponent_fixed_sections"
 %%%
 lean := [
-  Novikov.Descent.realTrivializedSeries,
-  Novikov.Descent.realTrivializedSeries_has_exponent_support
+  Novikov.Descent.exists_transition_exponent,
+  Novikov.Descent.hasExponentSupport_of_transition,
+  Novikov.Descent.Abstract.DescentDatum.bijective_baseChangeFixedSections_of_transition,
+  Novikov.Descent.bijective_baseChangeFixedSections_exponentInclusion,
+  Novikov.Descent.exponentFixedSectionsEquiv
 ]
-uses := ["prop:exponent_base_change", "def:constant_descent_datum"]
+uses := ["prop:exponent_base_change", "def:novikov_multiplication", "def:novikov_substitute"]
 %%%
-*(Support of a real trivialization)*
+*(Extension of exponents preserves fixed sections)*
 
-Let $`M\in\mathsf{NovDD}(A,\Gamma)`, let $`P` be finite projective over $`A`, and suppose that
-
-$$`e\colon M_{\mathbb{R}}\xrightarrow{\sim} \operatorname{Const}_{\mathbb{R}}(P)`
-
-is an isomorphism. Identify the underlying module of the constant object with the module of
-$`P`-valued real Novikov series. For $`m\in M`, let $`y_m` be the series corresponding to
-$`e(1\otimes m)`. Then
-
-$$`\operatorname{supp}(y_m)\subseteq\Gamma.`
+For $`M\in\mathsf{NovDD}(A,\Gamma)`, the map
+$`M^{\mathrm{fix}}\to(M_\Delta)^{\mathrm{fix}}` is bijective.
 :::
 
-:::proof "lem:real_trivialization_exponent_support"
-Realize the two pullbacks of $`M` as two-variable, $`P`-valued real Novikov series. On a pure
-tensor, the first realization has the form
+:::proof "lem:exponent_fixed_sections"
+Choose a finite dual system $`(b_j,\ell_j)` for the underlying module of $`M`, so
+$`m=\sum_j\ell_j(m)b_j`. For a fixed section $`x` of $`M_\Delta`, write
+$`g_j=\ell_{j,\Delta}(x)`. Apply the first pullback of $`\ell_{j,\Delta}` to
+$`1\otimes x=\varphi_\Delta^{-1}(1\otimes x)` and expand the right side in the generators:
 
-$$`a\otimes m\longmapsto \iota_*(a)\,\operatorname{sub}_1(y_m).`
+$$`\pi_1^\ast(g_j)=\sum_k\iota_*(a_{jk})\,\pi_2^\ast(g_k),\qquad
+a_{jk}=(\pi_1^\ast\ell_j)\bigl(\varphi^{-1}(1\otimes b_k)\bigr).`
 
-Here $`\iota_*(a)` has support in $`\Gamma\times\Gamma`, while $`\operatorname{sub}_1(y_m)` has
-support in $`\mathbb{R}\times\{0\}`. Consequently every element in the image of the first
-realization is supported in $`\mathbb{R}\times\Gamma`.
+If the coefficient of $`g_j` at $`d` is nonzero, some product on the right contributes at
+$`(d,0)`. The second factor has first exponent zero. The first factor must therefore have a
+term with first exponent $`d`, so $`d\in\Gamma`. This works even if $`\Gamma` is not a group.
 
-The descent isomorphism identifies the second realization of $`1\otimes m` with an element in
-this first image. The second realization substitutes $`y_m` into the second coordinate.
-Evaluating its coefficient at $`(0,d)` therefore shows that every nonzero coefficient of $`y_m`
-has $`d\in\Gamma`.
+Restrict the $`g_j` to $`\Gamma` and reconstruct a section using the $`b_j`. Its extension
+is $`x`. Extension by zero is injective at levels one and two, and tensoring with a
+projective module preserves injectivity. At level two this reflects the fixed-section
+equation; at level one it gives uniqueness.
 :::
 
-:::prop "prop:restricted_real_trivialization"
+:::prop "prop:exponent_fully_faithful"
 %%%
 lean := [
-  Novikov.Descent.restrictedTrivializedSeries,
-  Novikov.Descent.restrictRealTrivialization,
-  Novikov.Descent.restrictRealTrivialization_injective,
-  Novikov.Descent.restrictRealTrivialization_baseChange
+  Novikov.Descent.exponentBaseChangeFunctor.homEquiv,
+  Novikov.Descent.exponentBaseChangeFunctor.homEquiv_apply,
+  Novikov.Descent.exponentBaseChangeFunctor.fullyFaithful
 ]
-uses := ["lem:real_trivialization_exponent_support", "prop:exponent_base_change"]
+uses := ["lem:exponent_fixed_sections", "def:descent_datum"]
 %%%
-*(Restricting a real trivialization)*
+*(Full faithfulness of exponent extension)*
 
-Under the hypotheses of {bpref "lem:real_trivialization_exponent_support"}[], coefficient
-restriction defines a morphism of descent data
-
-$$`g\colon M\longrightarrow\operatorname{Const}_\Gamma(P).`
-
-This morphism is injective. After extension to real exponents and the canonical comparison for
-constant objects, it recovers $`e`.
+The functor $`(-)_\Delta` is fully faithful. In particular an isomorphism after exponent
+extension lifts uniquely to an isomorphism before extension.
 :::
 
-:::proof "prop:restricted_real_trivialization"
-Define $`g(m)` by restricting the coefficients of $`y_m` to $`\Gamma` and then using the
-standard identification of $`P`-valued Novikov series with the underlying module of
-$`\operatorname{Const}_\Gamma(P)`. The preceding lemma says that extending this restricted
-series recovers $`y_m`.
-
-Restriction of an arbitrary real series need not be $`A((t^\Gamma))`-linear when $`\Gamma` is
-only a submonoid. Linearity of $`g` is instead proved after applying the injective extension
-map, where it reduces to linearity of $`e`. The same strategy proves compatibility with the
-descent isomorphisms: after real exponent base change the desired square is the square for
-$`e`, and equality is reflected back through the level-two extension map using finite
-projectivity. Finally, if $`g(m)=g(n)`, extension gives $`e(1\otimes m)=e(1\otimes n)`.
-Injectivity of $`m\mapsto1\otimes m` for a finite projective module over an injective ring map
-gives $`m=n`.
-:::
-
-:::prop "prop:restricted_real_trivialization_iso"
-%%%
-lean := [
-  Novikov.Descent.novikovConstantDualIso,
-  Novikov.Descent.realDualTrivialization,
-  Novikov.Descent.restrictRealDualTrivialization,
-  Novikov.Descent.fromRestrictedDual,
-  Novikov.Descent.restrictRealTrivialization_comp_fromRestrictedDual,
-  Novikov.Descent.restrictRealTrivialization_bijective,
-  Novikov.Descent.restrictRealTrivializationIso
-]
-uses := ["prop:restricted_real_trivialization", "def:constant_descent_datum"]
-%%%
-*(Duality makes the restricted map invertible)*
-
-The morphism $`g` of {bpref "prop:restricted_real_trivialization"}[] is an isomorphism:
-
-$$`M\xrightarrow{\sim}\operatorname{Const}_\Gamma(P).`
-:::
-
-:::proof "prop:restricted_real_trivialization_iso"
-Finite projectivity identifies a module with its double dual and gives a canonical comparison
-
-$$`c\colon\operatorname{Const}_\Gamma(P^\vee)
-\xrightarrow{\sim}\operatorname{Const}_\Gamma(P)^\vee.`
-
-Base change of duals is canonically the dual of base change. Applying these comparisons to the
-dual of $`e`, and then applying {bpref "prop:restricted_real_trivialization"}[], produces an
-injective morphism
-
-$$`h\colon M^\vee\longrightarrow \operatorname{Const}_\Gamma(P^\vee).`
-
-The primal and dual constructions are compatible. After extending exponents this follows from
-the naturality of the base-change/dual comparison and the fact that $`g_{\mathbb{R}}` is $`e`.
-Reflecting the equality back to $`\Gamma` gives
-
-$$`h\circ g^\vee=c^{-1}.`
-
-Dualize $`h`, compose with $`c` and the double-dual evaluations, and obtain
-
-$$`q\colon\operatorname{Const}_\Gamma(P)\longrightarrow M.`
-
-Pairing $`g(q(p))` with an arbitrary element of $`\operatorname{Const}_\Gamma(P)^\vee` and
-using the displayed identity shows that
-
-$$`g\circ q=\operatorname{id}.`
-
-Thus $`g` is surjective; it was already injective by
-{bpref "prop:restricted_real_trivialization"}[]. Its underlying linear map is therefore a
-linear equivalence, and the descent compatibility packages it as the claimed isomorphism.
+:::proof "prop:exponent_fully_faithful"
+Morphisms $`M\to N` are fixed sections of the internal Hom, which commutes with base change
+by finite projectivity. Apply {bpref "lem:exponent_fixed_sections"}[] to this internal Hom.
+For an isomorphism, lift both directions; faithfulness reflects the inverse identities.
 :::
 
 :::thm "thm:novikov_descent_equivalence"
@@ -229,11 +152,12 @@ linear equivalence, and the descent compatibility packages it as the claimed iso
 lean := [
   Novikov.Descent.vectToNovikovDescent_essSurj,
   Novikov.Descent.vectToNovikovDescent_isEquivalence,
-  Novikov.Descent.vectToNovikovDescentEquivalence
+  Novikov.Descent.vectToNovikovDescentEquivalence,
+  Novikov.Descent.exponentBaseChangeFunctor_isEquivalence
 ]
 uses := [
   "thm:novikov_descent_equivalence_real",
-  "prop:restricted_real_trivialization_iso",
+  "prop:exponent_fully_faithful",
   "prop:vect_to_novikov_descent_fully_faithful"
 ]
 %%%
@@ -244,16 +168,19 @@ The constant-descent functor
 
 $$`\mathsf{Vect}(A)\longrightarrow\mathsf{NovDD}(A,\Gamma)`
 
-is an equivalence of categories.
+is an equivalence of categories. Consequently extension along any inclusion
+$`\Gamma\subseteq\Delta` is also an equivalence.
 :::
 
 :::proof "thm:novikov_descent_equivalence"
-Let $`M\in\mathsf{NovDD}(A,\Gamma)`. Extend its exponents to obtain $`M_{\mathbb{R}}`. The
-real-exponent theorem gives a finite projective $`A`-module $`P` and an isomorphism
+Let $`M\in\mathsf{NovDD}(A,\Gamma)`. The real-exponent theorem and the comparison of
+constants give a finite projective $`A`-module $`P` and isomorphisms
 
-$$`M_{\mathbb{R}}\cong\operatorname{Const}_{\mathbb{R}}(P).`
+$$`M_{\mathbb{R}}\cong\operatorname{Const}_{\mathbb{R}}(P)\cong
+\bigl(\operatorname{Const}_\Gamma(P)\bigr)_{\mathbb{R}}.`
 
-{bpref "prop:restricted_real_trivialization_iso"}[] restricts this to an isomorphism
+By {bpref "prop:exponent_fully_faithful"}[] the composite lifts to an isomorphism
 $`M\cong\operatorname{Const}_\Gamma(P)`, proving essential surjectivity. Full faithfulness is
-{bpref "prop:vect_to_novikov_descent_fully_faithful"}[].
+{bpref "prop:vect_to_novikov_descent_fully_faithful"}[]. Finally, exponent extension carries
+one constant-descent equivalence to the other by {bpref "prop:exponent_base_change"}[].
 :::

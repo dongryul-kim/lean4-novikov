@@ -42,7 +42,8 @@ variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
        ρ₁, ρ₂, ρ₃
 ```
 
-where `R₁ = A((t))`, `R₂ = A((t))((u))`, `R₃ = A((t))((u))((v))`. -/
+Here `R₁`, `R₂`, and `R₃` are the Novikov rings in one, two, and three variables
+with exponents in `Γ`. The face maps substitute the indicated variables. -/
 noncomputable def novikovCosimplicialRing (Γ : S) (A : Type*) [CommRing A] :
     CosimplicialRing where
   R₁ := NovikovSeries Γ Unit A
@@ -54,44 +55,17 @@ noncomputable def novikovCosimplicialRing (Γ : S) (A : Type*) [CommRing A] :
   π₁₃ := substituteRingHom (Γ := Γ) (A := A) (Fin.succAbove 1)
   π₂₃ := substituteRingHom (Γ := Γ) (A := A) Fin.succ
   π₁₃_π₁_eq_π₁₂_π₁ := by
-    apply RingHom.ext; intro x
-    simp only [RingHom.coe_comp, Function.comp_apply, substituteRingHom]
-    have h : (Fin.succAbove 1) ∘ (fun _ : Unit => (0 : Fin 2)) =
-        Fin.castSucc ∘ (fun _ : Unit => (0 : Fin 2)) := by
-      ext ⟨⟩; decide
-    calc
-      substitute (Fin.succAbove 1) (substitute (fun _ : Unit => (0 : Fin 2)) x)
-          = substitute ((Fin.succAbove 1) ∘ (fun _ : Unit => (0 : Fin 2))) x := by
-        rw [← substitute_comp]
-      _ = substitute (Fin.castSucc ∘ (fun _ : Unit => (0 : Fin 2))) x := by rw [h]
-      _ = substitute Fin.castSucc (substitute (fun _ : Unit => (0 : Fin 2)) x) := by
-        rw [substitute_comp]
+    ext x
+    simp only [RingHom.comp_apply, substituteRingHom_apply, ← substitute_comp]
+    rfl
   π₁₂_π₂_eq_π₂₃_π₁ := by
-    apply RingHom.ext; intro x
-    simp only [RingHom.coe_comp, Function.comp_apply, substituteRingHom]
-    have h : Fin.castSucc ∘ (fun _ : Unit => (1 : Fin 2)) =
-        Fin.succ ∘ (fun _ : Unit => (0 : Fin 2)) := by
-      ext ⟨⟩; decide
-    calc
-      substitute Fin.castSucc (substitute (fun _ : Unit => (1 : Fin 2)) x)
-          = substitute (Fin.castSucc ∘ (fun _ : Unit => (1 : Fin 2))) x := by
-        rw [← substitute_comp]
-      _ = substitute (Fin.succ ∘ (fun _ : Unit => (0 : Fin 2))) x := by rw [h]
-      _ = substitute Fin.succ (substitute (fun _ : Unit => (0 : Fin 2)) x) := by
-        rw [substitute_comp]
+    ext x
+    simp only [RingHom.comp_apply, substituteRingHom_apply, ← substitute_comp]
+    rfl
   π₁₃_π₂_eq_π₂₃_π₂ := by
-    apply RingHom.ext; intro x
-    simp only [RingHom.coe_comp, Function.comp_apply, substituteRingHom]
-    have h : (Fin.succAbove 1) ∘ (fun _ : Unit => (1 : Fin 2)) =
-        Fin.succ ∘ (fun _ : Unit => (1 : Fin 2)) := by
-      ext ⟨⟩; decide
-    calc
-      substitute (Fin.succAbove 1) (substitute (fun _ : Unit => (1 : Fin 2)) x)
-          = substitute ((Fin.succAbove 1) ∘ (fun _ : Unit => (1 : Fin 2))) x := by
-        rw [← substitute_comp]
-      _ = substitute (Fin.succ ∘ (fun _ : Unit => (1 : Fin 2))) x := by rw [h]
-      _ = substitute Fin.succ (substitute (fun _ : Unit => (1 : Fin 2)) x) := by
-        rw [substitute_comp]
+    ext x
+    simp only [RingHom.comp_apply, substituteRingHom_apply, ← substitute_comp]
+    rfl
 
 /-- The real-exponent Novikov cosimplicial ring used throughout concrete
 Novikov descent. -/
@@ -104,12 +78,6 @@ base change. -/
 noncomputable local instance instAlgebraR₁RealCR₂ (A : Type*) [CommRing A] :
     Algebra (realC A).R₁ (realC A).R₂ :=
   (realC A).π₂.toAlgebra
-
-/-- The level-three ring as an algebra over the level-one ring through `ρ₃`.
-Importing modules activate this instance locally for the second-face equalizer. -/
-noncomputable local instance instAlgebraR₁RealCR₃ (A : Type*) [CommRing A] :
-    Algebra (realC A).R₁ (realC A).R₃ :=
-  (realC A).ρ₃.toAlgebra
 
 section CoefficientFormulas
 
@@ -184,14 +152,7 @@ lemma novikovCosimplicialRing_ρ₃_apply (f : (novikovCosimplicialRing Γ A).R�
       if d 0 = 0 ∧ d 1 = 0 then f.coeff (fun _ : Unit => d 2) else 0 := by
   rw [novikovCosimplicialRing_ρ₃_eq_substitute]
   refine (substitute_const_apply (2 : Fin 3) f d).trans ?_
-  have hcond : (∀ j : Fin 3, j ≠ 2 → d j = 0) ↔ (d 0 = 0 ∧ d 1 = 0) := by
-    constructor
-    · intro h; exact ⟨h 0 (by decide), h 1 (by decide)⟩
-    · intro h j hj; fin_cases j
-      · exact h.1
-      · exact h.2
-      · exact (hj rfl).elim
-  simp only [hcond]
+  simp [Fin.forall_fin_succ]
   rfl
 
 /-- Coefficient formula for `ρ₁ : R₁ → R₃`. -/
@@ -201,14 +162,7 @@ lemma novikovCosimplicialRing_ρ₁_apply (f : (novikovCosimplicialRing Γ A).R�
       if d 1 = 0 ∧ d 2 = 0 then f.coeff (fun _ : Unit => d 0) else 0 := by
   rw [novikovCosimplicialRing_ρ₁_eq_substitute]
   refine (substitute_const_apply (0 : Fin 3) f d).trans ?_
-  have hcond : (∀ j : Fin 3, j ≠ 0 → d j = 0) ↔ (d 1 = 0 ∧ d 2 = 0) := by
-    constructor
-    · intro h; exact ⟨h 1 (by decide), h 2 (by decide)⟩
-    · intro h j hj; fin_cases j
-      · exact (hj rfl).elim
-      · exact h.1
-      · exact h.2
-  simp only [hcond]
+  simp [Fin.forall_fin_succ]
   rfl
 
 /-- Coefficient formula for `ρ₂ : R₁ → R₃`. -/
@@ -218,14 +172,7 @@ lemma novikovCosimplicialRing_ρ₂_apply (f : (novikovCosimplicialRing Γ A).R�
       if d 0 = 0 ∧ d 2 = 0 then f.coeff (fun _ : Unit => d 1) else 0 := by
   rw [novikovCosimplicialRing_ρ₂_eq_substitute]
   refine (substitute_const_apply (1 : Fin 3) f d).trans ?_
-  have hcond : (∀ j : Fin 3, j ≠ 1 → d j = 0) ↔ (d 0 = 0 ∧ d 2 = 0) := by
-    constructor
-    · intro h; exact ⟨h 0 (by decide), h 2 (by decide)⟩
-    · intro h j hj; fin_cases j
-      · exact h.1
-      · exact (hj rfl).elim
-      · exact h.2
-  simp only [hcond]
+  simp [Fin.forall_fin_succ]
   rfl
 
 end CoefficientFormulas
@@ -237,10 +184,9 @@ noncomputable def novikovExtendedCosimplicialRing (Γ : S) (A : Type*) [CommRing
   toCosimplicialRing := novikovCosimplicialRing Γ A
   R₀ := A
   π₀ := algebraMapNovikov
-  π₁_π₀_eq_π₂_π₀ := by
-    ext a
-    change substituteRingHom _ (algebraMapNovikov a) = substituteRingHom _ (algebraMapNovikov a)
-    simp only [substituteRingHom_apply, substitute_algebraMap]
+  π₁_π₀_eq_π₂_π₀ :=
+    (substituteRingHom_comp_algebraMapNovikov (fun _ : Unit => (0 : Fin 2))).trans
+      (substituteRingHom_comp_algebraMapNovikov (fun _ : Unit => (1 : Fin 2))).symm
 
 /-- The equalizer of the two face maps `π₁, π₂` in the Novikov cosimplicial ring
 is exactly the image of `algebraMapNovikov`. If a series is the same whether we

@@ -1,132 +1,86 @@
 module
 
-public import Novikov.Descent.Basic
-public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
-public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Descent.Abstract.Effectiveness
-import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-public import Novikov.Series.Restrict
+public import Novikov.Descent.Abstract.Pullback -- shake: keep (face extensions)
+public import Novikov.Descent.Basic
+public import Novikov.Series.Substitute -- shake: keep (merging variables)
+import Mathlib.Tactic.FinCases
 
 /-!
-# The second-face equalizer for the real Novikov cosimplicial ring
+# Splitting the second-face equalizer
 
-This file identifies the ring and flat-module equalizers of the two level-three
-face maps out of the second level-two face. It also provides the split
-`m ↦ 1 ⊗ m` inclusion used to descend Frobenius.
+Merging the last two variables splits the face diagram in every exponent monoid. In
+particular, the unit identifies *any* module with the equalizer after scalar extension.
 -/
 
 @[expose] public section
 
-open CategoryTheory TensorProduct Novikov.LinearAlgebra Novikov.Descent.Abstract
+open Novikov.Descent.Abstract
 
 namespace Novikov.Descent
 
-section FaceEqualizer
+section
+
+variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] (Γ : S) (A : Type*) [CommRing A]
+
+local notation "mergeLast" => (![0, 1, 1] : Fin 3 → Fin 2)
+
+/-- Substituting `(t,t)` and `(t,u,u)` gives compatible retractions of `π₂` and `π₁₃`. -/
+noncomputable def novikovSplitSecondFace : (novikovCosimplicialRing Γ A).SplitSecondFace where
+  r := substituteRingHom (fun _ : Fin 2 => ())
+  s := substituteRingHom mergeLast
+  r_comp_π₂ := RingHom.ext fun f => (substitute_comp _ _ f).symm.trans (substitute_id f)
+  s_comp_π₁₃ := by
+    have he : mergeLast ∘ Fin.succAbove 1 = id := by funext i; fin_cases i <;> rfl
+    refine RingHom.ext fun f => (substitute_comp (Fin.succAbove 1) mergeLast f).symm.trans ?_
+    rw [he]
+    exact substitute_id f
+  s_comp_π₂₃ := by
+    have he : mergeLast ∘ Fin.succ = (fun _ : Unit => (1 : Fin 2)) ∘ (fun _ : Fin 2 => ()) := by
+      funext i; fin_cases i <;> rfl
+    refine RingHom.ext fun f => (substitute_comp Fin.succ mergeLast f).symm.trans ?_
+    rw [he]
+    exact substitute_comp _ _ f
+
+/-- Merging both variables also retracts the first face. -/
+@[simp]
+lemma novikovSplitSecondFace_r_comp_π₁ :
+    (novikovSplitSecondFace Γ A).r.comp (novikovCosimplicialRing Γ A).π₁ = RingHom.id _ :=
+  RingHom.ext fun f => (substitute_comp _ _ f).symm.trans (substitute_id f)
+
+/-- Merging the last two variables also retracts `π₁₂`. -/
+@[simp]
+lemma novikovSplitSecondFace_s_comp_π₁₂ :
+    (novikovSplitSecondFace Γ A).s.comp (novikovCosimplicialRing Γ A).π₁₂ = RingHom.id _ := by
+  have he : mergeLast ∘ Fin.castSucc = id := by funext i; fin_cases i <;> rfl
+  refine RingHom.ext fun f => (substitute_comp Fin.castSucc mergeLast f).symm.trans ?_
+  rw [he]
+  exact substitute_id f
+
+/-- An element of the second pullback comes from the original module exactly when its
+extensions to the last vertex agree. -/
+theorem mem_range_secondFaceUnit_iff (M : Type*) [AddCommGroup M]
+    [Module (novikovCosimplicialRing Γ A).R₁ M] (x : π₂s (novikovCosimplicialRing Γ A) M) :
+    x ∈ Set.range ((novikovCosimplicialRing Γ A).secondFaceUnit M) ↔
+      (novikovCosimplicialRing Γ A).π₁₃Star M x = (novikovCosimplicialRing Γ A).π₂₃Star M x := by
+  constructor
+  · rintro ⟨m, rfl⟩
+    exact (novikovCosimplicialRing Γ A).secondFaceUnit_eq_faces M m
+  · intro hx
+    obtain ⟨m, hm⟩ := (novikovSplitSecondFace Γ A).equalizer M x hx
+    exact ⟨m, hm.symm⟩
+
+end
 
 variable (A : Type*) [CommRing A]
 
-attribute [local instance] instAlgebraR₁RealCR₂ instAlgebraR₁RealCR₃
+/-- The second-face unit for real exponents is split injective. -/
+theorem realEffectiveSecondFace : (realC A).EffectiveSecondFace :=
+  (novikovSplitSecondFace (⊤ : AddSubgroup ℝ) A).effectiveSecondFace
 
-/-- Ring-level equalizer for `π₂ : R₁ → R₂` and the two maps
-`π₁₃, π₂₃ : R₂ → R₃`. -/
-lemma novikovCosimplicialRing_equalizer_π₂ (x : (realC A).R₂)
-    (h : (realC A).π₁₃ x = (realC A).π₂₃ x) :
-    ∃ y : (realC A).R₁, x = (realC A).π₂ y := by
-  refine ⟨Novikov.restrictSecondAxis x, ?_⟩
-  apply NovikovSeries.ext
-  intro d
-  have coeff_eq : x.coeff d =
-      if d 0 = 0 then
-        x.coeff (fun i : Fin 2 => if i = 0 then 0 else d 1)
-      else 0 := by
-    let e : Fin 3 → ↥(⊤ : AddSubgroup ℝ) :=
-      fun k => if k = 0 then d 0 else if k = 1 then 0 else d 1
-    have heq := congrFun (congrArg NovikovSeries.coeff h) e
-    rw [novikovCosimplicialRing_π₁₃_apply,
-      novikovCosimplicialRing_π₂₃_apply] at heq
-    have hleft : (fun i : Fin 2 => if i = 0 then d 0 else d 1) = d := by
-      ext i
-      fin_cases i <;> simp
-    simpa [e, hleft] using heq
-  refine coeff_eq.trans (Eq.trans ?_
-    (novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictSecondAxis x) d).symm)
-  exact if_congr Iff.rfl (Novikov.restrictSecondAxis_apply x (fun _ => d 1)).symm rfl
-
-/-- The substitution `A((t,u)) → A((t))` merging both variables retracts `π₂`. -/
-noncomputable def π₂Retract : (realC A).R₂ →+* (realC A).R₁ :=
-  substituteRingHom (Γ := (⊤ : AddSubgroup ℝ)) (A := A) (fun _ : Fin 2 => ())
-
-@[simp]
-lemma π₂Retract_comp_π₂ :
-    (π₂Retract (A := A)).comp (realC A).π₂ = RingHom.id (realC A).R₁ := by
-  apply RingHom.ext
-  intro f
-  change NovikovSeries (⊤ : AddSubgroup ℝ) Unit A at f
-  change substitute (fun _ : Fin 2 => ())
-      (substitute (fun _ : Unit => (1 : Fin 2)) f) = f
-  rw [← substitute_comp]
-  have hcomp : (fun _ : Fin 2 => ()) ∘ (fun _ : Unit => (1 : Fin 2)) = id := by
-    funext i
-    cases i
-    rfl
-  rw [hcomp, substitute_id]
-
-/-- The second-face unit is injective because merging the variables retracts `π₂`. -/
-theorem realEffectiveSecondFace : CosimplicialRing.EffectiveSecondFace (realC A) :=
-  .of_retraction (π₂Retract_comp_π₂ A)
-
-/-- Flat modules preserve the equalizer computed on Novikov series. -/
+/-- The real splitting supplies the equalizer required for descending the action. -/
 theorem realEffectiveSecondFaceEqualizer :
-    CosimplicialRing.EffectiveSecondFaceEqualizer (realC A) (realEffectiveSecondFace A) :=
-  .of_ringEqualizer _ (novikovCosimplicialRing_equalizer_π₂ A)
-
-/-- The second-face unit for the real Novikov cosimplicial ring. -/
-noncomputable abbrev oneTmulπ₂ (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :=
-  (realC A).secondFaceUnit M
-
-@[simp]
-lemma oneTmulπ₂_apply (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] (m : M) :
-    oneTmulπ₂ (A := A) M m =
-      (letI : Algebra (realC A).R₁ (realC A).R₂ := (realC A).π₂.toAlgebra
-       (1 : (realC A).R₂) ⊗ₜ[(realC A).R₁] m) := rfl
-
-lemma oneTmulπ₂_injective (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M] :
-    Function.Injective (oneTmulπ₂ (A := A) M) :=
-  (realEffectiveSecondFace A).oneTmul_injective M
-
-/-- Module-level equalizer for `π₂` against `π₁₃` and `π₂₃`, after tensoring
-with a flat (in particular projective) module: the equalizer is exactly the range
-of `oneTmulπ₂`. This is the API used by the Frobenius descent construction. -/
-theorem pi2_module_equalizer_oneTmul
-    (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
-    [Module.Flat (realC A).R₁ M]
-    (x : π₂s (realC A) M) (h : (realC A).π₁₃Star M x = (realC A).π₂₃Star M x) :
-    ∃ m : M, x = oneTmulπ₂ (A := A) M m :=
-  (realEffectiveSecondFaceEqualizer A).equalizer M x h
-
-/-- The unit map `m ↦ 1 ⊗ m` is natural under base change along `π₂`, for
-plain linear maps. -/
-lemma baseChangeMap_π₂_oneTmulπ₂_linear {M N : Type*} [AddCommGroup M]
-    [Module (realC A).R₁ M] [AddCommGroup N] [Module (realC A).R₁ N]
-    (f : M →ₗ[(realC A).R₁] N) (m : M) :
-    Novikov.LinearAlgebra.baseChangeMap (realC A).π₂ f (oneTmulπ₂ (A := A) M m) =
-      oneTmulπ₂ (A := A) N (f m) :=
-  (realC A).secondFaceUnit_baseChangeMap f m
-
-end FaceEqualizer
-
-section OneTmulSmul
-
-variable (A : Type*) [CommRing A]
-
-attribute [local instance] instAlgebraR₁RealCR₂
-
-lemma oneTmulπ₂_smul (M : Type*) [AddCommGroup M] [Module (realC A).R₁ M]
-    (r : (realC A).R₁) (m : M) :
-    oneTmulπ₂ (A := A) M (r • m) =
-      (realC A).π₂ r • oneTmulπ₂ (A := A) M m :=
-  map_smulₛₗ (baseChangeUnit (realC A).π₂) r m
-
-end OneTmulSmul
+    (realC A).EffectiveSecondFaceEqualizer (realEffectiveSecondFace A) :=
+  (novikovSplitSecondFace (⊤ : AddSubgroup ℝ) A).effectiveSecondFaceEqualizer
 
 end Novikov.Descent

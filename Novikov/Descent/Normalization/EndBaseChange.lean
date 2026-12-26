@@ -3,6 +3,10 @@ module
 public import Novikov.LinearAlgebra.BaseChange.AlongHom -- shake: keep (coefficient maps)
 public import Novikov.LinearAlgebra.BaseChange.Hom -- shake: keep (endomorphism comparison)
 public import Novikov.Series.Module.Compatibility
+public import Novikov.Series.Module.BaseChange -- shake: keep (series coordinates)
+public import Novikov.Series.Map -- shake: keep (coefficient maps)
+public import Novikov.Series.Substitute -- shake: keep (face substitutions)
+public import Mathlib.Algebra.Module.FinitePresentation -- shake: keep (finite presentation)
 
 /-!
 # Normalized endomorphism base change
@@ -74,6 +78,49 @@ theorem homBaseChangeEquiv_normalizedEndBaseChange
             RingHom.id_apply, AlgHom.toRingHom_eq_coe, mul_one]
           rfl
 
+local notation "Γ" => (⊤ : AddSubgroup ℝ)
+
+/-- Endomorphisms of the scalar extension of `P` to the variables indexed by `ι`. -/
+abbrev NormalizedEnd {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
+    (ι : Type*) [Fintype ι] :=
+  Module.End (NovikovSeries Γ ι A) (NovikovSeries Γ ι A ⊗[A] P.M)
+
+section Series
+
+variable {A B ι κ : Type*} [CommRing A] [CommRing B] [Fintype ι] [Fintype κ]
+  (P : FiniteProjectiveModule A)
+
+/-- Read normalized endomorphisms as series of coefficient endomorphisms. -/
+noncomputable def normalizedEndSeriesEquiv (ι : Type*) [Fintype ι] :
+    NormalizedEnd P ι ≃ₗ[NovikovSeries Γ ι A] NovikovSeries Γ ι (Module.End A P.M) :=
+  letI := Module.finitePresentation_of_projective A (Module.End A P.M)
+  (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) (NovikovSeries Γ ι A)).symm.trans
+    (novikovModuleBaseChangeEquiv Γ)
+
+/-- Substitution on the series presentation is normalized pullback. -/
+lemma normalizedEndSeriesEquiv_substitute (f : ι → κ) (δ : NormalizedEnd P ι) :
+    normalizedEndSeriesEquiv P κ (normalizedEndBaseChange (substituteAlgHom f) P δ) =
+      substitute f (normalizedEndSeriesEquiv P ι δ) := by
+  obtain ⟨t, rfl⟩ :=
+    (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) (NovikovSeries Γ ι A)).surjective δ
+  rw [← homBaseChangeEquiv_normalizedEndBaseChange]
+  simp only [normalizedEndSeriesEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+  let := Module.finitePresentation_of_projective A (Module.End A P.M)
+  exact novikovModuleBaseChangeEquiv_substitute (M := Module.End A P.M) f t
+
+/-- Reduction of normalized endomorphisms acts coefficientwise on their series. -/
+lemma normalizedEndSeriesEquiv_coefficientEndBaseChange (q : A →+* B) (δ : NormalizedEnd P ι) :
+    normalizedEndSeriesEquiv (P.baseChange q) ι (coefficientEndBaseChange q P δ) =
+      Novikov.map (endBaseChangeSemilinear q P).toAddMonoidHom
+        (normalizedEndSeriesEquiv P ι δ) := by
+  obtain ⟨t, rfl⟩ :=
+    (homBaseChangeEquiv (R := A) (M := P.M) (N := P.M) (NovikovSeries Γ ι A)).surjective δ
+  rw [← homBaseChangeEquiv_coefficient_naturality]
+  simp only [normalizedEndSeriesEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+  exact novikovModuleBaseChangeEquiv_coefficient_naturality q P t
+
+end Series
+
 /-- Normalized endomorphism pullback along a substitution commutes with
 coefficient base change. -/
 theorem normalizedEndBaseChange_coefficient_naturality
@@ -85,16 +132,10 @@ theorem normalizedEndBaseChange_coefficient_naturality
         (normalizedEndBaseChange (substituteAlgHom f) P δ) =
       normalizedEndBaseChange (substituteAlgHom f) (P.baseChange q)
         (Novikov.coefficientEndBaseChange (ι := ι) q P δ) := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι C
-  let x := (homBaseChangeEquiv (R := C) (M := P.M) (N := P.M) R).symm δ
-  have hx : homBaseChangeEquiv (R := C) (M := P.M) (N := P.M) R x = δ :=
-    LinearEquiv.apply_symm_apply _ δ
-  rw [← hx]
-  rw [← homBaseChangeEquiv_normalizedEndBaseChange]
-  rw [← Novikov.homBaseChangeEquiv_coefficient_naturality]
-  rw [Novikov.coefficientTensorMap_algebraTensorMap]
-  rw [homBaseChangeEquiv_normalizedEndBaseChange]
-  rw [Novikov.homBaseChangeEquiv_coefficient_naturality]
+  apply (normalizedEndSeriesEquiv (P.baseChange q) κ).injective
+  rw [normalizedEndSeriesEquiv_coefficientEndBaseChange, normalizedEndSeriesEquiv_substitute,
+    normalizedEndSeriesEquiv_substitute, normalizedEndSeriesEquiv_coefficientEndBaseChange]
+  exact map_substitute _ _ _
 
 /-- A normalized endomorphism that vanishes after coefficient base change
 continues to vanish after substitution. -/
@@ -111,114 +152,30 @@ theorem normalizedEndBaseChange_coefficient_eq_zero
   rw [normalizedEndBaseChange_coefficient_naturality]
   rw [hδq, map_zero]
 
-/-- Normalized endomorphism pullback along the first level-one face map. -/
-noncomputable def π₁End {C : Type*} [CommRing C]
-    (P : FiniteProjectiveModule C) :
-    Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C ⊗[C] P.M) →+*
-      Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) :=
-  normalizedEndBaseChange
-    (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) P
+section Faces
 
-/-- Normalized endomorphism pullback along the second level-one face map. -/
-noncomputable def π₂End {C : Type*} [CommRing C]
-    (P : FiniteProjectiveModule C) :
-    Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) Unit C ⊗[C] P.M) →+*
-      Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) :=
-  normalizedEndBaseChange
-    (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) P
+variable {A : Type*} [CommRing A] (P : FiniteProjectiveModule A)
 
-/-- Normalized endomorphism pullback along the `12` level-two face map. -/
-noncomputable def π₁₂End {C : Type*} [CommRing C]
-    (P : FiniteProjectiveModule C) :
-    Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) →+*
-      Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M) :=
+/-- Pullback to the first variable. -/
+noncomputable def π₁End : NormalizedEnd P Unit →+* NormalizedEnd P (Fin 2) :=
+  normalizedEndBaseChange (substituteAlgHom (fun _ : Unit => (0 : Fin 2))) P
+
+/-- Pullback to the second variable. -/
+noncomputable def π₂End : NormalizedEnd P Unit →+* NormalizedEnd P (Fin 2) :=
+  normalizedEndBaseChange (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) P
+
+/-- Pullback to variables one and two. -/
+noncomputable def π₁₂End : NormalizedEnd P (Fin 2) →+* NormalizedEnd P (Fin 3) :=
   normalizedEndBaseChange (substituteAlgHom Fin.castSucc) P
 
-/-- Normalized endomorphism pullback along the `13` level-two face map. -/
-noncomputable def π₁₃End {C : Type*} [CommRing C]
-    (P : FiniteProjectiveModule C) :
-    Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) →+*
-      Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M) :=
+/-- Pullback to variables one and three. -/
+noncomputable def π₁₃End : NormalizedEnd P (Fin 2) →+* NormalizedEnd P (Fin 3) :=
   normalizedEndBaseChange (substituteAlgHom (Fin.succAbove 1)) P
 
-/-- Normalized endomorphism pullback along the `23` level-two face map. -/
-noncomputable def π₂₃End {C : Type*} [CommRing C]
-    (P : FiniteProjectiveModule C) :
-    Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) C ⊗[C] P.M) →+*
-      Module.End (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C)
-        (NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 3) C ⊗[C] P.M) :=
+/-- Pullback to variables two and three. -/
+noncomputable def π₂₃End : NormalizedEnd P (Fin 2) →+* NormalizedEnd P (Fin 3) :=
   normalizedEndBaseChange (substituteAlgHom Fin.succ) P
 
-/-- For a map `f : R →+* S` of Novikov rings preserving constant series, identify the iterated
-base change `S ⊗[R] (R ⊗[A] P.M)` with the direct base change `S ⊗[A] P.M`. -/
-noncomputable def normalizedCancelHom
-    {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]
-    (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
-      NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
-    (hf : f.comp algebraMapNovikov = algebraMapNovikov)
-    (P : FiniteProjectiveModule A) :
-    let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-    let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
-    letI : Algebra R S := f.toAlgebra
-    (S ⊗[R] (R ⊗[A] P.M)) ≃ₗ[S] S ⊗[A] P.M := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
-  letI : Algebra R S := f.toAlgebra
-  letI : IsScalarTower A R S :=
-    IsScalarTower.of_algebraMap_eq (fun a =>
-      (RingHom.congr_fun hf a).symm)
-  exact TensorProduct.AlgebraTensorModule.cancelBaseChange A R S S P.M
-
-/-- Regard a real Novikov ring homomorphism preserving constant coefficients as
-an algebra homomorphism over the coefficient ring. -/
-def constantPreservingAlgHom
-    {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]
-    (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
-      NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
-    (hf : f.comp algebraMapNovikov = algebraMapNovikov) :
-    NovikovSeries (⊤ : AddSubgroup ℝ) ι A →ₐ[A]
-      NovikovSeries (⊤ : AddSubgroup ℝ) κ A where
-  toRingHom := f
-  commutes' a := RingHom.congr_fun hf a
-
-/-- Cancelling an iterated constant base change on an outer pure tensor amounts
- to extending the ring factor of the inner tensor. -/
-theorem normalizedCancelHom_tmul_right
-    {A ι κ : Type*} [CommRing A] [Fintype ι] [Fintype κ]
-    (f : NovikovSeries (⊤ : AddSubgroup ℝ) ι A →+*
-      NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
-    (hf : f.comp algebraMapNovikov = algebraMapNovikov)
-    (P : FiniteProjectiveModule A)
-    (s : NovikovSeries (⊤ : AddSubgroup ℝ) κ A)
-    (x : NovikovSeries (⊤ : AddSubgroup ℝ) ι A ⊗[A] P.M) :
-    let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-    let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
-    letI : Algebra R S := f.toAlgebra
-    normalizedCancelHom f hf P (s ⊗ₜ[R] x) =
-      s • TensorProduct.map (constantPreservingAlgHom f hf).toLinearMap
-        LinearMap.id x := by
-  let R := NovikovSeries (⊤ : AddSubgroup ℝ) ι A
-  let S := NovikovSeries (⊤ : AddSubgroup ℝ) κ A
-  let : Algebra R S := f.toAlgebra
-  dsimp only
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy =>
-      rw [TensorProduct.tmul_add, map_add, hx, hy, map_add, smul_add]
-  | tmul r p =>
-      rw [normalizedCancelHom,
-        TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul]
-      simp only [TensorProduct.map_tmul, LinearMap.id_apply]
-      rw [TensorProduct.smul_tmul']
-      change (f r * s) ⊗ₜ[A] p = (s * f r) ⊗ₜ[A] p
-      rw [mul_comm]
+end Faces
 
 end Novikov.Descent

@@ -13,9 +13,11 @@ argument. The [Mathlib candidates](#candidates-for-mathlib) are proposals, not d
 | Why does normalization preserve the cocycle? | [Composition of scalar-extension comparisons](Novikov/LinearAlgebra/BaseChange/Coherence.lean) and conjugation | [Substitutions preserve constants](Novikov/Descent/Normalization.lean). No Frobenius or topology is needed. |
 | Why does a stable submodule come from coefficients? | [Closed embeddings under finite-projective base change](Novikov/Topology/ModuleTopology.lean) supply closedness | [Frobenius convergence, shifts and the least exponent argument](Novikov/Series/Frobenius/Submodule.lean). |
 
-The [second-face hypotheses](Novikov/Descent/Abstract/Effectiveness.lean) are separate.
-`EffectiveSecondFace.of_retraction` gives injectivity for every module, whereas
-`EffectiveSecondFaceEqualizer.of_ringEqualizer` tensors the ring equalizer with a flat module.
+The [second-face hypotheses](Novikov/Descent/Abstract/Effectiveness.lean) follow from a
+`SplitSecondFace`: two compatible retractions give injectivity and identify the image of
+the unit on **every** module. For Novikov rings, `novikovSplitSecondFace Γ A` merges the
+last two variables at each level, for any exponent monoid `Γ`. Without such a splitting,
+`EffectiveSecondFaceEqualizer.of_ringEqualizer` is still available for flat modules.
 The action on this equalizer transports to the carrier via `EffectiveSecondFaceEqualizer.equiv`.
 The [recovery equivalences](Novikov/Descent/Recovery/FixedPoints.lean) are
 additive: Frobenius-fixed points need not be modules over the whole scalar ring.
@@ -43,7 +45,9 @@ Its algebra-map specialization `module_frobenius_equalizer_oneTmul` handles the 
 `NovikovIsocrystal.exists_one_tmul_of_frobenius_eq` for flat modules and
 `NovikovIsocrystal.constant.exists_one_tmul_of_frobenius_eq` for a constant isocrystal.
 
-**Recovery.** The [face extensions](Novikov/Descent/Abstract/Pullback.lean)
+**Recovery.** Both ring equalizers use the [coordinate Frobenius criterion](Novikov/Series/Frobenius/Substitute.lean):
+fixed series are exactly those obtained by omitting the scaled coordinate.
+The [face extensions](Novikov/Descent/Abstract/Pullback.lean)
 `C.π₁₂Star`, `C.π₁₃Star` and `C.π₂₃Star` are instances of the semilinear map
 [`baseChangeAlongHom`](Novikov/LinearAlgebra/BaseChange/AlongHom.lean). Ring retractions give
 injectivity without flatness. [Abstract recovery](Novikov/Descent/Abstract/Recovery.lean)
@@ -99,8 +103,7 @@ chosen action as an instance. In particular, the concrete functor computes on or
 without casts. When comparing objects built using different actions, the equivalence
 [`baseChangeAlongAlgebraMapEquiv`](Novikov/LinearAlgebra/BaseChange/Assoc.lean) cancels an identity
 extension to go from the explicit action to the ambient action. Both directions preserve
-`r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean),
-[exponent restriction](Novikov/Descent/Exponent/Restrict.lean) and the
+`r ⊗ p`. [Normalization](Novikov/Descent/Normalization.lean) and the
 [descent comparison](Novikov/Descent/Constant.lean) use the forward map. The latter uses the
 [semilinear identity](Novikov/LinearAlgebra/Semilinear/Coherence.lean): an automorphism fixing the
 coefficient ring acts on the first tensor factor. To compare the two constant semilinear
@@ -115,6 +118,45 @@ use `evalTensorPiEquiv_tmul` rather than `rfl`: the universal property of scalar
 now gives `s • (1 ⊗ p i)` before simplification. Neither result needs a dimension bound.
 The [finite-free coordinates](Novikov/LinearAlgebra/ProdModule/Coordinates.lean) do require
 one, and use the same splitting on each fiber and on the product.
+
+**Lifting fixed sections.** The [scalar lifting criterion](Novikov/Descent/Abstract/BaseChange/FixedSections.lean)
+uses a [finite dual system](Novikov/LinearAlgebra/Projective/Coordinates.lean) on the original
+module, not a basis after each extension. The inverse descent isomorphism gives one transition
+matrix for all the coordinates. For a nonzero coefficient at `x`, the
+[transition equation](Novikov/Descent/Transition.lean) forces a matrix entry to have a term
+at `(x, -y)` for some coordinate exponent `y`. For [exponent extension](Novikov/Descent/Exponent/FullFaithful.lean),
+this already implies `x ∈ Γ`. Apply the criterion to the internal Hom to get full faithfulness.
+The [main theorem](Novikov/Descent/Exponent.lean) then lifts the real trivialization using
+`Functor.essSurj_of_comp_fully_faithful`.
+
+**Fixed sections over products.** The ring of series over an infinite product can be smaller
+than the product of the series rings. For any exponent monoid, we get a uniform bound on
+supports across all fibers. The [support estimate](Novikov/Descent/Product/Support.lean) uses weights
+`(2, 1)` to bound exponents below, then `(1, 1)` to get finiteness below any cutoff from the
+same equation. There is no inverse matrix hypothesis. This gives
+[`fixedSectionsPiEquiv`](Novikov/Descent/Product/FixedSections.lean) for arbitrary commutative
+rings. Applied to the internal Hom, it gives
+[`piFiberFunctor.fullyFaithful`](Novikov/Descent/Product/FullFaithful.lean).
+
+**Field and product descent.** [Triangularization](Novikov/Isocrystal/Field/Triangular.lean)
+uses algebraic closure. A fixed vector with nonzero last coordinate then forces the last
+scalar to be one and gives a solution of the extension equation by
+[degree-zero extraction](Novikov/Descent/AlgClosed/Frobenius.lean). The same
+[block change of coordinates](Novikov/Descent/AlgClosed/LinearAlgebra.lean) over the one- and
+two-variable rings conjugates Frobenius and passes the spanning hypothesis to the smaller
+block. [`Constancy`](Novikov/Descent/Constancy.lean) lifts isocrystal constancy to descent
+and identifies the coefficient module with the fixed sections by evaluation.
+For a [product of fields](Novikov/Descent/Product/Field.lean), a generating set bounds the
+ranks of all constant fibers. This only uses that the one-variable series rings are nonzero
+commutative rings, so it works for monoids as well as groups of exponents. The rank bound
+makes the product of coefficient modules finite projective. `preimageIso` then lifts the
+fiber evaluations to an isomorphism.
+
+**Square-zero deformation.** [Endomorphism coordinates](Novikov/Descent/Normalization/EndBaseChange.lean)
+identify normalized endomorphisms with series of coefficient endomorphisms. Substitution and
+coefficient reduction commute with this identification. In the [additive cocycle equation](Novikov/Descent/SquareZero.lean),
+taking the coefficient at `(a, b, 0)` shows that restriction to the first axis gives a primitive
+`η`. Its reduction is zero, so `1 + η` is the [correcting automorphism](Novikov/Descent/SquareZeroDeformation.lean).
 
 **One-variable series.** [`OneVar.Basic`](Novikov/Series/OneVar/Basic.lean) provides the
 monomials, coefficients, support and least exponents. These work with additive-group
@@ -175,9 +217,9 @@ result lands upstream, replace the local declaration with its import and rerun t
 ## Choosing an API
 
 Import the module that defines each result. For instance, use `BaseChange.Constant`
-for the natural comparison and `StructureSheaf` for the unit. The named face formulas serve
-different purposes: `SquareZeroDeformation` uses conjugation, while `Exponent/Support` uses
-the pure-tensor formulas.
+for the natural comparison and `StructureSheaf` for the unit. Use `BaseChange.FixedSections`
+for the scalar lifting criterion and `BaseChange.InternalHom` to pass from fixed sections to
+morphisms.
 
 For Hom base change, use `LinearMap.tensorProduct_lcomp` and `LinearMap.tensorProduct_llcomp`
 with Mathlib's bundled composition maps. For finite projective sources, use the corresponding
