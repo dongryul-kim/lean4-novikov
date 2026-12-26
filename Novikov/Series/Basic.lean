@@ -3,6 +3,7 @@ module
 public import Novikov.Series.Finite
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.InjSurj
 public import Mathlib.Algebra.Group.Pi.Basic
@@ -14,6 +15,7 @@ public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Notation.Support
 public import Mathlib.Algebra.Ring.Defs
 import Mathlib.Basic.Finite.Prod
+public import Mathlib.Basic.FunLike.Basic
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Basic.Unique
 import Mathlib.Data.Fintype.EquivFin
@@ -26,7 +28,7 @@ A `NovikovSeries Γ ι A` bundles a coefficient function with Novikov finiteness
 support. Only a zero in `A` is needed to speak of support. We write `f d` for `f.coeff d`.
 
 Addition and scalar multiplication are coefficientwise, so the exponent set need not be
-closed under addition. Convolution is defined separately in `Novikov.Series.Multiplication`.
+closed under addition. Convolution is defined separately in `Novikov.Series.Convolution`.
 -/
 
 @[expose] public section
@@ -69,15 +71,23 @@ lemma IsNovikovSeries.zero : IsNovikovSeries (0 : (ι → Γ) → A) := by
 
 namespace NovikovSeries
 
-instance : CoeFun (NovikovSeries Γ ι A) (fun _ => (ι → Γ) → A) := ⟨coeff⟩
+@[macro_inline]
+instance : FunLike (NovikovSeries Γ ι A) (ι → Γ) A :=
+  ⟨coeff, by rintro ⟨_, _⟩ ⟨_, _⟩ rfl; rfl⟩
 
-theorem coeff_injective : Function.Injective (coeff (Γ := Γ) (ι := ι) (A := A)) := by
-  rintro ⟨_, _⟩ ⟨_, _⟩ rfl
-  rfl
+theorem coeff_injective : Function.Injective (coeff (Γ := Γ) (ι := ι) (A := A)) :=
+  DFunLike.coe_injective
 
 @[ext]
 lemma ext {f g : NovikovSeries Γ ι A} (h : ∀ d, f d = g d) : f = g :=
-  coeff_injective (funext h)
+  DFunLike.ext _ _ h
+
+@[simp]
+lemma coe_mk (f : (ι → Γ) → A) (hf : IsNovikovSeries f) :
+    ⇑(⟨f, hf⟩ : NovikovSeries Γ ι A) = f := rfl
+
+@[simp]
+lemma coeff_apply (f : NovikovSeries Γ ι A) (d : ι → Γ) : f.coeff d = f d := rfl
 
 /-- The set of exponent vectors at which `f` has a nonzero coefficient. -/
 def support (f : NovikovSeries Γ ι A) : Set (ι → Γ) := Function.support f.coeff
@@ -108,7 +118,25 @@ lemma coeff_monomial (a : A) (d₀ d : ι → Γ) :
 lemma monomial_injective (d : ι → Γ) :
     Function.Injective (fun a : A => monomial a d) := by
   intro a b h
-  simpa using congrArg (fun f : NovikovSeries Γ ι A => f d) h
+  simpa using DFunLike.congr_fun h d
+
+@[simp]
+lemma monomial_zero (d : ι → Γ) : monomial (0 : A) d = 0 := by
+  ext
+  simp
+
+@[simp]
+lemma monomial_eq_zero_iff {a : A} {d : ι → Γ} : monomial a d = 0 ↔ a = 0 := by
+  rw [← monomial_zero d, (monomial_injective d).eq_iff]
+
+lemma support_monomial_subset (a : A) (d : ι → Γ) : (monomial a d).support ⊆ {d} := by
+  intro e he
+  exact of_not_not fun h => he (ite_eq_right h)
+
+@[simp]
+lemma support_monomial_of_ne_zero {a : A} (ha : a ≠ 0) (d : ι → Γ) :
+    (monomial a d).support = {d} :=
+  Set.Subset.antisymm (support_monomial_subset a d) (Set.singleton_subset_iff.mpr (by simp [ha]))
 
 instance [Subsingleton A] : Subsingleton (NovikovSeries Γ ι A) :=
   coeff_injective.subsingleton
@@ -182,11 +210,36 @@ lemma coeff_sub [SubtractionMonoid A] (f g : NovikovSeries Γ ι A) (d : ι → 
 lemma coeff_smul {R : Type*} [Zero A] [SMulZeroClass R A] (r : R)
     (f : NovikovSeries Γ ι A) (d : ι → Γ) : (r • f) d = r • f d := rfl
 
+lemma support_add_subset [AddZeroClass A] (f g : NovikovSeries Γ ι A) :
+    (f + g).support ⊆ f.support ∪ g.support :=
+  Function.support_add f g
+
+/-- Coefficientwise scalar multiplication cannot enlarge the support. -/
+lemma support_smul_subset {R : Type*} [Zero A] [SMulZeroClass R A] (r : R)
+    (f : NovikovSeries Γ ι A) : (r • f).support ⊆ f.support :=
+  Function.support_const_smul_subset r f.coeff
+
+lemma monomial_add [AddZeroClass A] (a b : A) (d : ι → Γ) :
+    monomial (a + b) d = monomial a d + monomial b d := by
+  ext e
+  by_cases h : e = d <;> simp [h]
+
 instance {R : Type*} [Zero A] [SMulZeroClass R A] : SMulZeroClass R (NovikovSeries Γ ι A) where
   smul_zero r := coeff_injective (smul_zero r)
 
+instance {R T : Type*} [Zero A] [SMul R T] [SMulZeroClass R A] [SMulZeroClass T A]
+    [IsScalarTower R T A] : IsScalarTower R T (NovikovSeries Γ ι A) where
+  smul_assoc r t f := ext fun d => smul_assoc r t (f d)
+
+instance {R T : Type*} [Zero A] [SMulZeroClass R A] [SMulZeroClass T A]
+    [SMulCommClass R T A] : SMulCommClass R T (NovikovSeries Γ ι A) where
+  smul_comm r t f := ext fun d => smul_comm r t (f d)
+
 instance [AddZeroClass A] : AddZeroClass (NovikovSeries Γ ι A) :=
   coeff_injective.addZeroClass coeff rfl (fun _ _ => rfl)
+
+instance [AddZeroClass A] [IsCancelAdd A] : IsCancelAdd (NovikovSeries Γ ι A) :=
+  coeff_injective.isCancelAdd coeff (fun _ _ => rfl)
 
 instance [AddMonoid A] : AddMonoid (NovikovSeries Γ ι A) :=
   coeff_injective.addMonoid coeff rfl (fun _ _ => rfl) (fun _ _ => rfl)

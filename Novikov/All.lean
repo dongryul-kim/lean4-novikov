@@ -6,6 +6,7 @@ public import Novikov.Isocrystal.Abstract.RealConstantFunctor
 public import Novikov.Isocrystal.BaseChangeCoherence
 public import Novikov.Isocrystal.ConstantBaseChange
 public import Novikov.Isocrystal.DualBaseChange
+public import Novikov.Series.Functor
 
 /-!
 # Complete import root for environment linting

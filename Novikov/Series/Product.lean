@@ -1,11 +1,17 @@
 module
 
+public import Novikov.Series.Basic -- shake: keep (coefficients)
+public import Novikov.Series.Finite -- shake: keep (uniform support bounds)
+public import Novikov.Series.Ring -- shake: keep (coefficient ring maps)
 public import Novikov.Series.Substitute
+public import Mathlib.Algebra.Ring.Pi
+public import Mathlib.Algebra.Ring.Equiv
+public import Mathlib.Algebra.Ring.Subsemiring.Basic
 
 /-! # Coefficientwise product maps for Novikov series
 
-For a family of commutative rings `K : I → Type*`, a Novikov series over the
-product ring `∀ i, K i` can be evaluated coefficientwise at each component `i`,
+For a family of semirings `K : I → Type*`, a Novikov series over the product
+semiring `∀ i, K i` can be evaluated coefficientwise at each component `i`,
 yielding a Novikov series over `K i`.  Bundling these evaluations gives an
 injective ring homomorphism
 
@@ -14,8 +20,10 @@ NovikovSeries Γ ι (∀ i, K i) →+* (∀ i, NovikovSeries Γ ι (K i)).
 ```
 
 This map is *not* an isomorphism in general: a family of Novikov series over the
-individual `K i` need not satisfy a uniform Novikov finiteness condition.  The
-injection is the basic tool for descent over a product of fields, where
+individual `K i` need not satisfy a uniform Novikov finiteness condition.
+`mem_range_coeffwisePiRingHom_iff` characterizes the image by this condition, and
+`coeffwisePiRingEquiv` gives the equivalence for finite products. The injection
+is the basic tool for descent over a product of fields, where
 `A((t))` is embedded into `∏ K_i((t))`.
 -/
 
@@ -27,9 +35,13 @@ universe u v
 
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ]
 variable {Γ : S} {ι : Type*} [Fintype ι]
-variable {I : Type u} (K : I → Type v) [∀ i, CommRing (K i)]
+variable {I : Type u} (K : I → Type v)
 
-/-- Coefficientwise evaluation: project a Novikov series over the product ring
+section Semiring
+
+variable [∀ i, Semiring (K i)]
+
+/-- Coefficientwise evaluation: project a Novikov series over the product semiring
 `∀ j, K j` at component `i`, applying `Pi.evalRingHom` to every coefficient. -/
 noncomputable def coeffwiseEvalRingHom (i : I) :
     NovikovSeries Γ ι (∀ j, K j) →+* NovikovSeries Γ ι (K i) :=
@@ -69,12 +81,54 @@ lemma coeffwisePiRingHom_apply (f : NovikovSeries Γ ι (∀ j, K j))
   rfl
 
 /-- The coefficientwise product map is injective: a Novikov series over the
-product ring is determined by its component projections. -/
+product semiring is determined by its component projections. -/
 lemma coeffwisePiRingHom_injective :
     Function.Injective (coeffwisePiRingHom (Γ := Γ) (ι := ι) K) := by
   intro f g h
   ext d i
   simpa using congrArg (fun z => z i d) h
+
+/-- A family comes from a series over the product precisely when the union of all
+its supports is Novikov-finite. -/
+lemma mem_range_coeffwisePiRingHom_iff (x : ∀ i, NovikovSeries Γ ι (K i)) :
+    x ∈ (coeffwisePiRingHom K).rangeS ↔ IsNovikovFinite (⋃ i, (x i).support) := by
+  rw [RingHom.mem_rangeS]
+  constructor
+  · rintro ⟨y, rfl⟩
+    refine y.isNovikovFinite_support.subset ?_
+    intro d hd hy
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hd
+    exact hi (congrFun hy i)
+  · intro hx
+    refine ⟨⟨fun d i => x i d, hx.subset ?_⟩, rfl⟩
+    intro d hd
+    by_contra h
+    exact hd (funext fun i => not_ne_iff.mp fun hi => h (Set.mem_iUnion.mpr ⟨i, hi⟩))
+
+variable [Finite I]
+
+/-- Series over a finite product of semirings form the product of the series semirings. -/
+noncomputable def coeffwisePiRingEquiv :
+    NovikovSeries Γ ι (∀ i, K i) ≃+* (∀ i, NovikovSeries Γ ι (K i)) :=
+  { coeffwisePiRingHom K with
+    invFun x := ⟨fun d i => x i d, IsNovikovSeries.of_apply fun i => (x i).isNovikovSeries⟩
+    left_inv _ := rfl
+    right_inv _ := rfl }
+
+@[simp]
+lemma coeffwisePiRingEquiv_toRingHom :
+    (↑(coeffwisePiRingEquiv (Γ := Γ) (ι := ι) K) : NovikovSeries Γ ι (∀ i, K i) →+*
+      (∀ i, NovikovSeries Γ ι (K i))) = coeffwisePiRingHom K := rfl
+
+@[simp]
+lemma coeffwisePiRingEquiv_apply (f : NovikovSeries Γ ι (∀ i, K i)) (i : I) (d : ι → Γ) :
+    coeffwisePiRingEquiv K f i d = f d i := rfl
+
+@[simp]
+lemma coeffwisePiRingEquiv_symm_apply (x : ∀ i, NovikovSeries Γ ι (K i))
+    (d : ι → Γ) (i : I) : (coeffwisePiRingEquiv K).symm x d i = x i d := rfl
+
+end Semiring
 
 /-! ## Compatibility with substitution
 
@@ -82,6 +136,8 @@ The coefficientwise evaluation maps commute with substitution in the variable
 set.  Since every cosimplicial face map of the Novikov cosimplicial ring is a
 substitution `substituteRingHom φ`, this single lemma yields compatibility with
 all face maps. -/
+
+variable [∀ i, Semiring (K i)]
 
 /-- Coefficientwise evaluation commutes with substitution.  Specialized to the
 cosimplicial face maps, this expresses that the projection

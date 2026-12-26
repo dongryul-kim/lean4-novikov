@@ -6,8 +6,10 @@ public import Novikov.Isocrystal.Field.Eigenvector
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-import Novikov.Series.Multiplication -- shake: keep (convolution)
+import Novikov.Series.Ring -- shake: keep (monomial multiplication)
 public import Novikov.Series.Field -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar.Filtration -- shake: keep (products at depth zero)
+import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -83,12 +85,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
   -- Scale the starting vector by t^r
   let t_pow_r : RealNovikovSeries K :=
     NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨r, AddSubgroup.mem_top _⟩)
-  have ht_r_ne_zero : t_pow_r ≠ 0 := by
-    dsimp [t_pow_r]
-    intro h
-    have hval := congrArg (fun f : RealNovikovSeries K =>
-      f (fun _ : Unit => ⟨r, AddSubgroup.mem_top _⟩)) h
-    simp [NovikovSeries.monomial] at hval
+  have ht_r_ne_zero : t_pow_r ≠ 0 := by simp [t_pow_r]
   let m : M.M := t_pow_r • m0
   have hm_ne_zero : m ≠ 0 := by
     dsimp [m]
@@ -109,13 +106,9 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
     rw [hfun]
     exact frobenius_iterate_monomial_one d k
   have h_t_pow_d_mul (d₁ d₂ : ℝ) : t_pow_d d₁ * t_pow_d d₂ = t_pow_d (d₁ + d₂) := by
-    change NovikovSeries.convolution
-        (NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨d₁, AddSubgroup.mem_top _⟩))
-        (NovikovSeries.monomial (1 : K) (fun _ : Unit => ⟨d₂, AddSubgroup.mem_top _⟩))
-        AddMonoidHom.mul = _
-    rw [NovikovSeries.monomial_convolution_monomial]
-    congr 1
-    simp
+    unfold t_pow_d
+    rw [NovikovSeries.monomial_mul_monomial, one_mul]
+    rfl
   have h_t_pow_r : t_pow_r = t_pow_d r := rfl
   -- Semilinearity: frobeniusEquiv^[k] (s • x) = (F^[k] s) • (frobeniusEquiv^[k] x)
   have h_FM_iter_smul (s : RealNovikovSeries K) (x : M.M) (k : ℕ) :
@@ -164,11 +157,7 @@ private lemma exists_normalized_frobenius_relation (M : NovikovIsocrystal (Λ :=
   -- Show that the vectors frobeniusEquiv^[i] m are linearly independent
   have h_nonzero_s (i : Fin n) : F^[(i : ℕ)] (t_pow_d r) ≠ 0 := by
     rw [hF_t_pow_d r (i : ℕ)]
-    dsimp [t_pow_d]
-    intro h
-    have hval := congrArg (fun f : RealNovikovSeries K =>
-      f (fun _ : Unit => ⟨Λ ^ (i : ℕ) * r, AddSubgroup.mem_top _⟩)) h
-    simp [NovikovSeries.monomial] at hval
+    simp [t_pow_d]
   have h_indep_scaled :
       LinearIndependent (RealNovikovSeries K) (fun (i : Fin n) => (M.frobeniusEquiv^[i] m)) := by
     have h_eq_scaled (i : Fin n) : M.frobeniusEquiv^[i] m =
@@ -213,12 +202,7 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K)
         frobeniusRingHom_iter_filt0 (Λ := Λ) (K := K) 1 h1_filt0 (n - i.val)
       have h_Fa : F^[n - 1 - i.val] (a' i) ∈ filtration (⊤ : AddSubgroup ℝ) K 0 :=
         frobeniusRingHom_iter_filt0 (Λ := Λ) (K := K) (a' i) (h_filt i) (n - 1 - i.val)
-      have h_AB : (algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *
-          (F^[n - i.val] 1) ∈ filtration (⊤ : AddSubgroup ℝ) K 0 := by
-        have htemp := filtration_mul (D₁ := 0) (D₂ := 0) (Set.mul_mem_mul h_cinv h_F1)
-        refine filtration_mono (D₁ := 0) (D₂ := 0 + 0) (by norm_num) htemp
-      have htemp := filtration_mul (D₁ := 0) (D₂ := 0) (Set.mul_mem_mul h_AB h_Fa)
-      refine filtration_mono (D₁ := 0) (D₂ := 0 + 0) (by norm_num) htemp
+      exact mul_mem_filtration_zero (mul_mem_filtration_zero h_cinv h_F1) h_Fa
     refine AddSubgroup.sum_mem (filtration (⊤ : AddSubgroup ℝ) K 0)
       (t := Finset.univ) (fun i hi => h_term i)
   -- Constant term of g(1) equals 1
@@ -235,12 +219,9 @@ theorem exists_frobenius_eigenvector (M : NovikovIsocrystal (Λ := Λ) K)
             (F^[n - i.val] 1)) * (F^[n - 1 - i.val] (a' i))) 0 := rfl
         _ = ((algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *
             (F^[n - i.val] 1)) 0 * ((F^[n - 1 - i.val] (a' i)) 0) :=
-          filtration_zero_mul_val (by
-            have htemp := filtration_mul (D₁ := 0) (D₂ := 0)
-              (Set.mul_mem_mul (algMap_pow_filt0 ((c : K)⁻¹) (n - i.val))
-                (frobeniusRingHom_iter_filt0 (Λ := Λ) (K := K) 1
-                  (by simpa using algMap_filt0 (1 : K)) (n - i.val)))
-            exact filtration_mono (D₁ := 0) (D₂ := 0 + 0) (by norm_num) htemp)
+          filtration_zero_mul_val (mul_mem_filtration_zero
+            (algMap_pow_filt0 ((c : K)⁻¹) (n - i.val))
+            (frobeniusRingHom_iter_filt0 (Λ := Λ) (K := K) 1 one_mem_filtration_zero (n - i.val)))
           (frobeniusRingHom_iter_filt0 (Λ := Λ) (K := K) (a' i) (h_filt i) (n - 1 - i.val))
         _ = (((algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val)) 0 *
             ((F^[n - i.val] 1) 0)) * ((F^[n - 1 - i.val] (a' i)) 0) := by

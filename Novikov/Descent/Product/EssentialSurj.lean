@@ -2,6 +2,7 @@ module
 
 public import Novikov.Descent.Product.SupportEstimate
 public import Novikov.LinearAlgebra.ProdModule.Projector
+import Mathlib.Algebra.Ring.Subsemiring.Basic
 
 /-!
 # Essential-surjectivity construction for products
@@ -32,17 +33,15 @@ Novikov ring over the product coefficient ring. -/
 noncomputable def trivializedCoordLift
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (m : M.M) (c : Fin (productFiberRankBoundN K M)) : (realC (∀ i, K i)).R₁ :=
-  coeffwiseRangeLift K (trivializedCoordFamily K M m c)
-    (trivializedCoordinatesInCoeffwiseRange K M m c)
+  (RingHom.mem_rangeS.mp (trivializedCoordinatesInCoeffwiseRange K M m c)).choose
 
 @[simp]
 private lemma coeffwiseRealCHom_f₁_trivializedCoordLift
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
     (m : M.M) (c : Fin (productFiberRankBoundN K M)) :
     (coeffwiseRealCHom K).f₁ (trivializedCoordLift K M m c) =
-      fun i => trivializedCoordFamily K M m c i := by
-  exact coeffwiseRangeLift_spec K (trivializedCoordFamily K M m c)
-    (trivializedCoordinatesInCoeffwiseRange K M m c)
+      fun i => trivializedCoordFamily K M m c i :=
+  (RingHom.mem_rangeS.mp (trivializedCoordinatesInCoeffwiseRange K M m c)).choose_spec
 
 lemma coeffwiseRealCHom_f₁_trivializedCoordLift_apply
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))

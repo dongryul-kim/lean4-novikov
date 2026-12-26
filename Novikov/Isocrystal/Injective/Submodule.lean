@@ -4,16 +4,16 @@ public import Novikov.Isocrystal.Basic
 public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 public import Novikov.Series.Module
-public import Novikov.Series.OneVar -- shake: keep (direct API dependency)
+public import Novikov.Series.OneVar -- shake: keep (filtration topology)
+public import Novikov.Series.OneVar.Filtration -- shake: keep (filtration depths)
+import Novikov.Series.OneVar.Truncation -- shake: keep (truncation API)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
-public import Mathlib.Analysis.SpecificLimits.Basic
 import Novikov.Series.Finite -- shake: keep (direct API dependency)
-import Novikov.Series.Multiplication -- shake: keep (direct API dependency)
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Novikov.Series.Convolution -- shake: keep (monomial shifts)
+import Mathlib.Algebra.Module.End
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Logic.Function.Iterate
-import Mathlib.Order.Filter.AtTopBot.Field
 
 /-!
 # Frobenius-limit submodule lemma (Lemma 3.6)
@@ -34,18 +34,14 @@ variable {A : Type*} [CommRing A] {M₀ : Type*} [AddCommGroup M₀] [Module A M
 /-- Given an `A`-submodule `S₀ ⊆ M₀`, the corresponding `A`-submodule of
 `RealNovikovSeries M₀` consisting of series whose every coefficient lies in `S₀`. -/
 def submoduleSeries (S₀ : Submodule A M₀) : Submodule A (RealNovikovSeries M₀) where
-  carrier := { s | ∀ d, s.coeff d ∈ S₀ }
-  zero_mem' := by intro d; exact S₀.zero_mem
-  add_mem' {s t} hs ht d := by
-    change s.coeff d + t.coeff d ∈ S₀
-    exact S₀.add_mem (hs d) (ht d)
-  smul_mem' a s hs d := by
-    rw [NovikovSeries.coeff_smul]
-    exact S₀.smul_mem a (hs d)
+  carrier := {s | ∀ d, s d ∈ S₀}
+  zero_mem' _ := S₀.zero_mem
+  add_mem' hs ht d := S₀.add_mem (hs d) (ht d)
+  smul_mem' a _ hs d := S₀.smul_mem a (hs d)
 
 @[simp]
 lemma mem_submoduleSeries {S₀ : Submodule A M₀} {s : RealNovikovSeries M₀} :
-    s ∈ submoduleSeries S₀ ↔ ∀ d, s.coeff d ∈ S₀ := Iff.rfl
+    s ∈ submoduleSeries S₀ ↔ ∀ d, s d ∈ S₀ := Iff.rfl
 
 /-- Series with coefficients in a submodule are exactly the image of its inclusion. -/
 lemma mem_submoduleSeries_iff_mem_range {P : Submodule A M₀} {s : RealNovikovSeries M₀} :
@@ -69,54 +65,6 @@ structure FrobeniusLimitHyp (S : Submodule A (RealNovikovSeries M₀)) : Prop wh
     s ∈ S →
     (NovikovSeries.monomial (1 : A) (fun _ : Unit => ⟨d, AddSubgroup.mem_top _⟩) :
       RealNovikovSeries A) • s ∈ S
-
-/-- Iteration of the Frobenius map: `(F^k s).coeff d = s.coeff (d / Λ^k)`. -/
-lemma frobenius_iterate_val (s : RealNovikovSeries M₀) (k : ℕ)
-    (d : Unit → (⊤ : AddSubgroup ℝ)) :
-    ((frobenius Λ)^[k] s).coeff d =
-      s.coeff (fun _ : Unit => ⟨(d () : ℝ) / Λ ^ k, AddSubgroup.mem_top _⟩) := by
-  induction k generalizing d with
-  | zero =>
-    simp [Function.iterate_zero_apply, pow_zero, div_one]
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', frobenius_apply_val, ih]
-    apply congr_arg
-    funext i; rcases i
-    apply Subtype.ext
-    change (d ()).val / Λ / Λ ^ k = (d ()).val / Λ ^ (k + 1)
-    rw [pow_succ, ← div_div, div_right_comm]
-
-/-- If a series `s` is in filtration `0` (vanishes for `d() < 0`), then the iterated
-Frobenius `F^k s` converges in the `t`-adic topology to the constant series of its
-degree-0 coefficient. -/
-lemma frobenius_iterate_tendsto_const (s : RealNovikovSeries M₀)
-    (h_filt : s ∈ filtration (⊤ : AddSubgroup ℝ) M₀ 0) :
-    Filter.Tendsto (fun k => ((frobenius Λ)^[k] s : RealNovikovSeries M₀))
-      Filter.atTop
-      (nhds (NovikovSeries.monomial (s.coeff (0 : Unit → (⊤ : AddSubgroup ℝ)))
-        (0 : Unit → (⊤ : AddSubgroup ℝ)) : RealNovikovSeries M₀)) := by
-  let c : RealNovikovSeries M₀ := OneVarNovikovSeries.monomial (s.coeff 0) 0
-  have hpos : OneVarNovikovSeries.IsPositive (s - c) := by
-    intro d hd
-    rw [OneVarNovikovSeries.coefficient_sub, OneVarNovikovSeries.coefficient_monomial]
-    rcases (show d ≤ 0 from hd).lt_or_eq with hlt | rfl
-    · rw [ite_eq_right hlt.ne, sub_zero]
-      exact (OneVarNovikovSeries.mem_filtration _ _).mp h_filt d hlt
-    · rw [ite_eq_left rfl, sub_eq_zero]
-      rfl
-  obtain ⟨ε, hε, hsc⟩ := OneVarNovikovSeries.isPositive_iff_exists_mem_filtration.mp hpos
-  have hfix : frobenius Λ c = c :=
-    (frobenius_fixed_points (Λ := Λ) c).mpr ⟨s.coeff 0, rfl⟩
-  have hgrowth : Filter.Tendsto (fun k : ℕ => Λ ^ k * ε) Filter.atTop Filter.atTop :=
-    Filter.Tendsto.atTop_mul_const hε (tendsto_pow_atTop_atTop_of_one_lt hΛ1.out)
-  change Filter.Tendsto _ _ (nhds c)
-  rw [← Filter.tendsto_sub_const_iff c, sub_self,
-    OneVarNovikovSeries.hasBasis_nhds_zero.tendsto_right_iff]
-  intro D _
-  refine (hgrowth.eventually_ge_atTop D).mono fun k hk => ?_
-  have h := frobenius_iterate_filtration (Λ := Λ) (s - c) ε hsc k
-  rw [iterate_map_sub, Function.iterate_fixed hfix] at h
-  exact filtration_mono hk h
 
 /-- For a series in `S` vanishing below degree 0, the constant series with its
 degree-0 coefficient also lies in `S`. -/
@@ -162,11 +110,8 @@ private lemma FrobeniusLimitHyp.shift_mem {S : Submodule A (RealNovikovSeries M�
 private lemma FrobeniusLimitHyp.monomial_mem {S : Submodule A (RealNovikovSeries M₀)}
     (hS : FrobeniusLimitHyp (Λ := Λ) S) (d : Unit → (⊤ : AddSubgroup ℝ))
     {m : M₀} (hm : m ∈ constantTermSubmodule S) : NovikovSeries.monomial m d ∈ S := by
-  have h := hS.shift_mem d (s := NovikovSeries.monomial m 0) hm
-  change NovikovSeries.convolution (NovikovSeries.monomial (1 : A) d) (NovikovSeries.monomial m 0)
-    (Novikov.smulAddHom (A := A) (M := M₀)) ∈ S at h
-  rw [NovikovSeries.monomial_convolution_monomial, add_zero] at h
-  simpa only [Novikov.smulAddHom, _root_.smulAddHom_apply, one_smul] using h
+  simpa only [NovikovSeries.monomial_smul_monomial, add_zero, one_smul] using
+    hS.shift_mem d (s := NovikovSeries.monomial m 0) hm
 
 /-- Every monomial `(s.coeff d) • t^d` of a series `s` lying in
 `submoduleSeries (constantTermSubmodule S)`
@@ -183,8 +128,8 @@ private lemma coeff_mem_of_mem_filtration (S : Submodule A (RealNovikovSeries M�
     (d : Unit → (⊤ : AddSubgroup ℝ)) (hf : s ∈ filtration (⊤ : AddSubgroup ℝ) M₀ (d () : ℝ)) :
     s.coeff d ∈ constantTermSubmodule S := by
   let t : RealNovikovSeries M₀ := NovikovSeries.monomial (1 : A) (-d) • s
-  have hval (e : Unit → (⊤ : AddSubgroup ℝ)) : t.coeff e = s.coeff (d + e) := by
-    have h := NovikovSeries.monomial_convolution (1 : A) s Novikov.smulAddHom (-d) (d + e)
+  have hval (e : Unit → (⊤ : AddSubgroup ℝ)) : t e = s (d + e) := by
+    have h := NovikovSeries.monomial_convolution (1 : A) s (smulAddHom A M₀) (-d) (d + e)
     rw [neg_add_cancel_left] at h
     exact h.trans (one_smul A (s.coeff (d + e)))
   have ht : t ∈ filtration (⊤ : AddSubgroup ℝ) M₀ 0 := by
@@ -192,19 +137,10 @@ private lemma coeff_mem_of_mem_filtration (S : Submodule A (RealNovikovSeries M�
     rw [hval]
     exact hf (d + e) (add_lt_of_neg_right (d () : ℝ) he)
   have h := const_coeff_mem_S S hS t (hS.shift_mem (-d) hs) ht
-  rw [hval, add_zero] at h
+  rw [NovikovSeries.coeff_apply, hval, add_zero] at h
   exact h
 
-/-- The finite sum of all terms of `s` strictly below `D`. -/
-private noncomputable def sumBelow (s : RealNovikovSeries M₀) (D : ℝ) : RealNovikovSeries M₀ :=
-  ∑ d ∈ (finite_support_below s D).toFinset, NovikovSeries.monomial (s.coeff d) d
-
-private lemma coeff_sumBelow (s : RealNovikovSeries M₀) (D : ℝ) (d : Unit → (⊤ : AddSubgroup ℝ)) :
-    (sumBelow s D).coeff d = if (d () : ℝ) < D then s.coeff d else 0 := by
-  simp only [sumBelow, NovikovSeries.coeff_sum, NovikovSeries.coeff_monomial]
-  rw [Finset.sum_ite_eq _ d s.coeff]
-  by_cases h : s.coeff d = 0 <;> simp [h]
-
+open OneVarNovikovSeries in
 /-- Every coefficient of an element of `S` gives a constant series in `S`.
 At the least counterexample, subtracting all lower terms leaves an element of `S`
 whose leading coefficient can be extracted by the Frobenius limit. -/
@@ -221,22 +157,15 @@ lemma coeff_mem_S (S : Submodule A (RealNovikovSeries M₀)) (hS : FrobeniusLimi
   change s.coeff d ∈ constantTermSubmodule S
   by_contra hd
   obtain ⟨e, he, hmin⟩ := hbad.exists_min_unit ⟨d, hd⟩
-  have hsum : sumBelow s (e () : ℝ) ∈ S := by
-    unfold sumBelow
-    apply S.sum_mem
-    intro f hf
-    apply hS.monomial_mem
+  have hsum : truncLT (e () : ℝ) s ∈ S := by
+    rw [truncLT_eq_sum]
+    refine S.sum_mem fun f hf => hS.monomial_mem (oneVarExponent f) ?_
     by_contra h
-    have hlt : (f () : ℝ) < (e () : ℝ) :=
-      ((finite_support_below s (e () : ℝ)).mem_toFinset.mp hf).2
-    exact hlt.not_ge (hmin f h)
-  have hrest : s - sumBelow s (e () : ℝ) ∈ filtration (⊤ : AddSubgroup ℝ) M₀ (e () : ℝ) := by
-    intro f hf
-    change s.coeff f - (sumBelow s (e () : ℝ)).coeff f = 0
-    rw [coeff_sumBelow, ite_eq_left hf, sub_self]
-  have h := coeff_mem_of_mem_filtration S hS _ (S.sub_mem hs hsum) e hrest
-  change s.coeff e - (sumBelow s (e () : ℝ)).coeff e ∈ constantTermSubmodule S at h
-  rw [coeff_sumBelow, ite_eq_right (lt_irrefl _), sub_zero] at h
+    exact ((Set.Finite.mem_toFinset _).mp hf).2.not_ge (hmin (oneVarExponent f) h)
+  have h := coeff_mem_of_mem_filtration S hS _ (S.sub_mem hs hsum) e
+    (sub_truncLT_mem_filtration _ s)
+  change s e - (truncLT (e () : ℝ) s).coefficient (e ()) ∈ constantTermSubmodule S at h
+  rw [coefficient_truncLT, ite_eq_right (lt_irrefl _), sub_zero] at h
   exact he h
 
 /--
@@ -250,18 +179,9 @@ lemma frobenius_limit (S : Submodule A (RealNovikovSeries M₀))
   · intro s hs d
     exact coeff_mem_S (Λ := Λ) S hS s hs d
   · intro s hs
-    have hmem (D : ℝ) : sumBelow s D ∈ S := by
-      unfold sumBelow
-      exact S.sum_mem fun d _ => monomial_mem_S S hS s hs d
-    have ht : Filter.Tendsto (sumBelow s) Filter.atTop (nhds s) := by
-      rw [← Filter.tendsto_sub_const_iff s, sub_self,
-        (filtrationBasis (⊤ : AddSubgroup ℝ) M₀).nhds_zero_hasBasis.tendsto_right_iff]
-      rintro V ⟨D, rfl⟩
-      refine (Filter.eventually_ge_atTop D).mono ?_
-      intro E hE d hd
-      change (sumBelow s E).coeff d - s.coeff d = 0
-      rw [coeff_sumBelow, ite_eq_left (lt_of_lt_of_le hd hE), sub_self]
-    exact hS.closed.mem_of_tendsto ht (Filter.Eventually.of_forall hmem)
+    apply hS.closed.mem_of_tendsto (OneVarNovikovSeries.hasSum_monomial s)
+    exact Filter.Eventually.of_forall fun _ =>
+      S.sum_mem fun d _ => monomial_mem_S S hS s hs (oneVarExponent d)
 
 end FrobeniusLimit
 

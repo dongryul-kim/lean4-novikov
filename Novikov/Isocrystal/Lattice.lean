@@ -6,6 +6,10 @@ public import Novikov.Isocrystal.Equiv
 public import Novikov.Isocrystal.Constant -- shake: keep (direct API dependency)
 public import Novikov.Isocrystal.Injective.Submodule -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Exact -- shake: keep (exactness of coefficient maps)
+import Novikov.Series.Map -- shake: keep (coefficientwise linear maps)
+public import Novikov.Series.Module -- shake: keep (lmapNovikov)
+import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
 public import Novikov.Series.Projective -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar.Basic -- shake: keep (constant coefficient splitting)
 
@@ -42,14 +46,14 @@ variable {M : NovikovIsocrystal (Λ := Λ) A}
 private noncomputable def fixedGeneratorMap {n : ℕ} (m : Fin n → M.M) :
     RealNovikovSeries (Fin n → A) →ₗ[RealNovikovSeries A] M.M :=
   (Fintype.linearCombination (RealNovikovSeries A) m).comp
-    (novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n)
+    (novikovPiEquiv (A := A) (P := fun _ : Fin n => A) (ι := Unit)
       (⊤ : AddSubgroup ℝ)).toLinearMap
 
 private lemma fixedGeneratorMap_frobenius {n : ℕ} (m : Fin n → M.M)
     (hm : ∀ i, M.frobeniusEquiv (m i) = m i) (x : RealNovikovSeries (Fin n → A)) :
     fixedGeneratorMap m (frobenius Λ x) = M.frobeniusEquiv (fixedGeneratorMap m x) := by
   classical
-  let e := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n) (⊤ : AddSubgroup ℝ)
+  let e := novikovPiEquiv (A := A) (P := fun _ : Fin n => A) (ι := Unit) (⊤ : AddSubgroup ℝ)
   change Fintype.linearCombination (RealNovikovSeries A) m (e (frobenius Λ x)) =
     M.frobeniusEquiv (Fintype.linearCombination (RealNovikovSeries A) m (e x))
   simp only [Fintype.linearCombination_apply, map_sum]
@@ -66,7 +70,7 @@ private lemma fixedGeneratorMap_surjective {n : ℕ} (L : M.Lattice)
   classical
   let q := fixedGeneratorMap (fun i => (m i : M.M))
   have hm_range (i : Fin n) : (m i : M.M) ∈ LinearMap.range q := by
-    let π := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n)
+    let π := novikovPiEquiv (A := A) (P := fun _ : Fin n => A) (ι := Unit)
       (⊤ : AddSubgroup ℝ)
     refine ⟨π.symm (Pi.single i 1), ?_⟩
     change Fintype.linearCombination (RealNovikovSeries A)
@@ -160,7 +164,7 @@ private lemma fixedGeneratorKernelZero_finite_projective {n : ℕ}
     have hx : q (x : RealNovikovSeries (Fin n → A)) = 0 := x.property
     change (x : RealNovikovSeries (Fin n → A)) - s (q x) = x
     rw [hx, map_zero, sub_zero]
-  let π := novikovPiEquiv (A := A) (M := A) (ι := Unit) (ι' := Fin n)
+  let π := novikovPiEquiv (A := A) (P := fun _ : Fin n => A) (ι := Unit)
     (⊤ : AddSubgroup ℝ)
   let qPi : (Fin n → R) →ₗ[R] M.M :=
     Fintype.linearCombination R mM

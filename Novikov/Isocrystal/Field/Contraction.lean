@@ -3,7 +3,9 @@ module
 public import Novikov.Series.Frobenius
 public import Novikov.Series.Field
 import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
-import Novikov.Series.OneVar -- shake: keep (filtration)
+import Novikov.Series.OneVar -- shake: keep (filtration topology)
+public import Novikov.Series.OneVar.Filtration -- shake: keep (filtration depths)
+import Mathlib.Algebra.Group.Subgroup.Finite
 import Novikov.Series.OneVar.Basic -- shake: keep (coefficients and positivity)
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Basic
@@ -184,7 +186,7 @@ lemma contractionOperator_estimate (Λ : ℝ) [hΛ1 : Fact (Λ > 1)] (K : Type*)
       filtration_mul_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_add2 h_term1 (by
           simpa [mul_zero] using hF_iter_filt (a i) 0 (ha i) q)
     -- Lower the threshold from `Λ^p·D` to `Λ·D`
-    exact filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) hΛpow_ineq h_term2
+    exact filtration_antitone hΛpow_ineq h_term2
   exact AddSubgroup.sum_mem _ (fun i _ => h_term i)
 
 /-- Iterating the contraction operator from `1` gives a Cauchy sequence. -/
@@ -224,7 +226,7 @@ private lemma cauchySeq_contractionOperator_iterate (n : ℕ) (a : Fin n → Rea
     refine ⟨N, fun n hn => ?_⟩
     have h_bound : D ≤ Λ ^ n * ε :=
       (div_le_iff₀ hε_pos).mp (hN.le.trans (pow_le_pow_right₀ hΛ.le hn))
-    exact filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) h_bound (h_step n)
+    exact filtration_antitone h_bound (h_step n)
   exact cauchySeq_of_succ_diff_filtration b_seq h_succ
 
 /-- If all `a_i` lie in the `0`-filtration, `g(1)` is in the `0`-filtration,
@@ -330,12 +332,7 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
           frobeniusRingHom_iter_filt0 (b_seq m) ih (n - i.val)
         have h_Fa : F^[n - 1 - i.val] (a i) ∈ filtration (⊤ : AddSubgroup ℝ) K 0 :=
           frobeniusRingHom_iter_filt0 (a i) (ha i) (n - 1 - i.val)
-        have h_AB : (algebraMap K (RealNovikovSeries K) ((c : K)⁻¹)) ^ (n - i.val) *
-            (F^[n - i.val] (b_seq m)) ∈ filtration (⊤ : AddSubgroup ℝ) K 0 := by
-          have htemp := filtration_mul (D₁ := 0) (D₂ := 0) (Set.mul_mem_mul h_cinv h_Fx)
-          refine filtration_mono (D₁ := 0) (D₂ := 0 + 0) (by norm_num) htemp
-        have htemp := filtration_mul (D₁ := 0) (D₂ := 0) (Set.mul_mem_mul h_AB h_Fa)
-        refine filtration_mono (D₁ := 0) (D₂ := 0 + 0) (by norm_num) htemp
+        exact mul_mem_filtration_zero (mul_mem_filtration_zero h_cinv h_Fx) h_Fa
       refine AddSubgroup.sum_mem (filtration (⊤ : AddSubgroup ℝ) K 0)
         (t := Finset.univ) (fun i hi => h_term i)
   have hb_seq_zero (m : ℕ) : b_seq m 0 = 1 := by
@@ -394,7 +391,7 @@ lemma contractionOperator_fixed (n : ℕ) (a : Fin n → RealNovikovSeries K)
           D = 1 * D := (one_mul D).symm
           _ ≤ Λ * D := mul_le_mul_of_nonneg_right hΛ hD_pos
       have h_g_diff' : b_seq (N + 1) - g b ∈ filtration (⊤ : AddSubgroup ℝ) K D :=
-        filtration_mono (Γ := (⊤ : AddSubgroup ℝ)) (A := K) hΛD_ge_D h_g_diff
+        filtration_antitone hΛD_ge_D h_g_diff
       have h_gb_diff : g b - b ∈ filtration (⊤ : AddSubgroup ℝ) K D := by
         have : g b - b = -(b_seq (N + 1) - g b) + (b_seq (N + 1) - b) := by abel
         rw [this]

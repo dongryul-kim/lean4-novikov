@@ -7,12 +7,19 @@ public import Blueprint.Statements
 public import Novikov.LinearAlgebra.Split
 public import Novikov.Topology.CanonicalModule
 public import Novikov.Series.Basic
+public import Novikov.Series.Convolution
 public import Novikov.Series.Exact
 public import Novikov.Series.Field
 public import Novikov.Series.Finite
+public import Novikov.Series.Map
 public import Novikov.Series.Module
-public import Novikov.Series.Multiplication
+public import Novikov.Series.Module.BaseChange
 public import Novikov.Series.OneVar
+public import Novikov.Series.OneVar.Basic
+public import Novikov.Series.OneVar.Filtration
+public import Novikov.Series.OneVar.Module
+public import Novikov.Series.OneVar.Truncation
+public import Novikov.Series.PowerSeries
 public import Novikov.Series.Projective
 public import Novikov.Series.Ring
 public import Novikov.Series.Substitute
@@ -89,7 +96,7 @@ $`f(a)=b`. Thus the image equals the kernel.
 
 :::defn "def:novikov_multiplication"
 %%%
-lean := [Novikov.NovikovSeries.convolution]
+lean := [Novikov.NovikovSeries.convolution, Novikov.NovikovSeries.monomial_convolution_monomial]
 uses := ["def:novikov_series"]
 %%%
 *(Convolution of Novikov series)*
@@ -158,16 +165,18 @@ and distributivity of the underlying module $`M` over $`A`.
 
 :::thm "thm:novikov_base_change"
 %%%
-lean := [Novikov.novikovModuleBaseChangeEquiv]
+lean := [Novikov.isBaseChange_toNovikovSeriesLinear, Novikov.novikovModuleBaseChangeEquiv]
 uses := ["thm:novikov_module", "lem:novikov_exact"]
 %%%
 *(Base change for Novikov series)*
 
-Let $`M` be a finitely presented $`A`-module. The natural map
+Let $`A` be a commutative ring, $`M` a finitely presented $`A`-module, and
+$`B=A((\underline{t}^\Gamma))`. The constant-series map $`m\mapsto m\underline{t}^0`
+exhibits $`M((\underline{t}^\Gamma))` as the base change of $`M` from $`A` to $`B`. That is,
+the following map is an isomorphism of $`B`-modules:
 
-$$`M \otimes_A A((t_1^\Gamma, \dotsc, t_n^\Gamma)) \to M((t_1^\Gamma, \dotsc, t_n^\Gamma))`
-
-is an isomorphism of $`A((t_1^\Gamma, \dotsc, t_n^\Gamma))`-modules.
+$$`B\otimes_A M\longrightarrow M((\underline{t}^\Gamma)),\qquad
+f\otimes m\longmapsto f\cdot(m\underline{t}^0).`
 :::
 
 :::proof "thm:novikov_base_change"
@@ -176,14 +185,9 @@ Choose a finite presentation
 $$`A^m\longrightarrow A^n\longrightarrow M\longrightarrow0.`
 
 Applying Novikov series gives a right exact sequence by {bpref "lem:novikov_exact"}[];
-tensoring with $`A((\underline{t}^\Gamma))` gives another right exact sequence. The natural
-base-change maps form a commutative diagram between these sequences, and they are isomorphisms
-on the two finite free modules. Consequently the two rightmost terms are the cokernels of the
-same map under these identifications. The induced map
-
-$$`M\otimes_A A((\underline{t}^\Gamma)) \longrightarrow M((\underline{t}^\Gamma))`
-
-is therefore an isomorphism.
+tensoring on the left with $`B` over $`A` gives another. The natural base-change maps form a
+commutative diagram between these sequences. On the two finite free modules they are
+isomorphisms by taking coordinates. The induced map on cokernels is therefore an isomorphism.
 :::
 
 :::defn "def:novikov_substitute"
@@ -206,14 +210,22 @@ $`f_\ast`.
 
 :::thm "thm:novikov_substitute_functorial"
 %%%
-lean := [Novikov.substitute_id, Novikov.substitute_comp, Novikov.substituteRingHom]
-uses := ["def:novikov_substitute", "thm:novikov_ring"]
+lean := [
+  Novikov.substitute_id,
+  Novikov.substitute_comp,
+  Novikov.substitute_convolution,
+  Novikov.substituteRingHom,
+  Novikov.substitute_smul,
+  Novikov.substituteLinearMap
+]
+uses := ["def:novikov_substitute", "thm:novikov_module"]
 %%%
 *(Functoriality of substitution)*
 
 Substitution is functorial with respect to maps of finite variable sets. That is,
-$`\text{id}_*=\text{id}` and $`(g\circ f)_*=g_*\circ f_*`. Furthermore, if $`A` is a
-commutative ring, then $`f_*` is a ring homomorphism.
+$`\text{id}_*=\text{id}` and $`(g\circ f)_*=g_*\circ f_*`. Substitution commutes with
+convolution by any biadditive coefficient map. In particular, it is a ring homomorphism on
+scalar series and a semilinear map on module-valued series.
 :::
 
 :::proof "thm:novikov_substitute_functorial"
@@ -229,13 +241,42 @@ $`s_i=s'_{f(i)}`; this proves the Novikov condition for the substituted series.
 
 The identities $`(\mathrm{id})_{!}=\mathrm{id}` and $`(g\circ f)_{!}=g_{!}\circ f_{!}` prove
 functoriality after regrouping the finite coefficient sums. Finally,
-$`f_{!}(d+e)=f_{!}d+f_{!}e`, so the same finite-sum reindexing shows that substitution
-preserves convolution and hence defines a ring homomorphism.
+$`f_{!}(d+e)=f_{!}d+f_{!}e`. For each target exponent, group the contributing pairs first
+by their sum or first by their two images under $`f_{!}`. Biadditivity identifies the two
+finite sums, proving compatibility with convolution.
 :::
 
 # One-variable Novikov series
 
-When there is a single variable $`t`, we give $`A((t^\Gamma))` a topology.
+:::lem "lem:novikov_leading_terms"
+%%%
+lean := [
+  Novikov.OneVarNovikovSeries.isLeast_minExponent,
+  Novikov.OneVarNovikovSeries.leadingCoeff_ne_zero,
+  Novikov.OneVarNovikovSeries.coefficient_mul_minExponent_add_minExponent,
+  Novikov.OneVarNovikovSeries.minExponent_mul,
+  Novikov.OneVarNovikovSeries.leadingCoeff_mul,
+  Novikov.OneVarNovikovSeries.instIsDomain
+]
+uses := ["thm:novikov_ring"]
+%%%
+*(Leading terms of one-variable Novikov series)*
+
+Let $`A` be a commutative ring. Every nonzero $`f\in A((t^\Gamma))` has a least supported
+exponent $`v(f)` and a nonzero leading coefficient $`\operatorname{lc}(f)=f_{v(f)}`.
+If $`A` is an integral domain, then so is $`A((t^\Gamma))`, and for nonzero $`f,g` we have
+
+$$`v(fg)=v(f)+v(g),\qquad
+\operatorname{lc}(fg)=\operatorname{lc}(f)\operatorname{lc}(g).`
+:::
+
+:::proof "lem:novikov_leading_terms"
+Choose any exponent in the support of $`f`. Only finitely many supported exponents lie below
+it, so the support has a least element. In the convolution of $`f` and $`g`, no pair of
+supported exponents sums to less than $`v(f)+v(g)`, and only $`(v(f),v(g))` attains this
+sum. Its coefficient is $`\operatorname{lc}(f)\operatorname{lc}(g)`, which is nonzero over
+an integral domain. This proves both formulas and rules out zero divisors.
+:::
 
 :::defn "def:novikov_filtration"
 %%%
@@ -252,7 +293,12 @@ series $`f = \sum_{d \in \Gamma} a_d t^d` such that $`a_d = 0` for all $`d < D`.
 %%%
 lean := [
   Novikov.OneVarNovikovSeries.instNonarchimedeanAddGroup,
-  Novikov.instCompleteSpaceOneVarNovikovSeries,
+  Novikov.OneVarNovikovSeries.instCompleteSpace,
+  Novikov.OneVarNovikovSeries.tendsto_iff,
+  Novikov.OneVarNovikovSeries.tendsto_truncLT,
+  Novikov.OneVarNovikovSeries.hasSum_monomial,
+  Novikov.OneVarNovikovSeries.continuous_convolution,
+  Novikov.OneVarNovikovSeries.continuous_smul_series,
   Novikov.OneVarNovikovSeries.instNonarchimedeanRing
 ]
 uses := ["def:novikov_filtration", "thm:novikov_ring"]
@@ -261,8 +307,10 @@ uses := ["def:novikov_filtration", "thm:novikov_ring"]
 
 If $`A` is an abelian group, the collection of filtration subgroups $`\{F_D A((t^\Gamma))\}_{D
 \in \mathbb{R}}` forms a filter basis for a topology on $`A((t^\Gamma))`. Under this topology,
-$`A((t^\Gamma))` is a complete topological abelian group. Furthermore, if $`A` is a commutative
-ring, then $`A((t^\Gamma))` is a topological ring.
+$`A((t^\Gamma))` is a complete topological abelian group. Each series is the unconditional
+sum of its monomials. Convolution by any biadditive map of abelian groups is jointly
+continuous. In particular, if $`A` is a ring and $`M` an $`A`-module, then $`A((t^\Gamma))`
+is a topological ring and $`M((t^\Gamma))` is a topological module over it.
 :::
 
 :::proof "thm:novikov_topology"
@@ -278,19 +326,47 @@ bound. Its support there is therefore contained in the support of an existing No
 and is finite. Thus $`a=(a_d)` is a Novikov series, and the same coefficient-stability argument
 shows that $`\mathcal F` converges to $`a`.
 
-Finally, $`F_{D_1}F_{D_2}\subseteq F_{D_1+D_2}`. Every series belongs to some filtration level.
+For every $`D`, there are only finitely many nonzero terms of a series below $`D`. Every
+finite partial sum containing those terms agrees with the series modulo $`F_D`. This proves
+unconditional convergence and, in particular, convergence of the truncations.
+
+Finally, write juxtaposition for convolution. Then $`F_{D_1}F_{D_2}\subseteq F_{D_1+D_2}`,
+and every series belongs to some filtration level.
 Given $`x,y` and a target neighborhood $`F_D`, choose sufficiently high filtration levels for
 perturbations $`u,v` so that $`xv`, $`uy`, and $`uv` all lie in $`F_D`; then
 
 $$`(x+u)(y+v)-xy=xv+uy+uv\in F_D.`
 
-This proves continuity of multiplication and makes the Novikov ring a topological ring.
+This proves joint continuity, including for multiplication and scalar action.
+:::
+
+:::lem "lem:novikov_finite_products"
+%%%
+lean := [Novikov.novikovPiContinuousLinearEquiv]
+uses := ["thm:novikov_module", "thm:novikov_topology"]
+%%%
+*(Finite products of coefficient modules)*
+
+Let $`A` be a commutative ring and $`(M_i)_{i\in I}` a finite family of $`A`-modules. Taking
+coordinates of each coefficient gives an $`A((t^\Gamma))`-linear homeomorphism
+
+$$`\left(\prod_{i\in I}M_i\right)((t^\Gamma))\xrightarrow{\sim}
+\prod_{i\in I}M_i((t^\Gamma)),`
+
+where the right side carries the product topology.
+:::
+
+:::proof "lem:novikov_finite_products"
+Assembling the coefficients coordinatewise gives the inverse: below each cutoff the support
+is a finite union of finite sets. Scalar multiplication acts by convolution in each coordinate.
+The map sends $`F_D` onto $`\prod_i F_D M_i((t^\Gamma))`. These products form a neighborhood
+basis at zero since finitely many cutoffs admit a common upper bound.
 :::
 
 :::thm "thm:novikov_field"
 %%%
 lean := [Novikov.OneVarNovikovSeries.instField]
-uses := ["thm:novikov_topology"]
+uses := ["lem:novikov_leading_terms", "thm:novikov_topology"]
 %%%
 *(One-variable Novikov series form a field)*
 
@@ -299,9 +375,9 @@ one-variable Novikov series $`A((t^\Gamma))` is a field.
 :::
 
 :::proof "thm:novikov_field"
-The Novikov condition gives every nonzero series $`f` a minimum degree $`d` and a nonzero
-leading coefficient $`a=f_d`. Because $`\Gamma` is a subgroup, the monomial $`t^{-d}` is
-available. Normalize $`f` by setting
+For $`f\ne 0`, let $`d=v(f)` and $`a=\operatorname{lc}(f)\ne 0` as in
+{bpref "lem:novikov_leading_terms"}[]. Because $`\Gamma` is a subgroup, the monomial
+$`t^{-d}` is available. Normalize $`f` by setting
 
 $$`h=a^{-1}t^{-d}f,\qquad g=1-h.`
 
@@ -312,6 +388,32 @@ $`\sum_{n\ge0}g^n` summable. The identity
 $$`(1-g)\sum_{n\ge0}g^n=1`
 
 shows that $`a^{-1}t^{-d}\sum_{n\ge0}g^n` is an inverse of $`f`.
+:::
+
+:::prop "prop:novikov_power_series_units"
+%%%
+lean := [
+  Novikov.RealNovikovPowerSeries.constantCoeff_surjective,
+  Novikov.RealNovikovPowerSeries.positiveIdeal_le_jacobson,
+  Novikov.RealNovikovPowerSeries.isUnit_iff_constantCoeff,
+  Novikov.RealNovikovPowerSeries.quotientPositiveIdealEquiv
+]
+uses := ["thm:novikov_topology"]
+%%%
+*(Units of real Novikov power series)*
+
+Let $`A` be a commutative ring and $`P=F_0 A((t^{\mathbb{R}}))`. Taking the constant
+coefficient identifies the quotient of $`P` by the ideal of strictly positive series with
+$`A`. This ideal lies in the Jacobson radical of $`P`, and an element of $`P` is a unit
+exactly when its constant coefficient is a unit in $`A`. In particular, $`P` is local if
+$`A` is local.
+:::
+
+:::proof "prop:novikov_power_series_units"
+The constant series give a section of the constant coefficient homomorphism, whose kernel
+consists of strictly positive series. For any such series $`x` and any $`y\in P`, the
+geometric series in $`xy` converges in $`P` and inverts $`1-xy`. Thus the kernel lies in the
+Jacobson radical, so units lift from the quotient and maximal ideals correspond.
 :::
 
 # Canonical module topology
@@ -451,7 +553,11 @@ $`M`.
 :::lem "lem:finite_presentation_real_novikov_series"
 %%%
 lean := [Novikov.module_finitePresentation_of_realNovikovSeries]
-uses := ["lem:finite_generation_real_novikov_series", "lem:novikov_exact", "thm:novikov_module"]
+uses := [
+  "lem:finite_generation_real_novikov_series",
+  "lem:novikov_exact",
+  "lem:novikov_finite_products"
+]
 %%%
 *(Finite presentation from real Novikov series)*
 
@@ -469,11 +575,13 @@ Projectivity of $`\widetilde M` splits $`\widetilde p`, so $`K((t^{\mathbb{R}}))
 projective direct summand of $`R^m`.
 
 Every $`R`-linear functional on this kernel extends along the direct-summand projection to a
-functional on $`R^m`. Functionals on the finite free module $`R^m` are continuous, and the
-standard coefficientwise identification $`(A^m)((t^{\mathbb{R}}))\cong R^m` is a homeomorphism.
-Thus the continuity hypothesis of {bpref "lem:finite_generation_real_novikov_series"}[] holds
-for $`K`. Applying that lemma shows that $`K` is finitely generated, so $`M` is finitely
-presented.
+functional on $`R^m`. This extension is a finite linear combination of coordinate projections,
+so it is continuous for the product topology. By {bpref "lem:novikov_finite_products"}[], the
+identification $`(A^m)((t^{\mathbb{R}}))\cong R^m` is a homeomorphism. The inclusion of $`K`
+into $`A^m` induces a filtration-preserving map on series, so the original functional is
+continuous.
+Applying {bpref "lem:finite_generation_real_novikov_series"}[] to $`K` shows that it is
+finitely generated, so $`M` is finitely presented.
 :::
 
 :::thm "thm:projective_novikov_series"

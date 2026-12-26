@@ -49,9 +49,9 @@ lemma novikovCosimplicialRing_equalizer_π₂ (x : (realC A).R₂)
       ext i
       fin_cases i <;> simp
     simpa [e, hleft] using heq
-  erw [novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictSecondAxis x) d,
-    Novikov.restrictSecondAxis_apply]
-  exact coeff_eq
+  refine coeff_eq.trans (Eq.trans ?_
+    (novikovCosimplicialRing_π₂_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictSecondAxis x) d).symm)
+  exact if_congr Iff.rfl (Novikov.restrictSecondAxis_apply x (fun _ => d 1)).symm rfl
 
 /-- The second face map `π₂ : R₁ → R₂` as an `R₁`-linear map, where `R₂`
 is an `R₁`-module via `π₂`. -/

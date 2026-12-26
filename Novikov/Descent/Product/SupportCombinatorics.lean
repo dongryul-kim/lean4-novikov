@@ -1,7 +1,7 @@
 module
 
 public import Novikov.Descent.Product.Ring
-import Novikov.Series.Multiplication -- shake: keep (convolution)
+import Novikov.Series.Ring -- shake: keep (support of products)
 public import Novikov.Series.Basic -- shake: keep (direct API dependency)
 public import Novikov.Series.Finite -- shake: keep (direct API dependency)
 public import Mathlib.Data.Set.Finite.Basic
@@ -12,13 +12,10 @@ import Mathlib.Order.SetNotation
 import Mathlib.Tactic.Linarith
 
 /-!
-# Support and range combinatorics for product-field descent
+# Support combinatorics for product-field descent
 
-This file characterizes the coefficientwise image of Novikov series over a
-product ring by uniform finiteness of the fiber-support union.  It then develops
-the support-theoretic and numerical lemmas used by the product-field descent
-estimate, independently of the chosen fiber trivializations and their
-compatibility proof.
+This file develops the support-theoretic and numerical lemmas used by the product-field
+descent estimate. For the coefficientwise image criterion see `Novikov.Series.Product`.
 -/
 
 @[expose] public section
@@ -33,95 +30,6 @@ noncomputable section
 universe u v
 
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
-
-section CoefficientwiseRange
-
-variable [AddSubmonoidClass S ℝ]
-variable {ι : Type*} [Fintype ι]
-variable {I : Type u} (K : I → Type v) [∀ i, CommRing (K i)]
-
-/-- The union of the supports of a family of Novikov series over the factors of a
-product ring. -/
-def coeffwiseSupportUnion (x : ∀ i, NovikovSeries Γ ι (K i)) : Set (ι → Γ) :=
-  {d | ∃ i, (x i).coeff d ≠ 0}
-
-/-- A family of fiberwise Novikov series lies in the coefficientwise image if it
-comes from a single Novikov series over the product coefficient ring. -/
-def InCoeffwiseRange (x : ∀ i, NovikovSeries Γ ι (K i)) : Prop :=
-  ∃ y : NovikovSeries Γ ι (∀ i, K i), coeffwisePiRingHom K y = x
-
-/-- Noncomputable lift of a family in the coefficientwise range. -/
-noncomputable def coeffwiseRangeLift (x : ∀ i, NovikovSeries Γ ι (K i))
-    (hx : InCoeffwiseRange K x) : NovikovSeries Γ ι (∀ i, K i) :=
-  Classical.choose hx
-
-@[simp]
-lemma coeffwiseRangeLift_spec (x : ∀ i, NovikovSeries Γ ι (K i))
-    (hx : InCoeffwiseRange K x) :
-    coeffwisePiRingHom K (coeffwiseRangeLift K x hx) = x :=
-  Classical.choose_spec hx
-
-/-- If the union of the fiber supports is Novikov-finite, then the family comes
-from a Novikov series over the product ring. -/
-private lemma inCoeffwiseRange_of_isNovikovFinite_supportUnion
-    (x : ∀ i, NovikovSeries Γ ι (K i))
-    (hx : IsNovikovFinite (coeffwiseSupportUnion K x)) :
-    InCoeffwiseRange K x := by
-  let yFun : (ι → Γ) → (∀ i, K i) := fun d i => (x i).coeff d
-  have hy : IsNovikovSeries yFun := by
-    refine hx.subset ?_
-    intro d hd
-    change yFun d ≠ 0 at hd
-    by_contra hnot
-    change ¬ ∃ i, (x i).coeff d ≠ 0 at hnot
-    simp only [not_exists, not_ne_iff] at hnot
-    exact hd (funext hnot)
-  refine ⟨⟨yFun, hy⟩, ?_⟩
-  ext i d
-  rfl
-
-/-- Any family in the coefficientwise range has Novikov-finite union support. -/
-private lemma isNovikovFinite_supportUnion_of_inCoeffwiseRange
-    {x : ∀ i, NovikovSeries Γ ι (K i)} (hx : InCoeffwiseRange K x) :
-    IsNovikovFinite (coeffwiseSupportUnion K x) := by
-  rcases hx with ⟨y, hy⟩
-  refine y.isNovikovFinite_support.subset ?_
-  intro d hd
-  rcases hd with ⟨i, hi⟩
-  have hcomp : ((coeffwiseEvalRingHom K i y).coeff d) = (x i).coeff d := by
-    change ((coeffwisePiRingHom K y) i).coeff d = (x i).coeff d
-    exact congrArg (fun z => (z i).coeff d) hy
-  intro hy0
-  apply hi
-  rw [← hcomp]
-  simp [coeffwiseEvalRingHom, mapRingHom_apply, hy0]
-
-/-- A family of fiber Novikov series is in the coefficientwise image iff its union
-support is Novikov-finite. -/
-lemma inCoeffwiseRange_iff_isNovikovFinite_supportUnion
-    (x : ∀ i, NovikovSeries Γ ι (K i)) :
-    InCoeffwiseRange K x ↔ IsNovikovFinite (coeffwiseSupportUnion K x) :=
-  ⟨isNovikovFinite_supportUnion_of_inCoeffwiseRange K,
-    inCoeffwiseRange_of_isNovikovFinite_supportUnion K x⟩
-
-lemma inCoeffwiseRange_finset_sum {α : Type*} (s : Finset α)
-    (x : α → ∀ i, NovikovSeries Γ ι (K i))
-    (hx : ∀ a, InCoeffwiseRange K (x a)) :
-    InCoeffwiseRange K (fun i => (∑ a ∈ s, x a i)) := by
-  refine ⟨(∑ a ∈ s, coeffwiseRangeLift K (x a) (hx a)), ?_⟩
-  ext i d
-  simp
-
-/-- Multiplication by a series that already comes from the product coefficient
-ring preserves the coefficientwise range. -/
-lemma inCoeffwiseRange_mul_left (a : NovikovSeries Γ ι (∀ i, K i))
-    {x : ∀ i, NovikovSeries Γ ι (K i)} (hx : InCoeffwiseRange K x) :
-    InCoeffwiseRange K (fun i => coeffwiseEvalRingHom K i a * x i) := by
-  refine ⟨a * coeffwiseRangeLift K x hx, ?_⟩
-  rw [map_mul, coeffwiseRangeLift_spec]
-  rfl
-
-end CoefficientwiseRange
 
 /-- A finite family of predicates with lower bounds admits one common lower
 bound. -/
@@ -161,29 +69,6 @@ private lemma lower_bound_of_transition_relation {I J : Type*}
   have hDx : D ≤ x := hDmin x j hx
   rw [hp1] at hC
   linarith
-
-/-- In one exponent variable, Novikov finiteness follows from finiteness below
-each strict cutoff. -/
-private lemma isNovikovFinite_unit_of_finite_below
-    {T : Set (Unit → Γ)}
-    (h : ∀ C : ℝ, {d ∈ T | (d () : ℝ) < C}.Finite) :
-    IsNovikovFinite T := by
-  intro s hs C
-  refine Set.Finite.subset (h (C / s ())) ?_
-  intro d hd
-  rcases hd with ⟨hdT, hdlt⟩
-  refine ⟨hdT, ?_⟩
-  simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton] at hdlt
-  exact (lt_div_iff₀' (hs ())).2 hdlt
-
-/-- In one exponent variable, Novikov finiteness follows from finiteness below
-each closed cutoff. -/
-private lemma isNovikovFinite_unit_of_finite_le
-    {T : Set (Unit → Γ)}
-    (h : ∀ C : ℝ, {d ∈ T | (d () : ℝ) ≤ C}.Finite) :
-    IsNovikovFinite T :=
-  isNovikovFinite_unit_of_finite_below (fun C =>
-    Set.Finite.subset (h C) (fun _ hd => ⟨hd.1, le_of_lt hd.2⟩))
 
 /-- Real-valued support of a one-variable Novikov series. -/
 def oneVarSupportReal {A : Type*} [AddCommGroup A]
@@ -278,10 +163,10 @@ private lemma exists_mul_support_of_sum_coeff_ne
     (a b : J → NovikovSeries Γ ι A) (d : ι → Γ)
     (h : ((∑ k : J, a k * b k) : NovikovSeries Γ ι A).coeff d ≠ 0) :
     ∃ k e q, (a k).coeff e ≠ 0 ∧ (b k).coeff q ≠ 0 ∧ e + q = d := by
-  rw [NovikovSeries.coeff_sum] at h
+  rw [NovikovSeries.coeff_apply, NovikovSeries.coeff_sum] at h
   rcases Finset.exists_ne_zero_of_sum_ne_zero h with ⟨k, _hk_mem, hk_ne⟩
   have hprod_mem : d ∈ ((a k * b k) : NovikovSeries Γ ι A).support := hk_ne
-  have hsub := NovikovSeries.support_convolution_subset (a k) (b k) (AddMonoidHom.mul) hprod_mem
+  have hsub := NovikovSeries.support_mul_subset (a k) (b k) hprod_mem
   rw [Set.mem_add] at hsub
   rcases hsub with ⟨e, he, q, hq, heq⟩
   rw [NovikovSeries.mem_support] at he hq
@@ -306,8 +191,8 @@ lemma forward_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
     ext u
     simp [d2]
   have hπ1_ne : ((realC A).π₁ (g j)).coeff d2 ≠ 0 := by
-    rw [novikovCosimplicialRing_π₁_apply]
-    simp [hd2_zero, hd2_dx, hdx]
+    rw [novikovCosimplicialRing_π₁_apply, ite_eq_left hd2_zero, hd2_dx]
+    exact hdx
   have hval := congrArg (fun z : (realC A).R₂ => z.coeff d2) (hcoord j)
   have hrhs_ne : ((∑ k : J, a j k * (realC A).π₂ (g k)) : (realC A).R₂).coeff d2 ≠ 0 := by
     intro hzero
@@ -356,8 +241,8 @@ lemma inverse_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
     ext u
     simp [d2]
   have hπ2_ne : ((realC A).π₂ (g j)).coeff d2 ≠ 0 := by
-    rw [novikovCosimplicialRing_π₂_apply]
-    simp [hd2_zero, hd2_dy, hdy]
+    rw [novikovCosimplicialRing_π₂_apply, ite_eq_left hd2_zero, hd2_dy]
+    exact hdy
   have hval := congrArg (fun z : (realC A).R₂ => z.coeff d2) (hcoord j)
   have hrhs_ne : ((∑ k : J, b j k * (realC A).π₁ (g k)) : (realC A).R₂).coeff d2 ≠ 0 := by
     intro hzero
@@ -386,17 +271,6 @@ lemma inverse_relation_of_coord_eq {J A : Type*} [Fintype J] [CommRing A]
     have h1 := congrFun heq 1
     have h1' : e 1 = dy () := by simpa [hq1, d2] using h1
     exact congrArg Subtype.val h1'
-
-variable {I : Type u} (K : I → Type v) [∀ i, CommRing (K i)]
-
-/-- A one-variable family of fiber Novikov series lies in the coefficientwise
-range if the union of its fiber supports is finite below each closed cutoff. -/
-lemma inCoeffwiseRange_unit_of_finite_le [AddSubmonoidClass S ℝ]
-    {x : ∀ i, NovikovSeries Γ Unit (K i)}
-    (h : ∀ C : ℝ, {d ∈ coeffwiseSupportUnion K x | (d () : ℝ) ≤ C}.Finite) :
-    InCoeffwiseRange K x := by
-  rw [inCoeffwiseRange_iff_isNovikovFinite_supportUnion]
-  exact isNovikovFinite_unit_of_finite_le h
 
 end
 

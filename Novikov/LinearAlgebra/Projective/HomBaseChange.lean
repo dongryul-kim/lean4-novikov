@@ -2,11 +2,13 @@ module
 
 public import Novikov.LinearAlgebra.Projective.Basic
 public import Novikov.LinearAlgebra.TensorHom
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.Algebra.Algebra.Tower
 import Mathlib.Algebra.Module.LinearMap.Defs
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Contraction
@@ -88,6 +90,27 @@ theorem homBaseChangeEquiv_tmul (s : S) (f : M →ₗ[R] N) :
   homBaseChangeMap_tmul S s f
 
 end HomBaseChange
+
+open TensorProduct.AlgebraTensorModule in
+/-- For a commutative square `C → R → S` and `C → D → S`, the canonical comparison
+conjugates the base change of `r • u.baseChange R` to the base change of `u` through `D`
+scaled by the image of `r` in `S`. -/
+lemma algebraMap_smul_baseChange_baseChange_eq_conjRingEquiv
+    {C D S M : Type*} [CommRing C] [CommRing D] [CommRing S]
+    [Algebra C D] [Algebra C R] [Algebra C S] [Algebra R S] [Algebra D S]
+    [IsScalarTower C D S] [IsScalarTower C R S] [AddCommGroup M] [Module C M]
+    (u : Module.End C M) (r : R) :
+    algebraMap R S r • LinearMap.baseChange S (LinearMap.baseChange D u) =
+      ((cancelBaseChange C R S S M).trans (cancelBaseChange C D S S M).symm).conjRingEquiv
+        (LinearMap.baseChange S (r • LinearMap.baseChange R u)) := by
+  let e := cancelBaseChange C R S S M
+  let e' := cancelBaseChange C D S S M
+  change _ = (e.trans e'.symm).conj _
+  rw [LinearMap.baseChange_smul, ← IsScalarTower.algebraMap_smul S r, map_smul,
+    LinearMap.baseChange_baseChange, LinearMap.baseChange_baseChange]
+  change _ = algebraMap R S r • (e.trans e'.symm).conj (e.symm.conj (LinearMap.baseChange S u))
+  rw [← LinearEquiv.conj_trans, LinearEquiv.trans_apply, LinearEquiv.conj_conj_symm]
+  rfl
 
 /-- Precomposition with the identity is the identity on Hom spaces. -/
 @[simp]

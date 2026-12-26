@@ -123,9 +123,7 @@ $$`M\longrightarrow M_i\xrightarrow{\varepsilon_i^{-1}} R_i^{(1)}\otimes_{K_i}P_
 %%%
 lean := [
   Novikov.coeffwisePiRingHom_injective,
-  Novikov.Descent.coeffwiseSupportUnion,
-  Novikov.Descent.InCoeffwiseRange,
-  Novikov.Descent.inCoeffwiseRange_iff_isNovikovFinite_supportUnion
+  Novikov.mem_range_coeffwisePiRingHom_iff
 ]
 uses := ["def:novikov_series"]
 %%%

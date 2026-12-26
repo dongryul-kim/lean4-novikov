@@ -1,9 +1,8 @@
 module
 
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-public import Novikov.Series.Frobenius
+public import Novikov.Series.Frobenius.Coordinate
 public import Novikov.Series.Substitute
-import Mathlib.Tactic.FieldSimp
 
 /-!
 # Compatibility of coordinate Frobenius with substitution
@@ -19,7 +18,7 @@ public section
 namespace Novikov
 
 variable {Λ : ℝ} [Fact (Λ > 0)]
-variable (A : Type*) [CommRing A]
+variable (A : Type*) [Semiring A]
 
 /-- If `j` is outside the image of `φ`, scaling the `j`-th coordinate does not
 change whether an exponent is the pushforward of an exponent along `φ`. -/
@@ -27,35 +26,17 @@ lemma pushExponents_eq_scaleCoordinate_iff_of_not_mem {ι ι' : Type*} [Fintype 
     [DecidableEq ι'] {φ : ι → ι'} (j : ι') (hj : ∀ i, φ i ≠ j)
     (g : ι → ↥(⊤ : AddSubgroup ℝ)) (d : ι' → ↥(⊤ : AddSubgroup ℝ)) :
     pushExponents φ g = scaleCoordinate (Λ := Λ) j d ↔ pushExponents φ g = d := by
-  constructor
-  · intro h
+  let e := scaleCoordinateAddEquiv (Λ := Λ) j
+  have hfix : e (pushExponents φ g) = pushExponents φ g := by
+    change scaleCoordinate (Λ := Λ) j (pushExponents φ g) = _
     ext k
     by_cases hk : k = j
     · subst k
-      have hpush : pushExponents φ g j = 0 :=
-        pushExponents_eq_zero_of_not_mem g j hj
-      have hcoord := congr_fun h j
-      rw [hpush] at hcoord
-      have hreal : (d j : ℝ) / Λ = 0 := by
-        simpa [scaleCoordinate] using congrArg Subtype.val hcoord.symm
-      have hΛpos' : 0 < Λ := Fact.out
-      field_simp [hΛpos'.ne'] at hreal
-      have hd0 : (d j : ℝ) = 0 := by simpa using hreal
-      rw [hpush]
-      exact hd0.symm
-    · simpa [scaleCoordinate, hk] using congr_fun h k
-  · intro h
-    ext k
-    by_cases hk : k = j
-    · subst k
-      have hpush : pushExponents φ g j = 0 :=
-        pushExponents_eq_zero_of_not_mem g j hj
-      have hdzero : (d j : ℝ) = 0 := by
-        rw [← congr_fun h j]
-        simp [hpush]
-      rw [hpush]
-      simp [scaleCoordinate, hdzero]
-    · simpa [scaleCoordinate, hk] using congr_fun h k
+      simp [scaleCoordinate, pushExponents_eq_zero_of_not_mem g j hj]
+    · simp [scaleCoordinate, hk]
+  change pushExponents φ g = e d ↔ _
+  symm
+  rw [← e.injective.eq_iff, hfix]
 
 /-- Coordinate Frobenius in a coordinate omitted by `φ` acts trivially after
 substitution along `φ`. -/
@@ -90,8 +71,8 @@ lemma coordinateFrobenius_comp_substitute_of_injective {ι ι' : Type*} [Fintype
   intro f
   apply NovikovSeries.ext
   intro d
-  change (substitute φ f).coeff (scaleCoordinate (Λ := Λ) (φ i) d) =
-    (substitute φ (coordinateFrobeniusRingHom (Λ := Λ) (R := A) (ι := ι) i f)).coeff d
+  change substitute φ f (scaleCoordinate (Λ := Λ) (φ i) d) =
+    substitute φ (coordinateFrobeniusRingHom (Λ := Λ) (R := A) (ι := ι) i f) d
   rw [substitute_apply_of_injective (A := A) (φ := φ) (hφ := hφ) f
       (scaleCoordinate (Λ := Λ) (φ i) d),
     substitute_apply_of_injective (A := A) (φ := φ) (hφ := hφ)
@@ -112,13 +93,9 @@ lemma coordinateFrobenius_comp_substitute_of_injective {ι ι' : Type*} [Fintype
     rw [ite_eq_left hs, ite_eq_left hd]
     have harg : (fun k => scaleCoordinate (Λ := Λ) (φ i) d (φ k)) =
         scaleCoordinate (Λ := Λ) i (fun k => d (φ k)) := by
-      ext k
-      by_cases hk : k = i
-      · subst k
-        simp [scaleCoordinate]
-      · have hne : φ k ≠ φ i := fun h => hk (hφ h)
-        simp [scaleCoordinate, hk, hne]
-    simp [coordinateFrobeniusRingHom_apply, harg]
+      funext k
+      simp [scaleCoordinate, hφ.eq_iff]
+    exact congrArg f.coeff harg
   · have hs : ¬ ∀ j, (∀ k, φ k ≠ j) → scaleCoordinate (Λ := Λ) (φ i) d j = 0 :=
       fun hs => hd (hcond.mp hs)
     rw [ite_eq_right hs, ite_eq_right hd]

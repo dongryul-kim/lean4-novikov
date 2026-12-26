@@ -7,9 +7,12 @@ public import Novikov.Descent.Normalization.EndBaseChange
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.RingTheory.SquareZero -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
+public import Novikov.Series.Map -- shake: keep (coefficient maps)
+public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
+public import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
 public import Novikov.Series.Restrict
 public import Novikov.Series.SquareZero -- shake: keep (direct API dependency)
+public import Novikov.Series.Substitute -- shake: keep (substitution formulas)
 public import Mathlib.Algebra.Algebra.Equiv
 
 /-!
@@ -39,8 +42,7 @@ noncomputable def firstAxis
 lemma firstAxis_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Unit → ↥(⊤ : AddSubgroup ℝ)) :
-    (firstAxis x).coeff d =
-      x.coeff (fun i : Fin 2 => if i = 0 then d () else 0) :=
+    firstAxis x d = x (fun i : Fin 2 => if i = 0 then d () else 0) :=
   Novikov.restrictFirstAxis_apply x d
 
 /-- Restriction to the first axis commutes with additive maps on coefficients. -/
@@ -54,45 +56,30 @@ private lemma substitute_π₁_apply
     (d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :
     (substitute (fun _ : Unit => (0 : Fin 2)) x).coeff d =
       if d 1 = 0 then x.coeff (fun _ : Unit => d 0) else 0 := by
-  rw [substitute_const_apply]
-  have hcond : (∀ j : Fin 2, j ≠ 0 → d j = 0) ↔ d 1 = 0 := by
-    constructor
-    · intro h
-      exact h 1 (by decide)
-    · intro h j hj
-      fin_cases j
-      · exact (hj rfl).elim
-      · exact h
-  simp only [hcond]
+  exact substitute_apply_singleton_compl (φ := fun _ : Unit => (0 : Fin 2))
+    (fun _ _ _ => Subsingleton.elim _ _) 1 (by decide) x d
 
 private lemma substitute_π₂_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) Unit H)
     (d : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) :
     (substitute (fun _ : Unit => (1 : Fin 2)) x).coeff d =
       if d 0 = 0 then x.coeff (fun _ : Unit => d 1) else 0 := by
-  rw [substitute_const_apply]
-  have hcond : (∀ j : Fin 2, j ≠ 1 → d j = 0) ↔ d 0 = 0 := by
-    constructor
-    · intro h
-      exact h 0 (by decide)
-    · intro h j hj
-      fin_cases j
-      · exact h
-      · exact (hj rfl).elim
-  simp only [hcond]
+  exact substitute_apply_singleton_compl (φ := fun _ : Unit => (1 : Fin 2))
+    (fun _ _ _ => Subsingleton.elim _ _) 0 (by decide) x d
 
 private lemma substitute_π₁₂_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
     (substitute Fin.castSucc x).coeff d =
       if d 2 = 0 then x.coeff (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
-  rw [substitute_apply_singleton_compl (Fin.castSucc_injective 2) 2 (by decide) x d]
+  exact substitute_apply_singleton_compl (Fin.castSucc_injective 2) 2 (by decide) x d
 
 private lemma substitute_π₁₃_apply
     (x : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) H)
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
     (substitute (Fin.succAbove 1) x).coeff d =
       if d 1 = 0 then x.coeff (fun i : Fin 2 => if i = 0 then d 0 else d 2) else 0 := by
+  simp only [NovikovSeries.coeff_apply]
   rw [substitute_apply_singleton_compl Fin.succAbove_right_injective 1 (by decide) x d,
     show (fun i : Fin 2 => d (Fin.succAbove 1 i)) =
       (fun i : Fin 2 => if i = 0 then d 0 else d 2) by ext i; fin_cases i <;> rfl]
@@ -102,7 +89,8 @@ private lemma substitute_π₂₃_apply
     (d : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
     (substitute Fin.succ x).coeff d =
       if d 0 = 0 then x.coeff (fun i : Fin 2 => if i = 0 then d 1 else d 2) else 0 := by
-  rw [substitute_apply_singleton_compl (fun _ _ h => Fin.succ_injective _ h) 0 (by decide) x d,
+  simp only [NovikovSeries.coeff_apply]
+  rw [substitute_apply_singleton_compl (Fin.succ_injective 2) 0 (by decide) x d,
     show (fun i : Fin 2 => d (Fin.succ i)) =
       (fun i : Fin 2 => if i = 0 then d 1 else d 2) by ext i; fin_cases i <;> rfl]
 
@@ -118,8 +106,7 @@ theorem additive_cocycle_eq_coboundary
   have hcoeff (d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ)) :
       (substitute (Fin.succAbove 1) x).coeff d₃ =
         (substitute Fin.succ x).coeff d₃ + (substitute Fin.castSucc x).coeff d₃ := by
-    have h := congrArg (fun y => y.coeff d₃) hx
-    exact h
+    exact DFunLike.congr_fun hx d₃
   have h_off_axis (a b : ↥(⊤ : AddSubgroup ℝ)) (ha : a ≠ 0) (hb : b ≠ 0) :
       x.coeff (fun i : Fin 2 => if i = 0 then a else b) = 0 := by
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) :=
@@ -127,7 +114,7 @@ theorem additive_cocycle_eq_coboundary
     have h := hcoeff d₃
     rw [substitute_π₁₃_apply, substitute_π₂₃_apply, substitute_π₁₂_apply] at h
     simpa [d₃, ha, hb] using h
-  have h_origin : x.coeff (0 : Fin 2 → ↥(⊤ : AddSubgroup ℝ)) = 0 := by
+  have h_origin : x 0 = 0 := by
     change x.coeff (fun _ : Fin 2 => 0) = 0
     let d₃ : Fin 3 → ↥(⊤ : AddSubgroup ℝ) := 0
     have h := hcoeff d₃
@@ -160,7 +147,7 @@ theorem additive_cocycle_eq_coboundary
     (substitute (fun _ : Unit => (0 : Fin 2)) (firstAxis x)).coeff e -
       (substitute (fun _ : Unit => (1 : Fin 2)) (firstAxis x)).coeff e
   rw [substitute_π₁_apply, substitute_π₂_apply]
-  simp only [firstAxis_apply]
+  simp only [NovikovSeries.coeff_apply, firstAxis_apply]
   by_cases he0 : e 0 = 0
   · by_cases he1 : e 1 = 0
     · rw [ite_eq_left he1, ite_eq_left he0]
@@ -263,9 +250,9 @@ private lemma end_cocycle_to_series {C : Type*} [CommRing C]
     rw [show H₂ t = δ from H₂.apply_symm_apply δ]
     exact hδ
   have hs := congrArg N₃ ht
-  rw [map_add, Novikov.novikovModule_base_change_equiv_substitute,
-    Novikov.novikovModule_base_change_equiv_substitute,
-    Novikov.novikovModule_base_change_equiv_substitute] at hs
+  rw [map_add, Novikov.novikovModuleBaseChangeEquiv_substitute,
+    Novikov.novikovModuleBaseChangeEquiv_substitute,
+    Novikov.novikovModuleBaseChangeEquiv_substitute] at hs
   exact hs
 
 /-- Every normalized additive endomorphism cocycle is a normalized
@@ -303,8 +290,8 @@ theorem exists_end_eq_sub_of_is_add_cocycle {C : Type*} [CommRing C]
         algebraTensorMap
           (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
-    rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
-      Novikov.novikovModule_base_change_equiv_substitute]
+    rw [map_sub, Novikov.novikovModuleBaseChangeEquiv_substitute,
+      Novikov.novikovModuleBaseChangeEquiv_substitute]
     change x =
       substitute (fun _ : Unit => (0 : Fin 2)) (N₁ s) -
         substitute (fun _ : Unit => (1 : Fin 2)) (N₁ s)
@@ -370,8 +357,8 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
         algebraTensorMap
           (substituteAlgHom (fun _ : Unit => (1 : Fin 2))) E s := by
     apply N₂.injective
-    rw [map_sub, Novikov.novikovModule_base_change_equiv_substitute,
-      Novikov.novikovModule_base_change_equiv_substitute]
+    rw [map_sub, Novikov.novikovModuleBaseChangeEquiv_substitute,
+      Novikov.novikovModuleBaseChangeEquiv_substitute]
     change x =
       substitute (fun _ : Unit => (0 : Fin 2)) (N₁ s) -
         substitute (fun _ : Unit => (1 : Fin 2)) (N₁ s)
@@ -403,11 +390,11 @@ theorem exists_end_eq_sub_of_is_add_cocycle_of_map_eq_zero
     simpa only [q₂End, map_zero] using hδq
   have hxq : Novikov.map (Novikov.endBaseChangeSemilinear q P).toAddMonoidHom x = 0 := by
     change Novikov.map (Novikov.endBaseChangeSemilinear q P).toAddMonoidHom (N₂ t) = 0
-    rw [← Novikov.novikovModule_base_change_equiv_coefficient_naturality]
+    rw [← Novikov.novikovModuleBaseChangeEquiv_coefficient_naturality]
     rw [htq, map_zero]
   have hsq : Novikov.coefficientTensorMap q P s = 0 := by
     apply N₁D.injective
-    rw [Novikov.novikovModule_base_change_equiv_coefficient_naturality]
+    rw [Novikov.novikovModuleBaseChangeEquiv_coefficient_naturality]
     rw [show N₁ s = firstAxis x from N₁.apply_symm_apply (firstAxis x)]
     rw [← firstAxis_map, hxq]
     simp only [firstAxis, map_zero]

@@ -2,7 +2,10 @@ module
 
 public import Novikov.Descent.Basic
 public import Novikov.LinearAlgebra.Semilinear -- shake: keep (direct API dependency)
-public import Novikov.Series.FrobeniusSubstitute
+public import Novikov.Series.Frobenius
+public import Novikov.Series.Frobenius.Coordinate -- shake: keep (coordinate equivalences)
+public import Novikov.Series.Frobenius.Substitute
+public import Novikov.Series.Substitute -- shake: keep (face substitutions)
 
 /-!
 # Frobenius on the real Novikov face rings

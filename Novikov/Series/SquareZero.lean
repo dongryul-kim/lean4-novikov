@@ -1,6 +1,7 @@
 module
 
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Convolution -- shake: keep (convolution coefficient)
 public import Novikov.Series.Ring
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
@@ -35,7 +36,7 @@ theorem mapRingHom_ker_sq (q : A →+* B)
   change x * y = 0
   ext d
   rw [NovikovSeries.coeff_mul]
-  unfold NovikovSeries.mulCoeff
+  unfold NovikovSeries.convolutionCoeff
   apply Finset.sum_eq_zero
   intro p _
   have hx_coeff : x p.1 ∈ RingHom.ker q := by

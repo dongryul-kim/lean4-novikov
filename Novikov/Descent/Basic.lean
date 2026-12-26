@@ -121,32 +121,16 @@ lemma novikovCosimplicialRing_π₁_apply (f : (novikovCosimplicialRing Γ A).R�
     (d : Fin 2 → Γ) :
     ((novikovCosimplicialRing Γ A).π₁ f).coeff d =
       if d 1 = 0 then f.coeff (fun _ : Unit => d 0) else 0 := by
-  change NovikovSeries Γ Unit A at f
-  change (substitute (fun _ : Unit => (0 : Fin 2)) f).coeff d = _
-  rw [substitute_const_apply (0 : Fin 2) f d]
-  have hcond : (∀ j : Fin 2, j ≠ 0 → d j = 0) ↔ d 1 = 0 := by
-    constructor
-    · intro h; exact h 1 (by decide)
-    · intro h j hj; fin_cases j
-      · exact (hj rfl).elim
-      · exact h
-  simp only [hcond]
+  exact substitute_apply_singleton_compl (φ := fun _ : Unit => (0 : Fin 2))
+    (fun _ _ _ => Subsingleton.elim _ _) 1 (by decide) f d
 
 /-- Coefficient formula for the second face map `π₂ : R₁ → R₂`. -/
 lemma novikovCosimplicialRing_π₂_apply (f : (novikovCosimplicialRing Γ A).R₁)
     (d : Fin 2 → Γ) :
     ((novikovCosimplicialRing Γ A).π₂ f).coeff d =
       if d 0 = 0 then f.coeff (fun _ : Unit => d 1) else 0 := by
-  change NovikovSeries Γ Unit A at f
-  change (substitute (fun _ : Unit => (1 : Fin 2)) f).coeff d = _
-  rw [substitute_const_apply (1 : Fin 2) f d]
-  have hcond : (∀ j : Fin 2, j ≠ 1 → d j = 0) ↔ d 0 = 0 := by
-    constructor
-    · intro h; exact h 0 (by decide)
-    · intro h j hj; fin_cases j
-      · exact h
-      · exact (hj rfl).elim
-  simp only [hcond]
+  exact substitute_apply_singleton_compl (φ := fun _ : Unit => (1 : Fin 2))
+    (fun _ _ _ => Subsingleton.elim _ _) 0 (by decide) f d
 
 /-- Coefficient formula for `π₁₂ : R₂ → R₃`: it keeps the first two
 coordinates and forces the third coordinate to vanish. -/
@@ -154,28 +138,28 @@ lemma novikovCosimplicialRing_π₁₂_apply
     (f : (novikovCosimplicialRing Γ A).R₂) (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).π₁₂ f).coeff d =
       if d 2 = 0 then f.coeff (fun i : Fin 2 => d (Fin.castSucc i)) else 0 := by
-  change (substitute Fin.castSucc f).coeff d = _
-  rw [substitute_apply_singleton_compl (Fin.castSucc_injective 2) 2 (by decide) f d]
+  exact substitute_apply_singleton_compl (Fin.castSucc_injective 2) 2 (by decide) f d
 
 /-- Coefficient formula for `π₁₃ : R₂ → R₃`. -/
 lemma novikovCosimplicialRing_π₁₃_apply (f : (novikovCosimplicialRing Γ A).R₂)
     (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).π₁₃ f).coeff d =
       if d 1 = 0 then f.coeff (fun i : Fin 2 => if i = 0 then d 0 else d 2) else 0 := by
-  change (substitute (Fin.succAbove 1) f).coeff d = _
-  rw [substitute_apply_singleton_compl Fin.succAbove_right_injective 1 (by decide) f d,
-    show (fun i : Fin 2 => d (Fin.succAbove 1 i)) =
-      (fun i : Fin 2 => if i = 0 then d 0 else d 2) by ext i; fin_cases i <;> rfl]
+  have h := substitute_apply_singleton_compl (φ := Fin.succAbove 1)
+    Fin.succAbove_right_injective 1 (by decide) f d
+  rw [show (fun i : Fin 2 => d (Fin.succAbove 1 i)) =
+    (fun i : Fin 2 => if i = 0 then d 0 else d 2) by ext i; fin_cases i <;> rfl] at h
+  exact h
 
 /-- Coefficient formula for `π₂₃ : R₂ → R₃`. -/
 lemma novikovCosimplicialRing_π₂₃_apply (f : (novikovCosimplicialRing Γ A).R₂)
     (d : Fin 3 → Γ) :
     ((novikovCosimplicialRing Γ A).π₂₃ f).coeff d =
       if d 0 = 0 then f.coeff (fun i : Fin 2 => if i = 0 then d 1 else d 2) else 0 := by
-  change (substitute Fin.succ f).coeff d = _
-  rw [substitute_apply_singleton_compl (fun _ _ h => Fin.succ_injective _ h) 0 (by decide) f d,
-    show (fun i : Fin 2 => d (Fin.succ i)) =
-      (fun i : Fin 2 => if i = 0 then d 1 else d 2) by ext i; fin_cases i <;> rfl]
+  have h := substitute_apply_singleton_compl (Fin.succ_injective 2) 0 (by decide) f d
+  rw [show (fun i : Fin 2 => d (Fin.succ i)) =
+    (fun i : Fin 2 => if i = 0 then d 1 else d 2) by ext i; fin_cases i <;> rfl] at h
+  exact h
 
 /-- `ρ₁ = π₁₂ ∘ π₁` is substitution along the constant map `Unit → Fin 3` at `0`. -/
 lemma novikovCosimplicialRing_ρ₁_eq_substitute (f : (novikovCosimplicialRing Γ A).R₁) :
@@ -198,7 +182,7 @@ lemma novikovCosimplicialRing_ρ₃_apply (f : (novikovCosimplicialRing Γ A).R�
     ((novikovCosimplicialRing Γ A).ρ₃ f).coeff d =
       if d 0 = 0 ∧ d 1 = 0 then f.coeff (fun _ : Unit => d 2) else 0 := by
   rw [novikovCosimplicialRing_ρ₃_eq_substitute]
-  erw [substitute_const_apply (2 : Fin 3) f d]
+  refine (substitute_const_apply (2 : Fin 3) f d).trans ?_
   have hcond : (∀ j : Fin 3, j ≠ 2 → d j = 0) ↔ (d 0 = 0 ∧ d 1 = 0) := by
     constructor
     · intro h; exact ⟨h 0 (by decide), h 1 (by decide)⟩
@@ -207,6 +191,7 @@ lemma novikovCosimplicialRing_ρ₃_apply (f : (novikovCosimplicialRing Γ A).R�
       · exact h.2
       · exact (hj rfl).elim
   simp only [hcond]
+  rfl
 
 /-- Coefficient formula for `ρ₁ : R₁ → R₃`. -/
 lemma novikovCosimplicialRing_ρ₁_apply (f : (novikovCosimplicialRing Γ A).R₁)
@@ -214,7 +199,7 @@ lemma novikovCosimplicialRing_ρ₁_apply (f : (novikovCosimplicialRing Γ A).R�
     ((novikovCosimplicialRing Γ A).ρ₁ f).coeff d =
       if d 1 = 0 ∧ d 2 = 0 then f.coeff (fun _ : Unit => d 0) else 0 := by
   rw [novikovCosimplicialRing_ρ₁_eq_substitute]
-  erw [substitute_const_apply (0 : Fin 3) f d]
+  refine (substitute_const_apply (0 : Fin 3) f d).trans ?_
   have hcond : (∀ j : Fin 3, j ≠ 0 → d j = 0) ↔ (d 1 = 0 ∧ d 2 = 0) := by
     constructor
     · intro h; exact ⟨h 1 (by decide), h 2 (by decide)⟩
@@ -223,6 +208,7 @@ lemma novikovCosimplicialRing_ρ₁_apply (f : (novikovCosimplicialRing Γ A).R�
       · exact h.1
       · exact h.2
   simp only [hcond]
+  rfl
 
 /-- Coefficient formula for `ρ₂ : R₁ → R₃`. -/
 lemma novikovCosimplicialRing_ρ₂_apply (f : (novikovCosimplicialRing Γ A).R₁)
@@ -230,7 +216,7 @@ lemma novikovCosimplicialRing_ρ₂_apply (f : (novikovCosimplicialRing Γ A).R�
     ((novikovCosimplicialRing Γ A).ρ₂ f).coeff d =
       if d 0 = 0 ∧ d 2 = 0 then f.coeff (fun _ : Unit => d 1) else 0 := by
   rw [novikovCosimplicialRing_ρ₂_eq_substitute]
-  erw [substitute_const_apply (1 : Fin 3) f d]
+  refine (substitute_const_apply (1 : Fin 3) f d).trans ?_
   have hcond : (∀ j : Fin 3, j ≠ 1 → d j = 0) ↔ (d 0 = 0 ∧ d 2 = 0) := by
     constructor
     · intro h; exact ⟨h 0 (by decide), h 2 (by decide)⟩
@@ -239,6 +225,7 @@ lemma novikovCosimplicialRing_ρ₂_apply (f : (novikovCosimplicialRing Γ A).R�
       · exact (hj rfl).elim
       · exact h.2
   simp only [hcond]
+  rfl
 
 end CoefficientFormulas
 
@@ -252,8 +239,7 @@ noncomputable def novikovExtendedCosimplicialRing (Γ : S) (A : Type*) [CommRing
   π₁_π₀_eq_π₂_π₀ := by
     ext a
     change substituteRingHom _ (algebraMapNovikov a) = substituteRingHom _ (algebraMapNovikov a)
-    simp only [substituteRingHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-      substitute_algebraMap]
+    simp only [substituteRingHom_apply, substitute_algebraMap]
 
 /-- The equalizer of the two face maps `π₁, π₂` in the Novikov cosimplicial ring
 is exactly the image of `algebraMapNovikov`. If a series is the same whether we
@@ -262,7 +248,7 @@ lemma novikovCosimplicialRing_equalizer (Γ : S) {A : Type*} [CommRing A]
     (x : NovikovSeries Γ Unit A)
     (h : (novikovCosimplicialRing Γ A).π₁ x = (novikovCosimplicialRing Γ A).π₂ x) :
     ∃ a : A, x = algebraMapNovikov a := by
-  refine ⟨x.coeff 0, NovikovSeries.ext fun d => ?_⟩
+  refine ⟨x 0, NovikovSeries.ext fun d => ?_⟩
   rw [algebraMapNovikov_apply]
   by_cases hd : d = 0
   · rw [hd, ite_eq_left rfl]

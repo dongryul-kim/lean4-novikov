@@ -1,10 +1,9 @@
 module
 
 public import Novikov.Series.Basic -- shake: keep (monomials and coefficients)
-public import Novikov.Series.Multiplication
-public import Novikov.Series.Exact
+public import Novikov.Series.Convolution
+public import Novikov.Series.Map -- shake: keep (coefficient maps)
 public import Mathlib.Algebra.Algebra.Basic
-public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
@@ -13,11 +12,8 @@ import Mathlib.Data.Int.Cast.Basic
 public import Mathlib.Data.Int.Cast.Defs
 public import Mathlib.Data.Nat.Cast.Defs
 
-@[expose] public section
-
-open CategoryTheory Pointwise
-
-/-! # Ring and algebra structure on multivariable Novikov series
+/-!
+# Ring and algebra structure on multivariable Novikov series
 
 The series inherit the semiring, ring and commutative ring structures of `A`.
 For a commutative semiring `A`, constant series give an `A`-algebra structure.
@@ -25,9 +21,12 @@ For a commutative semiring `A`, constant series give an `A`-algebra structure.
 Multiplication is defined by the Cauchy product (convolution):
 `(f * g)(d) = ∑_{d1 + d2 = d} f(d1) · g(d2)`.
 
-The key difficulty is proving that for each `d`, this sum is finite, and that the
-product satisfies the Novikov finiteness condition.
+See `Novikov.Series.Functor` for functoriality in the coefficient ring.
 -/
+
+@[expose] public section
+
+open Pointwise
 
 namespace Novikov
 
@@ -80,17 +79,21 @@ end Casts
 
 variable [AddSubmonoidClass S ℝ]
 
-/-- The coefficient of the Cauchy product at `d`, summed over the contributing pairs. -/
-noncomputable def mulCoeff [NonUnitalNonAssocSemiring A]
-    (f g : NovikovSeries Γ ι A) (d : ι → Γ) : A :=
-  ∑ p ∈ (f.finite_pairs g d).toFinset, f p.1 * g p.2
-
 noncomputable instance [NonUnitalNonAssocSemiring A] : Mul (NovikovSeries Γ ι A) where
   mul f g := convolution f g AddMonoidHom.mul
 
 @[simp]
 lemma coeff_mul [NonUnitalNonAssocSemiring A] (f g : NovikovSeries Γ ι A) (d : ι → Γ) :
-    (f * g) d = mulCoeff f g d := rfl
+    (f * g) d = convolutionCoeff f g AddMonoidHom.mul d := rfl
+
+lemma support_mul_subset [NonUnitalNonAssocSemiring A] (f g : NovikovSeries Γ ι A) :
+    (f * g).support ⊆ f.support + g.support :=
+  support_convolution_subset f g AddMonoidHom.mul
+
+@[simp]
+lemma monomial_mul_monomial [NonUnitalNonAssocSemiring A] (a b : A) (d e : ι → Γ) :
+    monomial a d * monomial b e = monomial (a * b) (d + e) :=
+  monomial_convolution_monomial a b AddMonoidHom.mul d e
 
 noncomputable instance [NonUnitalNonAssocSemiring A] :
     NonUnitalNonAssocSemiring (NovikovSeries Γ ι A) where
@@ -125,16 +128,10 @@ lemma support_pow_subset [Semiring A] (f : NovikovSeries Γ ι A) (n : ℕ) :
   induction n with
   | zero =>
     rw [pow_zero, zero_nsmul]
-    intro d hd
-    rw [NovikovSeries.mem_support] at hd
-    have h1 : (1 : NovikovSeries Γ ι A) d = if d = 0 then 1 else 0 := rfl
-    rw [h1] at hd
-    by_cases h0 : d = 0
-    · subst h0; exact Set.mem_singleton 0
-    · rw [ite_eq_right h0] at hd; contradiction
+    exact support_monomial_subset 1 0
   | succ n ih =>
     rw [pow_succ, succ_nsmul]
-    refine (support_convolution_subset (f ^ n) f (AddMonoidHom.mul)).trans ?_
+    refine (support_mul_subset (f ^ n) f).trans ?_
     exact Set.add_subset_add ih (Set.Subset.refl _)
 
 end NovikovSeries
@@ -151,26 +148,10 @@ variable [Semiring A]
 induced by a ring homomorphism `f : A →+* B` on coefficients. -/
 noncomputable def mapRingHom {B : Type*} [Semiring B] (f : A →+* B) :
     NovikovSeries Γ ι A →+* NovikovSeries Γ ι B :=
-  let φ_add : NovikovSeries Γ ι A →+ NovikovSeries Γ ι B :=
-    map f.toAddMonoidHom
-  { φ_add with
-    map_one' := by
-      ext d
-      simp [φ_add, apply_ite f]
-    map_mul' := by
-      intro s t; ext d
-      have h := convolution_map (A := A) (B := A) (C := A)
-        (A' := B) (B' := B) (C' := B)
-        (φa := f.toAddMonoidHom) (φb := f.toAddMonoidHom) (φc := f.toAddMonoidHom)
-        (α := AddMonoidHom.mul) (α' := AddMonoidHom.mul)
-        (hcompat := fun a b => by simp [map_mul]) s t
-        (map f.toAddMonoidHom s)
-        (map f.toAddMonoidHom t)
-        (hf := fun _ => rfl) (hs := fun _ => rfl) d
-      change f ((s * t) d) =
-        ((map f.toAddMonoidHom s) * (map f.toAddMonoidHom t)) d
-      exact h
-  }
+  { map f.toAddMonoidHom with
+    map_one' := by simp [one_def]
+    map_mul' := map_convolution f.toAddMonoidHom f.toAddMonoidHom f.toAddMonoidHom
+      AddMonoidHom.mul AddMonoidHom.mul (map_mul f) }
 
 @[simp]
 lemma mapRingHom_apply {B : Type*} [Semiring B] (f : A →+* B)
@@ -196,21 +177,11 @@ to the series with `a` at the zero exponent and `0` elsewhere. -/
 noncomputable def algebraMapNovikov :
     A →+* NovikovSeries Γ ι A where
   toFun a := monomial a 0
-  map_one' := by
-    rfl
-  map_mul' := by
-    intros x y
-    change monomial (x * y) (0 : ι → Γ) = convolution
-        (monomial x (0 : ι → Γ)) (monomial y (0 : ι → Γ)) AddMonoidHom.mul
-    rw [monomial_convolution_monomial]
-    simp
-  map_zero' := by
-    ext d
-    simp
-  map_add' x y := by
-    ext d
-    simp only [coeff_monomial, coeff_add]
-    split <;> simp
+  map_one' := rfl
+  map_mul' x y := by
+    rw [monomial_mul_monomial, add_zero]
+  map_zero' := monomial_zero _
+  map_add' x y := monomial_add x y _
 
 /-- The coefficient of a constant series at an exponent vector. -/
 @[simp]
@@ -220,12 +191,8 @@ lemma algebraMapNovikov_apply (a : A) (d : ι → Γ) :
 
 /-- The constant-series embedding is injective for every finite variable type. -/
 theorem algebraMapNovikov_injective :
-    Function.Injective
-      (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A)) := by
-  intro a b h
-  have h₀ := congrArg
-    (fun f : NovikovSeries Γ ι A => f (0 : ι → Γ)) h
-  simpa using h₀
+    Function.Injective (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A)) :=
+  monomial_injective 0
 
 /-- Coefficientwise maps on Novikov rings commute with constant coefficients.
 This is the pointwise naturality law for `algebraMapNovikovNatTrans`. -/
@@ -233,9 +200,7 @@ lemma mapRingHom_comp_algebraMapNovikov {B : Type*} [Semiring B]
     (q : A →+* B) :
     (mapRingHom (Γ := Γ) (ι := ι) q).comp algebraMapNovikov =
       algebraMapNovikov.comp q := by
-  ext a d
-  simp only [RingHom.coe_comp, Function.comp_apply, mapRingHom_apply, algebraMapNovikov_apply]
-  split_ifs <;> simp only [map_zero]
+  exact RingHom.ext fun a => map_monomial q.toAddMonoidHom a 0
 
 /-- Applying two coefficient maps successively agrees with applying their
 composite. -/
@@ -249,55 +214,6 @@ lemma mapRingHom_comp {B C : Type*} [Semiring B] [Semiring C]
 
 end Semiring
 
-universe uι uA
-
-/-- Novikov series with fixed exponent and variable sets, functorial in the
-commutative coefficient ring. -/
-noncomputable def novikovSeriesRingFunctor (Γ : S) (ι : Type uι) [Fintype ι] :
-    CommRingCat.{uA} ⥤ CommRingCat.{max uA uι} where
-  obj A := CommRingCat.of (NovikovSeries Γ ι A)
-  map f := CommRingCat.ofHom (mapRingHom (Γ := Γ) (ι := ι) f.hom)
-  map_id A := by
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro x
-    ext d
-    rfl
-  map_comp f g := by
-    apply CommRingCat.hom_ext
-    exact mapRingHom_comp (Γ := Γ) (ι := ι) f.hom g.hom
-
-@[simp]
-lemma novikovSeriesRingFunctor_obj_coe
-    (Γ : S) (ι : Type uι) [Fintype ι] (A : CommRingCat.{uA}) :
-    ((novikovSeriesRingFunctor Γ ι).obj A : Type (max uA uι)) =
-      NovikovSeries Γ ι A := rfl
-
-@[simp]
-lemma novikovSeriesRingFunctor_map_hom
-    (Γ : S) (ι : Type uι) [Fintype ι]
-    {A B : CommRingCat.{uA}} (f : A ⟶ B) :
-    ((novikovSeriesRingFunctor Γ ι).map f).hom =
-      mapRingHom (Γ := Γ) (ι := ι) f.hom := rfl
-
-/-- The constant-series embeddings form a natural transformation from the
-identity functor to the coefficient-ring Novikov-series functor. -/
-noncomputable def algebraMapNovikovNatTrans (Γ : S) (ι : Type uA) [Fintype ι] :
-    𝟭 CommRingCat.{uA} ⟶
-      (novikovSeriesRingFunctor Γ ι : CommRingCat.{uA} ⥤ CommRingCat.{uA}) where
-  app A := CommRingCat.ofHom (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A))
-  naturality := by
-    intro A B f
-    apply CommRingCat.hom_ext
-    exact (mapRingHom_comp_algebraMapNovikov
-      (Γ := Γ) (ι := ι) f.hom).symm
-
-@[simp]
-lemma algebraMapNovikovNatTrans_app_hom
-    (Γ : S) (ι : Type uA) [Fintype ι] (A : CommRingCat.{uA}) :
-    ((algebraMapNovikovNatTrans Γ ι).app A).hom =
-      algebraMapNovikov (Γ := Γ) (ι := ι) (A := A) := rfl
-
 /-- Novikov series form an `A`-algebra. -/
 noncomputable instance novikovAlgebra [CommSemiring A] :
     Algebra A (NovikovSeries Γ ι A) where
@@ -309,6 +225,10 @@ noncomputable instance novikovAlgebra [CommSemiring A] :
       (monomial_convolution r f AddMonoidHom.mul 0 d).symm
   commutes' r f := mul_comm _ _
   algebraMap := algebraMapNovikov
+
+@[simp]
+lemma NovikovSeries.coeff_algebraMap [CommSemiring A] (a : A) (d : ι → Γ) :
+    algebraMap A (NovikovSeries Γ ι A) a d = if d = 0 then a else 0 := rfl
 
 end Novikov
 

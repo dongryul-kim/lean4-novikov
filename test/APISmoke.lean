@@ -41,26 +41,29 @@ import Mathlib.Order.Northcott
 import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import Mathlib.Algebra.Category.Grp.Basic
+import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+import Mathlib.Algebra.Module.End
 import Novikov.Series.Exact -- shake: keep (direct API dependency)
-import Novikov.Series.Multiplication -- shake: keep (convolution over additive monoids)
+import Novikov.Series.Functor -- shake: keep (exact functor)
+import Novikov.Series.Map -- shake: keep (coefficient maps)
+import Novikov.Series.Convolution -- shake: keep (convolution over additive monoids)
 import Novikov.Series.Ring -- shake: keep (direct API dependency)
-import Novikov.Series.Substitute -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar -- shake: keep (direct API dependency)
 import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Field -- shake: keep (direct API dependency)
 import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
 import Novikov.Series.Module -- shake: keep (direct API dependency)
-import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
-import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
+import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
+import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
 import Novikov.Series.Product
-import Novikov.Series.Restrict
 
 /-!
 # Foundational API smoke tests
 
 Compile examples of finite projective modules, series and isocrystals without unfolding
-internal representations. `OneVarSmoke.lean` covers scalar exponents and `DescentSmoke.lean`
-covers the descent interfaces.
+internal representations. See `SubstitutionSmoke.lean` for variable and exponent changes,
+`OneVarSmoke.lean` for scalar exponents, and `DescentSmoke.lean` for the descent interfaces.
 -/
 
 namespace Novikov
@@ -1152,7 +1155,7 @@ example :
         Module.finitePresentation_of_projective A P.M
        novikovModuleBaseChangeEquiv (A := A) (M := P.M) (ι := Unit)
         (⊤ : AddSubgroup ℝ)) :=
-  NovikovIsocrystal.constIsocrystalToRealSeries_eq_novikovModule_base_change_equiv P
+  NovikovIsocrystal.constIsocrystalToRealSeries_eq_novikovModuleBaseChangeEquiv P
 
 example (r : RealNovikovSeries A) (p : P.M) :
     NovikovIsocrystal.constIsocrystalToRealSeries (Λ := Λ) P (r ⊗ₜ[A] p) =
@@ -1276,29 +1279,6 @@ noncomputable example :
 
 end ConstantFunctorAPI
 
-section ModuleBaseChangeFrobenius
-
-open TensorProduct
-
-universe u v
-
-variable {Λ : ℝ} [Fact (Λ > 1)]
-variable {A : Type u} [CommRing A]
-variable {M : Type v} [AddCommGroup M] [Module A M]
-  [Module.FinitePresentation A M]
-
-example (x : RealNovikovSeries A ⊗[A] M) :
-    novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
-        (⊤ : AddSubgroup ℝ)
-        (TensorProduct.map
-          (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap LinearMap.id x) =
-      frobenius Λ
-        (novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
-          (⊤ : AddSubgroup ℝ) x) :=
-  novikovModule_base_change_equiv_frobenius x
-
-end ModuleBaseChangeFrobenius
-
 section Multivariable
 variable {S : Type*} [SetLike S ℝ] {Γ : S}
 variable {ι : Type*} [Fintype ι]
@@ -1311,6 +1291,7 @@ example (c : (ι → Γ) → M) (hc : IsNovikovSeries c) : NovikovSeries Γ ι M
   coeff := c
   isNovikovFinite_support := hc
 
+example : FunLike (NovikovSeries Γ ι M) (ι → Γ) M := inferInstance
 example [Subsingleton M] : Subsingleton (NovikovSeries Γ ι M) := inferInstance
 example [Finite Γ] [Finite M] : Finite (NovikovSeries Γ ι M) := inferInstance
 
@@ -1348,7 +1329,23 @@ example (a : M) (d : ι → Γ) :
     NovikovSeries.monomial a d d = a := by
   simp
 
+example (d : ι → Γ) : NovikovSeries.monomial (0 : M) d = 0 := by simp
+
+example {a : M} (ha : a ≠ 0) (d : ι → Γ) :
+    (NovikovSeries.monomial a d).support = {d} := by simp [ha]
+
 end Zero
+
+open CategoryTheory in
+example : (novikovSeriesFunctor Γ (Fin 2) :
+    AddCommGrpCat.{0} ⥤ AddCommGrpCat.{0}).PreservesHomology := inferInstance
+
+example {A B : Type*} [AddMonoid A] [AddMonoid B] (f : A →+ B) (s : NovikovSeries Γ ι B)
+    (h : ∀ d, s d ∈ Set.range f) : ∃ t, map f t = s ∧ t.support ⊆ s.support :=
+  exists_map_eq_and_support_subset f s h
+
+example {A B : Type*} [AddMonoid A] [AddMonoid B] (g : A →+ B) (hg : Function.Injective g)
+    (x : NovikovSeries Γ ι A) : (map g x).support = x.support := support_map_of_injective g hg x
 
 example {M : Type*} [AddMonoid M] (f g : NovikovSeries Γ ι M) (d : ι → Γ) :
     (f + g).coeff d = f d + g d := by simp
@@ -1381,7 +1378,24 @@ example (z : ℤ) : (z : NovikovSeries Γ ι ℤ) = algebraMap ℤ (NovikovSerie
 
 example {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
     (x : NovikovSeries Γ ι A) (y : NovikovSeries Γ ι M) :
-    x • y = x.convolution y Novikov.smulAddHom := rfl
+    x • y = x.convolution y (smulAddHom A M) := rfl
+
+example {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+    (a : A) (m : M) (d e : ι → Γ) :
+    NovikovSeries.monomial a d • NovikovSeries.monomial m e =
+      NovikovSeries.monomial (a • m) (d + e) := by simp
+
+example {A : Type*} [NonUnitalNonAssocSemiring A] (a b : A) (d e : ι → Γ) :
+    NovikovSeries.monomial a d * NovikovSeries.monomial b e =
+      NovikovSeries.monomial (a * b) (d + e) := by simp
+
+example {A : Type*} [CommSemiring A] :
+    IsScalarTower A (NovikovSeries Γ ι A) (NovikovSeries Γ ι (NovikovSeries Γ ι A)) :=
+  inferInstance
+
+example {A : Type*} [CommSemiring A] :
+    SMulCommClass A (NovikovSeries Γ ι A) (NovikovSeries Γ ι (NovikovSeries Γ ι A)) :=
+  inferInstance
 
 example (x : NovikovSeries Γ ι ℕ) (y : NovikovSeries Γ ι (NovikovSeries Γ ι ℕ)) (d : ι → Γ) :
     (x • y) d = x * y d := rfl
@@ -1397,6 +1411,9 @@ example (a : A) (d : ι → Γ) :
       if d = 0 then a else 0 := by
   simp
 
+example (a : A) (d : ι → Γ) :
+    algebraMap A (NovikovSeries Γ ι A) a d = if d = 0 then a else 0 := by simp
+
 example : Function.Injective
     (algebraMapNovikov (Γ := Γ) (ι := ι) (A := A)) :=
   algebraMapNovikov_injective
@@ -1407,40 +1424,25 @@ example (q : A →+* B) (hq : Function.Injective q) :
 
 end Rings
 
-section Substitution
-
-variable {ι' : Type*} [Fintype ι']
-variable {A : Type*} [AddCommGroup A]
-
-example (φ : ι → ι') (f : NovikovSeries Γ ι A) :
-    substituteAddHom φ f = substitute φ f := by
-  simp
-
-example (φ : ι → ι') (hφ : Function.Injective φ) :
-    Function.Injective (substitute (Γ := Γ) (A := A) φ) :=
-  substitute_injective φ hφ
-
-example (φ : ι ↪ ι') (f : NovikovSeries Γ ι A) :
-    restrictVariables φ (substitute φ f) = f := by
-  simp
-
-end Substitution
-
 section ModuleProducts
 
 variable {A : Type*} [CommRing A]
 variable {N : Type*} [AddCommGroup N] [Module A N]
-variable {κ : Type*} [Fintype κ]
+variable {κ : Type*} [Finite κ]
 
 example (f : NovikovSeries Γ ι (κ → N)) (k : κ) (d : ι → Γ) :
-    (novikovPiEquiv (A := A) (M := N) Γ f k) d = f d k := by
+    (novikovPiEquiv (A := A) Γ f k) d = f d k := by
   simp
+
+example {P : κ → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module A (P i)]
+    (f : ∀ i, NovikovSeries Γ ι (P i)) (k : κ) (d : ι → Γ) :
+    (novikovPiEquiv (A := A) Γ).symm f d k = f k d := by simp
 
 end ModuleProducts
 
 section RingProducts
 
-variable {I : Type*} (K : I → Type*) [∀ i, CommRing (K i)]
+variable {I : Type*} (K : I → Type*) [∀ i, Semiring (K i)]
 
 example (f : NovikovSeries Γ ι (∀ i, K i)) (i : I) (d : ι → Γ) :
     coeffwiseEvalRingHom K i f d = f d i := by
@@ -1450,35 +1452,24 @@ example (f : NovikovSeries Γ ι (∀ i, K i)) (i : I) (d : ι → Γ) :
     (coeffwisePiRingHom K f i) d = f d i := by
   simp
 
+example (x : ∀ i, NovikovSeries Γ ι (K i)) :
+    x ∈ (coeffwisePiRingHom K).rangeS ↔ IsNovikovFinite (⋃ i, (x i).support) :=
+  mem_range_coeffwisePiRingHom_iff K x
+
+example [Finite I] (x : ∀ i, NovikovSeries Γ ι (K i)) (d : ι → Γ) (i : I) :
+    (coeffwisePiRingEquiv K).symm x d i = x i d := by simp
+
+example [Finite I] (x : NovikovSeries Γ ι (∀ i, K i)) :
+    (coeffwisePiRingEquiv K).symm (coeffwisePiRingEquiv K x) = x := by simp
+
 end RingProducts
 
 end Multivariable
-
-section RealExponents
-
-example {A : Type*} [AddCommGroup A] (Λ : ℝ) (f : RealNovikovSeries A) :
-    frobeniusFun Λ f = coordinateFrobeniusFun (Λ := Λ) () f := rfl
 
 example (Λ : ℝ) [Fact (Λ > 1)] (K : Type*) [Field K] (n : ℕ) (hn : 1 ≤ n)
     (a : Fin n → RealNovikovSeries K) (c : Kˣ) (b : RealNovikovSeries K)
     (hb : contractionOperator Λ K n a c b = b) :
     bSeq Λ K n a c b (n - 1) = b :=
   bSeq_last_eq_contractionOperator Λ K n hn a c b hb
-
-variable {Λ : ℝ} [Fact (Λ > 0)]
-variable {A : Type*} [CommRing A]
-
-example : IsTopologicalRing (RealNovikovSeries A) := inferInstance
-
-example (f : RealNovikovSeries A) (d : ℝ) : A :=
-  f.coefficient d
-
-example (f : RealNovikovSeries A) :
-    OneVarNovikovSeries.constantCoeff
-        (frobeniusRingHom (Λ := Λ) (A := A) f) =
-      OneVarNovikovSeries.constantCoeff f := by
-  simp
-
-end RealExponents
 
 end Novikov

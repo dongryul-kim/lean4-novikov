@@ -9,10 +9,11 @@ import Novikov.Series.Basic -- shake: keep (extensionality on exponent vectors)
 import Novikov.Series.Ring -- shake: keep (coefficient maps)
 public import Novikov.Series.Frobenius -- shake: keep (Frobenius on series)
 import Novikov.Series.Module -- shake: keep (linear maps on series)
-import Novikov.Series.Multiplication -- shake: keep (naturality of the scalar action)
+import Novikov.Series.Convolution -- shake: keep (naturality of the scalar action)
 public import Novikov.Series.OneVar -- shake: keep (filtration topology)
 public import Novikov.Series.OneVar.Basic -- shake: keep (real series)
 import Novikov.Series.Projective
+import Mathlib.Algebra.Module.End
 public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (semilinear universal property)
 import Novikov.LinearAlgebra.Projective.Basic -- shake: keep (finite projective modules)
@@ -114,14 +115,8 @@ theorem IsConstant.of_baseChange {f : A →+* B} (hf : Function.Injective f)
   -- Restrict the trivialization along the unit of scalar extension.
   let g : M.M →ₛₗ[q] RealNovikovSeries P.M := (baseChangeHomEquiv q).symm e.toLinearMap
   have hsmul (a : RealNovikovSeries A) (s : RealNovikovSeries P.M) : q a • s = a • s := by
-    refine NovikovSeries.ext fun d => ?_
-    exact (NovikovSeries.convolution_map (A := A) (B := P.M) (C := P.M)
-      (A' := B) (B' := P.M) (C' := P.M)
-      (φa := f.toAddMonoidHom) (φb := AddMonoidHom.id P.M) (φc := AddMonoidHom.id P.M)
-      (α := Novikov.smulAddHom (A := A) (M := P.M))
-      (α' := Novikov.smulAddHom (A := B) (M := P.M))
-      (hcompat := fun _ _ => rfl) (f := a) (s := s) (f' := q a) (s' := s)
-      (hf := fun d' => mapRingHom_apply f a d') (hs := fun _ => rfl) (d := d)).symm
+    exact (NovikovSeries.map_convolution f.toAddMonoidHom (.id P.M) (.id P.M)
+      (smulAddHom A P.M) (smulAddHom B P.M) (fun _ _ => rfl) a s).symm
   let ψ : M.M →ₗ[RealNovikovSeries A] RealNovikovSeries P.M :=
     { toFun := g
       map_add' := g.map_add

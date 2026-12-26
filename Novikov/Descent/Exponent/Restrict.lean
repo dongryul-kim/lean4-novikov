@@ -3,6 +3,8 @@ module
 public import Novikov.Descent.Exponent.Support
 import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+public import Novikov.Series.Exponent -- shake: keep (exponent restriction and extension)
+public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
 
 /-!
 # Restricting a real Novikov trivialization
@@ -29,7 +31,7 @@ noncomputable def restrictedTrivializedSeries
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)
     (m : M.M) : NovikovSeries Γ Unit P.M :=
-  restrictExponents Γ (realTrivializedSeries M P e m)
+  restrictExponents (exponentsToReal Γ) (realTrivializedSeries M P e m)
 
 @[simp]
 lemma restrictedTrivializedSeries_zero
@@ -59,9 +61,9 @@ lemma extendExponents_restrictedTrivializedSeries
     (e : M.baseChange (exponentInclusionCHom Γ A) ≅
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)
     (m : M.M) :
-    extendExponents Γ (restrictedTrivializedSeries M P e m) =
+    extendExponents (exponentsToReal Γ) (restrictedTrivializedSeries M P e m) =
       realTrivializedSeries M P e m := by
-  exact extendExponents_restrictExponents Γ _
+  exact extendExponents_restrictExponents (exponentsToReal Γ) _
     (realTrivializedSeries_has_exponent_support M P e m)
 
 lemma restrictedTrivializedSeries_smul
@@ -72,7 +74,7 @@ lemma restrictedTrivializedSeries_smul
     restrictedTrivializedSeries M P e (a • m) =
       (show NovikovSeries Γ Unit A from a) •
         restrictedTrivializedSeries M P e m := by
-  apply extendExponents_injective Γ
+  apply extendExponents_injective (exponentsToReal Γ)
   rw [extendExponents_restrictedTrivializedSeries, extendExponents_smul,
     extendExponents_restrictedTrivializedSeries]
   exact realTrivializedSeries_smul M P e a m
@@ -170,7 +172,7 @@ private lemma exponentConstantBaseChange_series_tmul
               letI : Module E.R₀ P.M := P.instModule
               letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
               exact (show E.R₁ from r) ⊗ₜ[E.R₀] p))) =
-      extendExponents Γ (r • NovikovSeries.monomial p 0) := by
+      extendExponents (exponentsToReal Γ) (r • NovikovSeries.monomial p 0) := by
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
@@ -187,15 +189,14 @@ private lemma exponentConstantBaseChange_series_tmul
           let E := novikovExtendedCosimplicialRing (⊤ : AddSubgroup ℝ) A
           letI : Module E.R₀ P.M := P.instModule
           letI : Algebra E.R₀ E.R₁ := E.π₀.toAlgebra
-          exact ((show E.R₁ from extendExponents Γ r) * (1 : E.R₁))
+          exact ((show E.R₁ from extendExponents (exponentsToReal Γ) r) * (1 : E.R₁))
             ⊗ₜ[E.R₀] p) := by
     exact exponentConstantBaseChangeIso_hom_tmul Γ A P (1 : D.R₁) r p
   dsimp only
   erw [hcomp, realConstantSeriesCoordinate_tmul P]
-  change (extendExponents Γ r * 1) • NovikovSeries.monomial p 0 =
-    extendExponents Γ (r • NovikovSeries.monomial p 0)
-  rw [mul_one, extendExponents_smul, extendExponents_monomial,
-    includeExponent_zero]
+  change (extendExponents (exponentsToReal Γ) r * 1) • NovikovSeries.monomial p 0 =
+    extendExponents (exponentsToReal Γ) (r • NovikovSeries.monomial p 0)
+  rw [mul_one, extendExponents_smul, extendExponents_monomial, map_zero]
 
 private lemma exponentConstantBaseChange_series
     (P : FiniteProjectiveModule A)
@@ -207,7 +208,7 @@ private lemma exponentConstantBaseChange_series
     realConstantSeriesCoordinate P
         ((exponentConstantBaseChangeIso Γ A P).hom.toLinearMap
           ((1 : D.R₁) ⊗ₜ[C.R₁] x)) =
-      extendExponents Γ (exponentConstantSeriesEquiv (Γ := Γ) P x) := by
+      extendExponents (exponentsToReal Γ) (exponentConstantSeriesEquiv (Γ := Γ) P x) := by
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
   let F := exponentInclusionCHom Γ A
@@ -224,7 +225,7 @@ private lemma exponentConstantBaseChange_series
       ((exponentConstantBaseChangeIso Γ A P).hom.toLinearMap.toAddMonoidHom.comp
         oneTmul)
   let rhs : K.M →+ NovikovSeries (⊤ : AddSubgroup ℝ) Unit P.M :=
-    (extendExponentsAddHom Γ).comp
+    (extendExponentsAddHom (exponentsToReal Γ)).comp
       (exponentConstantSeriesEquiv (Γ := Γ) P).toLinearMap.toAddMonoidHom
   change lhs x = rhs x
   induction x using TensorProduct.inductionOn with
@@ -232,7 +233,8 @@ private lemma exponentConstantBaseChange_series
     exact (lhs.map_add x y).trans ((congrArg₂ (· + ·) hx hy).trans (rhs.map_add x y).symm)
   | tmul r p =>
     exact (exponentConstantBaseChange_series_tmul (Γ := Γ) P r p).trans
-      (congrArg (extendExponents Γ) (exponentConstantSeriesEquiv_tmul (Γ := Γ) P r p)).symm
+      (congrArg (extendExponents (exponentsToReal Γ))
+        (exponentConstantSeriesEquiv_tmul (Γ := Γ) P r p)).symm
 
 /-- The underlying linear map obtained by restricting a real trivialization to
 `Γ`. -/

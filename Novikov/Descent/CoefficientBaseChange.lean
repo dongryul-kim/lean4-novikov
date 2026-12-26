@@ -6,6 +6,8 @@ public import Novikov.Descent.Isocrystal
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Equiv
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+public import Novikov.Series.Frobenius -- shake: keep (one-variable ring homomorphism)
+import Novikov.Series.Frobenius.Coordinate -- shake: keep (coordinate scaling)
 
 /-!
 # Coefficient base change for descended isocrystals

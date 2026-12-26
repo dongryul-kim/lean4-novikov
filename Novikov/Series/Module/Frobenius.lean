@@ -1,9 +1,8 @@
 module
 
-import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-import Novikov.Series.Multiplication -- shake: keep (convolution)
+import Novikov.Series.Module -- shake: keep (action on constants)
 public import Novikov.Series.Frobenius
-public import Novikov.Series.Module
+public import Novikov.Series.Module.BaseChange
 
 /-!
 # Frobenius compatibility for Novikov module base change
@@ -14,7 +13,7 @@ with coefficientwise Frobenius.
 
 ## Main results
 
-* `novikovModule_base_change_equiv_frobenius`: Frobenius compatibility for the
+* `novikovModuleBaseChangeEquiv_frobenius`: Frobenius compatibility for the
   Novikov-module base-change equivalence.
 -/
 
@@ -26,14 +25,14 @@ namespace Novikov
 
 universe u v
 
-variable {Λ : ℝ} [Fact (Λ > 1)]
+variable {Λ : ℝ} [Fact (Λ > 0)]
 variable {A : Type u} [CommRing A]
 variable {M : Type v} [AddCommGroup M] [Module A M]
   [Module.FinitePresentation A M]
 
 /-- The Novikov-module base-change equivalence intertwines Frobenius on the
 series factor with coefficientwise Frobenius on module-valued series. -/
-lemma novikovModule_base_change_equiv_frobenius
+lemma novikovModuleBaseChangeEquiv_frobenius
     (x : RealNovikovSeries A ⊗[A] M) :
     novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
         (⊤ : AddSubgroup ℝ)
@@ -42,24 +41,12 @@ lemma novikovModule_base_change_equiv_frobenius
       frobenius Λ
         (novikovModuleBaseChangeEquiv (A := A) (M := M) (ι := Unit)
           (⊤ : AddSubgroup ℝ) x) := by
-  let e := novikovModuleBaseChangeEquiv
-    (A := A) (M := M) (ι := Unit) (⊤ : AddSubgroup ℝ)
-  let F := TensorProduct.map
-    (frobeniusAlgHom (Λ := Λ) (A := A)).toLinearMap
-      (LinearMap.id (R := A) (M := M))
-  change e (F x) = frobenius Λ (e x)
   induction x using TensorProduct.inductionOn with
   | tmul r m =>
     rw [TensorProduct.map_tmul, LinearMap.id_apply]
-    change NovikovSeries.convolution (frobenius Λ r) (NovikovSeries.monomial m 0)
-        (Novikov.smulAddHom (A := A) (M := M)) =
-      frobenius Λ (NovikovSeries.convolution r (NovikovSeries.monomial m 0)
-        (Novikov.smulAddHom (A := A) (M := M)))
-    rw [frobenius_mul_bil, frobenius_monomial]
-    congr 2
-    ext
-    simp
-  | add x y hx hy =>
-    rw [F.map_add, e.map_add, e.map_add, (frobenius Λ).map_add, hx, hy]
+    rw [novikovModuleBaseChangeEquiv_tmul, novikovModuleBaseChangeEquiv_tmul,
+      NovikovSeries.smul_monomial_zero_eq_map, NovikovSeries.smul_monomial_zero_eq_map]
+    rfl
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Novikov

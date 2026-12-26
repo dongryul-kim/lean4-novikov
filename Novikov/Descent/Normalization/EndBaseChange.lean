@@ -1,7 +1,7 @@
 module
 
 public import Novikov.LinearAlgebra.BaseChange -- shake: keep (direct API dependency)
-public import Novikov.Series.ModuleBaseChange
+public import Novikov.Series.Module.Compatibility
 
 /-!
 # Normalized endomorphism base change

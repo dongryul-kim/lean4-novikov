@@ -5,7 +5,11 @@ public import Novikov.Descent.Real
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 import Novikov.Descent.Abstract.Descent.Basic -- shake: keep (descent square)
 import Novikov.Descent.Abstract.Descent.Category -- shake: keep (underlying equivalence)
-import Novikov.Series.Multiplication -- shake: keep (convolution)
+public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
+import Novikov.Series.Module.Compatibility -- shake: keep (substitution compatibility)
+import Novikov.Series.Substitute -- shake: keep (coefficient formulas)
+public import Novikov.Series.Exponent -- shake: keep (extension by zero)
+import Novikov.Series.Module -- shake: keep (support of the series action)
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 
 /-!
@@ -97,7 +101,7 @@ lemma realTrivializedSeries_smul
       (vectToNovikovDescent (⊤ : AddSubgroup ℝ) A).obj P)
     (a : (novikovCosimplicialRing Γ A).R₁) (m : M.M) :
     realTrivializedSeries M P e (a • m) =
-      extendExponents Γ a • realTrivializedSeries M P e m := by
+      extendExponents (exponentsToReal Γ) a • realTrivializedSeries M P e m := by
   simp only [realTrivializedSeries]
   let C := novikovCosimplicialRing Γ A
   let D := novikovCosimplicialRing (⊤ : AddSubgroup ℝ) A
@@ -324,7 +328,7 @@ lemma firstRealization_tmul
           letI : Module C.R₁ C.R₂ := Algebra.toModule
           change C.R₂ ⊗[C.R₁] M.M
           exact a ⊗ₜ[C.R₁] m) =
-      extendExponents Γ a •
+      extendExponents (exponentsToReal Γ) a •
         substitute (fun _ : Unit => (0 : Fin 2))
           (realTrivializedSeries M P e m) := by
   let C := novikovCosimplicialRing Γ A
@@ -378,7 +382,7 @@ lemma firstRealization_tmul
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (0 : Fin 2))) P.M
       ((realConstantModuleEquiv P).toFun x)) = _
-  rw [Novikov.novikovModule_base_change_equiv_substitute]
+  rw [Novikov.novikovModuleBaseChangeEquiv_substitute]
   rfl
 
 private noncomputable def secondRealizationFun
@@ -445,7 +449,7 @@ lemma secondRealization_tmul
           letI : Module C.R₁ C.R₂ := Algebra.toModule
           change C.R₂ ⊗[C.R₁] M.M
           exact a ⊗ₜ[C.R₁] m) =
-      extendExponents Γ a •
+      extendExponents (exponentsToReal Γ) a •
         substitute (fun _ : Unit => (1 : Fin 2))
           (realTrivializedSeries M P e m) := by
   let C := novikovCosimplicialRing Γ A
@@ -499,7 +503,7 @@ lemma secondRealization_tmul
       (substituteAlgHom (Γ := (⊤ : AddSubgroup ℝ))
         (A := A) (fun _ : Unit => (1 : Fin 2))) P.M
       ((realConstantModuleEquiv P).toFun x)) = _
-  rw [Novikov.novikovModule_base_change_equiv_substitute]
+  rw [Novikov.novikovModuleBaseChangeEquiv_substitute]
   rfl
 
 /-- The second realization remains injective after extending exponents. -/
@@ -579,16 +583,8 @@ private lemma hasSecondExponentSupport_substitute_first
     HasSecondExponentSupport (Γ := Γ)
       (substitute (fun _ : Unit => (0 : Fin 2)) x) := by
   intro d hd
-  change substituteFun (fun _ : Unit => (0 : Fin 2)) x d ≠ 0 at hd
-  unfold substituteFun at hd
-  obtain ⟨g, hg, _⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
-  rw [mem_finite_substitution_support] at hg
-  have hcoord := congrFun hg.1 (1 : Fin 2)
-  have hzero :
-      pushExponents (fun _ : Unit => (0 : Fin 2)) g (1 : Fin 2) = 0 := by
-    simp [pushExponents]
-  have hdZero : d (1 : Fin 2) = 0 := hcoord.symm.trans hzero
-  rw [hdZero]
+  obtain ⟨g, rfl, _⟩ := exists_of_substitute_ne_zero hd
+  rw [pushExponents_eq_zero_of_not_mem g _ (by decide)]
   exact zero_mem Γ
 
 private lemma hasSecondExponentSupport_smul
@@ -599,24 +595,8 @@ private lemma hasSecondExponentSupport_smul
     (hx : HasSecondExponentSupport (Γ := Γ) x) :
     HasSecondExponentSupport (Γ := Γ) (f • x) := by
   intro d hd
-  have hdSupport : d ∈
-      (NovikovSeries.convolution f x smulAddHom).support := by
-    rw [NovikovSeries.mem_support]
-    exact hd
-  have hdSum := NovikovSeries.support_convolution_subset f x smulAddHom hdSupport
-  rw [Set.mem_add] at hdSum
-  obtain ⟨d₁, hd₁, d₂, hd₂, hadd⟩ := hdSum
-  have hd₁ne : f.coeff d₁ ≠ 0 := by
-    simpa only [NovikovSeries.mem_support] using hd₁
-  have hd₂ne : x.coeff d₂ ≠ 0 := by
-    simpa only [NovikovSeries.mem_support] using hd₂
-  have hcoord :
-      (d₁ (1 : Fin 2) : ℝ) + (d₂ (1 : Fin 2) : ℝ) =
-        (d (1 : Fin 2) : ℝ) := by
-    exact congrArg (fun z : (⊤ : AddSubgroup ℝ) => (z : ℝ))
-      (congrFun hadd (1 : Fin 2))
-  rw [← hcoord]
-  exact add_mem (hf d₁ hd₁ne (1 : Fin 2)) (hx d₂ hd₂ne)
+  obtain ⟨d₁, hd₁, d₂, hd₂, rfl⟩ := f.support_smul_series_subset x hd
+  exact add_mem (hf d₁ hd₁ (1 : Fin 2)) (hx d₂ hd₂)
 
 /-- Every series in the image of the first realization has its second exponent
 coordinate in `Γ`. -/
@@ -632,23 +612,16 @@ lemma firstRealization_has_second_exponent_support
   | add x y hx hy =>
       intro d hd
       rw [map_add] at hd
-      change (firstRealization M P e x).coeff d +
-        (firstRealization M P e y).coeff d ≠ 0 at hd
-      by_cases hxd : (firstRealization M P e x).coeff d = 0
-      · apply hy d
-        intro hyd
-        apply hd
-        rw [hxd, hyd, add_zero]
-      · exact hx d hxd
+      exact (NovikovSeries.support_add_subset _ _ hd).elim (hx d) (hy d)
   | tmul a m =>
       have hformula := firstRealization_tmul M P e a m
       dsimp only [id_eq] at hformula
       rw [hformula]
       exact hasSecondExponentSupport_smul
-        (extendExponents Γ a)
+        (extendExponents (exponentsToReal Γ) a)
         (substitute (fun _ : Unit => (0 : Fin 2))
           (realTrivializedSeries M P e m))
-        (hasExponentSupport_extendExponents Γ a)
+        (hasExponentSupport_extendExponents (exponentsToReal Γ) a)
         (hasSecondExponentSupport_substitute_first
           (Γ := Γ) (realTrivializedSeries M P e m))
 
@@ -669,9 +642,9 @@ lemma realTrivializedSeries_has_exponent_support
   rw [hφ] at hcompare
   have hformula := secondRealization_tmul M P e (1 : C.R₂) m
   change secondRealization M P e w = _ at hformula
-  have hone : extendExponents Γ (1 : C.R₂) =
-      (1 : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) := by
-    exact extendExponents_one Γ
+  have hone : extendExponents (exponentsToReal Γ) (1 : C.R₂) =
+      (1 : NovikovSeries (⊤ : AddSubgroup ℝ) (Fin 2) A) :=
+    extendExponents_one (exponentsToReal Γ)
   rw [hone, one_smul] at hformula
   have hsubSupport : HasSecondExponentSupport (Γ := Γ)
       (substitute (fun _ : Unit => (1 : Fin 2))
@@ -686,7 +659,7 @@ lemma realTrivializedSeries_has_exponent_support
       (substitute (fun _ : Unit => (1 : Fin 2))
         (realTrivializedSeries M P e m)).coeff d₂ =
         (realTrivializedSeries M P e m).coeff d := by
-    rw [substitute_const_apply]
+    rw [NovikovSeries.coeff_apply, substitute_const_apply]
     simp [d₂]
   have hd₂ := hsubSupport d₂ (by rw [hd₂val]; exact hd)
   simpa [d₂] using hd₂

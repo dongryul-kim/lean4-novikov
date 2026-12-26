@@ -1,258 +1,256 @@
 module
 
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-import Novikov.Series.Multiplication -- shake: keep (convolution)
-public import Novikov.Series.Ring
+public import Novikov.Series.Convolution -- shake: keep (convolution)
+import Novikov.Series.Finite -- shake: keep (finiteness of pairs below a cutoff)
+public import Novikov.Series.Map -- shake: keep (coefficientwise maps)
+public import Novikov.Series.Module
+public import Novikov.Series.Ring -- shake: keep (series semiring)
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.CategoryTheory.FintypeCat
-import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Hom.Instances
+import Mathlib.Algebra.Group.Submonoid.BigOperators
+import Mathlib.Algebra.Module.End
+
+/-!
+# Substitution of Novikov variables
+
+A map `f : ι → ι'` induces a map `NovikovSeries Γ ι A → NovikovSeries Γ ι' A`
+by summing exponents along the fibers of `f`. Substitution is functorial in the
+variable set and commutes with convolution by any biadditive coefficient map.
+In particular it acts by ring homomorphisms on scalar series and semilinear maps
+on module-valued series.
+-/
 
 @[expose] public section
 
-open CategoryTheory BigOperators Finset
-
-/-!
-# Functoriality in the set of variables
-
-Given a map between two variable sets `f : ι → ι'`, there is a corresponding map
-`NovikovSeries Γ ι A → NovikovSeries Γ ι' A` given by substituting the variables.
-This construction is functorial and is a ring homomorphism when `A` is a ring.
--/
+open Finset
 
 namespace Novikov
 
-variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
+variable {ι ι' A : Type*} [Fintype ι]
 variable {S : Type*} [SetLike S ℝ] [AddSubmonoidClass S ℝ] {Γ : S}
-
-section Basic
-
-variable {A : Type*} [AddCommGroup A]
 
 /-- Pushforward of exponent vectors along a map of variable sets. -/
 noncomputable def pushExponents (f : ι → ι') (g : ι → Γ) : ι' → Γ :=
   open Classical in
-  fun j => Finset.sum (univ.filter (fun i => f i = j)) (fun i => g i)
+  fun j => ∑ i with f i = j, g i
+
+lemma pushExponents_apply_of_injective {φ : ι → ι'} (hφ : Function.Injective φ)
+    (g : ι → Γ) (i : ι) :
+    pushExponents φ g (φ i) = g i := by
+  classical
+  unfold pushExponents
+  refine sum_eq_single_of_mem i ?_ ?_
+  · simp
+  · intro k hk hki
+    exact (hki (hφ (mem_filter.mp hk).2)).elim
+
+lemma pushExponents_eq_zero_of_not_mem {φ : ι → ι'} (g : ι → Γ) (j : ι')
+    (hj : ∀ i, φ i ≠ j) :
+    pushExponents φ g j = 0 := by
+  classical
+  simp [pushExponents, hj]
+
+@[simp]
+lemma pushExponents_zero (f : ι → ι') :
+    pushExponents f (0 : ι → Γ) = 0 := by
+  funext j
+  simp [pushExponents]
+
+lemma pushExponents_add (f : ι → ι') (g1 g2 : ι → Γ) :
+    pushExponents f (g1 + g2) = pushExponents f g1 + pushExponents f g2 := by
+  funext j
+  simp [pushExponents, sum_add_distrib]
+
+lemma pushExponents_comp [Fintype ι'] {ι'' : Type*} (f : ι → ι') (g : ι' → ι'') (d : ι → Γ) :
+    pushExponents (g ∘ f) d = pushExponents g (pushExponents f d) := by
+  classical
+  funext k
+  simpa [pushExponents] using
+    (sum_fiberwise_eq_sum_filter univ (univ.filter fun j => g j = k) f d).symm
 
 open Classical in
-omit [Fintype ι'] in
 private lemma sum_pushExponents_image (f : ι → ι') (g : ι → Γ) :
     ∑ j ∈ univ.image f, (pushExponents f g j : ℝ) = ∑ i, (g i : ℝ) := by
   apply Finset.sum_image'
   intro i _
   exact AddSubmonoidClass.coe_finsetSum _ _
 
-omit [Fintype ι'] in
-/-- For a fixed `g' : ι' → Γ`, the set of `g : ι → Γ` such that `pushExponents f g = g'`
-and `s g ≠ 0` is finite. -/
+section Support
+
+variable [Zero A]
+
+/-- Only finitely many supported exponents push forward to a fixed exponent. -/
 lemma finite_substitution_support (f : ι → ι') (s : NovikovSeries Γ ι A) (g' : ι' → Γ) :
     {g : ι → Γ | pushExponents f g = g' ∧ s g ≠ 0}.Finite := by
   classical
-  let w : ι → ℝ := fun _ => 1
-  have hw : ∀ i, 0 < w i := fun _ => zero_lt_one
-  let C : ℝ := (∑ j ∈ univ.image f, (g' j : ℝ)) + 1
-  apply Set.Finite.subset (s.isNovikovSeries w hw C)
-  intro g hg
-  simp only [Set.mem_ofPred_eq] at hg ⊢
-  refine ⟨hg.2, ?_⟩
-  simp only [w, one_mul, C, ← hg.1, sum_pushExponents_image]
+  refine (s.isNovikovSeries (fun _ => 1) (fun _ => zero_lt_one)
+    ((∑ j ∈ univ.image f, (g' j : ℝ)) + 1)).subset ?_
+  rintro g ⟨rfl, hg⟩
+  refine ⟨hg, ?_⟩
+  simp only [one_mul, sum_pushExponents_image]
   exact lt_add_one _
 
-omit [Fintype ι'] in
 /-- Membership in the substitution support finset, unfolded to the explicit condition. -/
 lemma mem_finite_substitution_support {f : ι → ι'} {s : NovikovSeries Γ ι A} {g' : ι' → Γ} {g} :
     g ∈ (finite_substitution_support f s g').toFinset ↔
-    pushExponents f g = g' ∧ s g ≠ 0 := by
-  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq]
+      pushExponents f g = g' ∧ s g ≠ 0 :=
+  (finite_substitution_support f s g').mem_toFinset
+
+/-- Only finitely many supported pairs have a sum pushing forward to a fixed exponent. -/
+lemma finite_substitute_convolution_support {B : Type*} [Zero B] (f : ι → ι')
+    (s1 : NovikovSeries Γ ι A) (s2 : NovikovSeries Γ ι B) (g' : ι' → Γ) :
+    {p : (ι → Γ) × (ι → Γ) | pushExponents f (p.1 + p.2) = g' ∧ s1 p.1 ≠ 0 ∧
+      s2 p.2 ≠ 0}.Finite := by
+  classical
+  refine (finite_pair_lt s1.isNovikovSeries s2.isNovikovSeries (fun _ => 1)
+    (fun _ => zero_lt_one) ((∑ j ∈ univ.image f, (g' j : ℝ)) + 1)).subset ?_
+  rintro ⟨x, y⟩ ⟨rfl, hx, hy⟩
+  refine ⟨hx, hy, ?_⟩
+  simp only [one_mul, sum_pushExponents_image]
+  exact lt_add_one _
+
+end Support
+
+variable [Fintype ι']
+
+section Basic
+
+variable [AddCommMonoid A]
 
 /-- The underlying function of the substitution map. -/
 noncomputable def substituteFun (f : ι → ι') (s : NovikovSeries Γ ι A) (g' : ι' → Γ) : A :=
-  Finset.sum (finite_substitution_support f s g').toFinset (fun g => s g)
+  ∑ g ∈ (finite_substitution_support f s g').toFinset, s g
 
 /-- The Novikov finiteness condition for the substituted series. -/
 lemma isNovikovSeries_substituteFun (f : ι → ι') (s : NovikovSeries Γ ι A) :
     IsNovikovSeries (substituteFun f s) := by
+  classical
   intro w' hw' C
   let w : ι → ℝ := fun i => w' (f i)
-  have hw : ∀ i, 0 < w i := fun i => hw' (f i)
-  let S := {g | s g ≠ 0 ∧ ∑ i, w i * (g i : ℝ) < C}
-  have hS : S.Finite := s.isNovikovSeries w hw C
-  let target := {g' | substituteFun f s g' ≠ 0 ∧ ∑ j, w' j * (g' j : ℝ) < C}
-  have h_sub : target ⊆ pushExponents f '' S := by
-    intro g' hg'
-    obtain ⟨g, hg_mem, hg_nz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hg'.1
-    rw [mem_finite_substitution_support] at hg_mem
-    refine ⟨g, ⟨hg_nz, ?_⟩, hg_mem.1⟩
-    have h_eq : ∑ i, w i * (g i : ℝ) = ∑ j, w' j * (g' j : ℝ) := by
-      rw [← hg_mem.1]
-      simp only [pushExponents, w]
-      classical
-      rw [← sum_fiberwise univ f (fun i => w' (f i) * (g i : ℝ))]
-      apply sum_congr rfl
-      intro j _
-      rw [AddSubmonoidClass.coe_finsetSum, mul_sum]
-      apply sum_congr rfl
-      intro i hi
-      simp only [mem_filter, mem_univ, true_and] at hi
-      rw [hi]
-    rw [h_eq]
-    exact hg'.2
-  exact hS.image (pushExponents f) |>.subset h_sub
+  refine ((s.isNovikovSeries w (fun i => hw' (f i)) C).image (pushExponents f)).subset ?_
+  rintro g' ⟨hne, hlt⟩
+  change substituteFun f s g' ≠ 0 at hne
+  unfold substituteFun at hne
+  obtain ⟨g, hg, hg_ne⟩ := exists_ne_zero_of_sum_ne_zero hne
+  have hpush := (mem_finite_substitution_support.mp hg).1
+  refine ⟨g, ⟨hg_ne, ?_⟩, hpush⟩
+  have heq : ∑ i, w i * (g i : ℝ) = ∑ j, w' j * (g' j : ℝ) := by
+    rw [← hpush]
+    simp only [pushExponents, w]
+    rw [← sum_fiberwise univ f (fun i => w' (f i) * (g i : ℝ))]
+    refine sum_congr rfl fun j _ => ?_
+    rw [AddSubmonoidClass.coe_finsetSum, mul_sum]
+    refine sum_congr rfl fun i hi => ?_
+    rw [(mem_filter.mp hi).2]
+  rw [heq]
+  exact hlt
 
 /-- The map on Novikov series induced by a map of variable sets. -/
 noncomputable def substitute (f : ι → ι') (s : NovikovSeries Γ ι A) : NovikovSeries Γ ι' A :=
   ⟨substituteFun f s, isNovikovSeries_substituteFun f s⟩
 
+lemma substitute_apply (f : ι → ι') (s : NovikovSeries Γ ι A) (d' : ι' → Γ) :
+    substitute f s d' = ∑ d ∈ (finite_substitution_support f s d').toFinset, s d := rfl
+
+lemma exists_of_substitute_ne_zero {f : ι → ι'} {s : NovikovSeries Γ ι A} {d' : ι' → Γ}
+    (h : substitute f s d' ≠ 0) : ∃ d, pushExponents f d = d' ∧ s d ≠ 0 := by
+  rw [substitute_apply] at h
+  obtain ⟨d, hd, -⟩ := exists_ne_zero_of_sum_ne_zero h
+  exact ⟨d, mem_finite_substitution_support.mp hd⟩
+
+/-- The sum may be enlarged inside the same fiber, since the extra coefficients vanish. -/
+private lemma substitute_eq_sum_of_subset (f : ι → ι') (s : NovikovSeries Γ ι A)
+    (d' : ι' → Γ) (t : Finset (ι → Γ)) (hs : (finite_substitution_support f s d').toFinset ⊆ t)
+    (ht : ∀ d ∈ t, pushExponents f d = d') :
+    substitute f s d' = ∑ d ∈ t, s d := by
+  rw [substitute_apply]
+  refine sum_subset hs fun d hd hnot => ?_
+  exact of_not_not fun hn => hnot (mem_finite_substitution_support.mpr ⟨ht d hd, hn⟩)
+
+private lemma substitute_apply_of_unique (f : ι → ι') (s : NovikovSeries Γ ι A)
+    {d : ι → Γ} {d' : ι' → Γ} (hd : pushExponents f d = d')
+    (h : ∀ e, pushExponents f e = d' → s e ≠ 0 → e = d) :
+    substitute f s d' = s d := by
+  rw [substitute_apply]
+  refine sum_eq_single d ?_ ?_
+  · intro e he hne
+    obtain ⟨he', hn⟩ := mem_finite_substitution_support.mp he
+    exact (hne (h e he' hn)).elim
+  · exact fun hnot => of_not_not fun hn => hnot (mem_finite_substitution_support.mpr ⟨hd, hn⟩)
+
 /-- Substitution along the identity map is the identity. -/
 lemma substitute_id (s : NovikovSeries Γ ι A) :
     substitute (id : ι → ι) s = s := by
   ext d
-  simp only [substitute, substituteFun]
-  have h_push (g : ι → Γ) : pushExponents (id : ι → ι) g = g := by
-    funext j
-    simp only [pushExponents, id_eq]
-    apply sum_eq_single j
-    · intro i hi hne
-      simp only [mem_filter, mem_univ, true_and] at hi
-      exact (hne hi).elim
-    · intro h
-      simp at h
-  rw [sum_eq_single d]
-  · intro g hg hne
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, h_push] at hg
-    exact (hne hg.1).elim
-  · intro h
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, h_push, true_and, ne_eq, not_not] at h
-    exact h
+  have hpush (g : ι → Γ) : pushExponents id g = g :=
+    funext fun i => pushExponents_apply_of_injective Function.injective_id g i
+  exact substitute_apply_of_unique id s (hpush d) fun g hg _ => (hpush g).symm.trans hg
 
-lemma pushExponent_comp {ι'' : Type*} (f : ι → ι') (g : ι' → ι'') (d : ι → Γ) :
-    pushExponents (g ∘ f) d = pushExponents g (pushExponents f d) := by
-  funext k
-  simp only [pushExponents]
-  symm
-  classical
-  apply (sum_sigma (univ.filter (fun j => g j = k)) (fun j => univ.filter (fun i => f i = j))
-    (fun p => d p.2)).symm.trans
-  apply sum_bij (fun p _ => p.2)
-  · rintro ⟨j, i⟩ h; simp only [mem_sigma, mem_filter, mem_univ, true_and] at h; simp [h]
-  · rintro ⟨j, i⟩ h1 ⟨j', i'⟩ h2 rfl
-    simp only [mem_sigma, mem_filter, mem_univ, true_and] at h1 h2
-    rw [← h1.2, ← h2.2]
-  · intro i hi; simp only [mem_filter, mem_univ, true_and] at hi; exact
-      ⟨⟨f i, i⟩, mem_sigma.2 ⟨by simpa, by simp⟩, rfl⟩
-  · simp
-
-/-- Substitution is functorial. This is the pointwise composition law for
-`novikovSeriesSubstitutionFunctor`. -/
+/-- Substitution along a composite is the composite of the two substitutions. -/
 lemma substitute_comp {ι'' : Type*} [Fintype ι''] (f : ι → ι') (g : ι' → ι'')
     (s : NovikovSeries Γ ι A) :
     substitute (g ∘ f) s = substitute g (substitute f s) := by
   classical
   ext d''
-  unfold substitute substituteFun
-  simp only
-  simp only [pushExponent_comp]
-  set S_total := (finite_substitution_support (g ∘ f) s d'').toFinset with hS_total
-  set S_h : (ι' → Γ) → Finset (ι → Γ) :=
-    fun x => (finite_substitution_support f s x).toFinset with hS_h
-  set S_g := (finite_substitution_support g (substitute f s) d'').toFinset with hS_g
-  let S_x_large := S_total.image (pushExponents f)
-  have h1 : ∑ h ∈ S_total, s h = ∑ x ∈ S_x_large, ∑ h ∈ S_h x, s h := by
-    have h_maps : ∀ h ∈ S_total, pushExponents f h ∈ S_x_large :=
-      fun h hh => Finset.mem_image.mpr ⟨h, hh, rfl⟩
-    rw [← Finset.sum_fiberwise_of_maps_to h_maps (fun h => s h)]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    refine Finset.sum_congr ?_ fun _ _ => rfl
-    ext h
-    simp only [S_h, S_total, Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-    refine ⟨fun ⟨⟨_, h_snz⟩, h_fh⟩ => ⟨h_fh, h_snz⟩,
-      fun ⟨h_fh, h_snz⟩ => ⟨⟨?_, h_snz⟩, h_fh⟩⟩
-    simp only [S_x_large, Finset.mem_image, S_total, Set.Finite.mem_toFinset,
-      Set.mem_ofPred_eq] at hx
-    obtain ⟨h0, ⟨h0_gf, _⟩, h0_fh⟩ := hx
-    rw [pushExponent_comp, h_fh, ← h0_fh, ← pushExponent_comp]
-    exact h0_gf
-  have h2 : ∑ x ∈ S_g, ∑ h ∈ S_h x, s h = ∑ x ∈ S_x_large, ∑ h ∈ S_h x, s h := by
-    apply Finset.sum_subset
-    · intro x hx
-      simp only [S_g, mem_finite_substitution_support, S_x_large, mem_image, S_total] at hx ⊢
-      obtain ⟨g, hg_mem, hg_nz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx.2
-      rw [mem_finite_substitution_support] at hg_mem
-      refine ⟨g, ⟨?_, hg_nz⟩, hg_mem.1⟩
-      rw [pushExponent_comp, hg_mem.1, hx.1]
-    · intro x hx hnx
-      rw [hS_g, mem_finite_substitution_support] at hnx
-      obtain ⟨h, hh_mem, hh_push⟩ := mem_image.1 hx
-      simp only [S_total, mem_finite_substitution_support] at hh_mem
-      have h_push_g : pushExponents g x = d'' := by
-        rw [← hh_push, ← pushExponent_comp, hh_mem.1]
-      have : (substitute f s) x = 0 := by
-        contrapose! hnx
-        exact ⟨h_push_g, hnx⟩
-      simpa [substitute, substituteFun, hS_h] using this
-  rw [hS_total] at h1
-  rw [hS_g] at h2
-  simp_rw [hS_h] at h2
-  convert h1.trans h2.symm
-  · simp [pushExponent_comp]
-  · rfl
+  let t := (finite_substitution_support (g ∘ f) s d'').toFinset
+  have hpush (d) (hd : d ∈ t) : pushExponents g (pushExponents f d) = d'' := by
+    rw [← pushExponents_comp]
+    exact (mem_finite_substitution_support.mp hd).1
+  have hs : (finite_substitution_support g (substitute f s) d'').toFinset ⊆
+      t.image (pushExponents f) := by
+    intro e he
+    obtain ⟨hge, hne⟩ := mem_finite_substitution_support.mp he
+    obtain ⟨d, hd, hn⟩ := exists_of_substitute_ne_zero hne
+    refine mem_image.mpr ⟨d, mem_finite_substitution_support.mpr ⟨?_, hn⟩, hd⟩
+    rw [pushExponents_comp, hd, hge]
+  have ht : ∀ e ∈ t.image (pushExponents f), pushExponents g e = d'' := by
+    intro e he
+    obtain ⟨d, hd, rfl⟩ := mem_image.mp he
+    exact hpush d hd
+  rw [substitute_eq_sum_of_subset g (substitute f s) d'' _ hs ht, substitute_apply]
+  symm
+  apply sum_image'
+  intro d hd
+  refine substitute_eq_sum_of_subset f s _ _ ?_ ?_
+  · intro e he
+    obtain ⟨he', hn⟩ := mem_finite_substitution_support.mp he
+    refine mem_filter.mpr ⟨mem_finite_substitution_support.mpr ⟨?_, hn⟩, he'⟩
+    rw [pushExponents_comp, he', hpush d hd]
+  · exact fun _ he => (mem_filter.mp he).2
 
-/-- Substitution is additive for series with coefficients in an additive
-commutative group. -/
-lemma substitute_add {A : Type*} [AddCommGroup A] (f : ι → ι')
-    (s₁ s₂ : NovikovSeries Γ ι A) :
+/-- Substitution preserves addition. -/
+lemma substitute_add (f : ι → ι') (s₁ s₂ : NovikovSeries Γ ι A) :
     substitute f (s₁ + s₂) = substitute f s₁ + substitute f s₂ := by
-  ext g'
-  simp only [substitute, substituteFun, NovikovSeries.coeff_add]
-  let S₁ := (finite_substitution_support f s₁ g').toFinset
-  let S₂ := (finite_substitution_support f s₂ g').toFinset
-  let S₁₂ := (finite_substitution_support f (s₁ + s₂) g').toFinset
-  have h_push : ∀ x ∈ S₁ ∪ S₂, pushExponents f x = g' := by
-    intro x hx
-    simp only [S₁, S₂, Finset.mem_union, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hx
-    rcases hx with h | h <;> exact h.1
-  have h₁₂ : ∑ g ∈ S₁₂, (s₁.coeff g + s₂.coeff g) =
-      ∑ g ∈ S₁ ∪ S₂, (s₁.coeff g + s₂.coeff g) := by
-    apply Finset.sum_subset
-    · intro x hx
-      simp only [S₁₂, S₁, S₂, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hx ⊢
-      simp only [Finset.mem_union, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      by_cases hs₁ : s₁.coeff x = 0
-      · right
-        refine ⟨hx.1, ?_⟩
-        by_contra hs₂
-        apply hx.2
-        simp [hs₁, hs₂]
-      · left
-        exact ⟨hx.1, hs₁⟩
-    · intro x hx hnx
-      simp only [S₁₂, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hnx
-      by_contra h_nz
-      exact hnx ⟨h_push x hx, h_nz⟩
-  have h₁ : ∑ g ∈ S₁, s₁.coeff g = ∑ g ∈ S₁ ∪ S₂, s₁.coeff g := by
-    apply Finset.sum_subset Finset.subset_union_left
-    intro x hx hnx
-    simp only [S₁, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hnx
-    by_contra h_nz
-    exact hnx ⟨h_push x hx, h_nz⟩
-  have h₂ : ∑ g ∈ S₂, s₂.coeff g = ∑ g ∈ S₁ ∪ S₂, s₂.coeff g := by
-    apply Finset.sum_subset Finset.subset_union_right
-    intro x hx hnx
-    simp only [S₂, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hnx
-    by_contra h_nz
-    exact hnx ⟨h_push x hx, h_nz⟩
-  rw [h₁₂, h₁, h₂, ← Finset.sum_add_distrib]
+  classical
+  ext d'
+  let t₁ := (finite_substitution_support f s₁ d').toFinset
+  let t₂ := (finite_substitution_support f s₂ d').toFinset
+  have ht : ∀ d ∈ t₁ ∪ t₂, pushExponents f d = d' := by
+    intro d hd
+    rcases mem_union.mp hd with h | h <;> exact (mem_finite_substitution_support.mp h).1
+  have hs : (finite_substitution_support f (s₁ + s₂) d').toFinset ⊆ t₁ ∪ t₂ := by
+    intro d hd
+    obtain ⟨hpush, hn⟩ := mem_finite_substitution_support.mp hd
+    apply mem_union.mpr
+    by_cases h₁ : s₁ d = 0
+    · right
+      refine mem_finite_substitution_support.mpr ⟨hpush, ?_⟩
+      simpa only [NovikovSeries.coeff_add, h₁, zero_add] using hn
+    · exact Or.inl (mem_finite_substitution_support.mpr ⟨hpush, h₁⟩)
+  rw [NovikovSeries.coeff_add, substitute_eq_sum_of_subset f (s₁ + s₂) d' _ hs ht,
+    substitute_eq_sum_of_subset f s₁ d' (t₁ ∪ t₂) subset_union_left ht,
+    substitute_eq_sum_of_subset f s₂ d' (t₁ ∪ t₂) subset_union_right ht]
+  simp only [NovikovSeries.coeff_add, sum_add_distrib]
 
-/-- Substitution preserves zero for series with coefficients in an additive
-commutative group. -/
-lemma substitute_zero {A : Type*} [AddCommGroup A] (f : ι → ι') :
+/-- Substitution preserves zero. -/
+lemma substitute_zero (f : ι → ι') :
     substitute f (0 : NovikovSeries Γ ι A) = 0 := by
   ext d'
-  simp only [substitute, substituteFun, NovikovSeries.coeff_zero]
-  apply Finset.sum_eq_zero
-  intro g hg
-  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, ne_eq,
-    not_true_eq_false, and_false] at hg
+  simp only [substitute_apply, NovikovSeries.coeff_zero, sum_const_zero]
 
 /-- Substitution as an additive homomorphism. -/
 noncomputable def substituteAddHom (f : ι → ι') :
@@ -268,125 +266,80 @@ lemma substituteAddHom_apply (f : ι → ι') (x : NovikovSeries Γ ι A) :
   rfl
 
 /-- Applying an additive map coefficientwise commutes with substitution. -/
-lemma map_substitute {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+lemma map_substitute {B : Type*} [AddCommMonoid B]
     (g : A →+ B) (f : ι → ι') (x : NovikovSeries Γ ι A) :
     Novikov.map g (substitute f x) = substitute f (Novikov.map g x) := by
-  ext d
-  rw [Novikov.map_apply]
-  change g (substitute f x d) = substitute f (Novikov.map g x) d
-  simp only [substitute, substituteFun]
-  rw [map_sum]
-  symm
-  apply Finset.sum_subset
-  · intro e he
-    rw [mem_finite_substitution_support] at he ⊢
-    refine ⟨he.1, ?_⟩
-    intro hxe
-    apply he.2
-    rw [Novikov.map_apply, hxe, map_zero]
-  · intro e he hne
-    rw [mem_finite_substitution_support] at he
-    rw [mem_finite_substitution_support, not_and] at hne
-    have h := hne he.1
-    rw [not_not] at h
-    exact h
+  ext d'
+  let t := (finite_substitution_support f x d').toFinset
+  have hs : (finite_substitution_support f (Novikov.map g x) d').toFinset ⊆ t := by
+    intro d hd
+    obtain ⟨hpush, hn⟩ := mem_finite_substitution_support.mp hd
+    refine mem_finite_substitution_support.mpr ⟨hpush, fun h => hn ?_⟩
+    rw [Novikov.map_apply, h, map_zero]
+  rw [Novikov.map_apply, substitute_apply f x d',
+    substitute_eq_sum_of_subset f (Novikov.map g x) d' t hs
+      (fun _ hd => (mem_finite_substitution_support.mp hd).1)]
+  exact map_sum g _ _
 
-/-- A coefficientwise ring homomorphism commutes with substitution. This is
-pointwise naturality of `novikovSeriesMapRingHomNatTrans`, or equivalently the
-interchange law between the coefficient-ring and variable-set functors. -/
-lemma mapRingHom_substitute {A B : Type*} [CommRing A] [CommRing B]
-    (g : A →+* B) (φ : ι → ι') (f : NovikovSeries Γ ι A) :
-    mapRingHom g (substitute φ f) = substitute φ (mapRingHom g f) :=
-  map_substitute g.toAddMonoidHom φ f
+/-- Substitution pushes forward the exponent of a monomial without changing its coefficient. -/
+lemma substitute_monomial (f : ι → ι') (a : A) (d : ι → Γ) :
+    substitute f (NovikovSeries.monomial a d) = NovikovSeries.monomial a (pushExponents f d) := by
+  ext e
+  rw [NovikovSeries.coeff_monomial]
+  by_cases he : e = pushExponents f d
+  · rw [ite_eq_left he]
+    calc
+      substitute f (NovikovSeries.monomial a d) e = NovikovSeries.monomial a d d :=
+        substitute_apply_of_unique f (NovikovSeries.monomial a d) he.symm fun _ _ h =>
+          NovikovSeries.support_monomial_subset a d h
+      _ = a := by simp
+  · rw [ite_eq_right he]
+    by_contra h
+    obtain ⟨g, hg, hn⟩ := exists_of_substitute_ne_zero h
+    have hgd : g = d := NovikovSeries.support_monomial_subset a d hn
+    exact he (hg.symm.trans (congrArg (pushExponents f) hgd))
 
-end Basic
-
-section SubstituteApply
-
-omit [Fintype ι'] in
-lemma pushExponents_apply_of_injective {φ : ι → ι'} (hφ : Function.Injective φ)
-    (g : ι → Γ) (i : ι) :
-    pushExponents φ g (φ i) = g i := by
-  classical
-  simp only [pushExponents]
-  apply Finset.sum_eq_single i
-  · intro k hk hki
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-    exact (hki (hφ hk)).elim
-  · intro hi
-    exact (hi (by simp)).elim
-
-omit [Fintype ι'] in
-lemma pushExponents_eq_zero_of_not_mem {φ : ι → ι'} (g : ι → Γ) (j : ι')
-    (hj : ∀ i, φ i ≠ j) :
-    pushExponents φ g j = 0 := by
-  classical
-  simp only [pushExponents]
-  apply Finset.sum_eq_zero
-  intro i hi
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  exact (hj i hi).elim
+lemma substitute_one [One A] (f : ι → ι') :
+    substitute f (1 : NovikovSeries Γ ι A) = 1 := by
+  rw [NovikovSeries.one_def, substitute_monomial, pushExponents_zero, NovikovSeries.one_def]
 
 /-- If the variable map is injective, substitution has exactly one possible
 coefficient contribution: pull back along the image coordinates, provided all
 coordinates outside the image vanish. -/
 lemma substitute_apply_of_injective [DecidableEq ι'] {φ : ι → ι'}
-    (hφ : Function.Injective φ) {A : Type*} [AddCommGroup A]
-    (f : NovikovSeries Γ ι A) (d' : ι' → Γ) :
-    (substitute φ f).coeff d' =
-      if ∀ j, (∀ i, φ i ≠ j) → d' j = 0 then
-        f.coeff (fun i => d' (φ i))
-      else 0 := by
+    (hφ : Function.Injective φ) (f : NovikovSeries Γ ι A) (d' : ι' → Γ) :
+    substitute φ f d' =
+      if ∀ j, (∀ i, φ i ≠ j) → d' j = 0 then f (fun i => d' (φ i)) else 0 := by
   classical
-  have hpre (hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0) :
-      pushExponents φ (fun i => d' (φ i)) = d' := by
-    funext j
-    by_cases hj : ∃ i, φ i = j
-    · rcases hj with ⟨i, rfl⟩
-      exact pushExponents_apply_of_injective hφ (fun i => d' (φ i)) i
-    · have hj' : ∀ i, φ i ≠ j := by
-        intro i hi
-        exact hj ⟨i, hi⟩
-      rw [pushExponents_eq_zero_of_not_mem (fun i => d' (φ i)) j hj', hzero j hj']
-  have huniq {g : ι → Γ} (hg : pushExponents φ g = d') :
-      g = fun i => d' (φ i) := by
-    funext i
-    rw [← pushExponents_apply_of_injective hφ g i, hg]
-  simp only [substitute, substituteFun]
   by_cases hzero : ∀ j, (∀ i, φ i ≠ j) → d' j = 0
   · rw [ite_eq_left hzero]
-    exact Finset.sum_eq_single (fun i => d' (φ i))
-      (by
-        intro g hg hg_ne
-        simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hg
-        exact (hg_ne (huniq hg.1)).elim)
-      (by
-        intro h_not_mem
-        by_cases hf : f.coeff (fun i => d' (φ i)) = 0
-        · exact hf
-        · exfalso
-          exact h_not_mem (by
-            simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-            exact ⟨hpre hzero, hf⟩))
+    refine substitute_apply_of_unique φ f ?_ ?_
+    · funext j
+      by_cases hj : ∃ i, φ i = j
+      · obtain ⟨i, rfl⟩ := hj
+        exact pushExponents_apply_of_injective hφ (fun i => d' (φ i)) i
+      · have hj' : ∀ i, φ i ≠ j := fun i hi => hj ⟨i, hi⟩
+        rw [pushExponents_eq_zero_of_not_mem _ j hj', hzero j hj']
+    · intro g hg _
+      funext i
+      rw [← pushExponents_apply_of_injective hφ g i, hg]
   · rw [ite_eq_right hzero]
-    apply Finset.sum_eq_zero
-    intro g hg
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hg
-    exfalso
+    by_contra h
+    obtain ⟨g, hg, -⟩ := exists_of_substitute_ne_zero h
     apply hzero
     intro j hj
-    rw [← congr_fun hg.1 j]
+    rw [← hg]
     exact pushExponents_eq_zero_of_not_mem g j hj
 
 /-- Coefficient formula for substitution along the constant map `Unit → ι'`
 sending the unique point to `k`: the coefficient at `d` is the level-one
 coefficient at `d k`, provided every other coordinate vanishes. -/
-lemma substitute_const_apply [DecidableEq ι'] (k : ι') {A : Type*} [AddCommGroup A]
+lemma substitute_const_apply [DecidableEq ι'] (k : ι')
     (f : NovikovSeries Γ Unit A) (d : ι' → Γ) :
-    (substitute (fun _ : Unit => k) f).coeff d =
-      if ∀ j, j ≠ k → d j = 0 then f.coeff (fun _ : Unit => d k) else 0 := by
+    substitute (fun _ : Unit => k) f d =
+      if ∀ j, j ≠ k → d j = 0 then f (fun _ : Unit => d k) else 0 := by
   rw [substitute_apply_of_injective (φ := fun _ : Unit => k)
-    (hφ := fun x y _ => by cases x; cases y; rfl) f d]
+    (hφ := fun _ _ _ => Subsingleton.elim _ _) f d]
   have hiff : (∀ j, (∀ _ : Unit, (k : ι') ≠ j) → d j = 0) ↔
       (∀ j, j ≠ k → d j = 0) := by
     constructor
@@ -400,9 +353,8 @@ exactly one index `k` (characterized by `hk`): the only nonvanishing case forces
 formulas for the injective face maps `π₁₂, π₁₃, π₂₃`. -/
 lemma substitute_apply_singleton_compl {φ : ι → ι'}
     (hφ : Function.Injective φ) (k : ι') (hk : ∀ j, (∀ i, φ i ≠ j) ↔ j = k)
-    {A : Type*} [AddCommGroup A] (f : NovikovSeries Γ ι A) (d : ι' → Γ) :
-    (substitute φ f).coeff d =
-      if d k = 0 then f.coeff (fun i => d (φ i)) else 0 := by
+    (f : NovikovSeries Γ ι A) (d : ι' → Γ) :
+    substitute φ f d = if d k = 0 then f (fun i => d (φ i)) else 0 := by
   classical
   rw [substitute_apply_of_injective hφ f d]
   have hiff : (∀ j, (∀ i, φ i ≠ j) → d j = 0) ↔ d k = 0 := by
@@ -411,254 +363,123 @@ lemma substitute_apply_singleton_compl {φ : ι → ι'}
     · intro h j hj; rw [(hk j).mp hj]; exact h
   simp only [hiff]
 
-end SubstituteApply
+end Basic
 
-section Ring
+section Convolution
 
-variable {A : Type*} [CommRing A]
+variable {B C : Type*} [AddCommMonoid A] [AddCommMonoid B] [AddCommMonoid C]
+variable (f : ι → ι') (s1 : NovikovSeries Γ ι A) (s2 : NovikovSeries Γ ι B) (α : A →+ B →+ C)
 
-lemma substitute_one (f : ι → ι') :
-    substitute f (1 : NovikovSeries Γ ι A) = (1 : NovikovSeries Γ ι' A) := by
-  ext d'
-  simp only [substitute, substituteFun, ne_eq]
-  simp_rw [NovikovSeries.coeff_one]
-  have h_p0 : pushExponents f (0 : ι → Γ) = 0 := by funext j; simp [pushExponents]
-  by_cases hd' : d' = 0
-  · subst hd'
-    rw [sum_eq_single 0]
-    · simp
-    · intro g hg hg0
-      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hg
-      split_ifs at hg with h_1
-      · exact (hg0 h_1).elim
-      · exact (hg.2 rfl).elim
-    · intro h0
-      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, h_p0] at h0
-      by_cases h1 : (1 : A) = 0
-      · simp_all only [↓reduceIte, not_true_eq_false, and_false, not_false_eq_true]
-      · simp [h1] at h0
-  · simp only [hd', ite_false]
-    apply sum_eq_zero
-    intro g hg
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hg
-    have hg0 : g = 0 := by
-      split_ifs at hg with h_1
-      · exact h_1
-      · exact (hg.2 rfl).elim
-    subst hg0
-    simp [h_p0] at hg
-    simp_all only [not_true_eq_false]
-
-omit [Fintype ι'] in lemma pushExponents_add (f : ι → ι') (g1 g2 : ι → Γ) :
-    pushExponents f (g1 + g2) = pushExponents f g1 + pushExponents f g2 := by
-  funext j
-  simp [pushExponents, Pi.add_apply, sum_add_distrib]
-
-omit [Fintype ι'] in
-lemma finite_substitute_mul_support (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) (g' : ι' → Γ) :
-    {p : (ι → Γ) × (ι → Γ) | pushExponents f (p.1 + p.2) = g' ∧ s1 p.1 ≠ 0 ∧
-      s2 p.2 ≠ 0}.Finite := by
+/-- Group pairs of supported exponents by their sum before pushing it forward. -/
+private lemma substitute_convolution_eq_sum (g' : ι' → Γ) :
+    substitute f (s1.convolution s2 α) g' =
+      ∑ p ∈ (finite_substitute_convolution_support f s1 s2 g').toFinset, α (s1 p.1) (s2 p.2) := by
   classical
-  let w : ι → ℝ := fun _ => 1
-  have hw : ∀ i, 0 < w i := fun _ => zero_lt_one
-  let T : ℝ := ∑ j ∈ univ.image f, (g' j : ℝ)
-  let Sf : Set (ι → Γ) := {g | s1 g ≠ 0 ∧ ∑ i, w i * (g i : ℝ) < T + 1}
-  let Sg : Set (ι → Γ) := {g | s2 g ≠ 0 ∧ ∑ i, w i * (g i : ℝ) < 0}
-  have hSf : Sf.Finite := s1.isNovikovSeries w hw _
-  have hSg : Sg.Finite := s2.isNovikovSeries w hw _
-  let P1 : Set ((ι → Γ) × (ι → Γ)) := ⋃ g1 ∈ Sf, (fun g2 => (g1, g2)) ''
-    {g2 : ι → Γ | s2 g2 ≠ 0 ∧ ∑ i, w i * (g2 i : ℝ) < T + 1 - ∑ i, w i * (g1 i : ℝ)}
-  let P2 : Set ((ι → Γ) × (ι → Γ)) := ⋃ g2 ∈ Sg, (fun g1 => (g1, g2)) ''
-    {g1 : ι → Γ | s1 g1 ≠ 0 ∧ ∑ i, w i * (g1 i : ℝ) < T + 1 - ∑ i, w i * (g2 i : ℝ)}
-  have hP1 : P1.Finite := by
-    apply Set.Finite.biUnion hSf
-    intro g1 _
-    exact Set.Finite.image _ (s2.isNovikovSeries w hw _)
-  have hP2 : P2.Finite := by
-    apply Set.Finite.biUnion hSg
-    intro g2 _
-    exact Set.Finite.image _ (s1.isNovikovSeries w hw _)
-  apply Set.Finite.subset (Set.Finite.union hP1 hP2)
-  rintro ⟨g1, g2⟩ ⟨h_push, h1, h2⟩
-  have h_sum_total : ∑ i, ((g1 + g2) i : ℝ) = T := by
-    simp only [T, ← h_push, sum_pushExponents_image]
-  have h_split : ∑ i, w i * (g1 i : ℝ) + ∑ i, w i * (g2 i : ℝ) = T := by
-    simp only [w, one_mul]
-    rw [← Finset.sum_add_distrib]
-    rw [show (∑ i, ((g1 i : ℝ) + (g2 i : ℝ))) = ∑ i, ((g1 + g2) i : ℝ) from
-      sum_congr rfl (fun i _ => by simp [Pi.add_apply])]
-    exact h_sum_total
-  by_cases hcase : ∑ i, w i * (g1 i : ℝ) < T + 1
-  · left
-    simp only [P1, Set.mem_iUnion]
-    refine ⟨g1, ⟨h1, hcase⟩, g2, ⟨h2, ?_⟩, rfl⟩
-    linarith
-  · right
-    push Not at hcase
-    have hg2_neg : ∑ i, w i * (g2 i : ℝ) < 0 := by linarith
-    simp only [P2, Set.mem_iUnion]
-    refine ⟨g2, ⟨h2, hg2_neg⟩, g1, ⟨h1, ?_⟩, rfl⟩
-    linarith
+  let P := (finite_substitute_convolution_support f s1 s2 g').toFinset
+  let add : (ι → Γ) × (ι → Γ) → (ι → Γ) := fun p => p.1 + p.2
+  have hs : (finite_substitution_support f (s1.convolution s2 α) g').toFinset ⊆ P.image add := by
+    intro d hd
+    obtain ⟨hpush, hn⟩ := mem_finite_substitution_support.mp hd
+    obtain ⟨x, hx, y, hy, rfl⟩ := s1.support_convolution_subset s2 α hn
+    exact mem_image.mpr ⟨(x, y), (Set.Finite.mem_toFinset _).mpr ⟨hpush, hx, hy⟩, rfl⟩
+  have ht : ∀ d ∈ P.image add, pushExponents f d = g' := by
+    intro d hd
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hd
+    simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
+    exact hp.1
+  rw [substitute_eq_sum_of_subset f (s1.convolution s2 α) g' _ hs ht]
+  apply sum_image'
+  intro p hp
+  refine NovikovSeries.convolutionCoeff_eq_sum_of_subset s1 s2 α (add p)
+    (P.filter fun q => add q = add p) ?_ ?_
+  · intro q hq
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hq
+    refine mem_filter.mpr ⟨?_, hq.1⟩
+    simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    rw [hq.1]
+    exact ⟨ht _ (mem_image_of_mem add hp), hq.2⟩
+  · exact fun _ hq => (mem_filter.mp hq).2
 
-lemma substitute_mul_LHS (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) (g' : ι' → Γ) :
-    substitute f (s1 * s2) g' =
-      ∑ p ∈ (finite_substitute_mul_support f s1 s2 g').toFinset, s1 p.1 * s2 p.2 := by
-  let F := (finite_substitute_mul_support f s1 s2 g').toFinset
-  have hF_mem : ∀ {p : (ι → Γ) × (ι → Γ)}, p ∈ F ↔
-      pushExponents f (p.1 + p.2) = g' ∧ s1 p.1 ≠ 0 ∧ s2 p.2 ≠ 0 := fun {p} => by
-    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  unfold substitute substituteFun
-  let S := (finite_substitution_support f (s1 * s2) g').toFinset
-  let G := F.image (fun p => p.1 + p.2)
-  have h_subset : S ⊆ G := by
-    intro g hg
-    rw [mem_finite_substitution_support] at hg
-    obtain ⟨p, hp, _⟩ := Finset.exists_ne_zero_of_sum_ne_zero hg.2
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
-    simp only [G, Finset.mem_image]
-    refine ⟨p, ?_, hp.1⟩
-    rw [hF_mem]
-    exact ⟨by rw [hp.1, hg.1], hp.2.1, hp.2.2⟩
-  change ∑ g ∈ S, (s1 * s2) g = _
-  rw [Finset.sum_subset h_subset]
-  swap
-  · intro g hg_in hg_not
-    rw [mem_finite_substitution_support] at hg_not
-    push Not at hg_not
-    have h_push : pushExponents f g = g' := by
-      simp only [G, Finset.mem_image] at hg_in
-      rcases hg_in with ⟨p, hp, rfl⟩
-      exact (hF_mem.1 hp).1
-    exact hg_not h_push
-  simp only [NovikovSeries.coeff_mul, NovikovSeries.mulCoeff]
-  rw [Finset.sum_sigma']
-  apply Finset.sum_bij (fun σ _ => σ.2)
-  · rintro ⟨g, p⟩ hσ
-    simp only [Finset.mem_sigma, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hσ
-    rw [hF_mem]
-    have h_push : pushExponents f g = g' := by
-      simp only [G, Finset.mem_image] at hσ
-      rcases hσ.1 with ⟨p', hp', rfl⟩
-      exact (hF_mem.1 hp').1
-    exact ⟨by rw [hσ.2.1, h_push], hσ.2.2.1, hσ.2.2.2⟩
-  · rintro ⟨g, p⟩ hσ ⟨g', p'⟩ hτ (h_eq : p = p')
-    simp only [Finset.mem_sigma, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hσ hτ
-    rcases hσ with ⟨_, hσ_p⟩; rcases hτ with ⟨_, hτ_p⟩
-    subst h_eq
-    have : g = g' := by rw [← hσ_p.1, ← hτ_p.1]
-    subst this; rfl
-  · rintro p hp
-    have hp' := hF_mem.1 hp
-    refine ⟨⟨p.1 + p.2, p⟩, ?_, rfl⟩
-    · simp only [Finset.mem_sigma, G, Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact ⟨⟨p, hp, rfl⟩, trivial, hp'.2.1, hp'.2.2⟩
-  · rintro ⟨g, p⟩ _; rfl
+/-- Group the same pairs by the two pushed-forward exponents before convolving. -/
+private lemma convolution_substitute_eq_sum (g' : ι' → Γ) :
+    (substitute f s1).convolution (substitute f s2) α g' =
+      ∑ p ∈ (finite_substitute_convolution_support f s1 s2 g').toFinset, α (s1 p.1) (s2 p.2) := by
+  classical
+  let P := (finite_substitute_convolution_support f s1 s2 g').toFinset
+  let push : (ι → Γ) × (ι → Γ) → (ι' → Γ) × (ι' → Γ) :=
+    fun p => (pushExponents f p.1, pushExponents f p.2)
+  have hs : ((substitute f s1).finite_pairs (substitute f s2) g').toFinset ⊆ P.image push := by
+    intro q hq
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hq
+    obtain ⟨x, hx, h₁⟩ := exists_of_substitute_ne_zero hq.2.1
+    obtain ⟨y, hy, h₂⟩ := exists_of_substitute_ne_zero hq.2.2
+    refine mem_image.mpr ⟨(x, y), ?_, Prod.ext hx hy⟩
+    simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    exact ⟨by rw [pushExponents_add, hx, hy, hq.1], h₁, h₂⟩
+  have ht : ∀ q ∈ P.image push, q.1 + q.2 = g' := by
+    intro q hq
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hq
+    simp only [P, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hp
+    exact (pushExponents_add f p.1 p.2).symm.trans hp.1
+  calc
+    _ = ∑ q ∈ P.image push, α (substitute f s1 q.1) (substitute f s2 q.2) :=
+      NovikovSeries.convolutionCoeff_eq_sum_of_subset (substitute f s1) (substitute f s2)
+        α g' _ hs ht
+    _ = ∑ p ∈ P, α (s1 p.1) (s2 p.2) := by
+      apply sum_image'
+      intro p hp
+      have hfiber : (P.filter fun q => push q = push p) =
+          (finite_substitution_support f s1 (pushExponents f p.1)).toFinset ×ˢ
+          (finite_substitution_support f s2 (pushExponents f p.2)).toFinset := by
+        ext q
+        simp only [P, push, mem_filter, mem_product, Prod.mk.injEq,
+          Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+        constructor
+        · exact fun h => ⟨⟨h.2.1, h.1.2.1⟩, h.2.2, h.1.2.2⟩
+        · rintro ⟨⟨hx, h₁⟩, hy, h₂⟩
+          refine ⟨⟨?_, h₁, h₂⟩, hx, hy⟩
+          rw [pushExponents_add, hx, hy]
+          exact ht _ (mem_image_of_mem push hp)
+      rw [hfiber, sum_product, substitute_apply, substitute_apply, ← AddMonoidHom.flip_apply,
+        map_sum]
+      refine sum_congr rfl fun x _ => ?_
+      rw [AddMonoidHom.flip_apply, map_sum]
 
-lemma substitute_mul_RHS (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) (g' : ι' → Γ) :
-    (substitute f s1 * substitute f s2) g' =
-      ∑ p ∈ (finite_substitute_mul_support f s1 s2 g').toFinset, s1 p.1 * s2 p.2 := by
-  let F := (finite_substitute_mul_support f s1 s2 g').toFinset
-  have hF_mem : ∀ {p : (ι → Γ) × (ι → Γ)}, p ∈ F ↔
-      pushExponents f (p.1 + p.2) = g' ∧ s1 p.1 ≠ 0 ∧ s2 p.2 ≠ 0 := fun {p} => by
-    simp only [F, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  simp only [NovikovSeries.coeff_mul, NovikovSeries.mulCoeff, substitute, substituteFun]
-  simp_rw [sum_mul, mul_sum]
-  let S_conv := ((substitute f s1).finite_pairs (substitute f s2) g').toFinset
-  let G1 := F.image (fun p => pushExponents f p.1)
-  let G2 := F.image (fun p => pushExponents f p.2)
-  let BigG := S_conv ∪ ((G1 ×ˢ G2).filter (fun p => p.1 + p.2 = g'))
-  let inner_sum (q : (ι' → Γ) × (ι' → Γ)) :=
-    ∑ g1 ∈ (finite_substitution_support f s1 q.1).toFinset,
-    ∑ g2 ∈ (finite_substitution_support f s2 q.2).toFinset, s1 g1 * s2 g2
-  have h_outer_extend : ∑ q ∈ S_conv, inner_sum q = ∑ q ∈ BigG, inner_sum q := by
-    apply Finset.sum_subset Finset.subset_union_left
-    intro q hq_in hq_out
-    have hq_in' := hq_in
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_product, S_conv,
-      Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hq_in'
-    have hq_push : q.1 + q.2 = g' := by
-      rcases hq_in' with h|h
-      · exact h.1
-      · exact h.2
-    by_cases h1 : (∑ g ∈ (finite_substitution_support f s1 q.1).toFinset, s1 g) = 0
-    · change inner_sum q = 0
-      simp_rw [inner_sum, ← Finset.mul_sum, ← Finset.sum_mul, h1, zero_mul]
-    · have h2 : (∑ g ∈ (finite_substitution_support f s2 q.2).toFinset, s2 g) = 0 := by
-        contrapose! hq_out
-        simp only [S_conv, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-        exact ⟨hq_push, h1, hq_out⟩
-      change inner_sum q = 0
-      simp_rw [inner_sum, ← Finset.mul_sum, ← Finset.sum_mul, h2, mul_zero]
-  change ∑ q ∈ S_conv, inner_sum q = _
-  rw [h_outer_extend, Finset.sum_sigma', Finset.sum_sigma']
-  apply Finset.sum_bij (fun σ _ => (σ.1.2, σ.2))
-  · rintro ⟨⟨q, g1⟩, g2⟩ hσ
-    simp only [Finset.mem_sigma, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hσ
-    rw [hF_mem]
-    refine ⟨?_, hσ.1.2.2, hσ.2.2⟩
-    rw [pushExponents_add, hσ.1.2.1, hσ.2.1]
-    simp only [BigG, Finset.mem_union, Finset.mem_filter, Finset.mem_product] at hσ
-    rcases hσ.1.1 with h|h
-    · simp only [S_conv, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at h; exact h.1
-    · exact h.2
-  · rintro ⟨⟨q, g1⟩, g2⟩ hσ ⟨⟨q', g1'⟩, g2'⟩ hτ (h_eq : (g1, g2) = (g1', g2'))
-    simp only [Finset.mem_sigma, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hσ hτ
-    rcases h_eq with ⟨rfl, rfl⟩
-    have hq1 : q.1 = q'.1 := by rw [← hσ.1.2.1, ← hτ.1.2.1]
-    have hq2 : q.2 = q'.2 := by rw [← hσ.2.1, ← hτ.2.1]
-    have : q = q' := Prod.ext hq1 hq2
-    subst this
-    rfl
-  · rintro p hp
-    have hp' := hF_mem.1 hp
-    refine ⟨⟨⟨(pushExponents f p.1, pushExponents f p.2), p.1⟩, p.2⟩, ?_, rfl⟩
-    · simp only [Finset.mem_sigma, BigG, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
-        G1, G2, Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact ⟨⟨Or.inr ⟨⟨⟨p, hp, rfl⟩, ⟨p, hp, rfl⟩⟩, by rw [← pushExponents_add, hp'.1]⟩,
-        trivial, hp'.2.1⟩, trivial, hp'.2.2⟩
-  · rintro ⟨⟨q, g1⟩, g2⟩ _; rfl
-
-lemma substitute_mul (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) :
-    substitute f (s1 * s2) = substitute f s1 * substitute f s2 := by
+/-- Substitution commutes with convolution by an arbitrary biadditive coefficient map. -/
+lemma substitute_convolution :
+    substitute f (s1.convolution s2 α) = (substitute f s1).convolution (substitute f s2) α := by
   ext g'
-  rw [substitute_mul_LHS, substitute_mul_RHS]
+  rw [substitute_convolution_eq_sum, convolution_substitute_eq_sum]
+
+end Convolution
+
+lemma substitute_mul [NonUnitalNonAssocSemiring A] (f : ι → ι') (s1 s2 : NovikovSeries Γ ι A) :
+    substitute f (s1 * s2) = substitute f s1 * substitute f s2 :=
+  substitute_convolution f s1 s2 AddMonoidHom.mul
+
+section Semiring
+
+variable [Semiring A]
+
+/-- A coefficientwise ring homomorphism commutes with substitution. -/
+lemma mapRingHom_substitute {B : Type*} [Semiring B]
+    (g : A →+* B) (φ : ι → ι') (f : NovikovSeries Γ ι A) :
+    mapRingHom g (substitute φ f) = substitute φ (mapRingHom g f) :=
+  map_substitute g.toAddMonoidHom φ f
 
 lemma substitute_algebraMap (f : ι → ι') (a : A) :
     substitute f (algebraMapNovikov a : NovikovSeries Γ ι A) =
       (algebraMapNovikov a : NovikovSeries Γ ι' A) := by
-  have h_push0 : pushExponents f (0 : ι → Γ) = 0 := by
-    ext j; simp [pushExponents]
-  ext d'
-  change substituteFun f (algebraMapNovikov a) d' = algebraMapNovikov a d'
-  rw [algebraMapNovikov_apply]
-  unfold substituteFun
-  by_cases hd' : d' = 0
-  · subst hd'
-    rw [ite_eq_left rfl, Finset.sum_eq_single 0]
-    · simp only [algebraMapNovikov_apply, ↓reduceIte]
-    · intro g _ hg0
-      simp only [algebraMapNovikov_apply, ite_eq_right hg0]
-    · intro h
-      by_contra ha
-      exact h (mem_finite_substitution_support.mpr ⟨h_push0, ha⟩)
-  · rw [ite_eq_right hd']
-    apply Finset.sum_eq_zero
-    intro g hg
-    have h_push := (mem_finite_substitution_support.mp hg).1
-    have hg0 : g ≠ 0 := by
-      intro hg0
-      rw [hg0, h_push0] at h_push
-      exact hd' h_push.symm
-    simp only [algebraMapNovikov_apply, ite_eq_right hg0]
+  change substitute f (NovikovSeries.monomial a (0 : ι → Γ)) =
+    NovikovSeries.monomial a (0 : ι' → Γ)
+  rw [substitute_monomial, pushExponents_zero]
 
 /-- Substitution is a ring homomorphism. -/
 noncomputable def substituteRingHom (f : ι → ι') :
-    NovikovSeries Γ ι A →+* NovikovSeries Γ ι' A where
-  toFun := substitute f
-  map_one' := substitute_one f
-  map_mul' := substitute_mul f
-  map_zero' := substitute_zero f
-  map_add' := substitute_add f
+    NovikovSeries Γ ι A →+* NovikovSeries Γ ι' A :=
+  { substituteAddHom f with
+    map_one' := substitute_one f
+    map_mul' := substitute_mul f }
 
 /-- The substitution ring homomorphism evaluates to raw substitution. -/
 @[simp]
@@ -675,20 +496,33 @@ lemma substituteRingHom_comp_algebraMapNovikov (f : ι → ι') :
   intro a
   exact substitute_algebraMap (Γ := Γ) f a
 
+variable {M : Type*} [AddCommMonoid M] [Module A M]
+
+lemma substitute_smul (f : ι → ι') (s : NovikovSeries Γ ι A) (x : NovikovSeries Γ ι M) :
+    substitute f (s • x) = substitute f s • substitute f x :=
+  substitute_convolution f s x (smulAddHom A M)
+
+/-- Substitution of module-valued series is semilinear over substitution of scalars. -/
+noncomputable def substituteLinearMap (f : ι → ι') :
+    NovikovSeries Γ ι M →ₛₗ[substituteRingHom (Γ := Γ) (A := A) f] NovikovSeries Γ ι' M where
+  toFun := substitute f
+  map_add' := substitute_add f
+  map_smul' := substitute_smul f
+
+@[simp]
+lemma substituteLinearMap_apply (f : ι → ι') (x : NovikovSeries Γ ι M) :
+    substituteLinearMap (A := A) f x = substitute f x := rfl
+
+end Semiring
+
+section CommSemiring
+
+variable [CommSemiring A]
+
 /-- Substitution as an algebra homomorphism. -/
 noncomputable def substituteAlgHom (f : ι → ι') :
     NovikovSeries Γ ι A →ₐ[A] NovikovSeries Γ ι' A :=
-  AlgHom.mk' (substituteRingHom f) (fun a x => by
-    change substitute f (a • x) = a • substitute f x
-    have h1 : a • x = algebraMapNovikov a * x := by
-      rw [Algebra.smul_def]; rfl
-    have h2 : a • substitute f x = algebraMapNovikov a * substitute f x := by
-      rw [Algebra.smul_def]; rfl
-    rw [h1, h2]
-    change (substituteRingHom f) (algebraMapNovikov a * x) = _
-    rw [(substituteRingHom f).map_mul]
-    congr 1
-    exact substitute_algebraMap f a)
+  { substituteRingHom f with commutes' := substitute_algebraMap f }
 
 /-- The substitution algebra homomorphism evaluates to raw substitution. -/
 @[simp]
@@ -696,66 +530,6 @@ lemma substituteAlgHom_apply (f : ι → ι') (x : NovikovSeries Γ ι A) :
     substituteAlgHom f x = substitute f x :=
   rfl
 
-universe uι uA
-
-attribute [local instance] FintypeCat.fintype
-
-/-- Novikov series over a fixed coefficient ring, covariantly functorial in the
-finite variable set by substitution. -/
-noncomputable def novikovSeriesSubstitutionFunctor
-    (Γ : S) (A : CommRingCat.{uA}) :
-    FintypeCat.{uι} ⥤ CommRingCat.{max uA uι} where
-  obj ι := CommRingCat.of (NovikovSeries Γ ι A)
-  map f := CommRingCat.ofHom
-    (substituteRingHom (Γ := Γ) (A := A) (fun i => f i))
-  map_id ι := by
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro x
-    exact substitute_id x
-  map_comp f g := by
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro x
-    exact substitute_comp (fun i => f i) (fun j => g j) x
-
-@[simp]
-lemma novikovSeriesSubstitutionFunctor_obj_coe
-    (Γ : S) (A : CommRingCat.{uA}) (ι : FintypeCat.{uι}) :
-    ((novikovSeriesSubstitutionFunctor Γ A).obj ι : Type (max uA uι)) =
-      NovikovSeries Γ ι A := rfl
-
-@[simp]
-lemma novikovSeriesSubstitutionFunctor_map_hom
-    (Γ : S) (A : CommRingCat.{uA}) {ι ι' : FintypeCat.{uι}}
-    (f : ι ⟶ ι') :
-    ((novikovSeriesSubstitutionFunctor Γ A).map f).hom =
-      substituteRingHom (Γ := Γ) (A := A) (fun i => f i) := rfl
-
-/-- A coefficient ring homomorphism induces a natural transformation between
-the variable-substitution functors. Its naturality is the interchange law
-between coefficient maps and substitution. -/
-noncomputable def novikovSeriesMapRingHomNatTrans
-    (Γ : S) {A B : CommRingCat.{uA}} (q : A ⟶ B) :
-    (novikovSeriesSubstitutionFunctor Γ A :
-      FintypeCat.{uι} ⥤ CommRingCat.{max uA uι}) ⟶
-    novikovSeriesSubstitutionFunctor Γ B where
-  app ι := CommRingCat.ofHom
-    (mapRingHom (Γ := Γ) (ι := ι) q.hom)
-  naturality := by
-    intro ι ι' f
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro x
-    exact mapRingHom_substitute q.hom (fun i => f i) x
-
-@[simp]
-lemma novikovSeriesMapRingHomNatTrans_app_hom
-    (Γ : S) {A B : CommRingCat.{uA}} (q : A ⟶ B)
-    (ι : FintypeCat.{uι}) :
-    ((novikovSeriesMapRingHomNatTrans Γ q).app ι).hom =
-      mapRingHom (Γ := Γ) (ι := ι) q.hom := rfl
-
-end Ring
+end CommSemiring
 
 end Novikov

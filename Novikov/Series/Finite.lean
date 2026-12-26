@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.Pi.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Algebra.Group.Submonoid.Basic
@@ -21,6 +23,8 @@ and triples contributing to convolution inside finite products of sublevel sets.
 
 @[expose] public section
 
+open Pointwise
+
 namespace Novikov
 
 variable {ι : Type*}
@@ -34,11 +38,6 @@ an equality `d1 + d2 = d`. -/
 lemma coe_add_apply {d1 d2 d : ι → Γ} (h : d1 + d2 = d) (i : ι) :
     (d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ) := by
   simpa [Pi.add_apply] using congrArg (fun f : ι → Γ => (f i : ℝ)) h
-
-/-- Variant of `coe_add_apply` with an offset `d0`. -/
-lemma coe_add_apply_offset {d0 d1 d2 d : ι → Γ} (h : d0 + d1 + d2 = d) (i : ι) :
-    (d0 i : ℝ) + (d1 i : ℝ) + (d2 i : ℝ) = (d i : ℝ) := by
-  simpa [Pi.add_apply, add_assoc] using congrArg (fun f : ι → Γ => (f i : ℝ)) h
 
 end WithAddSubmonoid
 
@@ -96,6 +95,22 @@ lemma IsNovikovFinite.exists_min_weight {T : Set (ι → Γ)} (hT : IsNovikovFin
     Set.univ ⟨⟨x, hx⟩, Set.mem_univ _⟩
   exact ⟨d, d.property, fun e he => hd ⟨e, he⟩ (Set.mem_univ _)⟩
 
+/-- In one variable it suffices to test the weight one. -/
+lemma isNovikovFinite_unit_iff_finite_lt {T : Set (Unit → Γ)} :
+    IsNovikovFinite T ↔ ∀ C : ℝ, {d ∈ T | (d () : ℝ) < C}.Finite := by
+  constructor
+  · intro h C
+    simpa only [Fintype.sum_unique, one_mul] using h (fun _ => 1) (fun _ => zero_lt_one) C
+  · intro h s hs C
+    simpa only [Fintype.sum_unique, lt_div_iff₀' (hs ())] using h (C / s ())
+
+/-- Equivalently, closed sublevel sets of the exponent are finite. -/
+lemma isNovikovFinite_unit_iff_finite_le {T : Set (Unit → Γ)} :
+    IsNovikovFinite T ↔ ∀ C : ℝ, {d ∈ T | (d () : ℝ) ≤ C}.Finite := by
+  rw [isNovikovFinite_unit_iff_finite_lt]
+  exact ⟨fun h C => (h (C + 1)).subset fun _ hd => ⟨hd.1, hd.2.trans_lt (lt_add_one _)⟩,
+    fun h C => (h C).subset fun _ hd => ⟨hd.1, hd.2.le⟩⟩
+
 /-- A nonempty Novikov-finite set of one-variable exponents has a least degree. -/
 lemma IsNovikovFinite.exists_min_unit {T : Set (Unit → Γ)}
     (hT : IsNovikovFinite T) (hne : T.Nonempty) :
@@ -129,6 +144,14 @@ end WithFintype
 
 variable [AddSubmonoidClass S ℝ] [Fintype ι]
 
+/-- Pointwise addition preserves Novikov finiteness. -/
+lemma IsNovikovFinite.add {T U : Set (ι → Γ)} (hT : IsNovikovFinite T)
+    (hU : IsNovikovFinite U) : IsNovikovFinite (T + U) := by
+  intro s hs C
+  refine ((finite_pair_lt hT hU s hs C).image (fun p => p.1 + p.2)).subset ?_
+  rintro _ ⟨⟨x, hx, y, hy, rfl⟩, hlt⟩
+  exact ⟨(x, y), ⟨hx, hy, hlt⟩, rfl⟩
+
 /-- For Novikov-finite `T1, T2` and a target `d`, only finitely many pairs
 `(d1, d2) ∈ T1 × T2` satisfy `d1 + d2 = d`. -/
 lemma finite_pair_sum_eq {T1 T2 : Set (ι → Γ)}
@@ -140,16 +163,6 @@ lemma finite_pair_sum_eq {T1 T2 : Set (ι → Γ)}
   refine ⟨hx, hy, ?_⟩
   simpa only [one_mul, coe_add_apply h] using lt_add_one (∑ i, (d i : ℝ))
 
-/-- Variant of `finite_pair_sum_eq` with an offset `d0`. -/
-lemma finite_pair_sum_eq_offset {T1 T2 : Set (ι → Γ)}
-    (h1 : IsNovikovFinite T1) (h2 : IsNovikovFinite T2) (d d0 : ι → Γ) :
-    {p : (ι → Γ) × (ι → Γ) | d0 + p.1 + p.2 = d ∧ p.1 ∈ T1 ∧ p.2 ∈ T2}.Finite := by
-  by_cases h : ∃ e, d0 + e = d
-  · obtain ⟨e, rfl⟩ := h
-    simpa only [add_assoc, add_right_inj] using finite_pair_sum_eq h1 h2 e
-  · refine Set.finite_empty.subset fun p hp => ?_
-    exact (h ⟨p.1 + p.2, (add_assoc _ _ _).symm.trans hp.1⟩).elim
-
 /-- For Novikov-finite `T1, T2, T3` and a target `d`, only finitely many triples
 `(d1, d2, d3) ∈ T1 × T2 × T3` satisfy `d1 + d2 + d3 = d`. -/
 lemma finite_triple_sum_eq {T1 T2 T3 : Set (ι → Γ)}
@@ -157,18 +170,14 @@ lemma finite_triple_sum_eq {T1 T2 T3 : Set (ι → Γ)}
     (h3 : IsNovikovFinite T3) (d : ι → Γ) :
     {t : (ι → Γ) × (ι → Γ) × (ι → Γ) |
       t.1 + t.2.1 + t.2.2 = d ∧ t.1 ∈ T1 ∧ t.2.1 ∈ T2 ∧ t.2.2 ∈ T3}.Finite := by
-  let s : ι → ℝ := fun _ => 1
-  have hs : ∀ i, 0 < s i := fun _ => zero_lt_one
-  let L := ∑ i, s i * (d i : ℝ)
-  obtain ⟨a, ha⟩ := h1.exists_weighted_lower_bound s hs
-  obtain ⟨b, hb⟩ := h2.exists_weighted_lower_bound s hs
-  obtain ⟨c, hc⟩ := h3.exists_weighted_lower_bound s hs
-  refine ((h1 s hs (L - b - c + 1)).prod
-    ((h2 s hs (L - a - c + 1)).prod (h3 s hs (L - a - b + 1)))).subset ?_
-  rintro ⟨x, y, z⟩ ⟨h, hx, hy, hz⟩
-  have he : ∑ i, s i * (x i : ℝ) + ∑ i, s i * (y i : ℝ) + ∑ i, s i * (z i : ℝ) = L := by
-    simp only [L, ← Finset.sum_add_distrib, ← mul_add]
-    exact Finset.sum_congr rfl fun i _ => congrArg (s i * ·) (coe_add_apply_offset h i)
-  refine ⟨⟨hx, ?_⟩, ⟨hy, ?_⟩, ⟨hz, ?_⟩⟩ <;> linarith only [he, ha x hx, hb y hy, hc z hz]
+  refine Set.Finite.of_finite_fibers (fun t => (t.1, t.2.1 + t.2.2)) ?_ ?_
+  · refine (finite_pair_sum_eq h1 (h2.add h3) d).subset ?_
+    rintro _ ⟨⟨x, y, z⟩, ⟨h, hx, hy, hz⟩, rfl⟩
+    exact ⟨(add_assoc x y z).symm.trans h, hx, y, hy, z, hz, rfl⟩
+  · rintro ⟨x, w⟩ -
+    refine ((Set.finite_singleton x).prod (finite_pair_sum_eq h2 h3 w)).subset ?_
+    rintro ⟨a, b, c⟩ ⟨⟨-, -, hb, hc⟩, h⟩
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (show (a, b + c) = (x, w) from h)
+    exact ⟨rfl, rfl, hb, hc⟩
 
 end Novikov

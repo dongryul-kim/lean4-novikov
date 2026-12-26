@@ -3,6 +3,9 @@ module
 public import Novikov.Topology.CanonicalModule -- shake: keep (canonical topology)
 public import Novikov.Isocrystal.Basic
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+public import Novikov.Series.Module -- shake: keep (novikovPiEquiv)
+public import Novikov.Series.OneVar -- shake: keep (filtration topology)
+public import Novikov.Series.OneVar.Filtration -- shake: keep (filtration depths)
 public import Novikov.Series.PowerSeries
 public import Novikov.Series.Projective
 
@@ -78,8 +81,8 @@ private noncomputable def presentationMap (L : M.Lattice) :
     RealNovikovSeries (Fin (presentationRank L) → A) →ₗ[RealNovikovSeries A] M.M :=
   (Fintype.linearCombination (RealNovikovSeries A)
     (fun i => (presentationGenerators L i : M.M))).comp
-      (novikovPiEquiv (A := A) (M := A) (ι := Unit)
-        (ι' := Fin (presentationRank L)) (⊤ : AddSubgroup ℝ)).toLinearMap
+      (novikovPiEquiv (A := A) (P := fun _ : Fin (presentationRank L) => A)
+        (ι := Unit) (⊤ : AddSubgroup ℝ)).toLinearMap
 
 private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
     presentationMap L ''
@@ -96,8 +99,7 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
     apply L.carrier.sum_mem
     intro i hi
     let p : RealNovikovPowerSeries A :=
-      ⟨(novikovPiEquiv (A := A) (M := A) (ι := Unit)
-        (ι' := Fin (presentationRank L)) (⊤ : AddSubgroup ℝ) x) i, by
+      ⟨(novikovPiEquiv (A := A) (⊤ : AddSubgroup ℝ) x) i, by
           intro d hd
           exact congrFun (hx d hd) i⟩
     change (p : RealNovikovSeries A) • (presentationGenerators L i : M.M) ∈ L.carrier
@@ -112,8 +114,7 @@ private lemma presentationMap_image_filtration_zero (L : M.Lattice) :
     let v : Fin (presentationRank L) → RealNovikovSeries A :=
       fun i => (p i : RealNovikovSeries A)
     let x : RealNovikovSeries (Fin (presentationRank L) → A) :=
-      (novikovPiEquiv (A := A) (M := A) (ι := Unit)
-        (ι' := Fin (presentationRank L)) (⊤ : AddSubgroup ℝ)).symm v
+      (novikovPiEquiv (A := A) (⊤ : AddSubgroup ℝ)).symm v
     refine ⟨x, ?_, ?_⟩
     · intro d hd
       funext i

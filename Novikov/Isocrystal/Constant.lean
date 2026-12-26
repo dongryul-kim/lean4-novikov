@@ -8,7 +8,8 @@ public import Novikov.Isocrystal.Abstract.ConstantFullFaithful
 public import Novikov.LinearAlgebra.Projective -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Frobenius -- shake: keep (direct API dependency)
-public import Novikov.Series.ModuleFrobenius -- shake: keep (direct API dependency)
+public import Novikov.Series.Module.BaseChange -- shake: keep (base-change equivalence)
+public import Novikov.Series.Module.Frobenius -- shake: keep (Frobenius compatibility)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 public import Mathlib.RingTheory.Flat.Basic -- shake: keep (flat tensor factors)
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -110,7 +111,7 @@ noncomputable def constIsocrystalToRealSeries
 
 /-- The canonical constant-series equivalence is the generic Novikov-module
 base-change equivalence. -/
-lemma constIsocrystalToRealSeries_eq_novikovModule_base_change_equiv
+lemma constIsocrystalToRealSeries_eq_novikovModuleBaseChangeEquiv
     (P : FiniteProjectiveModule.{u, v} A) :
     constIsocrystalToRealSeries (Λ := Λ) P =
       (letI : Module.FinitePresentation A P.M :=
@@ -153,7 +154,7 @@ lemma constIsocrystalToRealSeries_frobenius
     frobenius Λ
       (novikovModuleBaseChangeEquiv (A := A) (M := P.M) (ι := Unit)
         (⊤ : AddSubgroup ℝ) x)
-  exact novikovModule_base_change_equiv_frobenius x
+  exact novikovModuleBaseChangeEquiv_frobenius x
 
 /-- The inverse canonical equivalence also intertwines Frobenius. -/
 lemma constIsocrystalToRealSeries_symm_frobenius

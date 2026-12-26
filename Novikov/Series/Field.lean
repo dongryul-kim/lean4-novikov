@@ -1,6 +1,7 @@
 module
 
 public import Novikov.Series.OneVar
+import Novikov.Series.OneVar.Filtration -- shake: keep (positive depth and powers)
 public import Novikov.Series.OneVar.Basic -- shake: keep (direct API dependency)
 import Novikov.Series.Basic -- shake: keep (direct API dependency)
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -35,7 +36,7 @@ lemma IsPositive.isTopologicallyNilpotent (hf : f.IsPositive) : IsTopologicallyN
   intro D _
   obtain ⟨N, hN⟩ := exists_nat_ge (D / ε)
   refine Filter.eventually_atTop.mpr ⟨N, fun n hn => ?_⟩
-  exact filtration_mono ((div_le_iff₀ hε).mp (hN.trans (Nat.cast_le.mpr hn)))
+  exact filtration_antitone ((div_le_iff₀ hε).mp (hN.trans (Nat.cast_le.mpr hn)))
     (pow_mem_filtration h n)
 
 /-- The geometric series of a positive series converges. -/

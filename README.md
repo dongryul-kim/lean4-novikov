@@ -139,20 +139,63 @@ from `c : (ι → Γ) → A` and `hc : IsNovikovSeries c`. The condition means
 `IsNovikovFinite (Function.support c)`. Use `NovikovSeries.ext` to compare series
 coefficientwise and `NovikovSeries.monomial a d` for the series supported at `d`.
 
+`Novikov.Series.Convolution` defines `f.convolution g α` for a biadditive coefficient
+map `α`. `Novikov.Series.Ring` specializes convolution to multiplication, and
 `Novikov.Series.Module` adds the convolution action of series on module-valued series.
 When the coefficients already carry an action by the same series ring, `•` prefers
-that coefficientwise action. Use `f.convolution g Novikov.smulAddHom` to request
+that coefficientwise action. Use `f.convolution g (smulAddHom A M)` to request
 convolution in the outer variables explicitly.
+
+Import `Novikov.Series.Map` for coefficient maps, `Novikov.Series.Exact` for exactness,
+and `Novikov.Series.Functor` for the bundled functors. `Novikov.Series.Module.BaseChange`
+proves the base-change property for finitely presented modules. The comparisons with
+substitution and coefficient changes are in `Novikov.Series.Module.Compatibility`,
+and the Frobenius comparison is in `Novikov.Series.Module.Frobenius`.
+
+In `Novikov.Series.Substitute`, `substitute_convolution` works for any biadditive
+coefficient map, even when variables are identified. Use `substituteLinearMap (A := A) φ`
+for the semilinear map on module-valued series over `substituteRingHom φ`.
+
+`Novikov.Series.Exponent` takes an inclusion `h : (Γ : Set ℝ) ⊆ Δ` (or `h : Γ ≤ Δ`
+for additive submonoids). `extendExponents h` extends by zero, `restrictExponents h`
+restricts coefficients, and `extendExponents (exponentsToReal Γ)` extends to all real
+exponents. Extension commutes with substitution and coefficient maps.
+
+`Novikov.Series.Product` characterizes the image of `coeffwisePiRingHom` by Novikov
+finiteness of the union of the component supports. For a finite product use
+`coeffwisePiRingEquiv` for semirings, `novikovPiEquiv` for modules, and
+`novikovPiContinuousLinearEquiv` from `Novikov.Series.OneVar.Module` for the filtration topology.
+
+`Novikov.Series.Frobenius.Coordinate` defines Frobenius in a chosen coordinate without
+importing the one-variable topology. `Novikov.Series.Frobenius.Substitute` describes how
+it interacts with changes of variables. For one variable, import `Novikov.Series.Frobenius`.
+Over any semiring, `frobeniusRingEquiv` and its inverse require only `[Fact (Λ > 0)]`.
+Given `h : Fact (1 / Λ > 0)`, use `let : Fact (Λ > 0) := ⟨one_div_pos.mp h.out⟩`.
+For `Λ > 1`, `frobenius_iterate_tendsto_zero` and `frobenius_iterate_tendsto_const`
+in `Novikov.Series.Frobenius` handle positive and nonnegative series, respectively.
 
 For one variable, import `Novikov.Series.OneVar.Basic`. Here `ext d` reduces equality
 to equality of coefficients at `d : Γ`. Use `f.support`,
 `f.minExponent` and `f.leadingCoeff` without converting exponents to functions on `Unit`.
 Given `hd : d ∈ f.support`, `f.minExponent_le hd` proves `f.minExponent ≤ d`.
 
-`Novikov.Series.OneVar` adds the complete nonarchimedean topology.
-`f.mem_filtration_iff_forall_mem_support D` expresses membership in the filtration as a lower
-bound on every exponent of the support. With `Novikov.Series.Field`, `hf.summable_pow` proves
-convergence of the geometric series from `hf : f.IsPositive`.
+Over coefficients without zero divisors, `leadingCoeff_mul` computes the leading coefficient
+of a product. Use `minExponent_mul` for nonzero factors: the zero series has minimum exponent
+zero by convention.
+
+`Novikov.Series.OneVar.Filtration` defines the algebraic filtration. For a nonzero series,
+`f.mem_filtration_iff_le_minExponent hf` converts membership into a bound on its minimum
+exponent. `Novikov.Series.OneVar` adds the complete nonarchimedean topology.
+`Novikov.Series.OneVar.Module` gives joint continuity of biadditive convolution
+and `ContinuousSMul` for the series action.
+`Novikov.Series.OneVar.Truncation` provides `OneVarNovikovSeries.truncLT D f` (terms strictly
+below `D`), `f.tendsto_truncLT`, and `f.hasSum_monomial`. With `Novikov.Series.Field`,
+`hf.summable_pow` proves convergence of the geometric series from `hf : f.IsPositive`.
+
+For real exponents, `Novikov.Series.PowerSeries` defines the nonnegative subring.
+`RealNovikovPowerSeries.isUnit_iff_constantCoeff` tests units by the constant coefficient,
+and `quotientPositiveIdealEquiv` identifies the quotient by the positive ideal with the
+coefficient ring. A local coefficient ring gives a local power series ring.
 
 For scalar extension, import `Novikov.LinearAlgebra.BaseChange` and open `Novikov.LinearAlgebra`.
 Use `open scoped ChangeOfRings` to write `s ⊗ₜ[R,f] m` for a tensor along `f : R →+* S`.
@@ -364,8 +407,8 @@ With Lean, Python 3, Node.js (or Bun), Bash and `flock` installed, run:
 
 The script checks imports and the build lock, builds the full library with
 warnings treated as errors, and compiles the [root](test/RootSmoke.lean),
-[foundational](test/APISmoke.lean), [one-variable](test/OneVarSmoke.lean), and
-[descent](test/DescentSmoke.lean) API examples.
+[foundational](test/APISmoke.lean), [substitution](test/SubstitutionSmoke.lean),
+[one-variable](test/OneVarSmoke.lean), and [descent](test/DescentSmoke.lean) API examples.
 It checks the principal descent theorems for `sorryAx` dependencies and verifies the
 blueprint graph and its Lean references while rendering the HTML. It then
 [checks every formula](scripts/check_blueprint_math.py) in the generated pages,

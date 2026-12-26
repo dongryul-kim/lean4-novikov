@@ -13,6 +13,8 @@ public import Novikov.Isocrystal.Injective
 public import Novikov.Isocrystal.Injective.Submodule
 public import Novikov.Isocrystal.Lattice
 public import Novikov.Series.Frobenius
+public import Novikov.Series.Frobenius.Coordinate
+public import Novikov.Series.Frobenius.Substitute
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -45,6 +47,31 @@ d_i` for $`i \neq j`. It is a ring homomorphism, and an isomorphism whose invers
 coordinate Frobenius for $`1/\lambda`.
 :::
 
+:::lem "lem:coordinate_frobenius_substitute"
+%%%
+lean := [
+  Novikov.coordinateFrobenius_comp_substitute_of_not_mem,
+  Novikov.coordinateFrobenius_comp_substitute_of_injective
+]
+uses := ["def:coordinate_frobenius", "thm:novikov_substitute_functorial"]
+%%%
+*(Coordinate Frobenius and substitution)*
+
+Let $`f\colon I\to J` be a map of finite variable sets and $`f_*` the corresponding
+substitution on Novikov series with real exponents. For any $`\lambda>0`:
+
+1. If $`j\notin f(I)`, then $`F_j\circ f_*=f_*`.
+2. If $`f` is injective, then $`F_{f(i)}\circ f_*=f_*\circ F_i` for every $`i\in I`.
+:::
+
+:::proof "lem:coordinate_frobenius_substitute"
+Substitution sends an exponent vector $`d` to the vector with $`j`-th coordinate
+$`\sum_{k:\,f(k)=j}d_k`. An omitted coordinate is therefore zero and scaling it has no
+effect. If $`f` is injective, the sum at $`f(i)` is just $`d_i`, so scaling that coordinate
+has the same effect as scaling $`d_i` before substitution. In both cases the same terms
+contribute to each coefficient on the two sides.
+:::
+
 :::defn "def:frobenius"
 %%%
 lean := [Novikov.frobenius]
@@ -53,25 +80,39 @@ uses := ["def:novikov_series", "def:coordinate_frobenius"]
 *(One-variable Frobenius)*
 
 For an abelian group $`A`, the Frobenius endomorphism $`F \colon A((t^{\mathbb{R}})) \to
-A((t^{\mathbb{R}}))` is the $`A`-linear extension of $`t^d \mapsto t^{\lambda d}`. It is the
+A((t^{\mathbb{R}}))` sends each $`a t^d` to $`a t^{\lambda d}`. It is the
 one-variable case ($`\iota = \ast`) of the coordinate Frobenius of
 {bpref "def:coordinate_frobenius"}[].
 :::
 
 :::thm "thm:frobenius_properties"
 %%%
-lean := [Novikov.frobeniusRingHom, Novikov.frobenius_continuous]
-uses := ["def:frobenius", "thm:novikov_ring", "thm:novikov_topology"]
+lean := [
+  Novikov.frobeniusRingHom,
+  Novikov.frobenius_continuous,
+  Novikov.frobenius_iterate_eq,
+  Novikov.RealNovikovSeries.minExponent_frobenius,
+  Novikov.RealNovikovSeries.leadingCoeff_frobenius,
+  Novikov.RealNovikovSeries.frobenius_truncLT,
+  Novikov.frobenius_iterate_tendsto_zero,
+  Novikov.frobenius_iterate_tendsto_const
+]
+uses := ["def:frobenius", "thm:novikov_ring", "lem:novikov_leading_terms", "thm:novikov_topology"]
 %%%
 *(The Frobenius is a continuous ring homomorphism)*
 
-When $`A` is a ring, the Frobenius is a continuous ring homomorphism.
+When $`A` is a ring, Frobenius is a continuous ring homomorphism. It multiplies the least
+exponent and the truncation cutoff by $`\lambda` and preserves the leading coefficient.
+For a series $`s` with nonnegative exponents, $`F^k(s)` converges to its constant term.
 :::
 
 :::proof "thm:frobenius_properties"
 Scaling exponents commutes with their addition, so Frobenius preserves convolution. Moreover,
 it sends the filtration subgroup $`F_D` into $`F_{\lambda D}`; this proves continuity with
-respect to the standard neighborhood basis.
+respect to the standard neighborhood basis. Scaling preserves the order of the exponents,
+which gives the leading term and truncation formulas. After subtracting the constant term,
+$`s` belongs to $`F_\varepsilon` for some $`\varepsilon>0`. Its iterates then belong to
+$`F_{\lambda^k\varepsilon}` and tend to zero.
 :::
 
 :::defn "def:novikov_isocrystal"
@@ -348,6 +389,7 @@ isocrystal on $`M_0`.
 lean := [Novikov.lattice_isocrystal]
 uses := [
   "def:novikov_isocrystal",
+  "prop:novikov_power_series_units",
   "lem:frobenius_limit",
   "def:novikov_filtration",
   "thm:novikov_topology",
@@ -378,9 +420,10 @@ then $`M` is isomorphic to a constant Novikov isocrystal.
 A split finite-free presentation of $`M` shows that the shifts $`t^dL`, $`d\in\mathbb{R}`, form
 a neighborhood basis of zero for the canonical topology. Frobenius sends differences in $`t^dL`
 into $`t^{\lambda d}L`. Consequently, the Frobenius orbit of every lattice element converges to
-a fixed element congruent to it modulo the ideal of positive-degree power series. This ideal
-lies in the Jacobson radical of $`P`, so Nakayama's lemma corrects a finite generating family
-of $`L` to a finite Frobenius-fixed generating family.
+a fixed element congruent to it modulo the ideal of positive-degree power series. By
+{bpref "prop:novikov_power_series_units"}[], this ideal lies in the Jacobson radical of $`P`,
+so Nakayama's lemma corrects a finite generating family of $`L` to a finite Frobenius-fixed
+generating family.
 
 The corrected generators define a Frobenius-compatible surjection
 $`(A^n)((t^{\mathbb{R}}))\twoheadrightarrow M`. Its kernel is closed and stable under Frobenius

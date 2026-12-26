@@ -2,7 +2,7 @@ module
 
 import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
 public import Novikov.Series.Field
-import Novikov.Series.OneVar -- shake: keep (filtration)
+import Novikov.Series.OneVar.Filtration -- shake: keep (filtration)
 import Novikov.Series.OneVar.Basic -- shake: keep (least exponents and monomials)
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank

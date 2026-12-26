@@ -2,6 +2,9 @@ module
 
 public import Novikov.Descent.Product.FiberCoordinateTransitions
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Finite -- shake: keep (closed sublevel sets)
+public import Novikov.Series.Product -- shake: keep (coefficientwise image criterion)
+public import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -130,7 +133,7 @@ private lemma generatorCoordSupportReal_finite_le_of_inverse_transition_relation
           x ∈ generatorCoordSupportReal K M i k c ∧
           p.1 + x = 0 ∧ p.2 = y) :
     ∀ (j c : Fin (productFiberRankBoundN K M)) (C : ℝ),
-      {d ∈ coeffwiseSupportUnion K (trivializedCoordFamily K M (productFiberGenerator K M j) c) |
+      {d ∈ ⋃ i, (trivializedCoordFamily K M (productFiberGenerator K M j) c i).support |
         (d () : ℝ) ≤ C}.Finite := by
   rcases hbound with ⟨D, hD⟩
   intro j c C
@@ -142,7 +145,7 @@ private lemma generatorCoordSupportReal_finite_le_of_inverse_transition_relation
   refine Set.Finite.subset (unitExponentReal_preimage_finite (Γ := (⊤ : AddSubgroup ℝ)) Y hY) ?_
   intro d hd
   rcases hd with ⟨hdSupp, hdle⟩
-  rcases hdSupp with ⟨i, hdi⟩
+  obtain ⟨i, hdi⟩ := Set.mem_iUnion.mp hdSupp
   have hy_mem : (d () : ℝ) ∈ generatorCoordSupportReal K M i j c := by
     exact ⟨d, hdi, rfl⟩
   rcases hinv i j c (d () : ℝ) hy_mem with ⟨k, p, x, hp, hx, hpx, hpy⟩
@@ -157,14 +160,14 @@ come from product-coefficient Novikov series. -/
 def TrivializedCoordinatesInCoeffwiseRange
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) : Prop :=
   ∀ (m : M.M) (c : Fin (productFiberRankBoundN K M)),
-    InCoeffwiseRange K (trivializedCoordFamily K M m c)
+    trivializedCoordFamily K M m c ∈ (coeffwisePiRingHom K).rangeS
 
 /-- The assertion that the chosen generators have coefficientwise-range
 trivialized coordinates. -/
 private def GeneratorTrivializedCoordinatesInCoeffwiseRange
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i)) : Prop :=
   ∀ (j : Fin (productFiberRankBoundN K M)) (c : Fin (productFiberRankBoundN K M)),
-    InCoeffwiseRange K (trivializedCoordFamily K M (productFiberGenerator K M j) c)
+    trivializedCoordFamily K M (productFiberGenerator K M j) c ∈ (coeffwisePiRingHom K).rangeS
 
 /-- The forward and inverse transition-support relations imply that the chosen
 generators have coefficientwise-range trivialized coordinates. -/
@@ -186,7 +189,8 @@ private lemma generatorTrivializedCoordinatesInCoeffwiseRange_of_transition_rela
   have hbound := generatorCoordSupportReal_exists_lower_bound_of_transition_relation K M hforward
   have hfinite := generatorCoordSupportReal_finite_le_of_inverse_transition_relation K M hbound hinv
   intro j c
-  exact inCoeffwiseRange_unit_of_finite_le K (hfinite j c)
+  exact (mem_range_coeffwisePiRingHom_iff K _).mpr
+    (isNovikovFinite_unit_iff_finite_le.mpr (hfinite j c))
 
 /-- The coordinate equalities imply that the chosen generators have
 coefficientwise-range trivialized coordinates. -/
@@ -257,10 +261,9 @@ private lemma trivializedCoordFamily_presentation
     (v : Fin (productFiberRankBoundN K M) → (realC (∀ i, K i)).R₁)
     (c : Fin (productFiberRankBoundN K M)) :
     trivializedCoordFamily K M (productFiberPresentation K M v) c =
-      fun i => ∑ j : Fin (productFiberRankBoundN K M),
-        (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i (v j)) •
-          (show (realC (K i)).R₁ from trivializedCoordFamily K M
-            (productFiberGenerator K M j) c i) := by
+      ∑ j : Fin (productFiberRankBoundN K M), coeffwisePiRingHom K (v j) *
+        (show ∀ i, NovikovSeries (⊤ : AddSubgroup ℝ) Unit (K i) from
+          trivializedCoordFamily K M (productFiberGenerator K M j) c) := by
   let : Algebra (realC (∀ i, K i)).R₁ (prodRealC K).R₁ :=
     (coeffwiseRealCHom K).f₁.toAlgebra
   let L := prodTrivializationCoord K M
@@ -268,28 +271,14 @@ private lemma trivializedCoordFamily_presentation
     fun j => (coeffwiseRealCHom K).f₁ (v j) •
       ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁]
         productFiberGenerator K M j)
-  funext i
   change L ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁]
-      productFiberPresentation K M v) c i = _
+      productFiberPresentation K M v) c = _
   rw [one_tmul_productFiberPresentation_eq_sum_generators]
-  change L (∑ j, term j) c i = _
-  rw [show L (∑ j, term j) = ∑ j, L (term j) by
-    exact map_sum L term Finset.univ]
-  rw [show (∑ j, L (term j)) c i = ∑ j, L (term j) c i by
-    calc
-      (∑ j, L (term j)) c i = (∑ j, L (term j) c) i := by
-        exact congrArg (fun z : (prodRealC K).R₁ => z i)
-          (Finset.sum_apply c Finset.univ _)
-      _ = ∑ j, L (term j) c i := Finset.sum_apply i Finset.univ _]
-  apply Finset.sum_congr rfl
-  intro j _
-  dsimp only [term]
-  have h := congrArg
-    (fun z : Fin (productFiberRankBoundN K M) → (prodRealC K).R₁ => z c i)
-    (map_smul L ((coeffwiseRealCHom K).f₁ (v j))
-      ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁]
-        productFiberGenerator K M j))
-  exact h
+  change L (∑ j, term j) c = _
+  rw [map_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  exact congrFun (map_smul L ((coeffwiseRealCHom K).f₁ (v j))
+    ((1 : (prodRealC K).R₁) ⊗ₜ[(realC (∀ i, K i)).R₁] productFiberGenerator K M j)) c
 
 /-- If the chosen generators have coefficientwise-range trivialized coordinates,
 then every element does. -/
@@ -299,13 +288,9 @@ private lemma trivializedCoordinatesInCoeffwiseRange_of_generators
     TrivializedCoordinatesInCoeffwiseRange K M := by
   intro m c
   obtain ⟨v, hv⟩ := productFiberPresentation_surjective K M m
-  rw [← hv]
-  rw [trivializedCoordFamily_presentation]
-  exact inCoeffwiseRange_finset_sum K Finset.univ
-    (fun j i => (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i (v j)) •
-      (show (realC (K i)).R₁ from trivializedCoordFamily K M
-        (productFiberGenerator K M j) c i))
-    (fun j => inCoeffwiseRange_smul_left K (v j) (hgen j c))
+  rw [← hv, trivializedCoordFamily_presentation]
+  exact Subsemiring.sum_mem _ fun j _ =>
+    Subsemiring.mul_mem _ (RingHom.mem_rangeS_self _ (v j)) (hgen j c)
 
 /-- Every trivialized coordinate of every element of `M` is in the coefficientwise
 range. -/

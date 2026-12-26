@@ -269,17 +269,35 @@ $`\pi_2^\ast` has a ring-map retraction, so the one-tensor map is split injectiv
 
 :::defn "def:face_frobenius"
 %%%
-lean := [Novikov.Descent.F2, Novikov.Descent.F3]
-uses := ["def:novikov_descent_datum", "def:coordinate_frobenius"]
+lean := [
+  Novikov.Descent.F2,
+  Novikov.Descent.F3,
+  Novikov.Descent.F2_comp_π₁_eq,
+  Novikov.Descent.F2_comp_π₂_eq,
+  Novikov.Descent.F3_comp_π₁₂_eq,
+  Novikov.Descent.F3_comp_π₁₃_eq,
+  Novikov.Descent.F3_comp_π₂₃_eq
+]
+uses := [
+  "def:novikov_descent_datum",
+  "def:coordinate_frobenius",
+  "def:frobenius",
+  "lem:coordinate_frobenius_substitute"
+]
 %%%
 *(Face Frobenius maps)*
 
-The $`A`-algebra automorphisms scaling one variable by $`\lambda`, namely the coordinate
-Frobenius maps of {bpref "def:coordinate_frobenius"}[]: $`F_2 \colon A((t^{\mathbb{R}},
-u^{\mathbb{R}})) \to A((t^{\mathbb{R}}, u^{\mathbb{R}}))`, $`t \mapsto t`, $`u \mapsto
-u^\lambda`; and $`F_3 \colon A((t^{\mathbb{R}}, u^{\mathbb{R}}, v^{\mathbb{R}})) \to
-A((t^{\mathbb{R}}, u^{\mathbb{R}}, v^{\mathbb{R}}))`, fixing $`t, u` and $`v \mapsto
-v^\lambda`.
+Let $`F_2` and $`F_3` be the coordinate Frobenius automorphisms of $`R_2` and $`R_3`
+that scale the last variable, sending $`u\mapsto u^\lambda` and $`v\mapsto v^\lambda`,
+respectively, and fixing the other variables. By {bpref "lem:coordinate_frobenius_substitute"}[],
+the faces omitting the last variable satisfy
+
+$$`F_2\circ\pi_1^\ast=\pi_1^\ast,\qquad F_3\circ\pi_{12}^\ast=\pi_{12}^\ast.`
+
+The remaining faces carry the last variable to the last variable, so
+
+$$`F_2\circ\pi_2^\ast=\pi_2^\ast\circ F,\qquad
+F_3\circ\pi_{i3}^\ast=\pi_{i3}^\ast\circ F_2\quad(i=1,2).`
 :::
 
 :::defn "def:face_frobenius_action"

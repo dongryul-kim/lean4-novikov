@@ -38,7 +38,11 @@ lean := [
   Novikov.extendExponents,
   Novikov.restrictExponents,
   Novikov.mem_range_extendExponents_iff,
-  Novikov.extendExponentsRingHom
+  Novikov.extendExponentsRingHom,
+  Novikov.extendExponents_trans,
+  Novikov.restrictExponents_trans,
+  Novikov.map_extendExponents,
+  Novikov.map_restrictExponents
 ]
 uses := ["def:novikov_series", "thm:novikov_ring"]
 %%%
@@ -56,13 +60,14 @@ homomorphism.
 A real-exponent series has _$`\Gamma`-support_ if every coordinate of every exponent in its
 support lies in $`\Gamma`. The image of $`\iota_*` is exactly the set of series with
 $`\Gamma`-support. Restriction of coefficients to $`\Gamma^n` is inverse to extension on this
-set.
+set. Both constructions work for any inclusion $`\Gamma\subseteq\Delta` of additive
+submonoids, respect composition of inclusions, and commute with additive coefficient maps.
 :::
 
 :::prop "prop:exponent_base_change"
 %%%
 lean := [
-  Novikov.Descent.extendExponents_substitute_of_injective,
+  Novikov.extendExponents_substitute,
   Novikov.Descent.exponentInclusionCHom,
   Novikov.Descent.exponentInclusionExtendedCHom,
   Novikov.Descent.exponentBaseChangeFunctor,
@@ -72,8 +77,8 @@ uses := ["def:exponent_extension", "def:novikov_descent_datum", "def:constant_de
 %%%
 *(Exponent base change)*
 
-Extension by zero commutes with substitution along each face map in the Novikov cosimplicial
-ring. It therefore defines a base-change functor
+Extension by zero commutes with every substitution of variables, in particular with each face
+map in the Novikov cosimplicial ring. It therefore defines a base-change functor
 
 $$`(-)_{\mathbb{R}}\colon \mathsf{NovDD}(A,\Gamma)\longrightarrow \mathsf{NovDD}(A,\mathbb{R}).`
 
@@ -84,9 +89,10 @@ $$`\bigl(\operatorname{Const}_\Gamma(P)\bigr)_{\mathbb{R}} \cong
 :::
 
 :::proof "prop:exponent_base_change"
-Every face map is substitution along an injective map of finite variable sets. A coefficient
-calculation shows that extending before or after such a substitution gives the same series. The
-level-one, level-two, and level-three extension homomorphisms thus form a morphism of
+Inclusion of exponents preserves sums along the fibers of any map of variables. Thus it
+identifies the supported terms contributing to each coefficient before and after extension.
+No term can contribute at an exponent outside the image. The level-one, level-two, and
+level-three extension homomorphisms therefore form a morphism of
 cosimplicial rings. At level zero the map is the identity on $`A`, so abstract constant base
 change, followed by cancellation of $`A\otimes_A P`, gives the displayed comparison for
 constant objects.

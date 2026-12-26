@@ -3,6 +3,7 @@ module
 public import Novikov.Descent.Isocrystal.PullbackFrobenius
 public import Novikov.LinearAlgebra.ModuleEqualizer -- shake: keep (direct API dependency)
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
+import Novikov.Series.Frobenius.Coordinate -- shake: keep (vanishing away from fixed coordinates)
 public import Novikov.Series.Restrict -- shake: keep (direct API dependency)
 
 /-!
@@ -47,9 +48,11 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁ (x : (realC A).R₂)
   refine ⟨Novikov.restrictFirstAxis x, ?_⟩
   apply NovikovSeries.ext
   intro d
-  erw [novikovCosimplicialRing_π₁_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictFirstAxis x) d]
+  refine Eq.trans ?_
+    (novikovCosimplicialRing_π₁_apply (⊤ : AddSubgroup ℝ) (Novikov.restrictFirstAxis x) d).symm
   by_cases hd1 : d 1 = 0
-  · erw [ite_eq_left hd1, Novikov.restrictFirstAxis_apply]
+  · rw [ite_eq_left hd1]
+    refine Eq.trans ?_ (Novikov.restrictFirstAxis_apply x (fun _ => d 0)).symm
     have he : (fun i : Fin 2 => if i = 0 then d 0 else 0) = d := by
       funext i
       fin_cases i
@@ -124,9 +127,10 @@ lemma novikovCosimplicialRing_frobenius_equalizer_π₁₂ (x : (realC A).R₃)
   refine ⟨Novikov.restrictVariables castSucc x, ?_⟩
   apply NovikovSeries.ext
   intro d
-  erw [realC_π₁₂_apply A (Novikov.restrictVariables castSucc x) d]
+  refine Eq.trans ?_ (realC_π₁₂_apply A (Novikov.restrictVariables castSucc x) d).symm
   by_cases hd2 : d 2 = 0
-  · erw [ite_eq_left hd2, Novikov.restrictVariables_apply]
+  · rw [ite_eq_left hd2]
+    refine Eq.trans ?_ (Novikov.restrictVariables_apply castSucc x (fun i => d i.castSucc)).symm
     apply congrArg x.coeff
     symm
     funext i

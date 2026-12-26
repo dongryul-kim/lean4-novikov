@@ -5,11 +5,12 @@ public import Novikov.Descent.Nilpotent
 public import Novikov.Descent.Reduced
 public import Novikov.Isocrystal.Lattice
 public import Novikov.Series.Basic -- shake: keep (coefficients and monomials)
-import Novikov.Series.OneVar -- shake: keep (filtration)
+public import Novikov.Series.Ring -- shake: keep (coefficient ring maps)
+import Novikov.Series.OneVar.Filtration -- shake: keep (filtration)
+import Novikov.Series.Finite -- shake: keep (closed sublevel sets)
 public import Novikov.Series.OneVar.Basic -- shake: keep (positive series)
 public import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Tactic.Linarith
 
 /-!
 # Real Novikov descent over arbitrary commutative rings
@@ -256,9 +257,7 @@ private lemma nonpositiveCoefficients_finite
   apply Set.finite_iUnion
   intro j
   apply Set.Finite.image
-  exact (finite_support_below (c i j) 1).subset (by
-    intro d hd
-    exact ⟨hd.1, by linarith [hd.2]⟩)
+  exact isNovikovFinite_unit_iff_finite_le.mp (c i j).isNovikovFinite_support 0
 
 /-- A finite family of real Novikov series vanishing modulo the nilradical
 becomes strictly positive after quotienting by a nilpotent ideal. -/
@@ -285,17 +284,15 @@ lemma exists_nilpotent_ideal_coefficients_positive
     rcases ha with ⟨d, hd, rfl⟩
     have hcij := hc i j
     change mapRingHom (Ideal.Quotient.mk (nilradical A)) (c i j) = 0 at hcij
-    have hd0 := congrArg
-      (fun x : RealNovikovSeries (A ⧸ nilradical A) => x.coeff d) hcij
     apply Ideal.Quotient.eq_zero_iff_mem.mp
-    simpa only [mapRingHom_apply, NovikovSeries.coeff_zero] using hd0
+    exact DFunLike.congr_fun hcij d
   refine ⟨J, (hJ_fg.isNilpotent_iff_le_nilradical).mpr hJ_le, ?_⟩
   intro i j e hd
   let d := oneVarExponent e
   change (mapRingHom (Ideal.Quotient.mk J) (c i j)) d = 0
   rw [mapRingHom_apply]
   apply Ideal.Quotient.eq_zero_iff_mem.mpr
-  by_cases hcoeff : (c i j).coeff d = 0
+  by_cases hcoeff : c i j d = 0
   · simpa only [hcoeff] using J.zero_mem
   · apply Ideal.subset_span
     apply Set.mem_iUnion.mpr

@@ -3,7 +3,7 @@ module
 public import Novikov.Isocrystal.BaseChange
 public import Novikov.Isocrystal.Constant
 public import Novikov.Isocrystal.Equiv -- shake: keep (direct API dependency)
-public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API dependency)
+public import Novikov.Series.Module.Compatibility -- shake: keep (coefficient base change)
 
 /-!
 # Coefficient base change of constant Novikov isocrystals
@@ -11,7 +11,7 @@ public import Novikov.Series.ModuleBaseChange -- shake: keep (direct API depende
 This file compares coefficient base change of a constant Novikov isocrystal
 with the constant isocrystal attached to the scalar-extended coefficient
 module. The carrier comparison is the canonical two-presentation equivalence
-from `Novikov.Series.ModuleBaseChange`.
+from `Novikov.Series.Module.Compatibility`.
 
 ## Main declarations
 

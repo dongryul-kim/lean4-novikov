@@ -35,17 +35,6 @@ private lemma pi_single_one_eq_indicator {R ι : Type*} [Semiring R] [DecidableE
 
 variable {I : Type u} (K : I → Type u) [∀ i, Field (K i)] [∀ i, IsAlgClosed (K i)]
 
-omit [∀ i, IsAlgClosed (K i)] in
-/-- Multiplication by a product-coefficient Novikov series, written as scalar
-multiplication in each fiber, preserves the coefficientwise range. -/
-lemma inCoeffwiseRange_smul_left
-    (a : NovikovSeries (⊤ : AddSubgroup ℝ) Unit (∀ i, K i))
-    {x : ∀ i, NovikovSeries (⊤ : AddSubgroup ℝ) Unit (K i)}
-    (hx : InCoeffwiseRange K x) :
-    InCoeffwiseRange K (fun i => (show (realC (K i)).R₁ from coeffwiseEvalRingHom K i a) •
-      (show (realC (K i)).R₁ from x i)) := by
-  exact inCoeffwiseRange_mul_left K a hx
-
 /-- The chosen generators of the underlying product Novikov module. -/
 noncomputable def productFiberGenerator
     (M : NovikovDescentDatum.{0, u, u} (⊤ : AddSubgroup ℝ) (∀ i, K i))
